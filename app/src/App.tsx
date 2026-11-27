@@ -15,8 +15,16 @@ const root = css({
   display: 'grid',
   gridTemplateColumns: 'var(--grid-rail-left) minmax(0,1fr) var(--grid-rail-right)',
   gridTemplateRows: 'var(--grid-topbar) minmax(0,1fr) var(--grid-statusbar)',
+  gridTemplateAreas: '"top top top" "bin center lab" "status status status"',
   background: tv('colors.bg.app'),
   color: tv('colors.fg.primary'),
+})
+const centerCol = css({
+  gridArea: 'center',
+  display: 'grid',
+  gridTemplateAreas: '"view" "transport" "table"',
+  gridTemplateRows: 'auto var(--grid-transport) minmax(0,1fr)',
+  minHeight: '0', minWidth: '0',
 })
 
 export default function App() {
@@ -67,7 +75,7 @@ export default function App() {
     <div className={root}>
       <TopBar frame={frame} seq={seq} setSeq={setSeq} />
       <Bin canister={canister} setCanister={setCanister} />
-      <div style={{ gridColumn: '2', gridRow: '2', display: 'grid', gridTemplateRows: 'auto var(--grid-transport) minmax(0,1fr)', minHeight: 0, minWidth: 0 }}>
+      <div className={centerCol}>
         <Monitors frame={frame} canister={canister} />
         <Transport state={transport} dispatch={dispatch} onMark={setMark} onGoto={onGoto} />
         <Table

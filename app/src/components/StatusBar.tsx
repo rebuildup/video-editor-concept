@@ -4,14 +4,14 @@ import type { Marks, LayerId } from '../lib/film'
 import { tcOf } from '../lib/film'
 
 const bar = css({
-  gridColumn: '1 / -1', gridRow: '3',
+  gridArea: 'status',
   height: 'var(--grid-statusbar)',
   display: 'flex', alignItems: 'center', gap: tv('spacing.5'),
-  paddingInline: tv('spacing.4'),
+  paddingInline: 'var(--grid-margin)',
   borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: tv('colors.line.hairline'),
   background: tv('colors.bg.app'),
   fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.micro'),
-  color: tv('colors.fg.muted'), letterSpacing: '.05em',
+  color: tv('colors.fg.muted'), letterSpacing: tv('letterSpacings.tight'),
 })
 const mode = css({ color: tv('colors.fg.primary') })
 const spacer = css({ flex: '1' })

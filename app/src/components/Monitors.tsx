@@ -3,16 +3,16 @@ import { tv } from '../lib/tv'
 import { shotVar, shotOf, tcOf, CANISTERS, SHOTS, type CanisterId, type Shot } from '../lib/film'
 
 const monitors = css({
+  gridArea: 'view',
   display: 'grid',
   gridTemplateColumns: 'var(--grid-monitor-cols)',
   gap: tv('spacing.4'),
-  padding: tv('spacing.4'), paddingBottom: tv('spacing.2'),
-  paddingLeft: tv('spacing.5'), paddingRight: tv('spacing.5'),
+  padding: `var(--grid-margin) var(--grid-margin) ${tv('spacing.2')}`,
 })
 const monitor = (program: boolean) => css({
   borderWidth: '1px', borderStyle: 'solid',
-  borderColor: program ? 'rgba(255,255,255,0.28)' : tv('colors.line.default'),
-  borderRadius: tv('radii.md'), background: tv('colors.bg.sunken'),
+  borderColor: program ? tv('colors.line.key') : tv('colors.line.default'),
+  borderRadius: tv('radii.sm'), background: tv('colors.bg.sunken'),
   padding: tv('spacing.2'), paddingBottom: tv('spacing.1'),
   boxShadow: '0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
   minWidth: '0',
@@ -45,7 +45,7 @@ const mLabel = css({
   '& .src-name': { color: tv('colors.fg.secondary') },
 })
 const thumbs = css({
-  marginTop: tv('spacing.2'), height: '30px', display: 'flex',
+  marginTop: tv('spacing.2'), height: 'var(--size-thumb-h)', display: 'flex',
   borderRadius: tv('radii.xs'), overflow: 'hidden',
   borderWidth: '1px', borderStyle: 'solid', borderColor: tv('colors.line.hairline'),
   background: tv('colors.bg.app'), position: 'relative',
@@ -56,7 +56,7 @@ const thumbs = css({
   },
 })
 const thumb = css({
-  width: '20px', height: '100%', flexShrink: '0',
+  width: 'var(--size-thumb-w)', height: '100%', flexShrink: '0',
   borderRightWidth: '1px', borderRightStyle: 'solid', borderRightColor: 'rgba(0,0,0,0.5)',
   position: 'relative',
 })

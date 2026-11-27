@@ -52,7 +52,10 @@ export default defineConfig({
           mono: { value: '"IBM Plex Mono",ui-monospace,monospace' },
         },
         fontSizes: {
+          stamp:  { value: '7px' },
+          nano:   { value: '8.5px' },
           micro:  { value: '9px' },
+          ruler:  { value: '9.5px' },
           label:  { value: '10px' },
           body:   { value: '12px' },
           readout:{ value: '15px' },
@@ -66,6 +69,8 @@ export default defineConfig({
           edge:  { value: '0.18em' },
           label: { value: '0.1em' },
           tc:    { value: '0.06em' },
+          tight: { value: '0.04em' },
+          caps:  { value: '0.12em' },
         },
         // minimal radius: film stays near-square
         radii: {
@@ -91,6 +96,10 @@ export default defineConfig({
             rail:   { value: '{colors.ink.925}' },
             raised: { value: '{colors.ink.900}' },
             sunken: { value: '{colors.ink.975}' },
+            // interaction surface states
+            hover:  { value: 'rgba(255,255,255,0.04)' },
+            active: { value: 'rgba(255,255,255,0.08)' },
+            fill:   { value: 'rgba(255,255,255,0.03)' },
           },
           fg: {
             primary:   { value: '{colors.ink.100}' },
@@ -101,6 +110,9 @@ export default defineConfig({
             hairline: { value: 'rgba(255,255,255,0.07)' },
             default:  { value: 'rgba(255,255,255,0.12)' },
             strong:   { value: 'rgba(255,255,255,0.2)' },
+            bright:   { value: 'rgba(255,255,255,0.55)' },
+            faint:    { value: 'rgba(255,255,255,0.05)' },
+            key:      { value: 'rgba(255,255,255,0.28)' },
           },
         },
       },
@@ -112,6 +124,10 @@ export default defineConfig({
         shuttleNeedle: {
           from: { transform: 'translate(-50%,-100%) rotate(-38deg)' },
           to:   { transform: 'translate(-50%,-100%) rotate(38deg)' },
+        },
+        popIn: {
+          from: { opacity: '0', transform: 'translateY(-4px) scale(0.98)' },
+          to:   { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
       },
     },
@@ -134,6 +150,22 @@ export default defineConfig({
       '--frame-h-overlay':  '24px',
       '--frame-h-audio':    '20px',
       '--fps':              '24',
+      // stacking order — film surface, floating film, gate, popovers
+      '--z-film':    '1',
+      '--z-filmpop': '3',
+      '--z-gate':    '4',
+      '--z-popover': '20',
+      // control & component metrics
+      '--size-gutter':    '44px',
+      '--size-ruler-h':   '34px',
+      '--size-shuttle':   '52px',
+      '--size-tc-field':  '120px',
+      '--size-menu-min':  '160px',
+      '--size-thumb-h':   '30px',
+      '--size-thumb-w':   '20px',
+      '--size-wave-w':    '26px',
+      '--size-wave-h':    '15px',
+      '--size-frame-pad':'12px',
     },
     'html, body, #root': { height: '100%' },
     body: {
