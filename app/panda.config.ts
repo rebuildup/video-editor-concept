@@ -137,9 +137,9 @@ export default defineConfig({
     },
     'html, body, #root': { height: '100%' },
     body: {
-      background: 'bg.app',
-      color: 'fg.primary',
-      fontFamily: 'sans',
+      background: 'var(--colors-bg-app)',
+      color: 'var(--colors-fg-primary)',
+      fontFamily: 'var(--fonts-sans)',
       overflow: 'hidden',
       fontFeatureSettings: '"tnum"',
     },
