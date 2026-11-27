@@ -235,6 +235,21 @@
   }
   .frame .figure.dark { background: radial-gradient(ellipse at 50% 18%, rgba(0,0,0,0.4), transparent 70%); }
 
+  /* cartridge: a nested sequence spliced into the program */
+  .frame.cart {
+    background-image: linear-gradient(180deg, rgba(240,168,60,0.10), rgba(240,168,60,0.03));
+    box-shadow: inset 0 0 0 1px rgba(240,168,60,0.4);
+  }
+  .frame.cart::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: repeating-linear-gradient(90deg, rgba(240,168,60,0.55) 0 3px, transparent 3px 6px);
+  }
+  .cart-tag {
+    position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.14em;
+    color: rgba(240,168,60,0.8); white-space: nowrap;
+  }
+
   /* splice marks */
   .frame.splice::after {
     content: ""; position: absolute; top: 0; bottom: 0; right: -1px; width: 2px;
@@ -546,14 +561,27 @@
         f.appendChild(fig);
       }
       if (opts.spliceAt && opts.spliceAt.includes(i)) f.classList.add('splice');
+      if (opts.cartAt && opts.cartAt.includes(i)) f.classList.add('cart');
       if (opts.titleAt && opts.titleAt.includes(i)) f.classList.add('has-title');
       frag.appendChild(f);
     }
     el.appendChild(frag);
   }
 
-  // program: ~64 frames on V1 with cuts at 12, 27, 41, 55
-  makeFrames(document.getElementById('frames-main'), 64, { spliceAt: [12, 27, 41, 55] });
+  // program: ~64 frames on V1 with cuts at 12, 27, 41, 55; frames 28-33 = cartridge (nested seq)
+  makeFrames(document.getElementById('frames-main'), 64, { spliceAt: [12, 27, 41, 55], cartAt: [28,29,30,31,32,33] });
+  // cartridge label above the nested region
+  (() => {
+    const stack = document.querySelector('#frames-main');
+    const tag = document.createElement('div');
+    tag.className = 'cart-tag';
+    tag.textContent = 'CART · SEQ_0142A';
+    tag.style.position = 'absolute';
+    tag.style.left = (8 + 30.5 * 34) + 'px';
+    tag.style.top = '-15px';
+    stack.parentElement.style.position = 'relative';
+    stack.parentElement.appendChild(tag);
+  })();
   // overlay: sparse — titles at 20-23 and 44-47
   makeFrames(document.getElementById('frames-overlay'), 40, { offset: 3, titleAt: [20,21,22,23,44,45,46,47] });
   // audio: waveform frames, hot region 30-38
