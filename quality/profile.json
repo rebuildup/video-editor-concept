@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "profile": "video-editor-concept",
+  "updated": "2026-11-28",
+  "stack": {
+    "deliverables": ["markdown-docs", "static-html-css-js-mockups"],
+    "authoring": "bun",
+    "framework": "none (static files, no build step)",
+    "runtime_versions": {
+      "bun": "1.4.4 (mise.toml exact pin)"
+    }
+  },
+  "official_guidance_sources": [
+    "https://bun.com/docs",
+    "https://github.com/vercel-labs/skills (skills CLI lock semantics)",
+    "https://skills.sh/"
+  ],
+  "verification_taxonomy": {
+    "deterministic-check": "repository-controlled command; scripts/quality/*",
+    "visual-review": "rendered artifact (browser screenshot) reviewed against concept docs and composition principles; manual/agent visual gate, not a command",
+    "prose-review": "writing-discipline / natural-japanese self-review before committing reader-facing text"
+  },
+  "change_type_to_verification": {
+    "docs-only (markdown)": ["check:skills", "prose-review"],
+    "mockup html/css/js": ["check:skills", "visual-review (screenshot of every changed screen)"],
+    "skills or skills-lock.json": ["check:skills", "bunx skills experimental_install --dry-run --frozen-lockfile"],
+    "config (mise/package/CI)": ["check:skills", "fresh-clone bootstrap reproduction"],
+    "release-candidate": ["check:skills", "visual-review of all mockups", "consistency pass across concept docs"]
+  },
+  "gates": {
+    "worker": {
+      "entry_point": "mise run check",
+      "semantics": "fast deterministic checks only; no browser required"
+    },
+    "ticket_integration": {
+      "entry_point": "mise run check",
+      "semantics": "worker gate plus visual-review evidence for changed mockups attached to the PR"
+    },
+    "release": {
+      "entry_point": "mise run check",
+      "semantics": "all applicable gates plus full visual review of the concept surface before release-* -> main"
+    }
+  },
+  "canonical_entry_points": {
+    "check": "bun run check",
+    "check:skills": "bun scripts/quality/vendored-skills-contract.mts"
+  },
+  "ci": {
+    "workflow": ".github/workflows/check.yml",
+    "trigger": "pull_request only; push to main/release-* runs the same lightweight check for post-merge signal",
+    "runner": "ubuntu-latest",
+    "timeout_minutes": 5,
+    "concurrency": "cancel-in-progress per workflow+ref",
+    "required_status_checks": "none enforced by branch ruleset (ADR-0016 default); CI is advisory evidence"
+  },
+  "coverage_policy": "not applicable: no executable source under test; correctness is carried by deterministic contract checks and visual review",
+  "browser_matrix": "single modern evergreen browser for mockup review; no cross-browser matrix (concept artifacts, not shipped product)",
+  "failure_policy": "any check failure blocks PR readiness; visual-review gaps are reported as unverified, never as passed"
+}
