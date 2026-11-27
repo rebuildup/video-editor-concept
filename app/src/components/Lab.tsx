@@ -1,3 +1,4 @@
+import { Button } from '@base-ui-components/react/button'
 import { css, cx } from '../../styled-system/css'
 import { tv } from '../lib/tv'
 import { tcOf, durOf, type Marks, type PassId } from '../lib/film'
@@ -59,14 +60,14 @@ export default function Lab({ marks, layer, pass, setPass, applied }: {
         <div className={label}>Lab passes · apply to selection</div>
         <div className={passes}>
           {(['DEV', 'MIX', 'OPTIC', 'PRINT'] as const).map((id) => (
-            <button
+            <Button
               key={id}
               className={cx(passCss(pass === id), applied === id && passDone)}
               onClick={() => setPass(pass === id ? null : id)}
             >
               <b>{id === 'DEV' ? 'DEVELOP' : id === 'MIX' ? 'MIX' : id === 'OPTIC' ? 'OPTIC' : 'PRINT'}</b>
               {id === 'DEV' ? 'color · node pass' : id === 'MIX' ? 'audio · stems' : id === 'OPTIC' ? 'effects · lens' : 'titles · type'}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
