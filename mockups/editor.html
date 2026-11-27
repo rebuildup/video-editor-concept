@@ -16,7 +16,7 @@
     font-family: var(--font-sans); overflow:hidden; -webkit-font-smoothing:antialiased;
     background-image: radial-gradient(120% 90% at 50% 30%, var(--color-room-2) 0%, var(--color-room-1) 55%, var(--color-room-0) 100%);
   }
-  body::after { /* lamp pool */
+  body::after {
     content:""; position:fixed; inset:0; pointer-events:none;
     background: radial-gradient(90% 70% at 50% 46%, rgba(240,168,60,0.045) 0%, transparent 60%);
   }
@@ -35,25 +35,61 @@
   .tc-readout { font-family:var(--font-mono); font-size:var(--text-readout); color:var(--color-accent); letter-spacing:.06em; font-variant-numeric:tabular-nums; }
   .tc-readout .fps { font-size:var(--text-micro); color:var(--color-ink-2); margin-left:8px; }
 
-  /* ---------- bench grid ---------- */
-  .bench { position:absolute; top:44px; bottom:0; left:0; right:0; display:grid; grid-template-columns:200px 1fr 320px; }
+  /* ---------- spatial grammar (NLE convention) ----------
+     left rail = bin (fetch) · top = monitors (judge) + transport ·
+     bottom = light table (act) · right rail = lab/inspector (decide) */
+  .bench { position:absolute; top:44px; bottom:0; left:0; right:0; display:grid; grid-template-columns:216px minmax(0,1fr) 300px; }
+  .main-col { display:grid; grid-template-rows:auto 54px minmax(0,1fr); min-width:0; min-height:0; }
 
-  /* ---------- bin ---------- */
-  .bin { border-right:1px solid var(--color-line); padding:var(--space-5) var(--space-4); display:flex; flex-direction:column; gap:var(--space-6); }
+  /* ---------- bin rail ---------- */
+  .bin { border-right:1px solid var(--color-line); padding:var(--space-5) var(--space-4); display:flex; flex-direction:column; gap:var(--space-5); overflow-y:auto; }
   .bin-label { font-family:var(--font-mono); font-size:var(--text-micro); letter-spacing:var(--tracking-edge); color:var(--color-ink-2); text-transform:uppercase; }
-  .canister { display:flex; align-items:center; gap:14px; cursor:pointer; border-radius:6px; padding:4px; margin:-4px; transition:background var(--motion-fast) var(--ease-out); }
+  .canister { display:flex; align-items:center; gap:12px; cursor:pointer; border-radius:6px; padding:4px; margin:-4px; transition:background var(--motion-fast) var(--ease-out); }
   .canister:hover { background:rgba(255,255,255,0.03); }
   .canister.selected .can { border-color:rgba(240,168,60,0.55); box-shadow:inset 0 0 0 5px #0d0d11, inset 0 0 0 6px #26262e, 0 0 12px rgba(240,168,60,0.18); }
-  .can { width:48px; height:48px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #26262e, #141419 62%, #0b0b0e); border:1px solid #2a2a33; box-shadow:inset 0 0 0 5px #0d0d11, inset 0 0 0 6px #26262e, 0 2px 6px rgba(0,0,0,0.6); position:relative; flex-shrink:0; }
-  .can::after { content:""; position:absolute; inset:8px; border-radius:50%; border:1px dashed rgba(255,255,255,0.08); }
+  .can { width:40px; height:40px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #26262e, #141419 62%, #0b0b0e); border:1px solid #2a2a33; box-shadow:inset 0 0 0 5px #0d0d11, inset 0 0 0 6px #26262e, 0 2px 6px rgba(0,0,0,0.6); position:relative; flex-shrink:0; }
+  .can::after { content:""; position:absolute; inset:6px; border-radius:50%; border:1px dashed rgba(255,255,255,0.08); }
   .canister .meta { font-family:var(--font-mono); font-size:var(--text-label); color:var(--color-ink-1); line-height:1.7; }
   .canister .meta em { font-style:normal; color:var(--color-ink-2); }
   .canister.selected .meta { color:var(--color-ink-0); }
   .bin-note { margin-top:auto; font-family:var(--font-mono); font-size:var(--text-micro); color:var(--color-ink-2); line-height:1.9; border-top:1px solid var(--color-line); padding-top:14px; }
 
-  /* ---------- light table ---------- */
-  .table-wrap { position:relative; padding:30px 24px 26px; }
-  .table { position:absolute; inset:12px 8px 12px 4px; border-radius:14px;
+  /* ---------- monitors ---------- */
+  .monitors { display:grid; grid-template-columns:1fr 1.35fr; gap:14px; padding:16px 20px 10px; }
+  .monitor { border:1px solid var(--color-line-strong); border-radius:10px; background:var(--color-room-0); padding:10px 10px 8px; box-shadow:0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04); min-width:0; }
+  .monitor.program { border-color:rgba(240,168,60,0.28); }
+  .frame-view { aspect-ratio:16/9; border-radius:6px; position:relative; overflow:hidden; transition:background var(--motion-med) var(--ease-out); }
+  .frame-view::before { content:""; position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,0.028) 1px, transparent 1px); background-size:3px 3px; animation:weave .9s steps(2) infinite; }
+  @keyframes weave { 0%{transform:translate(0,0)} 50%{transform:translate(.6px,-.4px)} 100%{transform:translate(0,0)} }
+  .frame-view .figure { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); width:26%; height:74%; background:radial-gradient(ellipse at 50% 22%, rgba(255,235,200,0.5), rgba(20,14,8,0.9) 75%); border-radius:50% 50% 0 0 / 55% 55% 0 0; }
+  .frame-view .safe { position:absolute; inset:6% 8%; border:1px dashed rgba(255,255,255,0.14); border-radius:2px; pointer-events:none; }
+  .m-label { display:flex; justify-content:space-between; align-items:center; margin-top:9px; font-family:var(--font-mono); font-size:var(--text-label); color:var(--color-ink-2); letter-spacing:.1em; }
+  .m-label .tc { color:var(--color-accent); font-size:var(--text-readout); font-variant-numeric:tabular-nums; }
+  .m-label .src-name { color:var(--color-ink-1); }
+  /* source monitor filmstrip */
+  .thumbs { margin-top:8px; height:30px; display:flex; border-radius:4px; overflow:hidden; border:1px solid rgba(255,255,255,0.05); background:#0a0a0d; position:relative; }
+  .thumbs::before { content:""; position:absolute; left:0; right:0; top:0; height:4px; background-image:radial-gradient(circle, var(--color-sprocket) 1.4px, transparent 1.9px); background-size:11px 4px; background-repeat:repeat-x; opacity:.7; }
+  .thumb { width:20px; height:100%; flex-shrink:0; border-right:1px solid rgba(0,0,0,0.5); position:relative; }
+  .thumb:last-child { border-right:none; }
+  .thumb.sel { outline:1px solid var(--color-accent); outline-offset:-1px; }
+
+  /* ---------- transport band ---------- */
+  .transport { display:flex; align-items:center; gap:16px; padding:0 20px; border-top:1px solid var(--color-line); border-bottom:1px solid var(--color-line); background:rgba(255,255,255,0.012); }
+  .shuttle { width:52px; height:52px; border-radius:50%; border:1px solid #2c2c35; background:radial-gradient(circle at 38% 32%, #1d1d24, #0e0e12 70%); position:relative; flex-shrink:0; box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.06); }
+  .shuttle .needle { position:absolute; left:50%; top:50%; width:2px; height:18px; background:linear-gradient(180deg, var(--color-accent), transparent); transform-origin:50% 100%; transform:translate(-50%,-100%) rotate(-38deg); border-radius:2px; }
+  .shuttle.playing .needle { animation:shuttle-needle 1.2s linear infinite; }
+  @keyframes shuttle-needle { from{transform:translate(-50%,-100%) rotate(-38deg)} to{transform:translate(-50%,-100%) rotate(38deg)} }
+  .shuttle .hub { position:absolute; left:50%; top:50%; width:7px; height:7px; margin:-3.5px; border-radius:50%; background:#26262e; }
+  .tbtns { display:flex; gap:6px; flex-wrap:wrap; }
+  .tbtn { font-family:var(--font-mono); font-size:var(--text-label); color:var(--color-ink-1); background:rgba(255,255,255,0.03); border:1px solid var(--color-line); border-radius:5px; padding:7px 10px; cursor:pointer; transition:all var(--motion-fast); letter-spacing:.04em; }
+  .tbtn:hover { color:var(--color-ink-0); border-color:var(--color-line-strong); }
+  .tbtn.active { color:var(--color-accent); border-color:var(--color-accent-line); background:var(--color-accent-dim); }
+  .transport .hint { margin-left:auto; font-family:var(--font-mono); font-size:var(--text-micro); color:var(--color-ink-2); letter-spacing:.04em; white-space:nowrap; }
+  .transport .hint b { color:var(--color-ink-1); font-weight:500; }
+
+  /* ---------- light table (timeline) ---------- */
+  .table-wrap { position:relative; padding:24px 20px 22px; min-height:0; }
+  .table { position:absolute; inset:10px 8px 10px 4px; border-radius:14px;
     background:radial-gradient(120% 100% at 50% 0%, var(--color-table-2) 0%, var(--color-table-1) 45%, var(--color-table-0) 100%);
     border:1px solid var(--color-table-edge);
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 24px 60px rgba(0,0,0,0.55), 0 0 90px rgba(240,168,60,0.05);
@@ -62,7 +98,7 @@
     background:repeating-linear-gradient(90deg, transparent 0 119px, rgba(255,255,255,0.025) 119px 120px),
                repeating-linear-gradient(0deg, transparent 0 59px, rgba(255,255,255,0.02) 59px 60px);
   }
-  .table-inner { position:relative; height:100%; display:flex; padding:24px 8px 0 0; }
+  .table-inner { position:relative; height:100%; display:flex; padding:22px 8px 0 0; }
   .scroll-area { flex:1; min-width:0; position:relative; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; display:flex; align-items:center; }
   .scroll-area::-webkit-scrollbar { display:none; }
   .film-col { width:max-content; min-width:100%; flex:none; }
@@ -85,7 +121,7 @@
   .ruler .range-hl { position:absolute; top:0; bottom:0; background:rgba(240,168,60,0.07); border-left:1px solid rgba(240,168,60,0.5); border-right:1px solid rgba(240,168,60,0.5); pointer-events:none; }
 
   /* strips */
-  .strip-stack { display:flex; flex-direction:column; gap:14px; margin-top:26px; padding-bottom:8px; }
+  .strip-stack { display:flex; flex-direction:column; gap:12px; margin-top:24px; padding-bottom:8px; }
   .strip { position:relative; background:var(--color-film-base); border-radius:var(--radius-film); box-shadow:0 3px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); transition:opacity var(--motion-fast); }
   .strip.dim { opacity:0.45; }
   .strip .perf { position:absolute; left:0; right:0; height:7px; background-image:radial-gradient(circle, var(--color-sprocket) 2.6px, transparent 3px); background-size:14px 7px; background-repeat:repeat-x; background-position:4px center; }
@@ -102,6 +138,7 @@
   .shot-c{background:linear-gradient(180deg,#274a3a,#10231b 70%)} .shot-d{background:linear-gradient(150deg,#5c3550,#2a1626 60%,#140a12)}
   .shot-e{background:linear-gradient(190deg,#41586b,#1c2a38 65%)} .shot-f{background:linear-gradient(170deg,#71512f,#38240f 60%,#1a0f06)}
   .shot-g{background:linear-gradient(185deg,#2f4a55,#14262c 65%)} .shot-h{background:linear-gradient(165deg,#54426b,#2a1f38 60%,#130d1a)}
+  .thumb.shot-a,.thumb.shot-b,.thumb.shot-c,.thumb.shot-d,.thumb.shot-e,.thumb.shot-f,.thumb.shot-g,.thumb.shot-h { /* thumbs reuse shot gradients */ }
   .frame .figure { position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:12px; height:60%;
     background:radial-gradient(ellipse at 50% 18%, rgba(255,255,255,0.28), rgba(255,255,255,0.05) 70%, transparent); border-radius:50% 50% 0 0 / 60% 60% 0 0; }
   .frame .figure.dark { background:radial-gradient(ellipse at 50% 18%, rgba(0,0,0,0.4), transparent 70%); }
@@ -109,10 +146,8 @@
   .frame.cart::after { content:""; position:absolute; left:0; right:0; top:0; height:3px; background:repeating-linear-gradient(90deg, rgba(240,168,60,0.55) 0 3px, transparent 3px 6px); }
   .frame.splice::after { content:""; position:absolute; top:0; bottom:0; right:-1px; width:2px; background:var(--color-accent); opacity:.9; box-shadow:0 0 6px rgba(240,168,60,0.6); }
   .frame.splice::before { content:""; position:absolute; top:2px; bottom:2px; right:-4px; width:0; height:0; border-top:4px solid transparent; border-bottom:4px solid transparent; border-left:4px solid var(--color-accent); }
-  /* grease-pencil marks on strip edge */
   .gmark { position:absolute; top:-6px; width:2px; height:8px; background:var(--color-accent); transform:rotate(20deg); box-shadow:0 0 6px rgba(240,168,60,0.7); pointer-events:none; }
   .gmark.in { top:auto; bottom:-6px; }
-  /* lab stamp on applied range */
   .stamp { position:absolute; top:2px; font-family:var(--font-mono); font-size:7px; letter-spacing:.1em; color:rgba(240,168,60,0.85); background:rgba(8,8,10,0.85); padding:1px 4px; border-radius:2px; border:1px solid rgba(240,168,60,0.35); pointer-events:none; white-space:nowrap; }
 
   .strip.overlay { opacity:.92; }
@@ -123,54 +158,31 @@
   .strip.audio .wave { width:26px; height:15px; position:relative; background:repeating-linear-gradient(90deg, rgba(232,230,225,0.5) 0 1.5px, transparent 1.5px 4px); -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%); mask-image:linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%); opacity:.75; }
   .strip.audio .frame.hot .wave { background:repeating-linear-gradient(90deg, var(--color-accent) 0 1.5px, transparent 1.5px 4px); opacity:1; }
 
-  /* source strip on table edge */
-  .strip.source { position:absolute; left:-140px; top:36%; width:360px; transform:rotate(-2.4deg); box-shadow:0 10px 26px rgba(0,0,0,0.6); z-index:3; pointer-events:none; }
+  .strip.source { position:absolute; left:-150px; top:30%; width:360px; transform:rotate(-2.4deg); box-shadow:0 10px 26px rgba(0,0,0,0.6); z-index:3; pointer-events:none; }
   .strip.source .mark-label { position:absolute; top:-20px; font-family:var(--font-mono); font-size:8.5px; color:var(--color-accent); letter-spacing:.1em; white-space:nowrap; }
-  .film-tail { position:absolute; left:-212px; top:392px; width:292px; height:11px; background:linear-gradient(90deg,#0b0b0e,#101014); border:1px solid rgba(255,255,255,0.05); border-right:none; transform:rotate(-5deg); transform-origin:right center; z-index:2; border-radius:2px 0 0 2px; }
+  .film-tail { position:absolute; left:-222px; top:360px; width:292px; height:11px; background:linear-gradient(90deg,#0b0b0e,#101014); border:1px solid rgba(255,255,255,0.05); border-right:none; transform:rotate(-5deg); transform-origin:right center; z-index:2; border-radius:2px 0 0 2px; }
   .film-tail::before { content:""; position:absolute; inset:0; background-image:radial-gradient(circle, var(--color-sprocket) 1.8px, transparent 2.4px); background-size:12px 11px; background-repeat:repeat-x; background-position:3px center; opacity:.8; }
   .strip-tag { position:absolute; left:-56px; top:50%; transform:translateY(-50%) rotate(180deg); writing-mode:vertical-rl; font-family:var(--font-mono); font-size:var(--text-micro); letter-spacing:var(--tracking-edge); color:var(--color-ink-2); text-transform:uppercase; white-space:nowrap; }
 
-  /* playhead = gate line on the table */
   .playhead { position:absolute; top:8px; bottom:8px; left:56%; width:1px; background:linear-gradient(180deg, transparent, var(--color-accent) 12%, var(--color-accent) 88%, transparent); box-shadow:0 0 10px rgba(240,168,60,0.55); z-index:4; pointer-events:none; }
   .playhead::before { content:""; position:absolute; top:-2px; left:-4px; width:9px; height:9px; background:var(--color-accent); transform:rotate(45deg); box-shadow:0 0 8px rgba(240,168,60,0.8); }
 
-  /* ---------- gate column ---------- */
-  .gate-col { border-left:1px solid var(--color-line); display:flex; flex-direction:column; background:linear-gradient(180deg, rgba(255,255,255,0.012), transparent 40%); }
-  .gate { margin:18px 18px 0; border-radius:var(--radius-gate); border:1px solid #26262e; background:#050507; padding:10px; box-shadow:0 10px 30px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(0,0,0,0.8); position:relative; }
-  .gate .frame-view { aspect-ratio:16/9; border-radius:4px; position:relative; overflow:hidden; transition:background var(--motion-med) var(--ease-out); }
-  .gate .frame-view::before { content:""; position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,0.028) 1px, transparent 1px); background-size:3px 3px; animation:weave .9s steps(2) infinite; }
-  @keyframes weave { 0%{transform:translate(0,0)} 50%{transform:translate(.6px,-.4px)} 100%{transform:translate(0,0)} }
-  .gate .frame-view .figure { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); width:26%; height:74%; background:radial-gradient(ellipse at 50% 22%, rgba(255,235,200,0.5), rgba(20,14,8,0.9) 75%); border-radius:50% 50% 0 0 / 55% 55% 0 0; }
-  .gate .gate-label { display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-family:var(--font-mono); font-size:var(--text-label); color:var(--color-ink-2); letter-spacing:.1em; }
-  .gate .gate-label .tc { color:var(--color-accent); font-size:var(--text-readout); }
-
-  /* transport */
-  .transport { margin:16px 18px 0; display:flex; align-items:center; gap:10px; }
-  .shuttle { width:70px; height:70px; border-radius:50%; border:1px solid #2c2c35; background:radial-gradient(circle at 38% 32%, #1d1d24, #0e0e12 70%); position:relative; flex-shrink:0; box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.06); }
-  .shuttle .needle { position:absolute; left:50%; top:50%; width:2px; height:24px; background:linear-gradient(180deg, var(--color-accent), transparent); transform-origin:50% 100%; transform:translate(-50%,-100%) rotate(-38deg); border-radius:2px; transition:transform var(--motion-med) var(--ease-shuttle); }
-  .shuttle.playing .needle { animation:shuttle-needle 1.2s linear infinite; }
-  @keyframes shuttle-needle { from{transform:translate(-50%,-100%) rotate(-38deg)} to{transform:translate(-50%,-100%) rotate(38deg)} }
-  .shuttle .hub { position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px; border-radius:50%; background:#26262e; }
-  .tbtns { display:flex; gap:6px; flex-wrap:wrap; }
-  .tbtn { font-family:var(--font-mono); font-size:var(--text-label); color:var(--color-ink-1); background:rgba(255,255,255,0.03); border:1px solid var(--color-line); border-radius:5px; padding:7px 10px; cursor:pointer; transition:all var(--motion-fast); letter-spacing:.04em; }
-  .tbtn:hover { color:var(--color-ink-0); border-color:var(--color-line-strong); }
-  .tbtn.active { color:var(--color-accent); border-color:var(--color-accent-line); background:var(--color-accent-dim); }
-  .tbtn.warn.active { color:var(--color-danger); border-color:rgba(217,106,95,0.4); background:rgba(217,106,95,0.08); }
-  .transport .hint { font-family:var(--font-mono); font-size:var(--text-micro); color:var(--color-ink-2); line-height:1.9; letter-spacing:.04em; }
-  .transport .hint b { color:var(--color-ink-1); font-weight:500; }
-
-  /* lab passes */
-  .lab { margin-top:auto; border-top:1px solid var(--color-line); padding:14px 18px 18px; }
+  /* ---------- lab rail ---------- */
+  .lab-col { border-left:1px solid var(--color-line); display:flex; flex-direction:column; background:linear-gradient(180deg, rgba(255,255,255,0.012), transparent 40%); min-height:0; }
+  .lab { padding:16px 16px 14px; border-bottom:1px solid var(--color-line); }
   .lab-label { font-family:var(--font-mono); font-size:var(--text-label); letter-spacing:var(--tracking-edge); color:var(--color-ink-2); text-transform:uppercase; margin-bottom:10px; }
-  .passes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .passes { display:grid; grid-template-columns:1fr; gap:8px; }
   .pass { border:1px solid var(--color-line); border-radius:6px; padding:9px 10px; background:rgba(255,255,255,0.015); font-family:var(--font-mono); font-size:var(--text-label); color:var(--color-ink-1); line-height:1.6; cursor:pointer; transition:all var(--motion-fast); text-align:left; }
   .pass b { display:block; font-size:var(--text-label); color:var(--color-ink-0); font-weight:500; margin-bottom:2px; }
   .pass:hover { border-color:var(--color-line-strong); }
   .pass.active { border-color:var(--color-accent-line); background:var(--color-accent-dim); }
   .pass.active b { color:var(--color-accent); }
-  .pass.applied::after { content:" ✓"; color:var(--color-accent); }
+  .selinfo { padding:14px 16px; font-family:var(--font-mono); font-size:var(--text-label); color:var(--color-ink-2); line-height:2; }
+  .selinfo .row { display:flex; justify-content:space-between; }
+  .selinfo .row b { color:var(--color-ink-0); font-weight:500; }
+  .selinfo .row .tc { color:var(--color-accent); }
+  .lab-foot { margin-top:auto; padding:12px 16px; border-top:1px solid var(--color-line); font-family:var(--font-mono); font-size:var(--text-micro); color:var(--color-ink-2); line-height:1.9; letter-spacing:.04em; }
 
-  /* status line */
   .statusbar { position:absolute; bottom:0; left:0; right:0; height:26px; display:flex; align-items:center; gap:18px; padding:0 16px; border-top:1px solid var(--color-line); background:rgba(8,8,10,0.8); font-family:var(--font-mono); font-size:var(--text-micro); color:var(--color-ink-2); letter-spacing:.05em; z-index:15; }
   .statusbar .mode { color:var(--color-accent); }
   .statusbar .spacer { flex:1; }
@@ -181,7 +193,7 @@
   <div class="brand"><b>BENCH</b>&nbsp;&nbsp;edit bay 01</div>
   <div class="seq-meta">SEQ_0142 · 23.976 fps · 4K RAW</div>
   <div class="spacer"></div>
-  <div class="tc-readout"><span id="tcMain">00:01:10:00</span><span class="fps">TC</span></div>
+  <div class="tc-readout"><span id="tcMain">00:01:10:00</span><span class="fps">TC · PROGRAM</span></div>
 </header>
 
 <main class="bench">
@@ -191,75 +203,94 @@
     <div class="canister" data-can="A_CAM_02"><div class="can"></div><div class="meta">A_CAM_02<br><em>388 ft · 23.976</em></div></div>
     <div class="canister" data-can="DRONE_4K"><div class="can"></div><div class="meta">DRONE_4K<br><em>96 ft · 59.94</em></div></div>
     <div class="canister" data-can="WILD_07"><div class="can"></div><div class="meta">WILD_07<br><em>205 ft · 23.976</em></div></div>
-    <div class="bin-note">select a canister, then drag<br>a strip onto the table to trim</div>
+    <div class="bin-note">select a canister,<br>then drag a strip onto the table</div>
   </aside>
 
-  <section class="table-wrap">
-    <div class="table">
-      <div class="table-inner">
-        <div class="gutter" id="gutter"></div>
-        <div class="scroll-area" id="scrollArea">
-          <div class="film-col" id="filmCol">
-            <div class="ruler" id="ruler"></div>
-            <div class="strip-stack">
-              <div class="strip overlay" data-layer="V2" data-label="V2 · titles / gfx" style="width:100%">
-                <div class="perf top"></div><div class="perf bottom"></div>
-                <div class="frames" id="frames-overlay"></div>
-              </div>
-              <div class="strip main" data-layer="V1" data-label="V1 · program" style="width:100%">
-                <div class="perf top"></div><div class="perf bottom"></div>
-                <div class="frames" id="frames-main"></div>
-              </div>
-              <div class="strip audio" data-layer="A1" data-label="A1 · mix" style="width:100%">
-                <div class="perf top"></div><div class="perf bottom"></div>
-                <div class="frames" id="frames-audio"></div>
+  <div class="main-col">
+    <div class="monitors">
+      <div class="monitor source">
+        <div class="frame-view shot-c" id="srcFrame"><div class="figure"></div><div class="safe"></div></div>
+        <div class="m-label"><span>SOURCE · <span class="src-name" id="srcName">A_CAM_01</span></span><span class="tc" id="tcSrc">00:04:31:12</span></div>
+        <div class="thumbs" id="srcThumbs"></div>
+      </div>
+      <div class="monitor program">
+        <div class="frame-view shot-e" id="gateFrame"><div class="figure"></div><div class="safe"></div></div>
+        <div class="m-label"><span>PROGRAM · GATE</span><span class="tc" id="tcGate">00:01:10:00</span></div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <div class="shuttle" id="shuttle"><div class="needle"></div><div class="hub"></div></div>
+      <div class="tbtns">
+        <button class="tbtn" id="btnPlay" title="space">▶ PLAY</button>
+        <button class="tbtn" id="btnJ">J ◀◀</button>
+        <button class="tbtn" id="btnK">K ◼</button>
+        <button class="tbtn" id="btnL">L ▶▶</button>
+        <button class="tbtn" id="btnIn">I IN</button>
+        <button class="tbtn" id="btnOut">O OUT</button>
+        <button class="tbtn" id="btnRazor">RAZOR</button>
+      </div>
+      <div class="hint"><b>scroll</b> shuttle · <b>space</b> play · <b>JKL</b> · <b>I/O</b> mark · <b>razor</b>+click cut</div>
+    </div>
+
+    <section class="table-wrap">
+      <div class="table">
+        <div class="table-inner">
+          <div class="gutter" id="gutter"></div>
+          <div class="scroll-area" id="scrollArea">
+            <div class="film-col" id="filmCol">
+              <div class="ruler" id="ruler"></div>
+              <div class="strip-stack">
+                <div class="strip overlay" data-layer="V2" data-label="V2 · titles / gfx" style="width:100%">
+                  <div class="perf top"></div><div class="perf bottom"></div>
+                  <div class="frames" id="frames-overlay"></div>
+                </div>
+                <div class="strip main" data-layer="V1" data-label="V1 · program" style="width:100%">
+                  <div class="perf top"></div><div class="perf bottom"></div>
+                  <div class="frames" id="frames-main"></div>
+                </div>
+                <div class="strip audio" data-layer="A1" data-label="A1 · mix" style="width:100%">
+                  <div class="perf top"></div><div class="perf bottom"></div>
+                  <div class="frames" id="frames-audio"></div>
+                </div>
               </div>
             </div>
           </div>
         </div>
+        <div class="playhead" id="playhead"><span class="tc" id="tcPlayhead">00:01:10:00</span></div>
       </div>
-      <div class="playhead" id="playhead"><span class="tc" id="tcPlayhead">00:01:10:00</span></div>
-    </div>
-    <div class="film-tail"></div>
-    <div class="strip source">
-      <div class="strip-tag">SOURCE · A_CAM_01</div>
-      <div class="perf top"></div><div class="perf bottom"></div>
-      <div class="frames" id="frames-source"></div>
-      <div class="mark-label" style="left:62%">OUT 00:04:31:12</div>
-      <div class="mark-label" style="left:88%">IN 00:05:02:19</div>
-    </div>
-  </section>
+      <div class="film-tail"></div>
+      <div class="strip source">
+        <div class="strip-tag">SOURCE · A_CAM_01</div>
+        <div class="perf top"></div><div class="perf bottom"></div>
+        <div class="frames" id="frames-source"></div>
+        <div class="mark-label" style="left:62%">OUT 00:04:31:12</div>
+        <div class="mark-label" style="left:88%">IN 00:05:02:19</div>
+      </div>
+    </section>
+  </div>
 
-  <aside class="gate-col">
-    <div class="gate">
-      <div class="frame-view shot-e" id="gateFrame"><div class="figure"></div></div>
-      <div class="gate-label"><span>GATE · PROGRAM</span><span class="tc" id="tcGate">00:01:10:00</span></div>
-    </div>
-    <div class="transport">
-      <div class="shuttle" id="shuttle"><div class="needle"></div><div class="hub"></div></div>
-      <div style="flex:1">
-        <div class="tbtns">
-          <button class="tbtn" id="btnPlay" title="space">▶ PLAY</button>
-          <button class="tbtn" id="btnJ">J ◀◀</button>
-          <button class="tbtn" id="btnK">K ◼</button>
-          <button class="tbtn" id="btnL">L ▶▶</button>
-          <button class="tbtn" id="btnIn">I IN</button>
-          <button class="tbtn" id="btnOut">O OUT</button>
-          <button class="tbtn" id="btnRazor">RAZOR</button>
-        </div>
-        <div class="hint" style="margin-top:8px">
-          <b>scroll</b> shuttle · <b>space</b> play · <b>JKL</b> shuttle · <b>I/O</b> mark · <b>razor</b> cut on click
-        </div>
-      </div>
-    </div>
+  <aside class="lab-col">
     <div class="lab">
-      <div class="lab-label">Lab passes · click to apply to selection</div>
+      <div class="lab-label">Lab passes · apply to selection</div>
       <div class="passes" id="passes">
         <button class="pass" data-pass="DEV"><b>DEVELOP</b>color · node pass</button>
         <button class="pass" data-pass="MIX"><b>MIX</b>audio · stems</button>
         <button class="pass" data-pass="OPTIC"><b>OPTIC</b>effects · lens</button>
         <button class="pass" data-pass="PRINT"><b>PRINT</b>titles · type</button>
       </div>
+    </div>
+    <div class="selinfo">
+      <div class="lab-label">Selection</div>
+      <div class="row"><span>IN</span><span class="tc" id="labIn">—</span></div>
+      <div class="row"><span>OUT</span><span class="tc" id="labOut">—</span></div>
+      <div class="row"><span>DURATION</span><b id="labDur">—</b></div>
+      <div class="row"><span>LAYER</span><b id="labLayer">V1</b></div>
+    </div>
+    <div class="lab-foot">
+      grease pencil marks live on the film edge.<br>
+      passes are chemistry, not modes.<br>
+      the gate never moves — the film does.
     </div>
   </aside>
 </main>
@@ -290,8 +321,8 @@
     for (let i=0;i<n;i++){
       const f=document.createElement('div');
       const shot=shots[(i+(opts.offset||0))%shots.length];
-      f.className='frame '+shot+(i%3!==2?' figure-wrap':'');
-      if((i%3!==2)) { const g=document.createElement('div'); g.className='figure'+((i%4===0)?' dark':''); f.appendChild(g); }
+      f.className='frame '+shot;
+      if(i%3!==2) { const g=document.createElement('div'); g.className='figure'+((i%4===0)?' dark':''); f.appendChild(g); }
       if(opts.spliceAt?.includes(i)) f.classList.add('splice');
       if(opts.cartAt?.includes(i)) f.className+=' cart';
       if(opts.titleAt?.includes(i)) f.classList.add('has-title');
@@ -306,6 +337,14 @@
     for(let i=0;i<FRAMES;i++){const f=document.createElement('div');f.className='frame'+(i>=30&&i<=38?' hot':'');
       const w=document.createElement('div');w.className='wave';f.appendChild(w);frag.appendChild(f);}el.appendChild(frag);})();
   makeFrames(fs, 24, {offset:5});
+
+  // source monitor thumbs
+  (()=>{
+    const el=$('#srcThumbs'), frag=document.createDocumentFragment();
+    for(let i=0;i<40;i++){const t=document.createElement('div');
+      t.className='thumb '+shots[(i+2)%shots.length]+(i===9?' sel':'');frag.appendChild(t);}
+    el.appendChild(frag);
+  })();
 
   // ruler
   (()=>{
@@ -327,13 +366,11 @@
   // ---------- geometry helpers ----------
   const sa=$('#scrollArea'), filmCol=$('#filmCol'), playhead=$('#playhead');
   const gateX = () => { const r=sa.getBoundingClientRect(), p=playhead.getBoundingClientRect(); return p.left - r.left; };
-  // content-x of frame i center within .frames (margin-left 8 + i*34 + 17)
   const frameContentX = i => 8 + i*FRAME_W + FRAME_W/2;
   const contentToScroll = cx => cx - gateX();
   const scrollToFrame = i => { sa.scrollLeft = Math.max(0, contentToScroll(frameContentX(i))); };
   const frameAtGate = () => {
-    const r=sa.getBoundingClientRect();
-    const cx = sa.scrollLeft + gateX();           // content coord under gate
+    const cx = sa.scrollLeft + gateX();
     const i = Math.round((cx - 8 - FRAME_W/2)/FRAME_W);
     return Math.max(0, Math.min(FRAMES-1, i));
   };
@@ -347,14 +384,12 @@
     const i = state.playing || state.razor ? frameAtGate() : state.selFrame;
     const tc = tcOf(i);
     $('#tcMain').textContent = tc; $('#tcPlayhead').textContent = tc; $('#tcGate').textContent = tc;
-    // gate frame = shot class of main frame at gate
     const fr = fm.children[i];
     if (fr) {
       const shot = [...fr.classList].find(c=>c.startsWith('shot-'));
       const gv = $('#gateFrame');
-      if (shot) { ['shot-a','shot-b','shot-c','shot-d','shot-e','shot-f','shot-g','shot-h'].forEach(c=>gv.classList.remove(c)); gv.classList.add(shot); }
+      if (shot) { shots.forEach(c=>gv.classList.remove(c)); gv.classList.add(shot); }
     }
-    // selected frame highlight
     $$('#frames-main .frame').forEach((f,j)=>f.classList.toggle('sel', j===i && !state.playing));
   }
   sa.addEventListener('scroll', ()=>{ if(!state.playing) state.selFrame = frameAtGate(); syncReadouts(); }, {passive:true});
@@ -363,7 +398,6 @@
   function drawMarks(){
     $$('.gmark').forEach(m=>m.remove());
     $$('.stamp').forEach(m=>m.remove());
-    // ruler marks + range
     $$('#ruler .mark-in,#ruler .mark-out,#ruler .range-hl').forEach(m=>m.remove());
     const {in:a,out:b}=state.marks;
     if(a!=null){const m=document.createElement('div');m.className='mark-in';m.style.left=(a*FRAME_W)+'px';$('#ruler').appendChild(m);
@@ -374,7 +408,16 @@
       const r=document.createElement('div');r.className='range-hl';r.style.left=(lo*FRAME_W)+'px';r.style.width=((hi-lo)*FRAME_W)+'px';$('#ruler').appendChild(r);
       $('#selStatus').textContent='selection: '+tcOf(lo)+' → '+tcOf(hi)+' ('+(hi-lo)+'f)';
       $('#markStatus').textContent='IN '+tcOf(a)+' · OUT '+tcOf(b);
-    } else { $('#selStatus').textContent='no selection'; $('#markStatus').textContent = a!=null? 'IN '+tcOf(a):''; }
+      $('#labIn').textContent=tcOf(a); $('#labOut').textContent=tcOf(b);
+      const d=Math.abs(hi-lo);
+      $('#labDur').textContent='00:00:'+String(Math.floor(d/24)).padStart(2,'0')+':'+String(d%24).padStart(2,'0');
+    } else {
+      $('#selStatus').textContent='no selection';
+      $('#markStatus').textContent = a!=null? 'IN '+tcOf(a):'';
+      $('#labIn').textContent=a!=null?tcOf(a):'—';
+      $('#labOut').textContent=b!=null?tcOf(b):'—';
+      $('#labDur').textContent='—';
+    }
   }
   function setMark(which){
     const i = state.playing ? frameAtGate() : state.selFrame;
@@ -405,7 +448,6 @@
     if(on){last=performance.now();raf=requestAnimationFrame(tick);} else cancelAnimationFrame(raf); }
   $('#btnPlay').onclick=()=>{ if(!state.playing){ state.dir=1; if(state.speed===0) state.speed=1; } setPlay(!state.playing); };
   $('#btnK').onclick=()=>setPlay(false);
-  const shuttle=speed=>{ if(state.playing){state.speed=speed;state.dir=1;} else {state.dir=1;state.speed=speed;setPlay(true);} };
   $('#btnJ').onclick=()=>{ if(state.playing){state.dir=-1;state.speed=2;} else {state.dir=-1;state.speed=2;setPlay(true);} };
   $('#btnL').onclick=()=>{ state.dir=1;state.speed=2;setPlay(true); };
   addEventListener('keydown',e=>{
@@ -424,25 +466,21 @@
     $$('.strip').forEach(s=>s.classList.toggle('dim', s.dataset.layer!==layer));
     $$('.gutter .glabel').forEach(g=>g.classList.toggle('active', g.dataset.layer===layer));
     $('#layerStatus').textContent='layer: '+layer;
+    $('#labLayer').textContent=layer;
   }
-  // gutter labels
   (()=>{
-    const gut=$('#gutter'),gr=gut.getBoundingClientRect();
+    const gut=$('#gutter');
     $$('.strip[data-label]').forEach(s=>{
       const d=document.createElement('div');d.className='glabel';d.textContent=s.dataset.label;d.dataset.layer=s.dataset.layer;
-      d.style.top=(s.getBoundingClientRect().top+s.getBoundingClientRect().height/2-gr.top)+'px';
       d.onclick=()=>selectLayer(s.dataset.layer);gut.appendChild(d);
     });
-    // initial label for source strip tag already static; position main labels post-layout
   })();
-  // position labels after layout settles (scroll doesn't affect y)
   requestAnimationFrame(()=>{
     const gut=$('#gutter'),gr=gut.getBoundingClientRect();
     $$('.gutter .glabel').forEach((g,i)=>{
       const s=$$('.strip[data-label]')[i]; if(!s)return;
       g.style.top=(s.getBoundingClientRect().top+s.getBoundingClientRect().height/2-gr.top)+'px';
     });
-    // initial gate position: frame 37
     scrollToFrame(37); syncReadouts(); drawMarks();
   });
 
@@ -451,7 +489,6 @@
     p.onclick=()=>{
       $$('#passes .pass').forEach(x=>{x.classList.remove('active');});
       p.classList.add('active'); state.pass=p.dataset.pass;
-      // stamp on main strip across selection (or single frame)
       $$('.stamp').forEach(m=>m.remove());
       const {in:a,out:b}=state.marks;
       const lo=a!=null&&b!=null?Math.min(a,b):state.selFrame, hi=a!=null&&b!=null?Math.max(a,b):state.selFrame;
@@ -461,11 +498,16 @@
     };
   });
 
-  // ---------- bin ----------
-  $$('.canister').forEach(c=>c.onclick=()=>{
+  // ---------- bin / source monitor ----------
+  const srcShots=['shot-c','shot-b','shot-g','shot-e'];
+  $$('.canister').forEach((c,idx)=>c.onclick=()=>{
     $$('.canister').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');
     state.canister=c.dataset.can;
     document.querySelector('.strip.source .strip-tag').textContent='SOURCE · '+state.canister;
+    $('#srcName').textContent=state.canister;
+    $('#srcFrame').className='frame-view '+srcShots[idx%srcShots.length];
+    $('#srcFrame').innerHTML='<div class="figure"></div><div class="safe"></div>';
+    fs.querySelectorAll('.frame').forEach((f,i)=>{f.className='frame '+shots[(i+idx*3)%shots.length];});
   });
 
   syncReadouts();
