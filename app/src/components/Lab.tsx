@@ -1,6 +1,8 @@
 import { css, cx } from '../../styled-system/css'
 import { tcOf, durOf, type Marks, type PassId } from '../lib/film'
+import { Palette, Waves, Aperture, Printer } from 'lucide-react'
 import { BenchButton } from './ui/button'
+import { BenchIcon } from './ui/icon'
 
 const rail = css({
   gridArea: 'lab',
@@ -14,8 +16,7 @@ const lab = css({
 const passes = css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--spacing-2)' })
 const pass = css({
   aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center',
-  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-body)',
-  color: 'var(--colors-fg-secondary)', lineHeight: '1',
+  color: 'var(--colors-fg-secondary)',
 })
 const passDone = css({ '&::after': { content: '"·"', position: 'absolute', top: '4px', right: '6px', fontSize: 'var(--font-sizes-micro)', color: 'var(--colors-fg-primary)' } })
 const readout = css({
@@ -27,11 +28,11 @@ const readout = css({
   '& .row': { display: 'flex', justifyContent: 'space-between' },
 })
 
-const PASSES: { id: PassId; glyph: string; name: string }[] = [
-  { id: 'DEV',   glyph: '◉', name: 'develop' },
-  { id: 'MIX',   glyph: '∿', name: 'mix' },
-  { id: 'OPTIC', glyph: '◇', name: 'optic' },
-  { id: 'PRINT', glyph: '▭', name: 'print' },
+const PASSES: { id: PassId; icon: Parameters<typeof BenchIcon>[0]['icon']; name: string }[] = [
+  { id: 'DEV',   icon: Palette,  name: 'develop' },
+  { id: 'MIX',   icon: Waves,    name: 'mix' },
+  { id: 'OPTIC', icon: Aperture, name: 'optic' },
+  { id: 'PRINT', icon: Printer,  name: 'print' },
 ]
 
 export default function Lab({ marks, layer, pass, setPass, applied }: {
@@ -56,7 +57,7 @@ export default function Lab({ marks, layer, pass, setPass, applied }: {
               aria-label={p.name}
               onClick={() => setPass(pass === p.id ? null : p.id)}
             >
-              {p.glyph}
+              <BenchIcon icon={p.icon} />
             </BenchButton>
           ))}
         </div>
