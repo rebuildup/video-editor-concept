@@ -64,12 +64,12 @@ const projectPanel = `
   </div>
   <div class="panel-body">
     <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb"></span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb"></span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb"></span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
+    <div class="footage selected" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art" style="background:linear-gradient(160deg,#3a4a5e 0%,#22303f 55%,#4a3a2e 100%)"></span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art" style="background:linear-gradient(200deg,#4a3f55 0%,#2c2438 60%,#54402e 100%)"></span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art" style="background:linear-gradient(120deg,#2e4a44 0%,#1f302c 55%,#3e4a2e 100%)"></span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
+    <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
+    <div class="ti selected" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
   </div>
@@ -104,9 +104,9 @@ const viewer = (h=340) => `
         <div style="font-family:var(--font-sans);font-size:${Math.round(h*0.03)}px;color:#8b929c">Field Research Unit</div>
       </div>
     </div>
-    <div style="position:absolute;right:6%;top:14%;font-family:var(--font-mono);font-size:${Math.round(h*0.032)}px;color:#6e7178">EP.04 / 00:01:23:15</div>
-    <div style="position:absolute;right:6%;bottom:14%;width:${Math.round(h*0.2)}px;height:1px;background:rgba(255,255,255,.12)"></div>
-    <div style="position:absolute;right:6%;bottom:calc(14% + ${Math.round(h*0.035)}px);font-family:var(--font-mono);font-size:${Math.round(h*0.03)}px;color:#6e7178">1920×1080 · 29.97</div>
+    <div style="position:absolute;right:6%;top:14%;font-family:var(--font-mono);font-size:${Math.max(9,Math.round(h*0.034))}px;color:#8b929c">EP.04 / 00:01:23:15</div>
+    <div style="position:absolute;right:6%;bottom:14%;width:${Math.round(h*0.2)}px;height:1px;background:rgba(255,255,255,.14)"></div>
+    <div style="position:absolute;right:6%;bottom:calc(14% + ${Math.round(h*0.04)}px);font-family:var(--font-mono);font-size:${Math.max(9,Math.round(h*0.032))}px;color:#8b929c">1920×1080 · 29.97</div>
   </div>
   <div class="res">1920×1080 · 1/2 · 29.97</div>
   <div class="tc">00:01:23:15</div>
@@ -116,7 +116,7 @@ const effectControls = `
 <div class="tabstrip">
   <div class="tab active">Effect Controls</div>
   <div class="tab">Text</div>
-  <div class="tab">Effects & Presets</div>
+  <div class="tab">Effects</div>
   <div class="tab">Preview</div>
   <div class="tab">Info</div>
 </div>
@@ -129,7 +129,7 @@ const effectControls = `
   <div class="section">
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Source Text</span></div>
     <div class="s-body">
-      <div class="prop"><span class="p-label">Text</span><span class="p-value" style="width:auto">Untitled</span></div>
+      <div class="prop"><span class="p-label">Text</span><span class="p-value" style="width:auto">FIELD NOTES.</span></div>
       <div class="prop"><span class="p-label">Font</span><span class="p-value" style="width:auto">Inter Bold</span></div>
       <div class="prop"><span class="p-label">Size</span><span class="p-value">96 px</span></div>
       <div class="prop"><span class="p-label">Fill</span><span class="p-value" style="width:auto"><span class="swatch" style="width:12px;height:12px"></span>#e8e9ec</span></div>
@@ -150,7 +150,9 @@ const effectControls = `
     <span class="spacer"></span>
     <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
   </div>
-  <div class="prop"><span class="p-label">Bluriness</span><span class="p-value keyed">12.0</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
+  <div style="padding:0 var(--space-2) var(--space-2)">
+    <div class="prop"><span class="p-label">Blurriness</span><span class="p-value keyed">12.0</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
+  </div>
 </div>`;
 
 const scopesPanel = `
@@ -212,7 +214,7 @@ const infoPanel = `
 </div>`;
 
 const timeline = (graph=false) => `
-<div class="panel" style="flex:none;height:${graph?340:260}px;display:flex;flex-direction:column">
+<div class="panel" style="flex:none;height:${graph?340:292}px;display:flex;flex-direction:column">
   <div class="panel-head" style="flex:none">
     <span class="title">Timeline</span>
     <div class="seg" style="margin-left:var(--space-2)">
@@ -303,7 +305,7 @@ const statusbar = `
   <span class="num">00:01:23:15</span><span>29.97 fps</span><span>1920×1080</span><span>half</span>
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
-  <span>Selection: hero_001</span>
+  <span>Selection: Title</span>
 </div>`;
 
 function stageComposite(){
