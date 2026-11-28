@@ -85,15 +85,28 @@ const compTabs = `
 const viewer = (h=340) => `
 <div class="viewer" style="height:${h}px">
   <div class="checker"></div>
-  <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px">
+  <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px;background:#101216;overflow:hidden">
     <div style="position:absolute;inset:0;background:
-      radial-gradient(ellipse at 30% 40%, #3a4a5c 0%, transparent 50%),
-      radial-gradient(ellipse at 70% 60%, #4a3a30 0%, transparent 45%),
-      linear-gradient(160deg,#232b36,#14181f 70%)"></div>
-    <div style="position:absolute;left:12%;top:18%;width:34%;height:52%;background:rgba(95,141,255,.28);border:1px solid var(--accent-line);border-radius:2px"></div>
-    <div style="position:absolute;right:14%;bottom:12%;width:26%;height:34%;background:rgba(224,101,95,.2);border:1px solid var(--danger);border-radius:2px"></div>
-    <div style="position:absolute;left:50%;top:8%;width:1px;height:84%;background:rgba(95,141,255,.4)"></div>
-    <div style="position:absolute;top:50%;left:6%;width:88%;height:1px;background:rgba(95,141,255,.4)"></div>
+      radial-gradient(ellipse 80% 60% at 70% 20%, rgba(95,141,255,.14), transparent 60%),
+      linear-gradient(180deg,#141a22 0%,#0e1116 100%)"></div>
+    <div style="position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--accent),transparent 55%)"></div>
+    <div style="position:absolute;left:7%;top:16%;font-family:var(--font-sans);font-weight:800;font-size:${Math.round(h*0.16)}px;line-height:1.02;letter-spacing:-.02em;color:#f2f3f5">
+      FIELD<br>NOTES<span style="color:var(--accent)">.</span>
+    </div>
+    <div style="position:absolute;left:7%;top:${Math.round(h*0.52)}px;width:${Math.round(h*0.5)}px;height:2px;background:var(--accent)"></div>
+    <div style="position:absolute;left:7%;top:${Math.round(h*0.56)}px;font-family:var(--font-sans);font-size:${Math.round(h*0.045)}px;letter-spacing:.14em;text-transform:uppercase;color:#9aa3ad">
+      A Natural Science Documentary — Title Sequence
+    </div>
+    <div style="position:absolute;left:7%;bottom:${Math.round(h*0.12)}px;display:flex;align-items:center;gap:${Math.round(h*0.02)}px">
+      <div style="width:${Math.round(h*0.05)}px;height:${Math.round(h*0.05)}px;background:var(--accent)"></div>
+      <div>
+        <div style="font-family:var(--font-sans);font-size:${Math.round(h*0.038)}px;font-weight:600;color:#e8e9ec">Dr. A. Reyes</div>
+        <div style="font-family:var(--font-sans);font-size:${Math.round(h*0.03)}px;color:#8b929c">Field Research Unit</div>
+      </div>
+    </div>
+    <div style="position:absolute;right:6%;top:14%;font-family:var(--font-mono);font-size:${Math.round(h*0.032)}px;color:#6e7178">EP.04 / 00:01:23:15</div>
+    <div style="position:absolute;right:6%;bottom:14%;width:${Math.round(h*0.2)}px;height:1px;background:rgba(255,255,255,.12)"></div>
+    <div style="position:absolute;right:6%;bottom:calc(14% + ${Math.round(h*0.035)}px);font-family:var(--font-mono);font-size:${Math.round(h*0.03)}px;color:#6e7178">1920×1080 · 29.97</div>
   </div>
   <div class="res">1920×1080 · 1/2 · 29.97</div>
   <div class="tc">00:01:23:15</div>
@@ -138,21 +151,6 @@ const effectControls = `
     <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
   </div>
   <div class="prop"><span class="p-label">Bluriness</span><span class="p-value keyed">12.0</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
-</div>`;
-
-const graphPanel = `
-<div class="tabstrip"><div class="tab active">Graph Editor</div><div class="tab">Speed</div></div>
-<div class="graph" style="height:100%;min-height:160px">
-  <div class="grid-l"></div>
-  <svg viewBox="0 0 600 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-    <path d="M0,160 C100,160 160,60 300,60 C440,60 500,140 600,20" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
-    <path d="M0,160 C100,160 160,60 300,60" fill="none" stroke="var(--ink-tertiary)" stroke-width="1" stroke-dasharray="4 4" opacity=".4"/>
-  </svg>
-  <div class="gpt" style="left:15%;top:80%"></div>
-  <div class="gpt sel" style="left:50%;top:30%"></div>
-  <div class="ghandle sel" style="left:42%;top:42%"></div>
-  <div class="ghandle" style="left:58%;top:22%"></div>
-  <div class="gpt" style="left:82%;top:12%"></div>
 </div>`;
 
 const scopesPanel = `
@@ -237,8 +235,11 @@ const timeline = (graph=false) => `
       </div>
       <div class="graph" style="flex:1;position:relative">
         <div class="grid-l"></div>
+        <div style="position:absolute;left:var(--space-2);top:var(--space-1);font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--ink-tertiary)">Scale — keyframe interpolation</div>
+        <div style="position:absolute;right:var(--space-2);bottom:var(--space-1);font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--ink-tertiary)">time → / value ↑</div>
         <svg viewBox="0 0 600 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
           <path d="M0,160 C100,160 160,60 300,60 C440,60 500,140 600,20" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+          <line x1="0" y1="60" x2="600" y2="60" stroke="var(--line-hairline)" stroke-dasharray="3 4"/>
         </svg>
         <div class="gpt sel" style="left:50%;top:30%"></div>
         <div class="ghandle sel" style="left:42%;top:42%"></div>
@@ -259,31 +260,31 @@ const timeline = (graph=false) => `
         </div>
         <div class="tl-body" style="flex:1">
           <div class="tl-head">
-            <div class="tl-row open"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Adjustment — Grade</span></div></div>
-            <div class="tl-row open selected"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Text — Title</span></div></div>
-            <div class="tl-row open"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Shape — Lower Third</span></div></div>
-            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Footage — plate_02</span></div></div>
-            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Audio — ambient_loop</span></div></div>
+            <div class="tl-row h-g"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Adjustment — Grade</span></div></div>
+            <div class="tl-row h-g selected"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Text — Title</span></div></div>
+            <div class="tl-row h-g"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Shape — Lower Third</span></div></div>
+            <div class="tl-row h-v"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Footage — plate_02</span></div></div>
+            <div class="tl-row h-a"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Audio — ambient_loop</span></div></div>
           </div>
           <div class="tl-rows" style="flex:1">
-            <div class="tl-row open"><div class="track">
+            <div class="tl-row h-g"><div class="track">
               <div class="layer-bar graphic" style="left:0%;width:100%"><div class="trim l"></div><div class="trim r"></div></div>
             </div></div>
-            <div class="tl-row open selected"><div class="track">
+            <div class="tl-row h-g selected"><div class="track">
               <div class="layer-bar graphic selected" style="left:18%;width:55%">
                 <div class="trim l"></div><div class="trim r"></div>
                 <div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:55%"></div><div class="kfd" style="left:75%"></div>
               </div>
             </div></div>
-            <div class="tl-row open"><div class="track">
+            <div class="tl-row h-g"><div class="track">
               <div class="layer-bar graphic" style="left:15%;width:60%"><div class="trim l"></div><div class="trim r"></div>
                 <div class="kfd" style="left:40%"></div>
               </div>
             </div></div>
-            <div class="tl-row"><div class="track">
+            <div class="tl-row h-v"><div class="track">
               <div class="layer-bar video" style="left:10%;width:70%"><div class="trim l"></div><div class="trim r"></div></div>
             </div></div>
-            <div class="tl-row"><div class="track">
+            <div class="tl-row h-a"><div class="track">
               <div class="layer-bar audio" style="left:5%;width:80%">
                 <div class="trim l"></div><div class="trim r"></div>
                 <div class="waveform"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
@@ -328,7 +329,7 @@ function stageAnimate(){
       ${compTabs}${viewer(280)}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel" style="width:320px;flex:none">${graphPanel}</div>
+    <div class="right panel" style="width:300px;flex:none">${effectControls}</div>
   </div>
   <div class="splitter v"></div>
   ${timeline(true)}
@@ -376,14 +377,14 @@ function stageReview(){
         </div>
         <div class="tl-body" style="flex:1">
           <div class="tl-head">
-            <div class="tl-row open"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">hero_001</span></div></div>
-            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">ambient_loop</span></div></div>
+            <div class="tl-row h-v"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">hero_001</span></div></div>
+            <div class="tl-row h-a"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">ambient_loop</span></div></div>
           </div>
           <div class="tl-rows" style="flex:1">
-            <div class="tl-row open"><div class="track">
+            <div class="tl-row h-v"><div class="track">
               <div class="layer-bar video" style="left:10%;width:70%"><div class="trim l"></div><div class="trim r"></div></div>
             </div></div>
-            <div class="tl-row"><div class="track">
+            <div class="tl-row h-a"><div class="track">
               <div class="layer-bar audio" style="left:5%;width:80%"><div class="trim l"></div><div class="trim r"></div>
                 <div class="waveform"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
               </div>

@@ -268,7 +268,9 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   overflow: hidden; display: flex; flex-direction: column; }
 .tl-rows { flex: 1; overflow: auto; position: relative; }
 .tl-row { display: flex; height: var(--layer-row-h); align-items: center; position: relative; }
-.tl-row.open { height: var(--layer-row-h-open); }
+.tl-row.h-v { height: 64px; }
+.tl-row.h-a { height: 48px; }
+.tl-row.h-g { height: 36px; }
 .tl-row .head { width: var(--head-w); flex: none; display: flex; align-items: center; gap: 2px;
   padding: 0 var(--space-1); border-bottom: 1px solid var(--line-hairline); }
 .tl-row .head .twirl { color: var(--ink-tertiary); }
@@ -281,12 +283,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row.selected .head, .tl-row.selected .track { background: var(--accent-soft); }
 .tl-row.selected .track::before, .tl-row.selected .head::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
-.layer-bar { position: absolute; top: 50%; transform: translateY(-50%); height: 60%;
-  min-height: 14px; background: var(--bg-raised); border: 1px solid var(--line-strong);
+.layer-bar { position: absolute; top: 50%; transform: translateY(-50%);
+  height: var(--track-h-graphic); min-height: 14px; background: var(--bg-raised); border: 1px solid var(--line-strong);
   border-radius: 2px; display: flex; align-items: center; overflow: hidden; }
-.layer-bar.video { height: var(--track-h-video); top: 0; transform: none; align-items: stretch; }
-.layer-bar.audio { height: var(--track-h-audio); top: 0; transform: none; }
-.layer-bar.graphic { height: var(--track-h-graphic); top: 0; transform: none; }
+.layer-bar.video { height: var(--track-h-video); }
+.layer-bar.audio { height: var(--track-h-audio); }
+.layer-bar.graphic { height: var(--track-h-graphic); }
 .layer-bar .trim { position: absolute; top: 0; bottom: 0; width: 5px; cursor: ew-resize;
   background: var(--line-strong); }
 .layer-bar .trim.l { left: -1px; border-radius: 2px 0 0 2px; }
