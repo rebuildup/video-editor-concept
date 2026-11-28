@@ -19,6 +19,7 @@ interface Props {
   onLayer: (l: LayerId) => void
   appliedPass: string | null
   canister: CanisterId
+  gain: number
   transport: { playing: boolean; dir: 1 | -1; speed: number; razor: boolean }
   frame: number
   onFrame: (i: number) => void
@@ -184,7 +185,7 @@ function Frames({
 }
 
 export default forwardRef<TableHandle, Props>(function Table(props, ref) {
-  const { marks, layer, onLayer, appliedPass, canister, transport, frame, onFrame } = props
+  const { marks, layer, onLayer, appliedPass, canister, gain, transport, frame, onFrame } = props
   const { playing, dir, speed, razor } = transport
   const [splices, setSplices] = useState<Set<number>>(new Set(MAIN_SPLICES))
   const saRef = useRef<HTMLDivElement>(null)
@@ -348,7 +349,7 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
                   <div className={cx(frames, hAudio)}>
                     {Array.from({ length: AUDIO_FRAMES }, (_, i) => (
                       <div key={i} className={audioFrame}>
-                        <div className={wave(AUDIO_HOT.includes(i))} />
+                        <div className={wave(AUDIO_HOT.includes(i))} style={{ transform: `scaleY(${Math.min(gain, 1.6)})` }} />
                       </div>
                     ))}
                   </div>

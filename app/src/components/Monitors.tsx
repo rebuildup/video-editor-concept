@@ -1,5 +1,6 @@
 import { css, cx } from '../../styled-system/css'
-import { shotVar, shotOf, tcOf, CANISTERS, SHOTS, type CanisterId, type Shot } from '../lib/film'
+import { shotVar, shotOf, tcOf, CANISTERS, SHOTS, type CanisterId, type Shot, type Marks } from '../lib/film'
+import type { FxState } from './Inspector'
 
 const monitors = css({
   gridArea: 'view',
@@ -15,6 +16,10 @@ const monitor = (program: boolean) => css({
   padding: 'var(--spacing-2)', paddingBottom: 'var(--spacing-1)',
   boxShadow: '0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
   minWidth: '0',
+})
+const footage = css({
+  position: 'absolute', inset: '0',
+  '& .figure': {},
 })
 const frameView = css({
   aspectRatio: '16 / 9', borderRadius: 'var(--radii-xs)', position: 'relative', overflow: 'hidden',
@@ -64,7 +69,16 @@ const thumbOn = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: 
 
 const SRC_SHOTS: Shot[] = ['shotC', 'shotB', 'shotG', 'shotE']
 
-export default function Monitors({ frame, canister }: { frame: number; canister: CanisterId }) {
+export default function Monitors({ frame, canister, marks, fx }: { frame: number; canister: CanisterId; marks: Marks; fx: FxState }) {
+  const { in: a, out: b } = marks
+  const lo = a != null && b != null ? Math.min(a, b) : null
+  const hi = a != null && b != null ? Math.max(a, b) : null
+  const prog = lo != null && hi != null && hi > lo ? Math.min(1, Math.max(0, (frame - lo) / (hi - lo))) : 0
+  const animX = fx.travel > 0 && lo != null ? (prog - 0.5) * fx.travel : 0
+  const footageStyle = {
+    filter: `contrast(${fx.contrast}) brightness(${fx.bright}) saturate(${fx.sat}) blur(${fx.blur}px)`,
+    transform: `translate(${fx.x}%, ${fx.y}%) translateX(${animX}px) scale(${fx.scale})`,
+  }
   const canIdx = CANISTERS.findIndex((c) => c.id === canister)
   const can = CANISTERS[canIdx]
   const srcShot = SRC_SHOTS[canIdx % SRC_SHOTS.length]
@@ -89,8 +103,11 @@ export default function Monitors({ frame, canister }: { frame: number; canister:
         </div>
       </div>
       <div className={monitor(true)}>
-        <div className={frameView} style={{ background: shotVar(shotOf(frame)) }}>
-          <div className={figure} /><div className={safe} />
+        <div className={frameView}>
+          <div className={footage} style={{ background: shotVar(shotOf(frame)), ...footageStyle }}>
+            <div className={figure} />
+          </div>
+          <div className={safe} />
         </div>
         <div className={mLabel}>
           <span className="live" aria-hidden />
