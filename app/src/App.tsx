@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
 import { css } from '../styled-system/css'
-import { tv } from './lib/tv'
 import { parseTc, type Marks, type LayerId, type CanisterId, type PassId } from './lib/film'
 import TopBar from './components/TopBar'
 import Bin from './components/Bin'
@@ -16,8 +15,8 @@ const root = css({
   gridTemplateColumns: 'var(--grid-rail-left) minmax(0,1fr) var(--grid-rail-right)',
   gridTemplateRows: 'var(--grid-topbar) minmax(0,1fr) var(--grid-statusbar)',
   gridTemplateAreas: '"top top top" "bin center lab" "status status status"',
-  background: tv('colors.bg.app'),
-  color: tv('colors.fg.primary'),
+  background: 'var(--colors-bg-app)',
+  color: 'var(--colors-fg-primary)',
 })
 const centerCol = css({
   gridArea: 'center',

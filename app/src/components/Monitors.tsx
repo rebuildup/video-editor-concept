@@ -1,24 +1,23 @@
 import { css, cx } from '../../styled-system/css'
-import { tv } from '../lib/tv'
 import { shotVar, shotOf, tcOf, CANISTERS, SHOTS, type CanisterId, type Shot } from '../lib/film'
 
 const monitors = css({
   gridArea: 'view',
   display: 'grid',
   gridTemplateColumns: 'var(--grid-monitor-cols)',
-  gap: tv('spacing.4'),
-  padding: `var(--grid-margin) var(--grid-margin) ${tv('spacing.2')}`,
+  gap: 'var(--spacing-4)',
+  padding: `var(--grid-margin) var(--grid-margin) var(--spacing-2)`,
 })
 const monitor = (program: boolean) => css({
   borderWidth: '1px', borderStyle: 'solid',
-  borderColor: program ? tv('colors.line.key') : tv('colors.line.default'),
-  borderRadius: tv('radii.sm'), background: tv('colors.bg.sunken'),
-  padding: tv('spacing.2'), paddingBottom: tv('spacing.1'),
+  borderColor: program ? 'var(--colors-line-key)' : 'var(--colors-line-default)',
+  borderRadius: 'var(--radii-sm)', background: 'var(--colors-bg-sunken)',
+  padding: 'var(--spacing-2)', paddingBottom: 'var(--spacing-1)',
   boxShadow: '0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
   minWidth: '0',
 })
 const frameView = css({
-  aspectRatio: '16 / 9', borderRadius: tv('radii.sm'), position: 'relative', overflow: 'hidden',
+  aspectRatio: '16 / 9', borderRadius: 'var(--radii-sm)', position: 'relative', overflow: 'hidden',
   '&::before': {
     content: '""', position: 'absolute', inset: '0',
     backgroundImage: 'radial-gradient(rgba(255,255,255,0.028) 1px, transparent 1px)',
@@ -34,21 +33,21 @@ const figure = css({
 const safe = css({
   position: 'absolute', inset: '6% 8%',
   borderWidth: '1px', borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.14)',
-  borderRadius: tv('radii.xs'), pointerEvents: 'none',
+  borderRadius: 'var(--radii-xs)', pointerEvents: 'none',
 })
 const mLabel = css({
   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-  marginTop: tv('spacing.2'),
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.label'),
-  color: tv('colors.fg.muted'), letterSpacing: tv('letterSpacings.label'),
-  '& .tc': { color: tv('colors.fg.primary'), fontSize: tv('fontSizes.readout'), fontVariantNumeric: 'tabular-nums' },
-  '& .src-name': { color: tv('colors.fg.secondary') },
+  marginTop: 'var(--spacing-2)',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-label)',
+  color: 'var(--colors-fg-muted)', letterSpacing: 'var(--letter-spacings-label)',
+  '& .tc': { color: 'var(--colors-fg-primary)', fontSize: 'var(--font-sizes-readout)', fontVariantNumeric: 'tabular-nums' },
+  '& .src-name': { color: 'var(--colors-fg-secondary)' },
 })
 const thumbs = css({
-  marginTop: tv('spacing.2'), height: 'var(--size-thumb-h)', display: 'flex',
-  borderRadius: tv('radii.xs'), overflow: 'hidden',
-  borderWidth: '1px', borderStyle: 'solid', borderColor: tv('colors.line.hairline'),
-  background: tv('colors.bg.app'), position: 'relative',
+  marginTop: 'var(--spacing-2)', height: 'var(--size-thumb-h)', display: 'flex',
+  borderRadius: 'var(--radii-xs)', overflow: 'hidden',
+  borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--colors-line-hairline)',
+  background: 'var(--colors-bg-app)', position: 'relative',
   '&::before': {
     content: '""', position: 'absolute', left: '0', right: '0', top: '0', height: '4px',
     backgroundImage: 'radial-gradient(circle, #1c1c22 1.4px, transparent 1.9px)',
@@ -60,7 +59,7 @@ const thumb = css({
   borderRightWidth: '1px', borderRightStyle: 'solid', borderRightColor: 'rgba(0,0,0,0.5)',
   position: 'relative',
 })
-const thumbOn = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: tv('colors.fg.primary'), outlineOffset: '-1px' })
+const thumbOn = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: 'var(--colors-fg-primary)', outlineOffset: '-1px' })
 
 const SRC_SHOTS: Shot[] = ['shotC', 'shotB', 'shotG', 'shotE']
 
