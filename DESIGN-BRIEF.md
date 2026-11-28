@@ -2,56 +2,56 @@
 
 ## Product context
 - Category: 映像制作ソフトウェアのコンセプトデザイン(実装ではなく設計提案)
-- Primary user: 映画・映像の編集者、映像ディレクター、映像制作者
-- Usage context: 深夜の編集室。周囲は闇、作業面だけが発光する。長時間の集中作業。
-- Defining screen / interaction: 編集台(bench)の俯瞰画面。フィルム帯がライトテーブル上に重なり、ゲート(プレビュー)が固定位置にある。スクロール=シャトルでフィルムが動く。
+- Primary user: 長尺自然科学ドキュメンタリーの編集者。1〜2 名の小規模チーム
+- Usage context: 深夜の編集室。周囲は闇、作業面だけが発光する。長時間の集中作業
+- Defining screen / interaction: 編集画面。左の素材表・中央の作業面・右の検査 rail・下の timeline が 1 枚のグリッドに収まり、工程(SELECT/EDIT/DEVELOP/MIX/REVIEW)によって中央の面だけが差し替わる。timecode 軸は常に下端の timeline が保持する
 
 ## Design intent
-- Emotional register: 静謐、精密、職人の手仕事。派手さではなく「仕事が始まる」緊張感と集中。
-- Density: 高密度だが、情報はフィルム帯に集約され、UI クロームは極小。闇の中に光る帯だけが主役。
-- Visual character: 物質的(フィルム・スプロケット・継ぎ目)かつ最小限のデジタル。メタファーは構造であり、装飾ではない。
+- Emotional register: 静謐、精密、職人の手仕事。派手さではなく「仕事が始まる」緊張感と集中
+- Density: 高密度。1600×900 に program monitor・複数 track の帯・波形・scope・数値が同時に収まる。情報は削らず、階層とグリッドで整理する
+- Visual character: 計測器としての正確さ。デジタルの UI だが、timecode・コマ・波形という「計測対象の物質性」を帯の描画に残す。装飾ではなく情報の形として
 
 ## References
-- **Steenbeck フラットベッド / Moviola**: 編集という行為の物理的ルーツ。二つのフィルムを見比べる、ゲートを通す、という動作の原型。視覚的な「フィルムの帯」「ゲート」の形状を学ぶ。特定の製品 skin はコピーしない。
-- **Kodak フィルムエッジプリント**: タイムコード・メーカー名がフィルム縁に印刷される tradition。等幅フォントの縁テキスト、グリースペンシル注釈の位置づけを学ぶ。
-- **暗室のセーフライト(アンバー)**: 単一の暖色光源が作業面だけを照らす環境。アクセントカラー #f0a83c の根拠。
-- **Linear の issue view**: コンパクトなタイポグラフィと pane 階層。UI テキストの密度と抑制を参考にする。ダーク palette や brand expression 自体はコピーしない。
+- **DaVinci Resolve / Premiere Pro の既定レイアウト**: 左=素材、上=viewer 2 面、下=timeline、右=inspector という分割と、パネルの開閉による密度調整の考え方を学ぶ。skin・配色・個別パネル名はコピーしない
+- **Kodak フィルムエッジプリント**: タイムコード・素材番号が縁に印刷される tradition。等幅フォントの縁テキストの位置づけを学ぶ。フィルムの物質的描写(スプロケット・パーフォレーション)は表現層に限定し、構造の前提にしない
+- **暗室のセーフライト(アンバー)**: 単一の暖色光源が作業面だけを照らす環境。アクセントカラー #f0a83c の根拠
+- **Linear の issue view**: コンパクトなタイポグラフィと pane 階層。UI テキストの密度と抑制を参考にする。ダーク palette や brand expression 自体はコピーしない
 
 ## Avoid
-- **汎用 Web ダッシュボード**: カードグリッド・サイドパネル・フォーム・グラデーション背景。「AI Slop」的外観を排除する。
-- **スキューモーフィックの過剰**: フィルム・缶・カッターを「リアルに描きすぎる」と玩具化する。物質性は構造(スプロケット・継ぎ目・コマ)に限定し、装飾的な質感(木目・金属・埃)は使わない。
-- **既存 NLE の skin**: Resolve/Premiere/FCP のパネル配置・カラースキームを模倣しない。
+- **汎用 Web ダッシュボード**: カードグリッド・サイドパネル・フォーム・グラデーション背景。「AI Slop」的外観を排除する
+- **既存 NLE の skin**: Resolve/Premiere/FCP/Avid のパネル配置・カラースキーム・ワークスペース構成を模倣しない。ベースラインは機能の下限として満たし、見た目は独自にする
+- **スキューモーフィックの過剰**: フィルム・缶・カッターを「リアルに描きすぎる」と玩具化する。物質性はコマ・波形・timecode という情報の形に限定し、木目・金属・埃のような装飾的質感は使わない
 
 ## Color direction
 - Default mode: dark(常時)
-- Temperature / saturation: 低彩度。闇(#08080a〜#15151a)に、アンバー(#f0a83c)のアクセントのみ。
-- Accent strategy: アクセントは「光」と「手仕事の印」だけに使う——ゲートの枠、スプライス点、グリースペンシル、選択状態。面の塗りには使わない。
-- Semantic constraints: フィルム帯は常に暗い(黒いベース)。明るいのはコマ(=映像)と発光するテーブル面だけ。
+- Temperature / saturation: 低彩度。闇(#08080a〜#15151a)に、アンバー(#f0a83c)のアクセントのみ
+- Accent strategy: アクセントは「光」と「現在位置」と「採用の印」だけに使う——playhead、選択状態、snap 候補、縁の書き込み。面の塗りには使わない
+- Semantic constraints: 帯は常に暗い(黒に寄せた面)。明るいのはコマ(=映像)と発光する表示面だけ。`--reject` は不採用にのみ使い、「削除」と混同させない
 
 ## Typography direction
-- Role split: タイムコード・フィルム縁・ラベルは IBM Plex Mono(等幅・tabular)。UI の最小限のテキストは Inter。
-- Density / scale: 小さく、密に。TC は 10-15px、ラベルは 9-10px。大きな見出しは使わない。
-- Numeric / metadata requirements: タイムコードは tabular-nums 必須。フレーム数は等幅で桁を揃える。
+- Role split: timecode・素材番号・フレーム数は IBM Plex Mono(等幅・tabular)。UI の見出しと本文は Inter
+- Density / scale: 小さく、密に。edge 印字 9px、ラベル 10px、本文 11px、timecode readout 13px、current timecode 20px(1 画面に 1 箇所だけ)
+- Numeric / metadata requirements: timecode は tabular-nums 必須。`HH:MM:SS:FF` 11 文字幅で桁を揃える
 
 ## Component character
-- Radius: フィルム帯 3px、ゲート 8px、缶は完全な円。それ以外はほぼ直角。
-- Elevation: 影は「物の重なり」だけに使う——帯がテーブルに落とす柔らかい影、缶の接地影。装飾的な浮遊カード影は使わない。
-- Border strategy: ほぼ border なし。区切りは「闇」と「光」のコントラスト、またはフィルムの物理的エッジ(スプロケット穴・継ぎ目)で行う。
-- Control density: 高い。JKL・i/o・シャトルダイヤルが常に見える。
+- Radius: ほぼ直角。panel 4px、monitor 枠 8px、帯 2px。それ以外は直角
+- Elevation: 影は「物の重なり」だけに使う——帯が面に落とす柔らかい影、monitor 枠の沈み込み。装飾的な浮遊カード影は使わない
+- Border strategy: ほぼ border なし。区切りは「闇」と「光」のコントラスト、または hairline(白 7%)で行う。選択は面の色変化ではなく境界と左端の縦線で示す
+- Control density: 高い。JKL・I/O・rating・trim ハンドルが常に見える。操作対象の最小寸法は 24×24px
 
 ## Motion
-- Level: 控えめ。機能的な動きだけ。
-- Where motion is useful: フィルムの走行(スクロール=シャトル)、ゲートの微かなゆらぎ(フィルム weave)、スプライス時の帯の接続。
-- Where motion should be absent: UI クローム(ボタン・ラベル・パネル)は静的。派手な transition は使わない。
+- Level: 控えめ。機能的な動きだけ
+- Where motion is useful: playhead の scrub 追従、帯の選択遷移、monitor の状態変化
+- Where motion should be absent: UI クローム(ボタン・ラベル・panel)は静的。派手な transition は使わない
 
 ## Decisions made
-- **時間軸を物質(フィルム)にした**: トラック行列を捨て、重なった帯にした。理由: 編集の本質は「時間の上の知覚的判断」であり、物質としての帯がその構造を最も直接的に体現する。
-- **プレビューを固定ゲートにした**: プログラムモニタを別サーフェスにせず、帯が通過する一点にした。理由: 「構造(帯)」と「結果(ゲートの映像)」を同じ面に統合するため。
-- **モードをラボ処理にした**: ページ/パネル分割を捨て、選択区間への処理として再構成した。理由: 作業の切り替えを「場所の移動」ではなく「処理の選択」にするため。
-- **アクセントをアンバー一点にした**: 複数の強調色を排し、光と手仕事の印だけに限定した。理由: 闇の中でフィルムと光だけが主役になる世界観を保つため。
+- **工程をページにせず作業面だけを差し替える**: timecode 軸と選択状態を保ったまま、SELECT/EDIT/DEVELOP/MIX/REVIEW の中央面を切替える。理由: Resolve のページ制・Premiere の workspace 制が前提とする「状態の引き継ぎ」をなくすため
+- **timeline を常設の最下段にした**: 工程が変わっても timecode 軸が消えない。理由: 編集の判断は常に「時間の上のどこか」に対して行われるため
+- **グリッドを骨格にした**: B 素材表 248px / C 作業面 / D rail 300px / E timeline 全幅、上下 58:42。理由: プロ編集ソフトの共通分割(左=素材・上=viewer・下=timeline・右=inspector)を機能として満たしつつ、寸法を token で固定して再現性を持たせるため
+- **アクセントを琥珀一点にした**: 複数の強調色を排し、光と現在位置と採用の印に限定した。理由: 闇の中で映像と操作対象だけが主役になる世界観を保つため
+- **コマと波形を帯の中身にした**: 帯は箱ではなく、コマの列または波形として内容を直接見せる。理由: 「clip 名を見る」行為を「画を見る」行為に置き換えるため
 
 ## Explicitly unresolved
-- Cartridge(入れ子シーケンス)の視覚化方法
-- マルチカムの「巻き物」としての扱い
-- 長尺・高密度編集での帯の視認性限界
-- Undo/History を「別の巻き物」として持つか、処理を非破壊にするか
+- S1 SELECT で同時に表示する deployment の本数(2 が基本か、4 まで扱うか)
+- 縦 version の編集モデル(companion sequence か program 内の別 track か)
+- 1280×800 未満の画面での対応範囲
