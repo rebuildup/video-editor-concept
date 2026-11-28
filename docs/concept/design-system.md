@@ -612,6 +612,17 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - 現在時間・選択対象・zoom・fps・cache 状態を表示する
 - `--text-2xs` で表示する
 
+## 5.5 内部構造規約
+
+個別部品の見た目だけでなく、複合部品の内部構造と組み合わせの規則を固定する。実装は `mockups/css/ui.css` に従う。
+
+- **Panel**: `panel-head`(32px、title は 10px uppercase secondary、右端に controls)→ `panel-body`(scroll、内側余白 8px)→ `panel-foot`(上境界 hairline)の3段。body 内のコンテンツはすべて `--space-2` グリッドに整列する
+- **TabStrip**: タブは `max-width:160px` で ellipsis、active は accent 下線 2px、dirty は warning の点。タブ列は折り返さず横スクロール/圧縮で処理する
+- **PropertyRow**: `label(flex:1, 10px secondary)` | `value(88px 固定, mono 10px, 右寄せ)` | `stopwatch(14px)` の3列。value の hover で border-strong、keyed は accent-line 枠+accent 文字
+- **TimelineRow**: 行の高さはトラック種別で固定 — `h-g`=36px(graphic/text/adjustment)、`h-a`=48px(audio)、`h-v`=64px(video footage)。head 列と track 列は同一の高さクラスを持ち、行頭ラベルとバーが垂直に一致する。layer-bar は行の中央揃え、高さは graphic 32px / audio 40px / video 56px
+- **Toolbar**: `toolgroup`(sunken 面+hairline 枠に icon-btn を密集)を `tsep`(1px×20px)で区切り、`tspacer` で右寄せ群を分離。group 内 icon-btn は 20px、標準は 24px
+- **Menu**: `menubar`(28px、bg-panel+下境界)と `menu`(bg-overlay、radius-md、min-width 200px、項目 24px)は同一の項目構造(label flex:1 / shortcut mono 10px tertiary / check-slot 16px / submenu chevron)を共有する
+
 ## 6. コンポーネントカタログによる検証
 
 `mockups/system.html` が本システムの全部品を 1 画面に並べる。状態ごとに並べることで、状態の取りこぼしと、状態間の視認性差を一度に検査できる。
