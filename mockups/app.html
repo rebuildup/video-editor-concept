@@ -69,16 +69,16 @@ const projectPanel = `
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb"></span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
     <div class="ti" style="margin-top:var(--space-2)"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Main_Comp</div>
-    <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Teaser_15s</div>
+    <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
+    <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
   </div>
 </div>`;
 
 const compTabs = `
 <div class="tabstrip">
-  <div class="tab active">Main_Comp</div>
-  <div class="tab dirty">Teaser_15s</div>
+  <div class="tab active">Title_Sequence</div>
+  <div class="tab dirty">Lower_Third</div>
   <div class="tab">Social_Cut</div>
 </div>`;
 
@@ -102,17 +102,32 @@ const viewer = (h=340) => `
 const effectControls = `
 <div class="tabstrip">
   <div class="tab active">Effect Controls</div>
+  <div class="tab">Text</div>
   <div class="tab">Effects & Presets</div>
   <div class="tab">Preview</div>
   <div class="tab">Info</div>
 </div>
 <div class="panel-body">
+  <div class="effect-head">
+    <span class="ename" style="color:var(--ink-secondary)">Text — Title</span>
+    <span class="spacer"></span>
+    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-twirl"/></svg></span>
+  </div>
+  <div class="section">
+    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Source Text</span></div>
+    <div class="s-body">
+      <div class="prop"><span class="p-label">Text</span><span class="p-value" style="width:auto">Untitled</span></div>
+      <div class="prop"><span class="p-label">Font</span><span class="p-value" style="width:auto">Inter Bold</span></div>
+      <div class="prop"><span class="p-label">Size</span><span class="p-value">96 px</span></div>
+      <div class="prop"><span class="p-label">Fill</span><span class="p-value" style="width:auto"><span class="swatch" style="width:12px;height:12px"></span>#e8e9ec</span></div>
+    </div>
+  </div>
   <div class="section">
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
     <div class="s-body">
       <div class="prop"><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
       <div class="prop"><span class="p-label">Position</span><span class="p-value keyed">960, 540</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
-      <div class="prop"><span class="p-label">Scale</span><span class="p-value">100, 100%</span></div>
+      <div class="prop"><span class="p-label">Scale</span><span class="p-value keyed">100, 100%</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
       <div class="prop"><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
     </div>
@@ -123,7 +138,6 @@ const effectControls = `
     <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
   </div>
   <div class="prop"><span class="p-label">Bluriness</span><span class="p-value keyed">12.0</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
-  <div class="prop"><span class="p-label">Blur Dimensions</span><span class="p-value">Horizontal</span></div>
 </div>`;
 
 const graphPanel = `
@@ -245,15 +259,29 @@ const timeline = (graph=false) => `
         </div>
         <div class="tl-body" style="flex:1">
           <div class="tl-head">
-            <div class="tl-row open selected"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">hero_001</span></div></div>
-            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">ambient_loop</span></div></div>
+            <div class="tl-row open"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Adjustment — Grade</span></div></div>
+            <div class="tl-row open selected"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Text — Title</span></div></div>
+            <div class="tl-row open"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Shape — Lower Third</span></div></div>
+            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Footage — plate_02</span></div></div>
+            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Audio — ambient_loop</span></div></div>
           </div>
           <div class="tl-rows" style="flex:1">
+            <div class="tl-row open"><div class="track">
+              <div class="layer-bar graphic" style="left:0%;width:100%"><div class="trim l"></div><div class="trim r"></div></div>
+            </div></div>
             <div class="tl-row open selected"><div class="track">
-              <div class="layer-bar video selected" style="left:10%;width:70%">
+              <div class="layer-bar graphic selected" style="left:18%;width:55%">
                 <div class="trim l"></div><div class="trim r"></div>
                 <div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:55%"></div><div class="kfd" style="left:75%"></div>
               </div>
+            </div></div>
+            <div class="tl-row open"><div class="track">
+              <div class="layer-bar graphic" style="left:15%;width:60%"><div class="trim l"></div><div class="trim r"></div>
+                <div class="kfd" style="left:40%"></div>
+              </div>
+            </div></div>
+            <div class="tl-row"><div class="track">
+              <div class="layer-bar video" style="left:10%;width:70%"><div class="trim l"></div><div class="trim r"></div></div>
             </div></div>
             <div class="tl-row"><div class="track">
               <div class="layer-bar audio" style="left:5%;width:80%">
