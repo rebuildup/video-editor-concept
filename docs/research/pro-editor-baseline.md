@@ -1,5 +1,7 @@
 # プロ編集環境のベースライン分析
 
+> **Superseded**: 本書は NLE 型編集環境を対象とした分析であり、STRATA のコンポジティング型への転換(Issue #48)により現行の baseline ではない。現行の baseline は `compositing-baseline.md` を参照。
+
 Issue #33 の成果物。`product-definition.md` の機能定義と `information-architecture.md` の画面設計は、この文書で確定した「プロとして成立するための下限」に対して検証する。目的は競合の模倣ではなく、**到達すべきベースラインの具体化**である。
 
 分析対象は DaVinci Resolve、Premiere Pro、Final Cut Pro、Avid Media Composer の 4 製品。公開されている公式ドキュメント・ユーザーガイド・実画面の記述に基づく。実機での操作検証は行っていないため、観察事実と推定を区別して記す。
