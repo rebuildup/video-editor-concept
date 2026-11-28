@@ -8,6 +8,7 @@ import Transport, { type TransportState, type TransportAction } from './componen
 import Table, { type TableHandle } from './components/Table'
 import Lab from './components/Lab'
 import StatusBar from './components/StatusBar'
+import { FX_DEFAULT, type FxState } from './components/Inspector'
 
 const root = css({
   position: 'absolute', inset: '0',
@@ -33,6 +34,7 @@ export default function App() {
   const [layer, setLayer] = useState<LayerId>('V1')
   const [pass, setPass] = useState<PassId | null>(null)
   const [appliedPass, setAppliedPass] = useState<PassId | null>(null)
+  const [fx, setFx] = useState<FxState>(FX_DEFAULT)
   const [frame, setFrame] = useState(37)
   const [transport, setTransport] = useState<TransportState>({ playing: false, dir: 1, speed: 0, razor: false })
   const tableRef = useRef<TableHandle | null>(null)
@@ -75,7 +77,7 @@ export default function App() {
       <TopBar frame={frame} seq={seq} setSeq={setSeq} />
       <Bin canister={canister} setCanister={setCanister} />
       <div className={centerCol}>
-        <Monitors frame={frame} canister={canister} />
+        <Monitors frame={frame} canister={canister} marks={marks} fx={fx} />
         <Transport state={transport} dispatch={dispatch} onMark={setMark} onGoto={onGoto} />
         <Table
           ref={tableRef}
@@ -84,12 +86,13 @@ export default function App() {
           onLayer={onLayer}
           appliedPass={appliedPass}
           canister={canister}
+          gain={fx.gain}
           transport={transport}
           frame={frame}
           onFrame={onFrame}
         />
       </div>
-      <Lab marks={marks} layer={layer} pass={pass} setPass={onPass} applied={appliedPass} />
+      <Lab marks={marks} layer={layer} pass={pass} setPass={onPass} applied={appliedPass} fx={fx} setFx={setFx} />
       <StatusBar razor={transport.razor} playing={transport.playing} marks={marks} layer={layer} />
     </div>
   )
