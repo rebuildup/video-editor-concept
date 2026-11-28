@@ -2,7 +2,8 @@ import { css, cx } from '../../styled-system/css'
 import { tcOf, durOf, type Marks, type PassId } from '../lib/film'
 import { Palette, Waves, Aperture, Printer } from 'lucide-react'
 import { BenchButton } from './ui/button'
-import Inspector, { type FxState } from './Inspector'
+import Inspector from './Inspector'
+import type { Clip, AnimProp } from '../lib/model'
 import { BenchIcon } from './ui/icon'
 
 const rail = css({
@@ -36,9 +37,12 @@ const PASSES: { id: PassId; icon: Parameters<typeof BenchIcon>[0]['icon']; name:
   { id: 'PRINT', icon: Printer,  name: 'print' },
 ]
 
-export default function Lab({ marks, layer, pass, setPass, applied, fx, setFx }: {
+export default function Lab({ marks, layer, pass, setPass, applied, clip, frame, onFx, onKey }: {
   marks: Marks; layer: string; pass: PassId | null; setPass: (p: PassId | null) => void
-  applied: PassId | null; fx: FxState; setFx: (f: FxState) => void
+  applied: PassId | null
+  clip: Clip | null; frame: number
+  onFx: (patch: Partial<Clip['fx']>) => void
+  onKey: (prop: AnimProp, v: number) => void
 }) {
   const { in: a, out: b } = marks
   const lo = a != null && b != null ? Math.min(a, b) : a
@@ -63,7 +67,7 @@ export default function Lab({ marks, layer, pass, setPass, applied, fx, setFx }:
           ))}
         </div>
       </div>
-      <Inspector fx={fx} setFx={setFx} />
+      <Inspector clip={clip} frame={frame} onFx={onFx} onKey={onKey} />
       <div className={readout}>
         <div className="row"><span>I</span><b>{a != null ? tcOf(a) : '——:——:——:——'}</b></div>
         <div className="row"><span>O</span><b>{b != null ? tcOf(b) : '——:——:——:——'}</b></div>

@@ -3,10 +3,11 @@ import { Tabs } from '@base-ui-components/react/tabs'
 import { tabsList, tab } from './ui/tabs'
 import { css, cx } from '../../styled-system/css'
 import {
-  FRAME_W, FRAMES, OVERLAY_FRAMES, SOURCE_FRAMES, AUDIO_FRAMES, FPS,
-  SHOTS, shotVar, tcOf, LAYERS, MAIN_SPLICES, MAIN_CARTS, OVERLAY_TITLES, AUDIO_HOT,
-  type Marks, type LayerId, type CanisterId,
+  FRAME_W, SOURCE_FRAMES, FPS,
+  SHOTS, shotVar, tcOf, LAYERS, OVERLAY_TITLES,
+  type Marks, type LayerId,
 } from '../lib/film'
+import { TL_FRAMES, clipAt, shotFor, type Clip } from '../lib/model'
 
 export interface TableHandle {
   scrollToFrame: (i: number) => void
@@ -18,8 +19,10 @@ interface Props {
   layer: LayerId
   onLayer: (l: LayerId) => void
   appliedPass: string | null
-  canister: CanisterId
-  gain: number
+  clips: Clip[]
+  selId: string | null
+  onSelectClip: (id: string | null) => void
+  onRazorAt: (f: number) => void
   transport: { playing: boolean; dir: 1 | -1; speed: number; razor: boolean }
   frame: number
   onFrame: (i: number) => void
@@ -100,7 +103,12 @@ const frameCell = css({
   borderRightWidth: '1px', borderRightStyle: 'solid', borderRightColor: 'rgba(0,0,0,0.55)',
   position: 'relative',
 })
-const frameSel = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: 'var(--colors-fg-primary)', outlineOffset: '-1px' })
+const clipSeg = css({ position: 'relative', display: 'flex', flexShrink: 0 })
+const clipSel = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: 'var(--colors-fg-primary)', outlineOffset: '-1px', zIndex: '1' })
+const cutMark = css({
+  position: 'absolute', top: 0, bottom: 0, right: '-1px', width: '2px',
+  background: 'rgba(255,255,255,0.55)', pointerEvents: 'none',
+})
 const figure = (dark: boolean) => css({
   position: 'absolute', left: '50%', bottom: '0', transform: 'translateX(-50%)',
   width: '12px', height: '60%',
@@ -108,15 +116,6 @@ const figure = (dark: boolean) => css({
     ? 'radial-gradient(ellipse at 50% 18%, rgba(0,0,0,0.4), transparent 70%)'
     : 'radial-gradient(ellipse at 50% 18%, rgba(255,255,255,0.28), rgba(255,255,255,0.05) 70%, transparent)',
   borderRadius: '50% 50% 0 0 / 60% 60% 0 0',
-})
-const cart = css({
-  backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03))',
-  boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.4)',
-  '&::after': { content: '""', position: 'absolute', left: '0', right: '0', top: '0', height: '3px', backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0 3px, transparent 3px 6px)' },
-})
-const splice = css({
-  '&::after': { content: '""', position: 'absolute', top: '0', bottom: '0', right: '-1px', width: '2px', background: 'var(--colors-fg-primary)', opacity: '.9', boxShadow: '0 0 6px rgba(255,255,255,0.6)' },
-  '&::before': { content: '""', position: 'absolute', top: '2px', bottom: '2px', right: '-4px', width: '0', height: '0', borderTop: '4px solid transparent', borderBottom: '4px solid transparent', borderLeft: '4px solid ' + 'var(--colors-fg-primary)' },
 })
 const gmark = (below: boolean) => css({
   position: 'absolute', top: below ? 'auto' : '-6px', bottom: below ? '-6px' : 'auto',
@@ -185,9 +184,8 @@ function Frames({
 }
 
 export default forwardRef<TableHandle, Props>(function Table(props, ref) {
-  const { marks, layer, onLayer, appliedPass, canister, gain, transport, frame, onFrame } = props
+  const { marks, layer, onLayer, appliedPass, clips, selId, onSelectClip, onRazorAt, transport, frame, onFrame } = props
   const { playing, dir, speed, razor } = transport
-  const [splices, setSplices] = useState<Set<number>>(new Set(MAIN_SPLICES))
   const saRef = useRef<HTMLDivElement>(null)
   const fmRef = useRef<HTMLDivElement>(null)
   const phRef = useRef<HTMLDivElement>(null)
@@ -208,7 +206,7 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
     const sa = saRef.current; if (!sa) return 0
     const cx = sa.scrollLeft + gateX()
     const i = Math.round((cx - 8 - FRAME_W / 2) / FRAME_W)
-    return Math.max(0, Math.min(FRAMES - 1, i))
+    return Math.max(0, Math.min(TL_FRAMES - 1, i))
   }, [gateX])
 
   useImperativeHandle(ref, () => ({ scrollToFrame, frameAtGate }), [scrollToFrame, frameAtGate])
@@ -256,19 +254,26 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
     return () => ro.disconnect()
   }, [scrollToFrame, onFrame])
 
+  const gotoFrame = (i: number) => {
+    const c = clipAt(clips, i)
+    if (razor) { onRazorAt(i); return }
+    scrollToFrame(i); lastFrame.current = i; onFrame(i)
+    onSelectClip(c?.id ?? null)
+  }
   const onFramesClick = (e: React.MouseEvent) => {
     const r = fmRef.current!.getBoundingClientRect()
-    const i = Math.max(0, Math.min(FRAMES - 1, Math.floor((e.clientX - r.left) / FRAME_W)))
-    if (razor) {
-      setSplices((prev) => { const n = new Set(prev); n.has(i) ? n.delete(i) : n.add(i); return n })
-      return
-    }
-    scrollToFrame(i); lastFrame.current = i; onFrame(i)
+    gotoFrame(Math.max(0, Math.min(TL_FRAMES - 1, Math.floor((e.clientX - r.left) / FRAME_W))))
+  }
+  const onClipClick = (c: Clip, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const k = Math.max(0, Math.min(c.srcOut - c.srcIn - 1, Math.floor((e.clientX - r.left) / FRAME_W)))
+    gotoFrame(c.dst + k)
   }
 
   // ruler ticks/zones
   const ticks: React.ReactNode[] = []
-  for (let s = 0; s <= FRAMES; s += 4) {
+  for (let s = 0; s <= TL_FRAMES; s += 4) {
     const major = s % 16 === 0
     ticks.push(
       <div key={s} className={tick(major)} style={{ left: s * FRAME_W }}>
@@ -276,7 +281,7 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
       </div>,
     )
   }
-  const zones: [number, number][] = [[0, 12], [12, 27], [27, 41], [41, 55], [55, 64]]
+  const zones: [number, number][] = [[0, 30], [30, 60], [60, 90], [90, 120], [120, 150]]
 
   const selFrame = frame
   const { in: a, out: b } = marks
@@ -303,7 +308,7 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
           </Tabs.Root>
           <div className={scrollArea} ref={saRef}>
             <div className={filmCol}>
-              <div className={ruler} style={{ width: FRAMES * FRAME_W }}>
+              <div className={ruler} style={{ width: TL_FRAMES * FRAME_W }}>
                 {ticks}
                 {zones.map(([x, y]) => (
                   <div key={x} className={zone} style={{ left: x * FRAME_W + 6, width: (y - x) * FRAME_W - 12 }} />
@@ -317,22 +322,31 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
               <div className={stack}>
                 <div className={cx(strip, layer !== 'V2' && stripDim, 'strip-el')}>
                   <div className={cx(perf, perfTop)} /><div className={cx(perf, perfBottom)} />
-                  <Frames n={OVERLAY_FRAMES}
+                  <Frames n={TL_FRAMES}
                     render={(i) => (
                       <div key={i} className={cx(frameCell, overlayFrame, OVERLAY_TITLES.includes(i) && titleMark)}
-                        style={{ background: shotVar(SHOTS[(i + 3) % SHOTS.length]) }} />
+                        style={{ background: shotFor('DRONE_4K', i * 2) }} />
                     )} />
                 </div>
                 <div className={cx(strip, layer !== 'V1' && stripDim, 'strip-el')}>
                   <div className={cx(perf, perfTop)} /><div className={cx(perf, perfBottom)} />
                   <div className={cx(frames, hMain)} ref={fmRef} onClick={onFramesClick}>
-                    {Array.from({ length: FRAMES }, (_, i) => (
-                      <div key={i}
-                        className={cx(frameCell, splices.has(i) && splice, MAIN_CARTS.includes(i) && cart, i === selFrame && !playing && frameSel)}
-                        style={{ background: shotVar(SHOTS[i % SHOTS.length]) }}>
-                        {i % 3 !== 2 && <div className={figure(i % 4 === 0)} />}
-                      </div>
-                    ))}
+                    {clips.map((c) => {
+                      const dur = c.srcOut - c.srcIn
+                      return (
+                        <div key={c.id}
+                          className={cx(clipSeg, c.id === selId && clipSel)}
+                          style={{ width: dur * FRAME_W }}
+                          onClick={(e) => onClipClick(c, e)}>
+                          {Array.from({ length: dur }, (_, k) => (
+                            <div key={k} className={frameCell} style={{ background: shotFor(c.src, c.srcIn + k) }}>
+                              {k % 3 !== 2 && <div className={figure(k % 4 === 0)} />}
+                            </div>
+                          ))}
+                          <div className={cutMark} />
+                        </div>
+                      )
+                    })}
                     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
                       {a != null && <div className={gmark(false)} style={{ left: a * FRAME_W + FRAME_W / 2 - 1 }} />}
                       {b != null && <div className={gmark(true)} style={{ left: b * FRAME_W + FRAME_W / 2 - 1 }} />}
@@ -347,11 +361,14 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
                 <div className={cx(strip, layer !== 'A1' && stripDim, 'strip-el')}>
                   <div className={cx(perf, perfTop)} /><div className={cx(perf, perfBottom)} />
                   <div className={cx(frames, hAudio)}>
-                    {Array.from({ length: AUDIO_FRAMES }, (_, i) => (
-                      <div key={i} className={audioFrame}>
-                        <div className={wave(AUDIO_HOT.includes(i))} style={{ transform: `scaleY(${Math.min(gain, 1.6)})` }} />
-                      </div>
-                    ))}
+                    {Array.from({ length: TL_FRAMES }, (_, i) => {
+                      const g = clipAt(clips, i)?.fx.gain ?? 1
+                      return (
+                        <div key={i} className={audioFrame}>
+                          <div className={wave(g > 1.2)} style={{ transform: `scaleY(${Math.min(g, 1.6)})` }} />
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               </div>

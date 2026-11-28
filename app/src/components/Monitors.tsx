@@ -1,6 +1,6 @@
 import { css, cx } from '../../styled-system/css'
-import { shotVar, shotOf, tcOf, CANISTERS, SHOTS, type CanisterId, type Shot, type Marks } from '../lib/film'
-import type { FxState } from './Inspector'
+import { CANISTERS, tcOf, type CanisterId } from '../lib/film'
+import { clipAt, srcFrameAt, clipPose, clipDur, shotFor, type Clip } from '../lib/model'
 
 const monitors = css({
   gridArea: 'view',
@@ -17,10 +17,6 @@ const monitor = (program: boolean) => css({
   boxShadow: '0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
   minWidth: '0',
 })
-const footage = css({
-  position: 'absolute', inset: '0',
-  '& .figure': {},
-})
 const frameView = css({
   aspectRatio: '16 / 9', borderRadius: 'var(--radii-xs)', position: 'relative', overflow: 'hidden',
   '&::before': {
@@ -29,6 +25,7 @@ const frameView = css({
     backgroundSize: '3px 3px', animation: 'weave .9s steps(2) infinite',
   },
 })
+const footage = css({ position: 'absolute', inset: '0' })
 const figure = css({
   position: 'absolute', left: '50%', bottom: '6%', transform: 'translateX(-50%)',
   width: '26%', height: '74%',
@@ -66,47 +63,57 @@ const thumb = css({
   position: 'relative',
 })
 const thumbOn = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: 'var(--colors-fg-primary)', outlineOffset: '-1px' })
+const slate = css({
+  position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)', color: 'var(--colors-fg-muted)',
+  letterSpacing: 'var(--letter-spacings-edge)',
+})
 
-const SRC_SHOTS: Shot[] = ['shotC', 'shotB', 'shotG', 'shotE']
-
-export default function Monitors({ frame, canister, marks, fx }: { frame: number; canister: CanisterId; marks: Marks; fx: FxState }) {
-  const { in: a, out: b } = marks
-  const lo = a != null && b != null ? Math.min(a, b) : null
-  const hi = a != null && b != null ? Math.max(a, b) : null
-  const prog = lo != null && hi != null && hi > lo ? Math.min(1, Math.max(0, (frame - lo) / (hi - lo))) : 0
-  const animX = fx.travel > 0 && lo != null ? (prog - 0.5) * fx.travel : 0
-  const footageStyle = {
-    filter: `contrast(${fx.contrast}) brightness(${fx.bright}) saturate(${fx.sat}) blur(${fx.blur}px)`,
-    transform: `translate(${fx.x}%, ${fx.y}%) translateX(${animX}px) scale(${fx.scale})`,
-  }
+export default function Monitors({ frame, canister, clips, selId }: {
+  frame: number; canister: CanisterId; clips: Clip[]; selId: string | null
+}) {
+  const prog = clipAt(clips, frame)
+  const sel = clips.find((c) => c.id === selId) ?? prog ?? null
   const canIdx = CANISTERS.findIndex((c) => c.id === canister)
-  const can = CANISTERS[canIdx]
-  const srcShot = SRC_SHOTS[canIdx % SRC_SHOTS.length]
+
+  // program: clip under gate, with its fx + keyframed pose
+  const pose = prog ? clipPose(prog, frame) : null
+  const progStyle = prog ? {
+    background: shotFor(prog.src, srcFrameAt(prog, frame)),
+    filter: `contrast(${prog.fx.contrast}) brightness(${prog.fx.bright}) saturate(${prog.fx.sat}) blur(${prog.fx.blur}px)`,
+    transform: `translate(${pose!.x}%, ${pose!.y}%) scale(${pose!.scale})`,
+    opacity: pose!.opacity,
+  } : undefined
+
+  // source: selected clip's window (or canister fallback)
+  const srcClip = sel
+  const srcSf = srcClip ? Math.min(srcClip.srcOut - 1, srcClip.srcIn + Math.max(0, Math.min(clipDur(srcClip), frame - srcClip.dst))) : frame * 3
+  const srcStyle = { background: shotFor(srcClip?.src ?? canister, srcSf) }
+
   return (
     <div className={monitors}>
       <div className={monitor(false)}>
-        <div className={frameView} style={{ background: shotVar(srcShot) }}>
-          <div className={figure} /><div className={safe} />
+        <div className={frameView}>
+          <div className={footage} style={srcStyle}>
+            <div className={figure} />
+          </div>
+          <div className={safe} />
         </div>
         <div className={mLabel}>
-          <span className="idx">{String(canIdx + 1).padStart(2, '0')}</span>
+          <span className="idx">{String((srcClip ? CANISTERS.findIndex((c) => c.id === srcClip.src) : canIdx) + 1).padStart(2, '0')}</span>
           <span className="tc">00:04:31:12</span>
         </div>
         <div className={thumbs}>
           {Array.from({ length: 40 }, (_, i) => (
-            <div
-              key={i}
-              className={cx(thumb, i === 9 && thumbOn)}
-              style={{ background: shotVar(SHOTS[(i + canIdx * 3 + 2) % SHOTS.length]) }}
-            />
+            <div key={i} className={cx(thumb, i === 9 && thumbOn)} style={{ background: shotFor(canister, i * 3 + canIdx * 2) }} />
           ))}
         </div>
       </div>
       <div className={monitor(true)}>
         <div className={frameView}>
-          <div className={footage} style={{ background: shotVar(shotOf(frame)), ...footageStyle }}>
-            <div className={figure} />
-          </div>
+          {progStyle
+            ? <div className={footage} style={progStyle}><div className={figure} /></div>
+            : <div className={slate}>NO CLIP</div>}
           <div className={safe} />
         </div>
         <div className={mLabel}>
@@ -117,3 +124,4 @@ export default function Monitors({ frame, canister, marks, fx }: { frame: number
     </div>
   )
 }
+
