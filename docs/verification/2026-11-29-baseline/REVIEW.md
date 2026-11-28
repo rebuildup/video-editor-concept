@@ -4,15 +4,18 @@ Issue #36/#37 の検証記録。`mockups/` の rendered artifact を browser(Chr
 
 ## 撮影物
 
+画像は原寸・可逆圧縮の WebP。再撮影は `scripts/mockups/capture.sh <output-dir>` で同一条件(viewport 1600×900 / deviceScaleFactor 1 / Chrome)を再現できる。
+
 | file | 対象 |
 | --- | --- |
-| `index.png` | 入口ページ |
-| `system.png` | コンポーネントカタログ(design-system §7) |
-| `app-edit.png` | EDIT 工程(既定) |
-| `app-select.png` | SELECT 工程 |
-| `app-develop.png` | DEVELOP 工程 |
-| `app-mix.png` | MIX 工程 |
-| `app-review.png` | REVIEW 工程 |
+| `index.webp` | 入口ページ(full page) |
+| `system.webp` | コンポーネントカタログ(design-system §7)、viewport |
+| `system-full.webp` | コンポーネントカタログ、ページ全体(1600×1600) |
+| `app-edit.webp` | EDIT 工程(既定) |
+| `app-select.webp` | SELECT 工程 |
+| `app-develop.webp` | DEVELOP 工程 |
+| `app-mix.webp` | MIX 工程 |
+| `app-review.webp` | REVIEW 工程 |
 
 ## DOM geometry の検査結果
 
