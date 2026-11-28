@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>STRATA — Main_Comp</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/ui.css">
+<style>
+  body { overflow: hidden; }
+  .graphmini { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const stage = new URLSearchParams(location.search).get('stage') || 'composite';
+
+const menubar = `
+<div class="menubar">
+  <span class="mi">STRATA</span><span class="mi">File</span><span class="mi">Edit</span>
+  <span class="mi">Composition</span><span class="mi">Layer</span><span class="mi">Effect</span>
+  <span class="mi">View</span><span class="mi">Window</span><span class="mi">Help</span>
+</div>`;
+
+const toolbar = `
+<div class="toolbar">
+  <div class="toolgroup">
+    <button class="icon-btn"><svg><use href="icons.svg#i-undo"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-redo"/></svg></button>
+  </div>
+  <span class="tsep"></span>
+  <div class="toolgroup">
+    <button class="icon-btn"><svg><use href="icons.svg#i-select"/></svg></button>
+    <button class="icon-btn active"><svg><use href="icons.svg#i-hand"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-zoom"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-pen"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-type"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-shape"/></svg></button>
+  </div>
+  <span class="tsep"></span>
+  <div class="toolgroup">
+    <button class="icon-btn"><svg><use href="icons.svg#i-play"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-pause"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-step-back"/></svg></button>
+    <button class="icon-btn"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
+  </div>
+  <span class="tsep"></span>
+  <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
+  <button class="btn sm"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
+  <span class="tspacer"></span>
+  <div class="seg">
+    <button class="${stage==='composite'?'active':''}">Composite</button>
+    <button class="${stage==='animate'?'active':''}">Animate</button>
+    <button class="${stage==='finish'?'active':''}">Finish</button>
+    <button class="${stage==='review'?'active':''}">Review</button>
+  </div>
+</div>`;
+
+const projectPanel = `
+<div class="panel" style="width:280px;flex:none">
+  <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
+    <button class="icon-btn sm"><svg><use href="icons.svg#i-plus"/></svg></button>
+    <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search"></div>
+  </div>
+  <div class="panel-body">
+    <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb"></span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb"></span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb"></span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
+    <div class="ti" style="margin-top:var(--space-2)"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
+    <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Main_Comp</div>
+    <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Teaser_15s</div>
+    <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
+  </div>
+</div>`;
+
+const compTabs = `
+<div class="tabstrip">
+  <div class="tab active">Main_Comp</div>
+  <div class="tab dirty">Teaser_15s</div>
+  <div class="tab">Social_Cut</div>
+</div>`;
+
+const viewer = (h=340) => `
+<div class="viewer" style="height:${h}px">
+  <div class="checker"></div>
+  <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px">
+    <div style="position:absolute;inset:0;background:
+      radial-gradient(ellipse at 30% 40%, #3a4a5c 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 60%, #4a3a30 0%, transparent 45%),
+      linear-gradient(160deg,#232b36,#14181f 70%)"></div>
+    <div style="position:absolute;left:12%;top:18%;width:34%;height:52%;background:rgba(95,141,255,.28);border:1px solid var(--accent-line);border-radius:2px"></div>
+    <div style="position:absolute;right:14%;bottom:12%;width:26%;height:34%;background:rgba(224,101,95,.2);border:1px solid var(--danger);border-radius:2px"></div>
+    <div style="position:absolute;left:50%;top:8%;width:1px;height:84%;background:rgba(95,141,255,.4)"></div>
+    <div style="position:absolute;top:50%;left:6%;width:88%;height:1px;background:rgba(95,141,255,.4)"></div>
+  </div>
+  <div class="res">1920×1080 · 1/2 · 29.97</div>
+  <div class="tc">00:01:23:15</div>
+</div>`;
+
+const effectControls = `
+<div class="tabstrip">
+  <div class="tab active">Effect Controls</div>
+  <div class="tab">Effects & Presets</div>
+  <div class="tab">Preview</div>
+  <div class="tab">Info</div>
+</div>
+<div class="panel-body">
+  <div class="section">
+    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
+    <div class="s-body">
+      <div class="prop"><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
+      <div class="prop"><span class="p-label">Position</span><span class="p-value keyed">960, 540</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
+      <div class="prop"><span class="p-label">Scale</span><span class="p-value">100, 100%</span></div>
+      <div class="prop"><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
+      <div class="prop"><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
+    </div>
+  </div>
+  <div class="effect-head">
+    <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
+    <span class="spacer"></span>
+    <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
+  </div>
+  <div class="prop"><span class="p-label">Bluriness</span><span class="p-value keyed">12.0</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
+  <div class="prop"><span class="p-label">Blur Dimensions</span><span class="p-value">Horizontal</span></div>
+</div>`;
+
+const graphPanel = `
+<div class="tabstrip"><div class="tab active">Graph Editor</div><div class="tab">Speed</div></div>
+<div class="graph" style="height:100%;min-height:160px">
+  <div class="grid-l"></div>
+  <svg viewBox="0 0 600 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+    <path d="M0,160 C100,160 160,60 300,60 C440,60 500,140 600,20" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    <path d="M0,160 C100,160 160,60 300,60" fill="none" stroke="var(--ink-tertiary)" stroke-width="1" stroke-dasharray="4 4" opacity=".4"/>
+  </svg>
+  <div class="gpt" style="left:15%;top:80%"></div>
+  <div class="gpt sel" style="left:50%;top:30%"></div>
+  <div class="ghandle sel" style="left:42%;top:42%"></div>
+  <div class="ghandle" style="left:58%;top:22%"></div>
+  <div class="gpt" style="left:82%;top:12%"></div>
+</div>`;
+
+const scopesPanel = `
+<div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
+<div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
+  <div style="flex:1;height:110px;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);position:relative">
+    <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
+      <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
+      <path d="M50,50 L70,30 A28,28 0 0 1 75,55 Z" fill="var(--accent)" opacity=".35"/>
+      <circle cx="55" cy="45" r="3" fill="var(--danger)"/>
+    </svg>
+  </div>
+  <div style="flex:1;height:110px;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);position:relative">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+      <polyline points="0,70 15,55 30,62 45,40 60,48 75,30 90,35 100,20" fill="none" stroke="var(--ok)" stroke-width="1.5"/>
+      <polyline points="0,80 20,75 40,70 60,60 80,65 100,55" fill="none" stroke="var(--accent)" stroke-width="1" opacity=".6"/>
+    </svg>
+  </div>
+</div>`;
+
+const renderPanel = `
+<div class="tabstrip"><div class="tab active">Render Queue</div><div class="tab">Info</div></div>
+<div class="panel-body">
+  <div class="li"><span class="status-dot ok"></span><span class="fname">Main_Comp</span><span class="fdur">H.264</span></div>
+  <div class="li"><span class="status-dot warning"></span><span class="fname">Teaser_15s</span><span class="fdur">ProRes</span></div>
+  <div class="li" style="flex-direction:column;align-items:stretch;height:auto;padding:var(--space-2)">
+    <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut — Rendering</span><span class="fdur num">65%</span></div>
+    <div class="progress" style="margin-top:var(--space-1)"><i style="width:65%"></i></div>
+  </div>
+  <div class="row" style="margin-top:var(--space-2)">
+    <button class="btn sm primary"><svg><use href="icons.svg#i-render"/></svg>Render</button>
+    <button class="btn sm"><svg><use href="icons.svg#i-plus"/></svg>Add</button>
+  </div>
+</div>`;
+
+const previewPanel = `
+<div class="tabstrip"><div class="tab active">Preview</div><div class="tab">Info</div></div>
+<div class="panel-body" style="padding:var(--space-2)">
+  <div class="prop"><span class="p-label">Resolution</span><span class="p-value">Full</span></div>
+  <div class="prop"><span class="p-label">Quality</span><span class="p-value">Draft</span></div>
+  <div class="prop"><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
+  <div class="prop"><span class="p-label">Cache</span><span class="p-value" style="color:var(--ok)">Ready</span></div>
+  <div class="row" style="margin-top:var(--space-2)">
+    <button class="btn sm"><svg><use href="icons.svg#i-step-back"/></svg></button>
+    <button class="btn sm primary"><svg><use href="icons.svg#i-play"/></svg></button>
+    <button class="btn sm"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
+    <button class="btn sm"><svg><use href="icons.svg#i-pause"/></svg></button>
+  </div>
+</div>`;
+
+const infoPanel = `
+<div class="tabstrip"><div class="tab active">Info</div></div>
+<div class="panel-body" style="padding:var(--space-2)">
+  <div class="prop"><span class="p-label">Composition</span><span class="p-value" style="width:auto">Main_Comp</span></div>
+  <div class="prop"><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
+  <div class="prop"><span class="p-label">Duration</span><span class="p-value">00:00:30:00</span></div>
+  <div class="prop"><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
+  <div class="prop"><span class="p-label">Layers</span><span class="p-value">5</span></div>
+</div>`;
+
+const timeline = (graph=false) => `
+<div class="panel" style="flex:none;height:${graph?340:260}px;display:flex;flex-direction:column">
+  <div class="panel-head" style="flex:none">
+    <span class="title">Timeline</span>
+    <div class="seg" style="margin-left:var(--space-2)">
+      <button class="${!graph?'active':''}">Layers</button>
+      <button class="${graph?'active':''}"><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
+  </div>
+  <div style="flex:1;display:flex;min-height:0">
+    ${graph ? `<div style="flex:1;display:flex;flex-direction:column">
+      <div class="tl-ruler"><div class="tl-corner"></div>
+        <div class="tl-ticks">
+          <div class="tick major" style="left:0%"><span>00:00</span></div><div class="tick" style="left:10%"></div>
+          <div class="tick major" style="left:20%"><span>00:01</span></div><div class="tick" style="left:30%"></div>
+          <div class="tick major" style="left:50%"><span>00:02</span></div><div class="tick" style="left:60%"></div>
+          <div class="tick major" style="left:80%"><span>00:03</span></div><div class="tick" style="left:90%"></div>
+          <div class="workarea" style="left:18%;right:22%;top:0"></div><div class="playhead" style="left:42%"></div>
+        </div>
+      </div>
+      <div class="graph" style="flex:1;position:relative">
+        <div class="grid-l"></div>
+        <svg viewBox="0 0 600 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+          <path d="M0,160 C100,160 160,60 300,60 C440,60 500,140 600,20" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+        </svg>
+        <div class="gpt sel" style="left:50%;top:30%"></div>
+        <div class="ghandle sel" style="left:42%;top:42%"></div>
+        <div class="ghandle" style="left:58%;top:22%"></div>
+        <div class="playhead" style="left:42%"></div>
+      </div>
+    </div>` : `
+    <div class="tl" style="flex:1;display:flex;min-height:0">
+      <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+        <div class="tl-ruler"><div class="tl-corner"></div>
+          <div class="tl-ticks">
+            <div class="tick major" style="left:0%"><span>00:00</span></div><div class="tick" style="left:10%"></div>
+            <div class="tick major" style="left:20%"><span>00:01</span></div><div class="tick" style="left:30%"></div>
+            <div class="tick major" style="left:50%"><span>00:02</span></div><div class="tick" style="left:60%"></div>
+            <div class="tick major" style="left:80%"><span>00:03</span></div><div class="tick" style="left:90%"></div>
+            <div class="workarea" style="left:18%;right:22%;top:0"></div><div class="playhead" style="left:42%"></div>
+          </div>
+        </div>
+        <div class="tl-body" style="flex:1">
+          <div class="tl-head">
+            <div class="tl-row open selected"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">hero_001</span></div></div>
+            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">ambient_loop</span></div></div>
+          </div>
+          <div class="tl-rows" style="flex:1">
+            <div class="tl-row open selected"><div class="track">
+              <div class="layer-bar video selected" style="left:10%;width:70%">
+                <div class="trim l"></div><div class="trim r"></div>
+                <div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:55%"></div><div class="kfd" style="left:75%"></div>
+              </div>
+            </div></div>
+            <div class="tl-row"><div class="track">
+              <div class="layer-bar audio" style="left:5%;width:80%">
+                <div class="trim l"></div><div class="trim r"></div>
+                <div class="waveform"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
+              </div>
+            </div></div>
+            <div class="playhead" style="left:42%"></div>
+          </div>
+        </div>
+      </div>
+    </div>`}
+  </div>
+</div>`;
+
+const statusbar = `
+<div class="statusbar">
+  <span class="num">00:01:23:15</span><span>29.97 fps</span><span>1920×1080</span><span>half</span>
+  <span class="spacer"></span>
+  <span class="status-dot ok"></span><span>Cache ready</span>
+  <span>Selection: hero_001</span>
+</div>`;
+
+function stageComposite(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer(320)}
+    </div>
+    <div class="splitter h"></div>
+    <div class="right panel" style="width:300px;flex:none">${effectControls}</div>
+  </div>
+  <div class="splitter v"></div>
+  ${timeline(false)}
+  </div>${statusbar}`;
+}
+
+function stageAnimate(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer(280)}
+    </div>
+    <div class="splitter h"></div>
+    <div class="right panel" style="width:320px;flex:none">${graphPanel}</div>
+  </div>
+  <div class="splitter v"></div>
+  ${timeline(true)}
+  </div>${statusbar}`;
+}
+
+function stageFinish(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer(300)}
+      <div class="splitter v"></div>
+      <div style="height:180px;flex:none">${scopesPanel}</div>
+    </div>
+    <div class="splitter h"></div>
+    <div class="right panel" style="width:300px;flex:none">${renderPanel}</div>
+  </div>
+  </div>${statusbar}`;
+}
+
+function stageReview(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer(400)}
+    </div>
+    <div class="splitter h"></div>
+    <div class="right panel" style="width:280px;flex:none">${previewPanel}${infoPanel}</div>
+  </div>
+  <div class="splitter v"></div>
+  <div class="panel" style="height:200px;flex:none">
+    <div class="panel-head"><span class="title">Timeline — review</span></div>
+    <div class="tl" style="flex:1;display:flex;min-height:0">
+      <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+        <div class="tl-ruler"><div class="tl-corner"></div>
+          <div class="tl-ticks">
+            <div class="tick major" style="left:0%"><span>00:00</span></div><div class="tick" style="left:10%"></div>
+            <div class="tick major" style="left:20%"><span>00:01</span></div><div class="tick" style="left:30%"></div>
+            <div class="tick major" style="left:50%"><span>00:02</span></div><div class="tick" style="left:60%"></div>
+            <div class="tick major" style="left:80%"><span>00:03</span></div><div class="tick" style="left:90%"></div>
+            <div class="workarea" style="left:10%;right:10%;top:0"></div><div class="playhead" style="left:45%"></div>
+          </div>
+        </div>
+        <div class="tl-body" style="flex:1">
+          <div class="tl-head">
+            <div class="tl-row open"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">hero_001</span></div></div>
+            <div class="tl-row"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">ambient_loop</span></div></div>
+          </div>
+          <div class="tl-rows" style="flex:1">
+            <div class="tl-row open"><div class="track">
+              <div class="layer-bar video" style="left:10%;width:70%"><div class="trim l"></div><div class="trim r"></div></div>
+            </div></div>
+            <div class="tl-row"><div class="track">
+              <div class="layer-bar audio" style="left:5%;width:80%"><div class="trim l"></div><div class="trim r"></div>
+                <div class="waveform"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
+              </div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>${statusbar}`;
+}
+
+const stages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};
+document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage]||stageComposite)();
+</script>
+</body>
+</html>
