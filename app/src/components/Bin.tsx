@@ -10,13 +10,14 @@ const rail = css({
   display: 'flex', flexDirection: 'column', gap: 'var(--spacing-5)',
   overflowY: 'auto',
 })
-const label = css({
-  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
-  letterSpacing: 'var(--letter-spacings-edge)', color: 'var(--colors-fg-muted)',
-  textTransform: 'uppercase',
+const sprockets = css({
+  height: '8px', flexShrink: '0',
+  backgroundImage: 'radial-gradient(circle, var(--colors-ink-600) 1.6px, transparent 2.1px)',
+  backgroundSize: '12px 8px', backgroundRepeat: 'repeat-x', opacity: '.8',
 })
-const can = (on: boolean) => css({
-  width: '40px', height: '40px', borderRadius: 'var(--radii-full)',
+const list = css({ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)' })
+const can = (on: boolean, size: number) => css({
+  width: `${size}px`, height: `${size}px`, borderRadius: 'var(--radii-full)',
   background: `radial-gradient(circle at 34% 30%, #26262e, #141419 62%, #0b0b0e)`,
   borderWidth: '1px', borderStyle: 'solid',
   borderColor: on ? 'var(--colors-line-bright)' : 'var(--colors-ink-700)',
@@ -29,41 +30,37 @@ const can = (on: boolean) => css({
     borderWidth: '1px', borderStyle: 'dashed', borderColor: 'var(--colors-line-faint)',
   },
 })
-const meta = (on: boolean) => css({
-  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-label)',
-  color: on ? 'var(--colors-fg-primary)' : 'var(--colors-fg-secondary)', lineHeight: '1.7',
-  '& em': { fontStyle: 'normal', color: on ? 'var(--colors-fg-primary)' : 'var(--colors-fg-muted)' },
-})
-const note = css({
-  marginTop: 'auto',
+const code = (on: boolean) => css({
   fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
-  color: 'var(--colors-fg-muted)', lineHeight: '1.9',
-  borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--colors-line-hairline)',
-  paddingTop: 'var(--spacing-4)',
+  color: on ? 'var(--colors-fg-primary)' : 'var(--colors-fg-muted)',
+  fontVariantNumeric: 'tabular-nums', letterSpacing: 'var(--letter-spacings-tc)',
 })
 
 export default function Bin({ canister, setCanister }: { canister: CanisterId; setCanister: (c: CanisterId) => void }) {
+  const maxFt = Math.max(...CANISTERS.map((c) => c.ft ?? 0))
   return (
     <aside className={rail}>
-      <div className={label}>Film Bin · Rushes</div>
-      {CANISTERS.map((c) => {
-        const on = c.id === canister
-        return (
-          <BenchButton
-            key={c.id}
-            variant="row"
-            active={on}
-            onClick={() => setCanister(c.id)}
-            aria-pressed={on}
-          >
-            <span className={can(on)} />
-            <span className={meta(on)}>
-              {c.id}<br /><em>{c.feet} · {c.fps}</em>
-            </span>
-          </BenchButton>
-        )
-      })}
-      <div className={note}>select a canister,<br />then drag a strip onto the table</div>
+      <div className={sprockets} aria-hidden />
+      <div className={list}>
+        {CANISTERS.map((c, i) => {
+          const on = c.id === canister
+          const size = 30 + Math.round(((c.ft ?? 100) / maxFt) * 14)
+          return (
+            <BenchButton
+              key={c.id}
+              variant="row"
+              active={on}
+              onClick={() => setCanister(c.id)}
+              aria-pressed={on}
+              aria-label={c.id}
+              title={c.id}
+            >
+              <span className={can(on, size)} />
+              <span className={code(on)}>{String(i + 1).padStart(2, '0')}</span>
+            </BenchButton>
+          )
+        })}
+      </div>
     </aside>
   )
 }

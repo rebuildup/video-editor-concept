@@ -51,10 +51,10 @@ export const durOf = (frames: number) => {
 export interface Marks { in: number | null; out: number | null }
 
 export const CANISTERS = [
-  { id: 'A_CAM_01', feet: '412 ft', fps: '23.976' },
-  { id: 'A_CAM_02', feet: '388 ft', fps: '23.976' },
-  { id: 'DRONE_4K',  feet: '96 ft',  fps: '59.94' },
-  { id: 'WILD_07',   feet: '205 ft', fps: '23.976' },
+  { id: 'A_CAM_01', feet: '412 ft', fps: '23.976', ft: 412 },
+  { id: 'A_CAM_02', feet: '388 ft', fps: '23.976', ft: 388 },
+  { id: 'DRONE_4K',  feet: '96 ft',  fps: '59.94', ft: 96 },
+  { id: 'WILD_07',   feet: '205 ft', fps: '23.976', ft: 205 },
 ] as const
 export type CanisterId = (typeof CANISTERS)[number]['id']
 
@@ -67,9 +67,9 @@ export const PASSES = [
 export type PassId = (typeof PASSES)[number]['id']
 
 export const LAYERS = [
-  { id: 'V2', label: 'V2 · titles / gfx' },
-  { id: 'V1', label: 'V1 · program' },
-  { id: 'A1', label: 'A1 · mix' },
+  { id: 'V2', label: 'V2' },
+  { id: 'V1', label: 'V1' },
+  { id: 'A1', label: 'A1' },
 ] as const
 export type LayerId = (typeof LAYERS)[number]['id']
 

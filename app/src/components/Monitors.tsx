@@ -17,7 +17,7 @@ const monitor = (program: boolean) => css({
   minWidth: '0',
 })
 const frameView = css({
-  aspectRatio: '16 / 9', borderRadius: 'var(--radii-sm)', position: 'relative', overflow: 'hidden',
+  aspectRatio: '16 / 9', borderRadius: 'var(--radii-xs)', position: 'relative', overflow: 'hidden',
   '&::before': {
     content: '""', position: 'absolute', inset: '0',
     backgroundImage: 'radial-gradient(rgba(255,255,255,0.028) 1px, transparent 1px)',
@@ -37,11 +37,12 @@ const safe = css({
 })
 const mLabel = css({
   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-  marginTop: 'var(--spacing-2)',
-  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-label)',
+  marginTop: 'var(--spacing-2)', height: '14px',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
   color: 'var(--colors-fg-muted)', letterSpacing: 'var(--letter-spacings-label)',
   '& .tc': { color: 'var(--colors-fg-primary)', fontSize: 'var(--font-sizes-readout)', fontVariantNumeric: 'tabular-nums' },
-  '& .src-name': { color: 'var(--colors-fg-secondary)' },
+  '& .idx': { color: 'var(--colors-fg-secondary)' },
+  '& .live': { width: '6px', height: '6px', borderRadius: 'var(--radii-full)', background: 'var(--colors-fg-primary)', boxShadow: '0 0 6px rgba(255,255,255,0.7)' },
 })
 const thumbs = css({
   marginTop: 'var(--spacing-2)', height: 'var(--size-thumb-h)', display: 'flex',
@@ -74,7 +75,7 @@ export default function Monitors({ frame, canister }: { frame: number; canister:
           <div className={figure} /><div className={safe} />
         </div>
         <div className={mLabel}>
-          <span>SOURCE · <span className="src-name">{can.id}</span></span>
+          <span className="idx">{String(canIdx + 1).padStart(2, '0')}</span>
           <span className="tc">00:04:31:12</span>
         </div>
         <div className={thumbs}>
@@ -92,7 +93,7 @@ export default function Monitors({ frame, canister }: { frame: number; canister:
           <div className={figure} /><div className={safe} />
         </div>
         <div className={mLabel}>
-          <span>PROGRAM · GATE</span>
+          <span className="live" aria-hidden />
           <span className="tc">{tcOf(frame)}</span>
         </div>
       </div>
