@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>BENCH — component catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  body { overflow: auto; }
+  .cat { max-width: 1280px; margin: 0 auto; padding: var(--space-8) var(--space-6) 80px; }
+  .cat h1 { font-family: var(--font-mono); font-size: var(--text-readout); letter-spacing: 0.2em; color: var(--ink-primary); margin-bottom: 4px; }
+  .cat .sub { font-family: var(--font-mono); font-size: var(--text-label); color: var(--ink-tertiary); margin-bottom: var(--space-8); }
+  .cat h2 { font-family: var(--font-mono); font-size: var(--text-label); letter-spacing: 0.16em; color: var(--ink-secondary); text-transform: uppercase; margin: var(--space-8) 0 var(--space-3); border-bottom: 1px solid var(--line-hairline); padding-bottom: var(--space-2); }
+  .cat h2 .en { color: var(--ink-tertiary); margin-left: var(--space-3); }
+  .row { display: flex; gap: var(--space-3); align-items: flex-start; flex-wrap: wrap; margin-bottom: var(--space-4); }
+  .cell { display: flex; flex-direction: column; gap: 6px; }
+  .cell .cap { font-family: var(--font-mono); font-size: var(--text-edge); color: var(--ink-tertiary); letter-spacing: 0.08em; }
+  .strip-demo { position: relative; width: 380px; height: 64px; }
+  .strip-demo.audio { height: 40px; }
+  .strip-demo.title { height: 44px; }
+  .states-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: var(--space-3); }
+  .state-cell { border: 1px dashed var(--line-hairline); border-radius: var(--radius-panel); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+  .state-cell .cap { font-family: var(--font-mono); font-size: var(--text-edge); color: var(--ink-tertiary); }
+  .tc-row { display: flex; gap: var(--space-6); align-items: baseline; font-family: var(--font-mono); }
+</style>
+</head>
+<body>
+<div class="cat">
+  <h1>BENCH · COMPONENT CATALOG</h1>
+  <div class="sub">docs/concept/design-system.md §7 — 全状態を 1 画面で検査する</div>
+
+  <h2>strip <span class="en">帯 — video / audio / title / states</span></h2>
+  <div class="row" id="stripRow"></div>
+
+  <h2>frame <span class="en">コマ — 実画 / 未同期 / proxy</span></h2>
+  <div class="row" id="frameRow"></div>
+
+  <h2>waveform <span class="en">波形 — mono / stereo / silent</span></h2>
+  <div class="row" id="waveRow"></div>
+
+  <h2>timecode <span class="en">時刻表示</span></h2>
+  <div class="row" id="tcRow"></div>
+
+  <h2>edge mark <span class="en">縁の書き込み</span></h2>
+  <div class="row" id="markRow"></div>
+
+  <h2>playhead / trim / snap <span class="en">再生位置と操作子</span></h2>
+  <div class="row" id="phRow"></div>
+
+  <h2>control states <span class="en">操作状態 — default/hover/focus/active/selected/disabled/conflict</span></h2>
+  <div class="states-grid" id="stateGrid"></div>
+
+  <h2>controls <span class="en">ボタン / 入力 / select / toggle / meter / scope</span></h2>
+  <div class="row" id="ctlRow"></div>
+</div>
+
+<script>
+const el = (t,c,h) => { const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e; };
+const shot = n => `shot-${n}`;
+
+/* strips */
+const stripRow = document.getElementById("stripRow");
+function stripEl(cls, inner, w=380) {
+  const d = el("div","strip-demo "+cls);
+  d.style.width = w+"px";
+  const s = el("div","strip"+(cls.includes("audio")?" audio":"")+(cls.includes("sel")?" sel":""));
+  s.style.cssText = "position:absolute;left:0;top:0;bottom:0;width:100%";
+  if (cls.includes("title")) s.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:11px;letter-spacing:.2em;color:var(--ink-secondary)">TITLE</div>`;
+  else if (!cls.includes("audio")) {
+    const f = el("div","frames "+shot(cls.includes("reject")?9:cls.includes("broll")?4:1));
+    f.style.cssText="position:absolute;inset:0;display:flex";
+    for(let i=0;i<40;i++){const x=el("div","frame");x.style.cssText="flex:1;border-right:1px solid rgba(0,0,0,.4)";f.append(x);}
+    s.append(f);
+  } else {
+    s.innerHTML = `<svg class="wave" style="position:absolute;inset:3px 8px" width="100%" height="30" viewBox="0 0 300 30" preserveAspectRatio="none"><polyline points="${Array.from({length:60},(_,i)=>`${i*5},${15+Math.sin(i*.9)*10*Math.random()}`).join(" ")}" fill="none" stroke="var(--ink-secondary)" stroke-width="1"/></svg>`;
+  }
+  s.append(el("div","sname", cls.includes("audio")?"A1 boom · 12.0s":"V1 snowmelt M1 · 9.5s"));
+  d.append(s); return d;
+}
+const stripSpecs = [
+  ["video default",""],["video selected","sel"],["video rejected","reject"],
+  ["audio","audio"],["title","title"],["partial sel","sel partial"],
+];
+for (const [cap,cls] of stripSpecs) {
+  const cell = el("div","cell"); cell.append(stripEl(cls), el("div","cap",cap)); stripRow.append(cell);
+}
+// partial selection overlay demo
+const part = el("div","cell");
+const pd = stripEl("sel");
+const range = el("div","range-sel"); range.style.cssText="position:absolute;left:30%;width:40%;top:0;bottom:0";
+pd.style.position="relative"; pd.append(range); part.append(pd, el("div","cap","range selection")); stripRow.append(part);
+
+/* frames */
+const frameRow = document.getElementById("frameRow");
+for (const [cap, shotCls, extra] of [
+  ["picture","shot-1",""],["unsynced","",""],["proxy","shot-3","proxy"],
+]) {
+  const cell = el("div","cell");
+  const d = el("div","strip-demo"); d.style.width="200px";
+  const s = el("div","strip"); s.style.cssText="position:absolute;inset:0;width:100%";
+  const f = el("div","frames "+(shotCls||"")); f.style.cssText="position:absolute;inset:0;display:flex;background:var(--surface-sunken)";
+  for(let i=0;i<24;i++){const x=el("div","frame");x.style.cssText="flex:1;border-right:1px solid rgba(0,0,0,.4)";if(shotCls)f.append(x);else x.style.border="1px dashed var(--line-hairline)",x.style.margin="4px";f.append(x);}
+  s.append(f);
+  if (extra==="proxy") s.append(el("div","edge-mark maybe-mark","<span class='mdot' style='background:var(--warning)'></span>PROXY"));
+  if (!shotCls) s.append(el("div","sname","— unsynced —"));
+  d.append(s); cell.append(d, el("div","cap",cap)); frameRow.append(cell);
+}
+
+/* waveforms */
+const waveRow = document.getElementById("waveRow");
+function waveCell(cap, seed, h=40) {
+  const cell = el("div","cell");
+  const d = el("div","strip-demo audio"); d.style.width="320px";
+  const s = el("div","strip audio"); s.style.cssText="position:absolute;inset:0;width:100%";
+  const w = el("div","wave"); w.style.cssText=`position:absolute;inset:4px 8px;height:${h-8}px`;
+  const r = (()=>{let x=seed;return()=>(x=(x*9301+49297)%233280)/233280})();
+  const pts=[]; for(let i=0;i<=80;i++){const v=(0.3+r()*0.7)*Math.abs(Math.sin(i/80*Math.PI*4));pts.push(`${i*4},${h/2-v*(h/2-4)}`,`${i*4},${h/2+v*(h/2-6)}`);}
+  w.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 320 ${h}" preserveAspectRatio="none"><polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink-secondary)" stroke-width="1"/></svg>`;
+  s.append(w, el("div","sname",cap)); d.append(s); cell.append(d, el("div","cap",cap)); waveRow.append(cell);
+}
+waveCell("mono peak", 3); waveCell("stereo", 11); waveCell("silent room tone", 23);
+
+/* timecode */
+const tcRow = document.getElementById("tcRow");
+const tcCell = el("div","cell");
+tcCell.innerHTML = `<div class="tc-row">
+  <span class="tc" style="font-size:var(--text-display)">00:01:12:08</span>
+  <span class="tc" style="font-size:var(--text-readout)">IN 00:00:42:00 · OUT 00:00:51:12 · 9.5s</span>
+  <span class="mono" style="font-size:var(--text-label);color:var(--ink-tertiary)">A_CAM_01 · E1</span></div>`;
+tcRow.append(tcCell);
+
+/* edge marks */
+const markRow = document.getElementById("markRow");
+for (const [cap, kind, text] of [["select","sel","採用"],["maybe","maybe",""],["reject","rej","風音"],["note","sel","tele の方が良い"]]) {
+  const cell = el("div","cell");
+  const d = el("div","strip-demo"); d.style.width="300px";
+  const s = el("div","strip"); s.style.cssText="position:absolute;inset:0;width:100%";
+  const f = el("div","frames shot-2"); f.style.cssText="position:absolute;inset:0;display:flex";
+  for(let i=0;i<30;i++){const x=el("div","frame");x.style.cssText="flex:1;border-right:1px solid rgba(0,0,0,.4)";f.append(x);}
+  s.append(f);
+  const mk = el("div",`edge-mark ${kind}-mark`,`<span class="mdot" style="background:${kind==="sel"?"var(--accent)":kind==="rej"?"var(--reject)":"var(--ink-tertiary)"}"></span>${text}`);
+  mk.style.left = "20%"; s.append(mk); d.append(s); cell.append(d, el("div","cap",cap)); markRow.append(cell);
+}
+
+/* playhead / trim / snap */
+const phRow = document.getElementById("phRow");
+const phCell = el("div","cell");
+const phd = el("div","strip-demo"); phd.style.width="420px";
+const ps = el("div","strip sel"); ps.style.cssText="position:absolute;inset:0;width:100%";
+const pf = el("div","frames shot-5"); pf.style.cssText="position:absolute;inset:0;display:flex";
+for(let i=0;i<50;i++){const x=el("div","frame");x.style.cssText="flex:1;border-right:1px solid rgba(0,0,0,.4)";pf.append(x);}
+ps.append(pf);
+const ph = el("div","playhead"); ph.style.cssText="position:absolute;top:0;bottom:0;left:55%"; ps.append(ph);
+const snapLine = el("div","snap-line"); snapLine.style.cssText="position:absolute;top:0;bottom:0;left:72%"; ps.append(snapLine);
+const tl = el("div","trim-h l"); tl.style.cssText="position:absolute;top:0;bottom:0;width:6px;left:-3px"; ps.append(tl);
+const tr = el("div","trim-h r"); tr.style.cssText="position:absolute;top:0;bottom:0;width:6px;right:-3px"; ps.append(tr);
+phd.append(ps); phCell.append(phd, el("div","cap","playhead + snap + trim handles (selected strip)")); phRow.append(phCell);
+
+/* control states */
+const stateGrid = document.getElementById("stateGrid");
+const states = [
+  ["default","surface-raised / hairline",""],
+  ["hover","surface-raised / strong","hov"],
+  ["focus","surface-raised / accent-line","foc"],
+  ["active","accent-soft / accent-line","act"],
+  ["selected","accent-soft / accent","sel"],
+  ["disabled","surface-panel / hairline","dis"],
+  ["conflict","surface-raised / warning","con"],
+];
+for (const [name, spec, cls] of states) {
+  const cell = el("div","state-cell");
+  const b = el("button","tbtn" + (cls==="sel"?" on":cls==="act"?" on":""), name.toUpperCase());
+  b.style.cssText = cls==="dis" ? "color:var(--ink-tertiary);background:var(--surface-panel);cursor:default" :
+    cls==="con" ? "border-color:var(--warning);color:var(--warning)" :
+    cls==="foc" ? "outline:1px solid var(--accent-line);outline-offset:1px" : "";
+  cell.append(b, el("div","cap",`${name} — ${spec}`)); stateGrid.append(cell);
+}
+
+/* controls */
+const ctlRow = document.getElementById("ctlRow");
+const c1 = el("div","cell"); c1.innerHTML = `<div class="row" style="gap:6px">
+  <button class="tbtn">STANDARD</button><button class="tbtn on">ACTIVE</button>
+  <button class="tbtn" disabled>DISABLED</button><button class="tbtn wide">EXPORT…</button></div>
+  <div class="cap">buttons</div>`; ctlRow.append(c1);
+const c2 = el("div","cell"); c2.innerHTML = `<div class="row" style="gap:6px">
+  <input type="text" value="A_CAM_01" style="width:120px"><select><option>1080p24</option><option>vertical 9:16</option></select></div>
+  <div class="cap">input / select</div>`; ctlRow.append(c2);
+const c3 = el("div","cell"); c3.innerHTML = `<div class="row" style="gap:6px;align-items:center">
+  <button class="icon-btn" style="width:24px;height:24px">M</button>
+  <button class="icon-btn" style="width:24px;height:24px">S</button>
+  <div class="meter" style="width:120px"><div class="fill" style="width:62%"></div></div>
+  <div class="meter" style="width:120px"><div class="fill hot" style="width:88%"></div></div>
+  <div class="meter" style="width:120px"><div class="fill clip" style="width:100%"></div></div></div>
+  <div class="cap">track head controls / meters</div>`; ctlRow.append(c3);
+const c4 = el("div","cell"); c4.innerHTML = `<div class="scope-box" style="width:200px;height:110px">
+  <svg width="100%" height="100%" viewBox="0 0 200 110" preserveAspectRatio="none">
+    <line x1="0" y1="55" x2="200" y2="55" stroke="rgba(255,255,255,.12)"/>
+    <polyline points="${Array.from({length:60},(_,i)=>`${i*3.4},${55+Math.sin(i*.7)*34}`).join(" ")}" fill="none" stroke="var(--ink-secondary)" stroke-width="1"/>
+  </svg></div><div class="cap">scope (waveform)</div>`; ctlRow.append(c4);
+</script>
+</body>
+</html>
