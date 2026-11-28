@@ -36,12 +36,7 @@ const hub = css({
   position: 'absolute', left: '50%', top: '50%', width: '7px', height: '7px',
   margin: '-3.5px', borderRadius: 'var(--radii-full)', background: 'var(--colors-ink-800)',
 })
-const tbtns = css({ display: 'flex', gap: 'var(--spacing-2)', flexWrap: 'wrap' })
-const hint = css({
-  marginLeft: 'auto', fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
-  color: 'var(--colors-fg-muted)', letterSpacing: 'var(--letter-spacings-tight)', whiteSpace: 'nowrap',
-  '& b': { color: 'var(--colors-fg-secondary)', fontWeight: 'var(--font-weights-medium)' },
-})
+const tbtns = css({ display: 'flex', gap: 'var(--spacing-2)', flexWrap: 'wrap', alignItems: 'center' })
 
 export default function Transport({
   state, dispatch, onMark, onGoto,
@@ -54,7 +49,7 @@ export default function Transport({
   const [tcDraft, setTcDraft] = useState('')
   const submit = () => { if (tcDraft.trim()) { onGoto(tcDraft); setTcDraft('') } }
   const btn = (label: string, action: TransportAction, active = false, title?: string) => (
-    <BenchButton key={label} active={active} title={title} onClick={() => dispatch(action)}>
+    <BenchButton key={label} active={active} title={title} aria-label={title} onClick={() => dispatch(action)}>
       {label}
     </BenchButton>
   )
@@ -65,22 +60,21 @@ export default function Transport({
         <div className={hub} />
       </div>
       <div className={tbtns}>
-        {btn(state.playing ? '❚❚ HOLD' : '▶ PLAY', { type: 'togglePlay' }, state.playing, 'space')}
-        {btn('J ◀◀', { type: 'j' })}
-        {btn('K ◼', { type: 'k' })}
-        {btn('L ▶▶', { type: 'l' })}
-        <BenchButton onClick={() => onMark('in')}>I IN</BenchButton>
-        <BenchButton onClick={() => onMark('out')}>O OUT</BenchButton>
-        {btn('RAZOR', { type: 'razor' }, state.razor)}
+        {btn(state.playing ? '❚❚' : '▶', { type: 'togglePlay' }, state.playing, 'play')}
+        {btn('◀◀', { type: 'j' }, false, 'shuttle back')}
+        {btn('■', { type: 'k' }, false, 'stop')}
+        {btn('▶▶', { type: 'l' }, false, 'shuttle fwd')}
+        <BenchButton title="mark in" aria-label="mark in" onClick={() => onMark('in')}>I</BenchButton>
+        <BenchButton title="mark out" aria-label="mark out" onClick={() => onMark('out')}>O</BenchButton>
+        {btn('⟋', { type: 'razor' }, state.razor, 'razor')}
       </div>
       <BenchInput
         value={tcDraft}
         onChange={(e) => setTcDraft(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') submit() }}
-        placeholder="GO TO TC"
+        placeholder="TC"
         aria-label="go to timecode"
       />
-      <div className={hint}><b>scroll</b> shuttle · <b>space</b> play · <b>JKL</b> · <b>I/O</b> mark · <b>razor</b>+click</div>
     </div>
   )
 }

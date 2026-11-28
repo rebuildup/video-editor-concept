@@ -10,33 +10,29 @@ const rail = css({
 })
 const lab = css({
   padding: 'var(--grid-margin)',
-  borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'var(--colors-line-hairline)',
 })
-const label = css({
-  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
-  letterSpacing: 'var(--letter-spacings-edge)', color: 'var(--colors-fg-muted)',
-  textTransform: 'uppercase', marginBottom: 'var(--spacing-3)',
-})
-const passes = css({ display: 'grid', gridTemplateColumns: '1fr', gap: 'var(--spacing-2)' })
+const passes = css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--spacing-2)' })
 const pass = css({
-  width: '100%', textAlign: 'left', lineHeight: '1.6',
-  '& b': { display: 'block', fontSize: 'var(--font-sizes-label)', color: 'var(--colors-fg-primary)', fontWeight: 'var(--font-weights-medium)', marginBottom: 'var(--spacing-px)' },
+  aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-body)',
+  color: 'var(--colors-fg-secondary)', lineHeight: '1',
 })
-const passDone = css({ '&::after': { content: '" ✓"', color: 'var(--colors-fg-primary)' } })
-const selinfo = css({
-  padding: 'var(--grid-margin)',
-  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-label)',
-  color: 'var(--colors-fg-muted)', lineHeight: '2',
-  '& .row': { display: 'flex', justifyContent: 'space-between' },
-  '& .row b': { color: 'var(--colors-fg-primary)', fontWeight: 'var(--font-weights-medium)' },
-  '& .row .tc': { color: 'var(--colors-fg-primary)' },
-})
-const foot = css({
+const passDone = css({ '&::after': { content: '"·"', position: 'absolute', top: '4px', right: '6px', fontSize: 'var(--font-sizes-micro)', color: 'var(--colors-fg-primary)' } })
+const readout = css({
   marginTop: 'auto', padding: 'var(--grid-margin)', paddingTop: 'var(--spacing-4)',
   borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--colors-line-hairline)',
   fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
-  color: 'var(--colors-fg-muted)', lineHeight: '1.9', letterSpacing: 'var(--letter-spacings-tight)',
+  color: 'var(--colors-fg-muted)', lineHeight: '2', letterSpacing: 'var(--letter-spacings-tight)',
+  '& b': { color: 'var(--colors-fg-primary)', fontWeight: 'var(--font-weights-medium)' },
+  '& .row': { display: 'flex', justifyContent: 'space-between' },
 })
+
+const PASSES: { id: PassId; glyph: string; name: string }[] = [
+  { id: 'DEV',   glyph: '◉', name: 'develop' },
+  { id: 'MIX',   glyph: '∿', name: 'mix' },
+  { id: 'OPTIC', glyph: '◇', name: 'optic' },
+  { id: 'PRINT', glyph: '▭', name: 'print' },
+]
 
 export default function Lab({ marks, layer, pass, setPass, applied }: {
   marks: Marks; layer: string; pass: PassId | null; setPass: (p: PassId | null) => void
@@ -49,32 +45,27 @@ export default function Lab({ marks, layer, pass, setPass, applied }: {
   return (
     <aside className={rail}>
       <div className={lab}>
-        <div className={label}>Lab passes · apply to selection</div>
         <div className={passes}>
-          {(['DEV', 'MIX', 'OPTIC', 'PRINT'] as const).map((id) => (
+          {PASSES.map((p) => (
             <BenchButton
-              key={id}
+              key={p.id}
               variant="chip"
-              active={pass === id}
-              className={cx(pass, applied === id && passDone)}
-              onClick={() => setPass(pass === id ? null : id)}
+              active={pass === p.id}
+              className={cx(pass, applied === p.id && passDone)}
+              title={p.name}
+              aria-label={p.name}
+              onClick={() => setPass(pass === p.id ? null : p.id)}
             >
-              <b>{id === 'DEV' ? 'DEVELOP' : id === 'MIX' ? 'MIX' : id === 'OPTIC' ? 'OPTIC' : 'PRINT'}</b>
-              {id === 'DEV' ? 'color · node pass' : id === 'MIX' ? 'audio · stems' : id === 'OPTIC' ? 'effects · lens' : 'titles · type'}
+              {p.glyph}
             </BenchButton>
           ))}
         </div>
       </div>
-      <div className={selinfo}>
-        <div className={label}>Selection</div>
-        <div className="row"><span>IN</span><span className="tc">{a != null ? tcOf(a) : '—'}</span></div>
-        <div className="row"><span>OUT</span><span className="tc">{b != null ? tcOf(b) : '—'}</span></div>
-        <div className="row"><span>DURATION</span><b>{dur != null ? durOf(dur) : '—'}</b></div>
-        <div className="row"><span>LAYER</span><b>{layer}</b></div>
-      </div>
-      <div className={foot}>
-        lab passes are non-destructive.<br />
-        they stamp the selection range<br />on the light table.
+      <div className={readout}>
+        <div className="row"><span>I</span><b>{a != null ? tcOf(a) : '——:——:——:——'}</b></div>
+        <div className="row"><span>O</span><b>{b != null ? tcOf(b) : '——:——:——:——'}</b></div>
+        <div className="row"><span>Δ</span><b>{dur != null ? durOf(dur) : '——:——:——:——'}</b></div>
+        <div className="row"><span>L</span><b>{layer}</b></div>
       </div>
     </aside>
   )

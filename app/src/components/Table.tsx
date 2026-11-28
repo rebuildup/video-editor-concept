@@ -65,11 +65,10 @@ const tick = (major: boolean) => css({
 })
 const zone = css({
   position: 'absolute', top: 'var(--spacing-4)', height: 'var(--spacing-3)', borderRadius: 'var(--radii-xs)',
-  fontSize: 'var(--font-sizes-nano)', lineHeight: 'var(--spacing-3)', paddingInline: 'var(--spacing-2)',
-  letterSpacing: 'var(--letter-spacings-label)', background: 'var(--colors-bg-fill)', color: 'var(--colors-fg-muted)',
+  background: 'var(--colors-bg-fill)', pointerEvents: 'none',
 })
-const markIn = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: 'var(--colors-fg-primary)', boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)' }, '&::after': { content: '"IN"', position: 'absolute', top: '-13px', left: '-6px', fontSize: 'var(--font-sizes-nano)', color: 'var(--colors-fg-primary)' } })
-const markOut = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: 'var(--colors-fg-primary)', boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)' }, '&::after': { content: '"OUT"', position: 'absolute', top: '-13px', left: '-9px', fontSize: 'var(--font-sizes-nano)', color: 'var(--colors-fg-primary)' } })
+const markIn = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: 'var(--colors-fg-primary)', boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)' }, '&::after': { content: 'none' } })
+const markOut = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: 'var(--colors-fg-primary)', boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)' }, '&::after': { content: 'none' } })
 const rangeHl = css({ position: 'absolute', top: '0', bottom: '0', background: 'rgba(255,255,255,0.07)', borderLeftWidth: '1px', borderLeftStyle: 'solid', borderLeftColor: 'rgba(255,255,255,0.5)', borderRightWidth: '1px', borderRightStyle: 'solid', borderRightColor: 'rgba(255,255,255,0.5)', pointerEvents: 'none' })
 const stack = css({ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-3)', marginTop: 'var(--spacing-5)', paddingBottom: 'var(--spacing-2)' })
 const strip = css({
@@ -155,7 +154,6 @@ const srcStrip = css({
   transform: 'rotate(-2.4deg)', boxShadow: '0 10px 26px rgba(0,0,0,0.6)',
   zIndex: 'var(--z-filmpop)', pointerEvents: 'none',
 })
-const markLabel = css({ position: 'absolute', top: '-20px', fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-nano)', color: 'var(--colors-fg-primary)', letterSpacing: 'var(--letter-spacings-label)', whiteSpace: 'nowrap' })
 const tail = css({
   position: 'absolute', left: '-222px', top: '360px', width: '292px', height: '11px',
   background: 'linear-gradient(90deg,#0b0b0e,#101014)',
@@ -164,12 +162,6 @@ const tail = css({
   transform: 'rotate(-5deg)', transformOrigin: 'right center', zIndex: 'var(--z-film)',
   borderRadius: '2px 0 0 2px',
   '&::before': { content: '""', position: 'absolute', inset: '0', backgroundImage: 'radial-gradient(circle, #1c1c22 1.8px, transparent 2.4px)', backgroundSize: '12px 11px', backgroundRepeat: 'repeat-x', backgroundPosition: '3px center', opacity: '.8' },
-})
-const stripTag = css({
-  position: 'absolute', left: '-56px', top: '50%', transform: 'translateY(-50%) rotate(180deg)',
-  writingMode: 'vertical-rl', fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
-  letterSpacing: 'var(--letter-spacings-edge)', color: 'var(--colors-fg-muted)',
-  textTransform: 'uppercase', whiteSpace: 'nowrap',
 })
 const playhead = css({
   position: 'absolute', top: 'var(--spacing-2)', bottom: 'var(--spacing-2)', left: 'var(--grid-gate-x)', width: '1px',
@@ -283,7 +275,7 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
       </div>,
     )
   }
-  const zones: [number, number, string][] = [[0, 12, 'SCENE 1'], [12, 27, 'SCENE 2'], [27, 41, 'SCENE 3'], [41, 55, 'SCENE 4'], [55, 64, 'SCENE 5']]
+  const zones: [number, number][] = [[0, 12], [12, 27], [27, 41], [41, 55], [55, 64]]
 
   const selFrame = frame
   const { in: a, out: b } = marks
@@ -312,8 +304,8 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
             <div className={filmCol}>
               <div className={ruler} style={{ width: FRAMES * FRAME_W }}>
                 {ticks}
-                {zones.map(([x, y, label]) => (
-                  <div key={label} className={zone} style={{ left: x * FRAME_W + 6, width: (y - x) * FRAME_W - 12 }}>{label}</div>
+                {zones.map(([x, y]) => (
+                  <div key={x} className={zone} style={{ left: x * FRAME_W + 6, width: (y - x) * FRAME_W - 12 }} />
                 ))}
                 {a != null && <div className={markIn} style={{ left: a * FRAME_W }} />}
                 {b != null && <div className={markOut} style={{ left: b * FRAME_W }} />}
@@ -369,12 +361,9 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
       </div>
       <div className={tail} />
       <div className={srcStrip}>
-        <div className={stripTag}>SOURCE · {props.canister}</div>
         <div className={cx(perf, perfTop)} /><div className={cx(perf, perfBottom)} />
         <Frames n={SOURCE_FRAMES}
           render={(i) => <div key={i} className={frameCell} style={{ background: shotVar(SHOTS[(i + 5) % SHOTS.length]) }} />} />
-        <div className={markLabel} style={{ left: '62%' }}>OUT 00:04:31:12</div>
-        <div className={markLabel} style={{ left: '88%' }}>IN 00:05:02:19</div>
       </div>
     </section>
   )
