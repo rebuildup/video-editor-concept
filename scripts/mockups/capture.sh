@@ -13,6 +13,7 @@
 #   system.webp         component catalog, viewport 1600x900
 #   system-full.webp    component catalog, entire page
 #   index.webp          index page, entire page
+# Stages: composite / animate / finish / review (workspace presets)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -47,6 +48,6 @@ shot() {
 shot index      "/index.html" --full-page
 shot system     "/system.html"
 shot system-full "/system.html" --full-page
-for stage in edit select develop mix review; do
+for stage in composite animate finish review; do
   shot "app-$stage" "/app.html?stage=$stage"
 done
