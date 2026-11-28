@@ -15,10 +15,10 @@ const monitor = (program: boolean) => css({
   borderRadius: 'var(--radii-sm)', background: 'var(--colors-bg-sunken)',
   padding: 'var(--spacing-2)', paddingBottom: 'var(--spacing-1)',
   boxShadow: '0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
-  minWidth: '0',
+  minWidth: '0', minHeight: '0', display: 'flex', flexDirection: 'column',
 })
 const frameView = css({
-  aspectRatio: '16 / 9', borderRadius: 'var(--radii-xs)', position: 'relative', overflow: 'hidden',
+  flex: '1', minHeight: '0', borderRadius: 'var(--radii-xs)', position: 'relative', overflow: 'hidden',
   '&::before': {
     content: '""', position: 'absolute', inset: '0',
     backgroundImage: 'radial-gradient(rgba(255,255,255,0.028) 1px, transparent 1px)',

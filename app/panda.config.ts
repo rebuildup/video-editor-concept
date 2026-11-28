@@ -135,14 +135,14 @@ export default defineConfig({
   globalCss: {
     ':root': {
       // ---- grid system: page geometry, the only layout raw values ----
-      '--grid-rail-left':  '216px',
-      '--grid-rail-right': '300px',
+      '--grid-rail-left':  '240px',
+      '--grid-rail-right': '320px',
       '--grid-gutter':     '14px',
       '--grid-margin':     '20px',
       '--grid-topbar':     '44px',
-      '--grid-transport':  '54px',
+      '--grid-transport':  '40px',
       '--grid-statusbar':  '26px',
-      '--grid-monitor-cols': '1fr 1.35fr',
+      '--grid-monitor-cols': '1fr 1.7fr',
       '--grid-gate-x':     '56%',
       // ---- film metrics (mirrored by src/lib/film.ts) ----
       '--frame-w':          '34px',

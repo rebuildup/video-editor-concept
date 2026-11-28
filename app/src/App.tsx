@@ -23,7 +23,7 @@ const centerCol = css({
   gridArea: 'center',
   display: 'grid',
   gridTemplateAreas: '"view" "transport" "table"',
-  gridTemplateRows: 'auto var(--grid-transport) minmax(0,1fr)',
+  gridTemplateRows: 'minmax(0,1fr) var(--grid-transport) minmax(0,1fr)',
   minHeight: '0', minWidth: '0',
 })
 
