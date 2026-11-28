@@ -1,0 +1,632 @@
+# デザインシステム — STRATA
+
+STRATA の画面は、プロのデスクトップアプリケーションとしての規律の上に組まれる。装飾的なテーマやメタファーを持たず、情報の階層と操作の状態を、色・境界・寸法・書体の体系で表現する。
+
+この文書は `mockups/css/tokens.css` に実装される token の正本であり、`mockups/css/ui.css` に実装されるコンポーネント規約の正本でもある。文書を先に決め、実装が追従する。
+
+## 0. 設計原則
+
+- **機能が見た目を決める**。情報の種類(選択・現在・警告・無効)に対応する視覚表現を先に定義し、部品はその表現を使う。テキストバッジで情報を代替しない
+- **密度は構造で保つ**。情報を削るのではなく、グリッド・階層・整列で整理する
+- **状態は一貫する**。同じ意味の状態は、どの部品でも同じ視覚言語で表す
+- **等幅数字は時間のため**。timecode・フレーム・座標・割合など桁揃えが必要な数値だけを等幅書体にする
+
+## 1. Foundations
+
+### 1.1 カラー
+
+色は「面(surface)」「線(line)」「文字(ink)」「機能色(accent/semantic)」に分ける。面の階調は用途ごとに固定し、任意の明度を増やさない。
+
+#### Surface — 背景と面
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--bg-app` | `#17181c` | アプリケーション全体の底 |
+| `--bg-panel` | `#1d1f24` | パネル・ドック領域の面 |
+| `--bg-raised` | `#24262c` | コントロール・行・入力の面 |
+| `--bg-hover` | `#2b2e35` | hover 時の面 |
+| `--bg-sunken` | `#0f1013` | comp viewer・scope・凹んだ面の底 |
+| `--bg-overlay` | `#2e3138` | メニュー・ポップオーバー・ダイアログの面 |
+
+面の明度差は「奥行き」ではなく「領域の種類」を表す。panel は app より一段明るく、raised はその中の操作対象、sunken は映像や計測値の表示面。
+
+#### Line — 境界
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--line-hairline` | `rgba(255,255,255,0.07)` | パネル・行・部品の既定境界 |
+| `--line-strong` | `rgba(255,255,255,0.14)` | hover・区切りの強い境界 |
+| `--line-focus` | `var(--accent)` | focus-visible の輪郭 |
+
+境界は原則 hairline 1px。2px 以上の境界は「選択中」「ドラッグ中」など状態を示す場合に限る。
+
+#### Ink — 文字
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--ink-primary` | `#e8e9ec` | 本文・主要表示 |
+| `--ink-secondary` | `#a4a7ae` | 補助ラベル・二次情報 |
+| `--ink-tertiary` | `#6e7178` | 無効・背景情報・placeholder |
+| `--ink-inverse` | `#17181c` | accent 面上の文字 |
+
+#### Accent — 機能色
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--accent` | `#5f8dff` | 選択・現在・フォーカス・keyframe・playhead |
+| `--accent-soft` | `rgba(95,141,255,0.16)` | 選択中の面・ハイライト |
+| `--accent-line` | `rgba(95,141,255,0.45)` | 選択の境界・snap 候補 |
+
+accent は「いま対象になっているもの」「現在の時間」「編集可能な値」にだけ使う。装飾・ブランド・面の塗りには使わない。1 画面で accent が 5 箇所を超えるなら、強調対象が多すぎる。
+
+#### Semantic — 状態色
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--ok` | `#4fae6e` | 成功・完了・有効 |
+| `--warning` | `#d9a441` | 注意・保留・クリップ |
+| `--danger` | `#e0655f` | エラー・削除・不採用 |
+| `--info` | `var(--accent)` | 情報。accent と同じ |
+
+semantic 色は状態を示す場合にだけ使う。装飾やカテゴリ分けには使わない。
+
+#### Label — footage 分類色
+
+footage・layer に付ける分類色。状態色とは別系統で、素材の整理に使う。
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--label-1` | `#7a8ba8` | 青灰 |
+| `--label-2` | `#8a7a5c` | 砂色 |
+| `--label-3` | `#6e8a72` | 苔色 |
+| `--label-4` | `#8a5c6e` | 葡萄色 |
+| `--label-5` | `#5c7a8a` | 青緑 |
+| `--label-6` | `#9a7a4a` | 黄土 |
+| `--label-7` | `#6a6a8a` | 藍色 |
+| `--label-8` | `#8a6a5a` | 赤褐色 |
+
+label 色は低彩度に抑え、面の塗りではなく小さな標識(行頭の縦棒・icon の縁)に使う。
+
+### 1.2 スペーシング
+
+基準単位は 4px。すべての余白・寸法は 4 の倍数、または情報密度上やむを得ない場合に 2 の倍数で決める。
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--space-1` | 4px | icon と文字の間 |
+| `--space-2` | 8px | 部品内側の詰め |
+| `--space-3` | 12px | 部品どうしの間隔 |
+| `--space-4` | 16px | パネル内側の標準余白 |
+| `--space-6` | 24px | パネルの塊の間隔 |
+| `--space-8` | 32px | 画面端の余白 |
+
+### 1.3 タイポグラフィ
+
+#### 書体
+
+| 役割 | 書体 | 理由 |
+| --- | --- | --- |
+| UI 本文・ラベル | `--font-sans` | 可読性優先 |
+| 数値・timecode・座標・パス | `--font-mono` | 桁揃えが必要なすべての場所 |
+
+```
+--font-sans: "Inter", -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+--font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+```
+
+装飾としての書体は使わない。
+
+#### スケール
+
+| token | size / line-height | 用途 |
+| --- | --- | --- |
+| `--text-2xs` | 10px / 14px | パネルラベル・極小の補助表示 |
+| `--text-xs` | 11px / 16px | 既定の UI テキスト・一覧項目 |
+| `--text-sm` | 12px / 18px | パネル見出し・ボタンラベル |
+| `--text-md` | 13px / 20px | 読み取り値・timecode readout |
+| `--text-lg` | 16px / 24px | パネルタイトル・comp 名 |
+| `--text-xl` | 20px / 28px | 画面内で唯一の大きな数字(current timecode) |
+
+`--text-xl` は 1 画面に 1 箇所だけ置く。複数置くと、どれが現在の timecode かを一目で判らなくなる。
+
+#### 数値の扱い
+
+- timecode・frame 数・座標・不透明度・音量は必ず `font-variant-numeric: tabular-nums`
+- timecode は `HH:MM:SS:FF` の 11 文字幅で、桁を揃える
+- パーセント・px・dB など単位を持つ数値も等幅
+
+### 1.4 寸法
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--menubar-h` | 28px | メニューバーの高さ |
+| `--toolbar-h` | 40px | ツールバーの高さ |
+| `--panel-head-h` | 32px | パネル見出し行の高さ |
+| `--control-h-sm` | 20px | 小さいボタン・入力 |
+| `--control-h` | 24px | 標準ボタン・入力・select |
+| `--row-h` | 24px | 一覧・ツリーの 1 行 |
+| `--layer-row-h` | 20px | タイムラインのレイヤー行(折りたたみ時) |
+| `--layer-row-h-open` | 24px | タイムラインのレイヤー行(展開時) |
+| `--track-h-video` | 56px | footage レイヤーのバー高さ |
+| `--track-h-audio` | 40px | audio レイヤーのバー高さ |
+| `--track-h-graphic` | 32px | shape/text/adjustment レイヤーのバー高さ |
+| `--ruler-h` | 24px | タイムラインのルーラー高さ |
+| `--head-w` | 220px | タイムラインのレイヤー名列の幅 |
+| `--icon-size` | 16px | 標準アイコンサイズ |
+| `--icon-size-sm` | 14px | 小さいアイコン |
+| `--icon-size-lg` | 20px | 大きいアイコン |
+
+操作対象の最小寸法は 24×24px とする。キーフレーム・トリムハンドル・playhead つまみ等、指やカーソルで触れる部品は例外なくこれを満たす。
+
+### 1.5 グリッドとレイアウト
+
+#### 基本グリッド
+
+- 4px を基本単位とし、すべての寸法をこの単位の倍数で決める
+- パネル内部は 4px グリッドに整列させる
+- 画面端の余白は `--space-4`(16px)
+
+#### ワークスペースグリッド
+
+アプリケーションの既定配置は次の通り。
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ menubar 28px                                                                  │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ toolbar 40px                                                                  │
+├──────────┬───────────────────────────────────────────────┬───────────────────┤
+│ Project  │ Composition viewer                            │ Tabs(右カラム)     │
+│ 300px    │                                               │ 280-320px          │
+│          │                                               │                   │
+├──────────┴───────────────────────────────────────────────┴───────────────────┤
+│ Timeline — layer bars / keyframes / graph editor                             │
+│ min-height 280px, resizable                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- 左カラム(Project)は 280-320px、右カラム(Tabs)は 280-320px
+- 中央の Composition viewer は残りの幅を使う
+- 下部の Timeline は高さ可変、最小 280px
+- パネル間の境界は splitter でドラッグ可能
+
+### 1.6 境界と角丸
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--radius-none` | 0px | パネル・タイムライン行・メニュー項目 |
+| `--radius-sm` | 3px | ボタン・入力・小さいコントロール |
+| `--radius-md` | 6px | パネル・カード・ダイアログ・メニュー |
+| `--radius-lg` | 10px | comp viewer・大きな面 |
+
+角丸は控えめにする。デスクトップアプリケーションの密度では、角丸は「部品の輪郭」を示すためだけに使い、装飾的な丸みは付けない。
+
+### 1.7 アイコン
+
+アイコンは stroke ベースの線画とする。
+
+- サイズ: `--icon-size`(16px)を標準とし、`--icon-size-sm`(14px)・`--icon-size-lg`(20px)を補助に使う
+- stroke: 1.5px、`currentColor` で文字色に追従
+- 形状: 直線・円弧を基本とし、装飾的な曲線や塗りつぶしは避ける
+- 意味: アイコンは「操作」または「対象の種類」を示す。装飾として使わない
+
+アイコンセットは `mockups/icons.svg` にスプライトとして定義する。各アイコンは 24×24 の viewBox を持ち、stroke は `currentColor` を使う。
+
+### 1.8 モーション
+
+モーションは機能的なものだけに使う。
+
+| token | 値 | 用途 |
+| --- | --- | --- |
+| `--motion-fast` | 100ms | hover・focus の即時的な変化 |
+| `--motion-med` | 180ms | パネルの開閉・タブの切替 |
+| `--ease-out` | `cubic-bezier(0.22, 0.9, 0.3, 1)` | 標準イージング |
+| `--ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | 対称的な変化 |
+
+- UI クローム(ボタン・ラベル・パネル)は静的。派手な transition は使わない
+- 変化は opacity・色・境界で表現し、transform による大きな移動は避ける
+- `prefers-reduced-motion` を尊重し、必要に応じてアニメーションを無効化する
+
+### 1.9 操作状態
+
+すべてのインタラクティブ部品は次の状態を持つ。
+
+| 状態 | 視覚表現 | 意味 |
+| --- | --- | --- |
+| default | `--bg-raised` + `--line-hairline` | 通常状態 |
+| hover | `--bg-hover` + `--line-strong` | ポインタが乗っている |
+| focus | `--line-focus` の輪郭 | キーボードフォーカス |
+| active | `--accent-soft` + `--accent-line` | 押下中・ドラッグ中 |
+| selected | `--accent-soft` + `--accent` の左端 2px | 選択中 |
+| disabled | `--bg-panel` + `--ink-tertiary` | 操作不可 |
+| error | `--danger` の輪郭または文字 | エラー状態 |
+| warning | `--warning` の輪郭または文字 | 注意状態 |
+
+状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。
+
+## 2. 汎用プリミティブ
+
+デスクトップアプリケーションとして必要な基本部品。すべて Foundations の token と状態規約に従う。
+
+### 2.1 ボタン系
+
+| 部品 | 説明 | バリアント |
+| --- | --- | --- |
+| Button | 標準ボタン | primary(accent)・secondary(raised)・ghost(透明)・danger |
+| IconButton | アイコンのみのボタン | default・active(toggle)・disabled |
+| SplitButton | ボタン+ドロップダウン | 標準ボタンの右に chevron |
+| ToolButton | ツールバーのツール選択 | default・active(選択中) |
+
+サイズは `--control-h`(24px)を標準とし、`--control-h-sm`(20px)を補助に使う。角丸は `--radius-sm`。
+
+### 2.2 入力系
+
+| 部品 | 説明 | バリアント |
+| --- | --- | --- |
+| TextInput | 1 行テキスト入力 | default・focus・error・disabled |
+| NumberInput | 数値入力。スピンボタン付き | 整数・小数・単位付き |
+| SearchInput | 検索フィールド。虫眼鏡アイコン付き | default・active |
+| Checkbox | チェックボックス | checked・indeterminate・disabled |
+| Radio | ラジオボタン | selected・disabled |
+| Switch | オン/オフの切替 | on・off・disabled |
+| Slider | 水平スライダー | default・disabled |
+| Fader | レベル用の縦スライダー | default・meter 付き |
+
+入力フィールドは `--bg-sunken` を面に使い、focus 時に `--line-focus` の輪郭を付ける。数値入力は等幅書体を使う。
+
+### 2.3 選択系
+
+| 部品 | 説明 | バリアント |
+| --- | --- | --- |
+| Select | ドロップダウン選択 | closed・open・disabled |
+| Combobox | 入力+ドロップダウンの複合 | default・open |
+| SegmentedControl | 排他的な選択肢の切替 | horizontal・vertical |
+
+Select は `--bg-raised` を面に使い、開いた状態で `--bg-overlay` のリストを表示する。選択肢は `--row-h` の高さで、hover 時に `--bg-hover` を適用する。
+
+### 2.4 メニュー系
+
+| 部品 | 説明 | バリアント |
+| --- | --- | --- |
+| MenuBar | 画面上部のメニュー列 | File・Edit・Composition・Layer・Effect・View・Window・Help |
+| Menu | ドロップダウンメニュー | default・submenu・disabled |
+| MenuItem | メニューの 1 項目 | default・hover・disabled・checked・shortcut |
+| ContextMenu | 右クリックメニュー | Menu と同じ構造 |
+| Separator | メニュー内の区切り | 水平線 |
+
+MenuItem は `--bg-overlay` の面に `--text-xs` で表示し、shortcut は右寄せの等幅文字で示す。submenu は右端に chevron を表示する。
+
+### 2.5 パネル系
+
+| 部品 | 説明 | バリアント |
+| --- | --- | --- |
+| Panel | 枠付きの面。header・body・footer を持つ | docked・float・collapsed |
+| PanelHeader | パネルの見出し行 | title・tabs・controls |
+| TabStrip | パネル内のタブ列 | document tabs・panel tabs |
+| Tab | タブの 1 つ | default・active・dirty・closable |
+| Splitter | パネル間のドラッグ可能な境界 | horizontal・vertical |
+| Toolbar | ツールバー | tool group・separator・spacer |
+| ToolGroup | ツールバー内の関連ツールのまとまり | default・active |
+
+Panel は `--bg-panel` を面に使い、header は `--panel-head-h` の高さで `--line-hairline` の下境界を持つ。Tab は `--bg-raised` を面に使い、active 時に `--accent` の下線を引く。
+
+### 2.6 一覧・表
+
+| 部品 | 説明 | バリアント |
+| --- | --- | --- |
+| List | 縦の一覧 | default・selected・disabled |
+| ListItem | 一覧の 1 項目 | default・hover・selected・disabled |
+| TreeView | 階層構造の一覧 | expanded・collapsed |
+| TreeItem | ツリーの 1 項目 | default・hover・selected・disabled |
+| Table | 表形式のデータ | header・row・cell |
+| TableRow | 表の 1 行 | default・hover・selected・disabled |
+| TableHeader | 表の見出し行 | sortable・sorted |
+
+ListItem・TreeItem・TableRow は `--row-h` の高さを持ち、selected 時に `--accent-soft` の面と `--accent` の左端 2px を適用する。TreeItem は展開/折りたたみの chevron を左端に持つ。
+
+### 2.7 表示系
+
+| 部品 | 説明 | バリアント |
+| --- | --- | --- |
+| Tooltip | ホバー時の補助説明 | top・bottom・left・right |
+| Popover | クリックで開く小さな面 | default・with arrow |
+| Dialog | モーダルダイアログ | default・with footer |
+| ProgressBar | 進行状況のバー | default・indeterminate |
+| Spinner | 読み込み中の回転 | default |
+| StatusDot | 状態を示す小さな点 | ok・warning・danger・info |
+| Kbd | キーボードショートカットの表示 | default |
+| ColorSwatch | 色見本 | small・large |
+| EmptyState | データがない状態の表示 | with icon・with action |
+
+Tooltip は `--bg-overlay` の面に `--text-2xs` で表示し、対象要素の近くに配置する。Dialog は `--bg-overlay` の面に `--radius-md` の角丸を持ち、背後に半透明の overlay を敷く。
+
+## 3. 複合コンポーネント
+
+汎用プリミティブを組み合わせた、アプリケーションの構造を構成する部品。
+
+### 3.1 DockLayout
+
+パネルを dock 可能な領域に配置するレイアウト。splitter でサイズを変更でき、パネルは tab で切り替えられる。
+
+- 水平・垂直の splitter を持つ
+- パネルは header・body・footer を持つ
+- パネルは collapse/expand できる
+- パネルは float して独立ウィンドウにできる(Should)
+
+### 3.2 TabbedPanel
+
+複数のパネルを tab で切り替える面。右カラムの Effect Controls・Effects & Presets・Preview・Info・Render Queue・Scopes がこれに該当する。
+
+- tab は `--bg-raised` を面に使い、active 時に `--accent` の下線
+- tab は閉じるボタンを持つ
+- tab は dirty 状態(未保存の変更)を示す点を持つ
+
+### 3.3 ToolbarCluster
+
+ツールバー内の関連ツールのまとまり。tool group・separator・spacer で構成する。
+
+- tool group は関連する tool を視覚的にまとめる
+- separator は group の間に水平線を引く
+- spacer は残りの空間を埋める
+
+### 3.4 Section
+
+パネル内の折りたたみ可能なセクション。Effect Controls の Transform・Effects・Masks・Matte 等がこれに該当する。
+
+- header は `--panel-head-h` の高さで、twirl(折りたたみ)アイコンを持つ
+- body は `--space-2` の余白を持つ
+- collapsed 時は header のみ表示する
+
+### 3.5 PropertyRow
+
+Effect Controls 内の 1 つのプロパティの行。label・value・stopwatch を持つ。
+
+- label は `--text-2xs` で左寄せ
+- value は `--font-mono` で右寄せ、`--text-xs`
+- stopwatch はキーフラウを示す小さなアイコン
+- hover 時に `--bg-hover` を適用する
+
+### 3.6 MenuBar
+
+画面上部のメニュー列。File・Edit・Composition・Layer・Effect・View・Window・Help を持つ。
+
+- `--menubar-h` の高さ
+- `--bg-panel` を面に使い、下に `--line-hairline`
+- hover 時に `--bg-hover` を適用する
+- 開いたメニューは `--bg-overlay` の面に表示する
+
+## 4. 映像制作固有コンポーネント
+
+STRATA のコアとなる、コンポジティングに特化した部品。
+
+### 4.1 CompositionViewer
+
+コンポジションの結果を表示する面。
+
+- `--bg-sunken` を面に使い、aspect ratio を維持する
+- 透過部分は checkerboard パターンで表示する
+- guide・safe area・ruler・overlay(layer 名・mask・path)を重ねて表示できる
+- resolution を half/full/quarter に切り替えられる
+- 現在時間を示す timecode を右下に表示する
+
+### 4.2 Timeline
+
+レイヤーの積層と時間変化を表示・編集する面。
+
+- `--bg-panel` を面に使い、下部に配置する
+- 上部に TimeRuler(時間目盛り)を持つ
+- 各レイヤーは LayerRow として表示され、layer bar・keyframe diamonds・waveform を含む
+- WorkAreaBar で preview/render の範囲を示す
+- GraphEditor に切り替えると、keyframe の値と速度を曲線として表示する
+
+#### LayerRow
+
+タイムラインの 1 レイヤーの行。
+
+- `--layer-row-h`(20px)の高さ、展開時は `--layer-row-h-open`(24px)
+- 左端に layer type icon・visibility eye・lock・shy を持つ
+- layer bar は `--track-h-*` の高さで、in/out・keyframe diamonds・waveform を含む
+- selected 時に `--accent-soft` の面と `--accent` の左端 2px
+- hover 時に `--bg-hover` を適用する
+
+#### LayerBar
+
+タイムライン上のレイヤーの時間範囲。
+
+- `--bg-raised` を面に使い、`--line-hairline` の境界
+- in/out の端にトリムハンドルを持つ
+- keyframe diamonds を時間位置に表示する
+- audio レイヤーは waveform を表示する
+- selected 時に `--accent-soft` の面と `--accent` の左端 2px
+
+#### KeyframeDiamond
+
+キーフレームを示す小さな菱形。
+
+- `--icon-size-sm`(14px)のサイズ
+- default は `--ink-secondary`、selected は `--accent`
+- hover 時に `--ink-primary` に変化する
+- keyframe が選択されている場合は `--accent` で塗りつぶす
+
+#### GraphEditor
+
+キーフレームの値と速度を曲線として編集する面。
+
+- `--bg-sunken` を面に使う
+- 横軸は時間、縦軸は値(または速度)
+- キーフレームは点、補間は曲線として表示する
+- ドラッグで値・速度を編集できる
+- speed graph と value graph を切り替えられる
+
+#### WorkAreaBar
+
+タイムライン上のプレビュー・書き出し範囲。
+
+- `--bg-overlay` の半透明の面で表示する
+- 両端にトリムハンドルを持つ
+- ルーラーの下に配置する
+
+### 4.3 EffectControls
+
+選択中レイヤー/エフェクトのパラメータを編集する面。
+
+- `--bg-panel` を面に使う
+- Section(Transform・Effects・Masks・Matte・Audio)で構成する
+- PropertyRow で各プロパティを表示する
+- EffectHeader でエフェクトの有効/無効・reset を制御する
+
+#### EffectHeader
+
+エフェクトの見出し行。
+
+- `--panel-head-h` の高さ
+- 左端に enable checkbox、右端に reset ボタンを持つ
+- collapsed 時は header のみ表示する
+
+#### PropertyGroup
+
+プロパティのグループ。Transform・Effects・Masks 等。
+
+- Section と同じ構造だが、より小さい
+- twirl で折りたたみ可能
+
+### 4.4 EffectsAndPresets
+
+エフェクト・preset の一覧と検索。
+
+- `--bg-panel` を面に使う
+- 上部に SearchInput を持つ
+- カテゴリ別に TreeView で表示する
+- drag & drop でレイヤーに適用できる
+
+### 4.5 PreviewPanel
+
+プレビュー制御。
+
+- `--bg-panel` を面に使う
+- quality・resolution・frame rate・cache を制御する
+- preview の開始/停止・frame step を持つ
+- cache の状態を表示する
+
+### 4.6 InfoPanel
+
+選択対象の情報。
+
+- `--bg-panel` を面に使う
+- layer・property・keyframe の値と状態を表示する
+- KeyValue のペアで表示する
+
+### 4.7 RenderQueue
+
+書き出しキュー。
+
+- `--bg-panel` を面に使う
+- queued comps・output module・status・progress を表示する
+- RenderQueueItem で各 comp の状態を示す
+
+#### RenderQueueItem
+
+キューの 1 項目。
+
+- `--row-h` の高さ
+- status icon(ok・warning・danger・progress)を左端に持つ
+- comp 名・output module・status を表示する
+- progress bar を下部に表示する
+
+### 4.8 ScopesPanel
+
+色の客観的表示。
+
+- `--bg-panel` を面に使う
+- waveform・vectorscope・histogram を同時に表示できる
+- `--bg-sunken` を面に使う
+- comp viewer の現在フレームを反映する
+
+### 4.9 AudioWaveform
+
+音声レイヤーの波形。
+
+- `--bg-sunken` を面に使う
+- RMS の envelope を `--ink-secondary` で塗り、peak を `--line-strong` で線として重ねる
+- ステレオは左右チャンネルを分けて表示する
+
+### 4.10 ProjectPanel
+
+プロジェクトの素材とコンポジションの一覧。
+
+- `--bg-panel` を面に使う
+- 上部に SearchInput を持つ
+- bins・footage・compositions・assets を TreeView で表示する
+- footage は thumbnail・label 色・duration を持つ
+- label 色は行頭の縦棒または icon の縁で示す
+
+#### FootageItem
+
+プロジェクトパネルの footage 項目。
+
+- `--row-h` の高さ
+- thumbnail(16:9 または 4:3)を左端に持つ
+- label 色を行頭の縦棒で示す
+- footage 名・duration・type icon を表示する
+- selected 時に `--accent-soft` の面と `--accent` の左端 2px
+
+### 4.11 CompositionTabs
+
+開いているコンポジションのタブ列。
+
+- `--bg-panel` を面に使う
+- tab は comp 名を表示し、active 時に `--accent` の下線を引く
+- tab は閉じるボタンを持つ
+- tab は dirty 状態を示す点を持つ
+
+## 5. ワークスペース
+
+アプリケーション全体の構造。
+
+### 5.1 AppFrame
+
+アプリケーションの最上位フレーム。
+
+- `--bg-app` を面に使う
+- MenuBar・Toolbar・DockArea・(optional)StatusBar で構成する
+- DockArea は Panel を配置する領域で、splitter でサイズを変更できる
+
+### 5.2 Workspace Presets
+
+作業対象に応じた panel 配置のプリセット。
+
+| Preset | 配置 | 用途 |
+| --- | --- | --- |
+| Composite | Project・Composition・Timeline・Effect Controls | コンポジションの構成と編集 |
+| Animate | Project・Composition・Timeline(graph editor)・Graph Editor | キーフレームとモーションの編集 |
+| Finish | Project・Composition・Scopes・Render Queue | 色・音・納品の仕上げ |
+| Review | Project・Composition・Preview・Info | プレビューと確認 |
+
+プリセットは Window メニューから切り替えられる。ユーザーは配置を変えた後、独自のプリセットとして保存できる(Should)。
+
+### 5.3 StatusBar
+
+画面下部の状態表示(Should)。
+
+- `--bg-panel` を面に使い、上に `--line-hairline`
+- 現在時間・選択対象・zoom・fps・cache 状態を表示する
+- `--text-2xs` で表示する
+
+## 6. コンポーネントカタログによる検証
+
+`mockups/system.html` が本システムの全部品を 1 画面に並べる。状態ごとに並べることで、状態の取りこぼしと、状態間の視認性差を一度に検査できる。
+
+カタログに並べるもの:
+
+- Foundations: surface・line・ink・accent・semantic・label のスウォッチ、spacing、type scale、radius、icon
+- 汎用プリミティブ: button・icon button・input・select・checkbox・radio・switch・slider・fader・menu・context menu・tabs・tree・table・toolbar・splitter・tooltip・popover・dialog・progress・spinner・status dot・kbd・color swatch・empty state
+- 複合コンポーネント: dock layout・tabbed panel・toolbar cluster・section・property row・menu bar
+- 映像制作固有: composition viewer・timeline(layer row・layer bar・keyframe diamond・graph editor・work area)・effect controls・effects & presets・preview・info・render queue・scopes・audio waveform・project panel・composition tabs
+- ワークスペース: app frame・workspace presets・status bar
+
+## 7. 参照
+
+- 領域・機能・操作体系: `docs/concept/product-definition.md`
+- 画面構成: `docs/concept/information-architecture.md`
+- 視覚方向の判断根拠: `docs/concept/vision.md`
+- コンポジティング系ツールの baseline: `docs/research/compositing-baseline.md`
