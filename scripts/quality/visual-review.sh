@@ -89,7 +89,8 @@ Rules:
 EOF
 )"
 
-  if claude -p "$prompt" --model "$MODEL" --permission-mode acceptEdits \
+  if claude -p "$prompt" --model "$MODEL" \
+       --allowedTools "Read" --permission-mode acceptEdits \
        > "$TMP/$name.out" 2> "$TMP/$name.err"; then
     # Extract the JSON object from whatever wrapper text came back.
     python3 - "$TMP/$name.out" "$OUT/$name.json" "$name" <<'PY'
