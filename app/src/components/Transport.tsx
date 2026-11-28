@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { css, cx } from '../../styled-system/css'
 import { parseTc } from '../lib/film'
+import { Play, Pause, Rewind, Square, FastForward, Scissors, Signpost, Flag } from 'lucide-react'
 import { BenchButton } from './ui/button'
+import { BenchIcon } from './ui/icon'
 import { BenchInput } from './ui/input'
 
 export interface TransportState { playing: boolean; dir: 1 | -1; speed: number; razor: boolean }
@@ -48,9 +50,9 @@ export default function Transport({
 }) {
   const [tcDraft, setTcDraft] = useState('')
   const submit = () => { if (tcDraft.trim()) { onGoto(tcDraft); setTcDraft('') } }
-  const btn = (label: string, action: TransportAction, active = false, title?: string) => (
-    <BenchButton key={label} active={active} title={title} aria-label={title} onClick={() => dispatch(action)}>
-      {label}
+  const btn = (Icon: Parameters<typeof BenchIcon>[0]['icon'], action: TransportAction, active = false, title?: string) => (
+    <BenchButton key={title} active={active} title={title} aria-label={title} onClick={() => dispatch(action)}>
+      <BenchIcon icon={Icon} />
     </BenchButton>
   )
   return (
@@ -60,13 +62,13 @@ export default function Transport({
         <div className={hub} />
       </div>
       <div className={tbtns}>
-        {btn(state.playing ? '❚❚' : '▶', { type: 'togglePlay' }, state.playing, 'play')}
-        {btn('◀◀', { type: 'j' }, false, 'shuttle back')}
-        {btn('■', { type: 'k' }, false, 'stop')}
-        {btn('▶▶', { type: 'l' }, false, 'shuttle fwd')}
-        <BenchButton title="mark in" aria-label="mark in" onClick={() => onMark('in')}>I</BenchButton>
-        <BenchButton title="mark out" aria-label="mark out" onClick={() => onMark('out')}>O</BenchButton>
-        {btn('⟋', { type: 'razor' }, state.razor, 'razor')}
+        {btn(state.playing ? Pause : Play, { type: 'togglePlay' }, state.playing, 'play')}
+        {btn(Rewind, { type: 'j' }, false, 'shuttle back')}
+        {btn(Square, { type: 'k' }, false, 'stop')}
+        {btn(FastForward, { type: 'l' }, false, 'shuttle fwd')}
+        <BenchButton title="mark in" aria-label="mark in" onClick={() => onMark('in')}><BenchIcon icon={Signpost} /></BenchButton>
+        <BenchButton title="mark out" aria-label="mark out" onClick={() => onMark('out')}><BenchIcon icon={Flag} /></BenchButton>
+        {btn(Scissors, { type: 'razor' }, state.razor, 'razor')}
       </div>
       <BenchInput
         value={tcDraft}
