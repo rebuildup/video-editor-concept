@@ -1,42 +1,41 @@
 import { css, cx } from '../../styled-system/css'
-import { tv } from '../lib/tv'
 import { tcOf, durOf, type Marks, type PassId } from '../lib/film'
 import { BenchButton } from './ui/button'
 
 const rail = css({
   gridArea: 'lab',
-  borderLeftWidth: '1px', borderLeftStyle: 'solid', borderLeftColor: tv('colors.line.hairline'),
-  background: tv('colors.bg.rail'),
+  borderLeftWidth: '1px', borderLeftStyle: 'solid', borderLeftColor: 'var(--colors-line-hairline)',
+  background: 'var(--colors-bg-rail)',
   display: 'flex', flexDirection: 'column', minHeight: '0',
 })
 const lab = css({
   padding: 'var(--grid-margin)',
-  borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: tv('colors.line.hairline'),
+  borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'var(--colors-line-hairline)',
 })
 const label = css({
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.micro'),
-  letterSpacing: tv('letterSpacings.edge'), color: tv('colors.fg.muted'),
-  textTransform: 'uppercase', marginBottom: tv('spacing.3'),
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
+  letterSpacing: 'var(--letter-spacings-edge)', color: 'var(--colors-fg-muted)',
+  textTransform: 'uppercase', marginBottom: 'var(--spacing-3)',
 })
-const passes = css({ display: 'grid', gridTemplateColumns: '1fr', gap: tv('spacing.2') })
+const passes = css({ display: 'grid', gridTemplateColumns: '1fr', gap: 'var(--spacing-2)' })
 const pass = css({
   width: '100%', textAlign: 'left', lineHeight: '1.6',
-  '& b': { display: 'block', fontSize: tv('fontSizes.label'), color: tv('colors.fg.primary'), fontWeight: tv('fontWeights.medium'), marginBottom: tv('spacing.px') },
+  '& b': { display: 'block', fontSize: 'var(--font-sizes-label)', color: 'var(--colors-fg-primary)', fontWeight: 'var(--font-weights-medium)', marginBottom: 'var(--spacing-px)' },
 })
-const passDone = css({ '&::after': { content: '" ✓"', color: tv('colors.fg.primary') } })
+const passDone = css({ '&::after': { content: '" ✓"', color: 'var(--colors-fg-primary)' } })
 const selinfo = css({
   padding: 'var(--grid-margin)',
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.label'),
-  color: tv('colors.fg.muted'), lineHeight: '2',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-label)',
+  color: 'var(--colors-fg-muted)', lineHeight: '2',
   '& .row': { display: 'flex', justifyContent: 'space-between' },
-  '& .row b': { color: tv('colors.fg.primary'), fontWeight: tv('fontWeights.medium') },
-  '& .row .tc': { color: tv('colors.fg.primary') },
+  '& .row b': { color: 'var(--colors-fg-primary)', fontWeight: 'var(--font-weights-medium)' },
+  '& .row .tc': { color: 'var(--colors-fg-primary)' },
 })
 const foot = css({
-  marginTop: 'auto', padding: 'var(--grid-margin)', paddingTop: tv('spacing.4'),
-  borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: tv('colors.line.hairline'),
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.micro'),
-  color: tv('colors.fg.muted'), lineHeight: '1.9', letterSpacing: tv('letterSpacings.tight'),
+  marginTop: 'auto', padding: 'var(--grid-margin)', paddingTop: 'var(--spacing-4)',
+  borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--colors-line-hairline)',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
+  color: 'var(--colors-fg-muted)', lineHeight: '1.9', letterSpacing: 'var(--letter-spacings-tight)',
 })
 
 export default function Lab({ marks, layer, pass, setPass, applied }: {

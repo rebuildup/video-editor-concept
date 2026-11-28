@@ -1,5 +1,4 @@
 import { css } from '../../../styled-system/css'
-import { tv } from '../../lib/tv'
 
 // BENCH tab styles — used with BaseUI Tabs parts (List/Tab). Selection state
 // is passed in by the caller; BaseUI owns roving focus and aria wiring.
@@ -9,13 +8,13 @@ export const tabsList = css({
 })
 
 export const tab = (active: boolean) => css({
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.micro'),
-  letterSpacing: tv('letterSpacings.edge'),
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
+  letterSpacing: 'var(--letter-spacings-edge)',
   textTransform: 'uppercase', whiteSpace: 'nowrap',
   cursor: 'pointer', borderWidth: '0', background: 'transparent',
-  padding: `${tv('spacing.2')} ${tv('spacing.px')}`,
-  borderRadius: tv('radii.xs'),
-  color: active ? tv('colors.fg.primary') : tv('colors.fg.muted'),
-  transition: `color ${tv('durations.fast')} ${tv('easings.out')}`,
-  '&:hover': { color: tv('colors.fg.primary') },
+  padding: `var(--spacing-2) var(--spacing-px)`,
+  borderRadius: 'var(--radii-xs)',
+  color: active ? 'var(--colors-fg-primary)' : 'var(--colors-fg-muted)',
+  transition: `color var(--durations-fast) var(--easings-out)`,
+  '&:hover': { color: 'var(--colors-fg-primary)' },
 })

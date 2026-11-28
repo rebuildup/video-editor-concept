@@ -1,19 +1,18 @@
 import { css } from '../../styled-system/css'
-import { tv } from '../lib/tv'
 import type { Marks, LayerId } from '../lib/film'
 import { tcOf } from '../lib/film'
 
 const bar = css({
   gridArea: 'status',
   height: 'var(--grid-statusbar)',
-  display: 'flex', alignItems: 'center', gap: tv('spacing.5'),
+  display: 'flex', alignItems: 'center', gap: 'var(--spacing-5)',
   paddingInline: 'var(--grid-margin)',
-  borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: tv('colors.line.hairline'),
-  background: tv('colors.bg.app'),
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.micro'),
-  color: tv('colors.fg.muted'), letterSpacing: tv('letterSpacings.tight'),
+  borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--colors-line-hairline)',
+  background: 'var(--colors-bg-app)',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
+  color: 'var(--colors-fg-muted)', letterSpacing: 'var(--letter-spacings-tight)',
 })
-const mode = css({ color: tv('colors.fg.primary') })
+const mode = css({ color: 'var(--colors-fg-primary)' })
 const spacer = css({ flex: '1' })
 
 export default function StatusBar({ razor, playing, marks, layer }: {

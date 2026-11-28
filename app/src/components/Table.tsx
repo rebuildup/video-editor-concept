@@ -2,7 +2,6 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 import { Tabs } from '@base-ui-components/react/tabs'
 import { tabsList, tab } from './ui/tabs'
 import { css, cx } from '../../styled-system/css'
-import { tv } from '../lib/tv'
 import {
   FRAME_W, FRAMES, OVERLAY_FRAMES, SOURCE_FRAMES, AUDIO_FRAMES, FPS,
   SHOTS, shotVar, tcOf, LAYERS, MAIN_SPLICES, MAIN_CARTS, OVERLAY_TITLES, AUDIO_HOT,
@@ -27,16 +26,16 @@ interface Props {
 
 const wrap = css({ gridArea: 'table', position: 'relative', minHeight: '0', minWidth: '0', padding: 'var(--grid-margin)' })
 const table = css({
-  position: 'absolute', inset: 'var(--size-frame-pad)', borderRadius: tv('radii.sm'),
-  background: `radial-gradient(120% 100% at 50% 0%, ${tv('colors.ink.850')}, ${tv('colors.ink.900')} 45%, ${tv('colors.ink.925')} 100%)`,
-  borderWidth: '1px', borderStyle: 'solid', borderColor: tv('colors.ink.800'),
+  position: 'absolute', inset: 'var(--size-frame-pad)', borderRadius: 'var(--radii-sm)',
+  background: `radial-gradient(120% 100% at 50% 0%, var(--colors-ink-850), var(--colors-ink-900) 45%, var(--colors-ink-925) 100%)`,
+  borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--colors-ink-800)',
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 24px 60px rgba(0,0,0,0.55)',
   '&::before': {
-    content: '""', position: 'absolute', inset: '0', borderRadius: tv('radii.sm'), pointerEvents: 'none',
+    content: '""', position: 'absolute', inset: '0', borderRadius: 'var(--radii-sm)', pointerEvents: 'none',
     backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 119px, rgba(255,255,255,0.025) 119px 120px), repeating-linear-gradient(0deg, transparent 0 59px, rgba(255,255,255,0.02) 59px 60px)',
   },
 })
-const inner = css({ position: 'relative', height: '100%', display: 'flex', paddingTop: tv('spacing.5'), paddingRight: tv('spacing.2') })
+const inner = css({ position: 'relative', height: '100%', display: 'flex', paddingTop: 'var(--spacing-5)', paddingRight: 'var(--spacing-2)' })
 const gutter = css({
   width: 'var(--size-gutter)', flexShrink: '0', position: 'relative',
 })
@@ -53,31 +52,31 @@ const scrollArea = css({
 const filmCol = css({ width: 'max-content', minWidth: '100%', flex: 'none' })
 const ruler = css({
   height: 'var(--size-ruler-h)', flexShrink: '0', position: 'relative',
-  marginInline: tv('spacing.2'), borderBottomWidth: '1px', borderBottomStyle: 'solid',
-  borderBottomColor: tv('colors.line.hairline'),
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.ruler'), color: tv('colors.fg.muted'),
+  marginInline: 'var(--spacing-2)', borderBottomWidth: '1px', borderBottomStyle: 'solid',
+  borderBottomColor: 'var(--colors-line-hairline)',
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-ruler)', color: 'var(--colors-fg-muted)',
 })
 const tick = (major: boolean) => css({
   position: 'absolute', top: '0', bottom: '0', borderLeftWidth: '1px', borderLeftStyle: 'solid',
-  borderLeftColor: major ? tv('colors.line.default') : 'rgba(255,255,255,0.09)',
-  color: major ? tv('colors.fg.secondary') : tv('colors.fg.muted'),
-  paddingLeft: tv('spacing.1'), paddingTop: tv('spacing.px'),
-  '&::before': major ? { content: '""', position: 'absolute', left: '-1px', top: '12px', width: '7px', height: '7px', background: tv('colors.fg.primary'), transform: 'rotate(45deg)', opacity: '.8' } : undefined,
+  borderLeftColor: major ? 'var(--colors-line-default)' : 'rgba(255,255,255,0.09)',
+  color: major ? 'var(--colors-fg-secondary)' : 'var(--colors-fg-muted)',
+  paddingLeft: 'var(--spacing-1)', paddingTop: 'var(--spacing-px)',
+  '&::before': major ? { content: '""', position: 'absolute', left: '-1px', top: '12px', width: '7px', height: '7px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)', opacity: '.8' } : undefined,
 })
 const zone = css({
-  position: 'absolute', top: tv('spacing.4'), height: tv('spacing.3'), borderRadius: tv('radii.xs'),
-  fontSize: tv('fontSizes.nano'), lineHeight: tv('spacing.3'), paddingInline: tv('spacing.2'),
-  letterSpacing: tv('letterSpacings.label'), background: tv('colors.bg.fill'), color: tv('colors.fg.muted'),
+  position: 'absolute', top: 'var(--spacing-4)', height: 'var(--spacing-3)', borderRadius: 'var(--radii-xs)',
+  fontSize: 'var(--font-sizes-nano)', lineHeight: 'var(--spacing-3)', paddingInline: 'var(--spacing-2)',
+  letterSpacing: 'var(--letter-spacings-label)', background: 'var(--colors-bg-fill)', color: 'var(--colors-fg-muted)',
 })
-const markIn = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: tv('colors.fg.primary'), boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: tv('colors.fg.primary'), transform: 'rotate(45deg)' }, '&::after': { content: '"IN"', position: 'absolute', top: '-13px', left: '-6px', fontSize: tv('fontSizes.nano'), color: tv('colors.fg.primary') } })
-const markOut = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: tv('colors.fg.primary'), boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: tv('colors.fg.primary'), transform: 'rotate(45deg)' }, '&::after': { content: '"OUT"', position: 'absolute', top: '-13px', left: '-9px', fontSize: tv('fontSizes.nano'), color: tv('colors.fg.primary') } })
+const markIn = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: 'var(--colors-fg-primary)', boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)' }, '&::after': { content: '"IN"', position: 'absolute', top: '-13px', left: '-6px', fontSize: 'var(--font-sizes-nano)', color: 'var(--colors-fg-primary)' } })
+const markOut = css({ position: 'absolute', top: '0', bottom: '0', width: '2px', background: 'var(--colors-fg-primary)', boxShadow: '0 0 8px rgba(255,255,255,0.6)', '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)' }, '&::after': { content: '"OUT"', position: 'absolute', top: '-13px', left: '-9px', fontSize: 'var(--font-sizes-nano)', color: 'var(--colors-fg-primary)' } })
 const rangeHl = css({ position: 'absolute', top: '0', bottom: '0', background: 'rgba(255,255,255,0.07)', borderLeftWidth: '1px', borderLeftStyle: 'solid', borderLeftColor: 'rgba(255,255,255,0.5)', borderRightWidth: '1px', borderRightStyle: 'solid', borderRightColor: 'rgba(255,255,255,0.5)', pointerEvents: 'none' })
-const stack = css({ display: 'flex', flexDirection: 'column', gap: tv('spacing.3'), marginTop: tv('spacing.5'), paddingBottom: tv('spacing.2') })
+const stack = css({ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-3)', marginTop: 'var(--spacing-5)', paddingBottom: 'var(--spacing-2)' })
 const strip = css({
-  position: 'relative', background: tv('colors.bg.raised'),
-  borderRadius: tv('radii.xs'),
+  position: 'relative', background: 'var(--colors-bg-raised)',
+  borderRadius: 'var(--radii-xs)',
   boxShadow: '0 3px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03)',
-  borderWidth: '1px', borderStyle: 'solid', borderColor: tv('colors.line.faint'),
+  borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--colors-line-faint)',
 })
 const stripDim = css({ opacity: '.45' })
 const perf = css({
@@ -89,19 +88,19 @@ const perfTop = css({ top: '3px' })
 const perfBottom = css({ bottom: '3px' })
 const frames = css({
   display: 'flex', position: 'relative',
-  margin: tv('spacing.2'), borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'rgba(255,255,255,0.04)',
+  margin: 'var(--spacing-2)', borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'rgba(255,255,255,0.04)',
   borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'rgba(255,255,255,0.04)',
   cursor: 'crosshair',
 })
 const hMain = css({ height: 'var(--frame-h-main)' })
-const hOverlay = css({ height: 'var(--frame-h-overlay)', marginTop: tv('spacing.2'), marginBottom: tv('spacing.2') })
-const hAudio = css({ height: 'var(--frame-h-audio)', marginTop: tv('spacing.2'), marginBottom: tv('spacing.2') })
+const hOverlay = css({ height: 'var(--frame-h-overlay)', marginTop: 'var(--spacing-2)', marginBottom: 'var(--spacing-2)' })
+const hAudio = css({ height: 'var(--frame-h-audio)', marginTop: 'var(--spacing-2)', marginBottom: 'var(--spacing-2)' })
 const frameCell = css({
   width: 'var(--frame-w)', height: '100%', flexShrink: '0',
   borderRightWidth: '1px', borderRightStyle: 'solid', borderRightColor: 'rgba(0,0,0,0.55)',
   position: 'relative',
 })
-const frameSel = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: tv('colors.fg.primary'), outlineOffset: '-1px' })
+const frameSel = css({ outlineWidth: '1px', outlineStyle: 'solid', outlineColor: 'var(--colors-fg-primary)', outlineOffset: '-1px' })
 const figure = (dark: boolean) => css({
   position: 'absolute', left: '50%', bottom: '0', transform: 'translateX(-50%)',
   width: '12px', height: '60%',
@@ -116,19 +115,19 @@ const cart = css({
   '&::after': { content: '""', position: 'absolute', left: '0', right: '0', top: '0', height: '3px', backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0 3px, transparent 3px 6px)' },
 })
 const splice = css({
-  '&::after': { content: '""', position: 'absolute', top: '0', bottom: '0', right: '-1px', width: '2px', background: tv('colors.fg.primary'), opacity: '.9', boxShadow: '0 0 6px rgba(255,255,255,0.6)' },
-  '&::before': { content: '""', position: 'absolute', top: '2px', bottom: '2px', right: '-4px', width: '0', height: '0', borderTop: '4px solid transparent', borderBottom: '4px solid transparent', borderLeft: '4px solid ' + tv('colors.fg.primary') },
+  '&::after': { content: '""', position: 'absolute', top: '0', bottom: '0', right: '-1px', width: '2px', background: 'var(--colors-fg-primary)', opacity: '.9', boxShadow: '0 0 6px rgba(255,255,255,0.6)' },
+  '&::before': { content: '""', position: 'absolute', top: '2px', bottom: '2px', right: '-4px', width: '0', height: '0', borderTop: '4px solid transparent', borderBottom: '4px solid transparent', borderLeft: '4px solid ' + 'var(--colors-fg-primary)' },
 })
 const gmark = (below: boolean) => css({
   position: 'absolute', top: below ? 'auto' : '-6px', bottom: below ? '-6px' : 'auto',
-  width: '2px', height: '8px', background: tv('colors.fg.primary'),
+  width: '2px', height: '8px', background: 'var(--colors-fg-primary)',
   transform: 'rotate(20deg)', boxShadow: '0 0 6px rgba(255,255,255,0.7)', pointerEvents: 'none',
 })
 const stamp = css({
   position: 'absolute', top: '2px',
-  fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.stamp'), letterSpacing: tv('letterSpacings.label'),
+  fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-stamp)', letterSpacing: 'var(--letter-spacings-label)',
   color: 'rgba(255,255,255,0.85)', background: 'rgba(5,5,7,0.85)',
-  padding: `${tv('spacing.px')} ${tv('spacing.1')}`, borderRadius: tv('radii.xs'),
+  padding: `var(--spacing-px) var(--spacing-1)`, borderRadius: 'var(--radii-xs)',
   borderWidth: '1px', borderStyle: 'solid', borderColor: 'rgba(255,255,255,0.35)',
   pointerEvents: 'none', whiteSpace: 'nowrap',
 })
@@ -136,11 +135,11 @@ const overlayFrame = css({
   background: 'linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05))',
 })
 const titleMark = css({
-  '&::after': { content: '"TITLE"', position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.stamp'), letterSpacing: tv('letterSpacings.caps'), color: 'rgba(255,255,255,0.75)' },
+  '&::after': { content: '"TITLE"', position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-stamp)', letterSpacing: 'var(--letter-spacings-caps)', color: 'rgba(255,255,255,0.75)' },
 })
 const audioFrame = css({
   background: 'transparent', borderRightWidth: '1px', borderRightStyle: 'solid',
-  borderRightColor: tv('colors.line.faint'), display: 'flex', alignItems: 'center', justifyContent: 'center',
+  borderRightColor: 'var(--colors-line-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center',
 })
 const wave = (hot: boolean) => css({
   width: 'var(--size-wave-w)', height: 'var(--size-wave-h)', position: 'relative',
@@ -156,27 +155,27 @@ const srcStrip = css({
   transform: 'rotate(-2.4deg)', boxShadow: '0 10px 26px rgba(0,0,0,0.6)',
   zIndex: 'var(--z-filmpop)', pointerEvents: 'none',
 })
-const markLabel = css({ position: 'absolute', top: '-20px', fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.nano'), color: tv('colors.fg.primary'), letterSpacing: tv('letterSpacings.label'), whiteSpace: 'nowrap' })
+const markLabel = css({ position: 'absolute', top: '-20px', fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-nano)', color: 'var(--colors-fg-primary)', letterSpacing: 'var(--letter-spacings-label)', whiteSpace: 'nowrap' })
 const tail = css({
   position: 'absolute', left: '-222px', top: '360px', width: '292px', height: '11px',
   background: 'linear-gradient(90deg,#0b0b0e,#101014)',
   borderWidth: '1px', borderTopStyle: 'solid', borderBottomStyle: 'solid', borderLeftStyle: 'solid',
-  borderColor: tv('colors.line.faint'), borderRightStyle: 'none',
+  borderColor: 'var(--colors-line-faint)', borderRightStyle: 'none',
   transform: 'rotate(-5deg)', transformOrigin: 'right center', zIndex: 'var(--z-film)',
   borderRadius: '2px 0 0 2px',
   '&::before': { content: '""', position: 'absolute', inset: '0', backgroundImage: 'radial-gradient(circle, #1c1c22 1.8px, transparent 2.4px)', backgroundSize: '12px 11px', backgroundRepeat: 'repeat-x', backgroundPosition: '3px center', opacity: '.8' },
 })
 const stripTag = css({
   position: 'absolute', left: '-56px', top: '50%', transform: 'translateY(-50%) rotate(180deg)',
-  writingMode: 'vertical-rl', fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.micro'),
-  letterSpacing: tv('letterSpacings.edge'), color: tv('colors.fg.muted'),
+  writingMode: 'vertical-rl', fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)',
+  letterSpacing: 'var(--letter-spacings-edge)', color: 'var(--colors-fg-muted)',
   textTransform: 'uppercase', whiteSpace: 'nowrap',
 })
 const playhead = css({
-  position: 'absolute', top: tv('spacing.2'), bottom: tv('spacing.2'), left: 'var(--grid-gate-x)', width: '1px',
-  background: `linear-gradient(180deg, transparent, ${tv('colors.fg.primary')} 12%, ${tv('colors.fg.primary')} 88%, transparent)`,
+  position: 'absolute', top: 'var(--spacing-2)', bottom: 'var(--spacing-2)', left: 'var(--grid-gate-x)', width: '1px',
+  background: `linear-gradient(180deg, transparent, var(--colors-fg-primary) 12%, var(--colors-fg-primary) 88%, transparent)`,
   boxShadow: '0 0 10px rgba(255,255,255,0.55)', zIndex: 'var(--z-gate)', pointerEvents: 'none',
-  '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: tv('colors.fg.primary'), transform: 'rotate(45deg)', boxShadow: '0 0 8px rgba(255,255,255,0.8)' },
+  '&::before': { content: '""', position: 'absolute', top: '-2px', left: '-4px', width: '9px', height: '9px', background: 'var(--colors-fg-primary)', transform: 'rotate(45deg)', boxShadow: '0 0 8px rgba(255,255,255,0.8)' },
 })
 
 function Frames({
@@ -366,7 +365,7 @@ export default forwardRef<TableHandle, Props>(function Table(props, ref) {
             </div>
           </div>
         </div>
-        <div className={playhead} ref={phRef}><span className={css({ position: 'absolute', top: '-18px', left: '-14px', fontFamily: tv('fonts.mono'), fontSize: tv('fontSizes.micro'), color: tv('colors.fg.primary') })}>{tcOf(selFrame)}</span></div>
+        <div className={playhead} ref={phRef}><span className={css({ position: 'absolute', top: '-18px', left: '-14px', fontFamily: 'var(--fonts-mono)', fontSize: 'var(--font-sizes-micro)', color: 'var(--colors-fg-primary)' })}>{tcOf(selFrame)}</span></div>
       </div>
       <div className={tail} />
       <div className={srcStrip}>
