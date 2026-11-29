@@ -725,6 +725,7 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 | Timeline + GraphEditor | GraphEditor はタイムラインの **別モード**であり、同一画面内で graph と layer stack を二重に表示しない。graph には必ず対象プロパティ名と軸の単位を書く |
 | Timeline + Ruler | ルーラー・layer bar・playhead は **同一の時刻モデル**から位置を導く。目盛間隔が一定でないルーラーは禁止 |
 | Timeline + EffectControls | graph editor が扱うプロパティの値は、Effect Controls の同じ行と **同一の計算式で**出す。別の式で計算すると、同じ時刻の同じプロパティが別の値を報告する(実測された欠陥)。値を持つものはすべて 1 か所で計算し、参照で配る |
+| GraphEditor + Keyframe | 補間は **単調**にする。通常の Hermite は局所極値で overshoot して曲線が折り返す。Fritsch-Carlson の単調 3 次補間なら(keyframe が通る点で折り返さない) |
 | Viewer + Artwork | comp の内側に焼き込む情報は、**作品に属する情報だけ**にする。timecode や解像度は viewer の chrome の領域で、作品には入れない(どちらが現在の状態か曖昧になる) |
 | Panel + PropertyRow | Section の内側に置く PropertyRow と Section の外側に置く単独 PropertyRow は同じ余白を持つ(`--panel-pad`)。両者が同じ段落で並んでも段差が出ない |
 
