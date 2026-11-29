@@ -116,6 +116,19 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
         caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
         hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit"),
       })),
+      /* every property row must have exactly three cells: affix | label | value.
+         A row missing the affix cell pushes its label into the 16px column and
+         the label is silently truncated. */
+      propRows: [...document.querySelectorAll(".prop")].map((el) => {
+        const kids = [...el.children].map((c) => c.className);
+        const label = el.querySelector(".p-label");
+        return {
+          kids,
+          labelText: label?.textContent?.trim() ?? "",
+          labelW: label ? +label.getBoundingClientRect().width.toFixed(1) : 0,
+          labelScroll: label ? label.scrollWidth : 0,
+        };
+      }),
       /* the viewer timecode must not sit inside the comp artwork */
       tcInsideFrame: (() => {
         const tc = document.querySelector(".viewer .tc");
@@ -191,6 +204,14 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
     if (!p.affix || !p.value) continue;
     if (p.affix.x > p.value.x)
       fail(stage, "prop-affix", `"${p.label}": affordance is right of the value`);
+  }
+
+  /* --- rule: a property row is affix | label | value, always three cells --- */
+  for (const r of m.propRows) {
+    if (r.kids.length !== 3)
+      fail(stage, "prop-cells", `"${r.labelText}" has ${r.kids.length} cells: ${r.kids.join(", ")}`);
+    if (r.labelScroll > r.labelW + 1)
+      fail(stage, "prop-label", `"${r.labelText}" is truncated (${r.labelW}px of ${r.labelScroll}px)`);
   }
 
   /* --- rule: tabs do not wrap --- */

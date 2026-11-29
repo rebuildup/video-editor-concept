@@ -64,6 +64,27 @@ inconsistent styling, missing icons, placeholder content) vs suggestions. Cite
 the screen region and the visible evidence for every defect. Do not penalize
 the intentional dark pro-tool aesthetic.
 
+## Scope note — the workspace presets
+
+The four screens are **presets**, and they deliberately differ. Judge each
+against its own preset definition, not against a single layout:
+
+| Preset | What replaces the bottom timeline | What is in the right column |
+| --- | --- | --- |
+| Composite | Timeline (full width) | Effect Controls / Text / Effects / Preview / Info |
+| Animate | Timeline in **graph** mode (the layer stack is replaced by the graph, not shown alongside it) | Effect Controls, focused on the animated property |
+| Finish | Scopes band in the centre column — **no timeline by design** | Render Queue / Info |
+| Review | Timeline (full width) | Preview / Info |
+
+So "there is no full-width timeline" is a defect only on Composite and
+Review, and "there is no Effect Controls" is a defect only on Composite and
+Animate. Flagging a preset for not containing a panel its own definition
+excludes is a scope error, not a design defect — do not report it.
+
+What *is* in scope everywhere: the panels that are present must be built to
+the same structural contracts as the app screens, and the composition must
+fill its region without leaving unexplained dead space.
+
 ## Scope note — the index page
 
 `index.html` is a navigation index, not an application screen. The layout
