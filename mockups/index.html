@@ -18,8 +18,10 @@
   .idx-head .tag { font-family: var(--font-mono); font-size: var(--text-2xs);
     color: var(--accent); letter-spacing: .08em; }
   .idx-head .sub { margin-left: auto; font-size: var(--text-xs); color: var(--ink-secondary); }
+  /* 内容が上半分に寄ると、1600x900 の残りが余白になる。
+     2 組を上下中央に置き、画面全体として釣り合わせる。 */
   .idx-body { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6);
-    align-content: start; }
+    align-content: center; }
   .idx-card { display: block; text-decoration: none; color: inherit;
     background: var(--bg-panel); border: 1px solid var(--line-hairline);
     border-radius: var(--radius-md); padding: var(--space-4);
@@ -91,6 +93,7 @@
     </div>
 
     <div class="idx-col idx-docs">
+      <div class="idx-card" style="cursor:default">
       <h3>正本</h3>
       <ul>
         <li><code>docs/concept/vision.md</code> — ビジョン</li>
@@ -98,6 +101,7 @@
         <li><code>docs/concept/information-architecture.md</code> — 画面構成</li>
         <li><code>docs/concept/design-system.md</code> — デザインシステム</li>
       </ul>
+      </div>
     </div>
   </div>
 

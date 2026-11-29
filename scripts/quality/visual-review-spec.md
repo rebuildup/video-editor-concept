@@ -63,3 +63,19 @@ Report findings as defects (layout breakage, clipping, illegibility,
 inconsistent styling, missing icons, placeholder content) vs suggestions. Cite
 the screen region and the visible evidence for every defect. Do not penalize
 the intentional dark pro-tool aesthetic.
+
+## Scope note — the index page
+
+`index.html` is a navigation index, not an application screen. The layout
+contract above describes the app screens and does not apply to it. For the
+index page, judge it as an index page:
+
+- it is composed across the viewport, not confined to a corner with the rest
+  of the canvas empty;
+- the destinations read as links (a chevron, an arrow, a hover state), not as
+  disabled panels;
+- the document list is visually attached to the heading it belongs to;
+- it uses the same tokens and type scale as the rest of the system.
+
+Say so plainly in the summary that this is the index, and judge it by the
+rules above rather than by the app-screen contract.
