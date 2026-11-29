@@ -723,18 +723,47 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 
 ## 5.6 視覚品質の検証経路
 
-DOM 幾何の測定だけでは視覚品質は判定できない。本 project の visual-review は次の 2 段構えで、**どちらも quota に依存しない経路**を正とする。
+DOM 幾何の測定だけでは視覚品質は判定できない。本 project の visual-review は次の 3 段構えで、**いずれも quota に依存しない経路**を正とする。
 
 | 段 | 内容 | 手段 |
 | --- | --- | --- |
-| 幾何検証 | 契約違反の検出(行高の不一致、列幅の不整合、overflow) | `scripts/mockups/capture.sh` + DOM bounding box の測定 |
-| 視覚レビュー | 造形の完成度・整合性・可読性 | `scripts/quality/visual-review.sh` |
+| 幾何検証 | 契約違反の検出(行高の不一致、列幅の不整合、目盛の不揃い、overflow) | `bun scripts/quality/geometry-check.mts` |
+| 撮影 | 画面の WebP 化 | `scripts/mockups/capture.sh <dir>` |
+| 視覚レビュー | 造形の完成度・整合性・可読性・作品としての成立 | `scripts/quality/visual-review.sh <dir>` |
 
-`scripts/quality/visual-review.sh` は、review 対象の WebP を PNG に復号し、**独立した headless Claude Code セッションに Read ツールで画像を渡して** spec に対する verdict を得る。`agent review`(agy executor)とは別系統のため、agy の quota に影響されない。
+### 5.6.1 幾何検証(`scripts/quality/geometry-check.mts`)
 
+§5.5 の契約を **rendered DOM** に対して測定する。視覚レビューは遅く高く、幾何違反は早く安い。目盛の不揃いや列のずれは、写真だけでは気づけない。
+
+検出する契約:
+
+- timeline の head 列と track 列が 1:1 で、行高が一致する
+- layer bar が行内に収まり、行の中央に揃う
+- **ルーラーの major 目盛が等間隔**である(1 本の時刻軸上の並び)
+- プロパティの value 列が、1 パネル内で全行同じ x にある
+- keyframe affordance が value より左にある
+- タブが折返さない
+- 不透明な comp の外側に checkerboard がない
+- graph editor が対象プロパティと両軸のラベル・目盛を持つ
+
+この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。
+
+### 5.6.2 視覚レビュー(`scripts/quality/visual-review.sh`)
+
+review 対象の WebP を PNG に復号し、**独立した headless Claude Code セッションに Read ツールで画像を渡して** spec に対する verdict を得る。
+
+- `agent review`(agy executor)とは別系統のため、agy の Gemini / Claude-GPT quota の枯渇に影響されない。**quota 回復を進行条件にしない**
 - レビューアーは実装を見ない。画像と spec だけを受け取るため、cold review として成立する
+- ツールを `--allowedTools Read` に制限し、レビューアーが副作用を持たないようにしている
 - verdict は JSON で `reviews/<name>.json` に残る。`unverified` は「判定できなかった」を意味し、合格ではない
-- 幾何検証だけを通った状態は **unverified** として記録する
+
+### 5.6.3 順序
+
+```
+実装 → geometry-check → capture → visual-review → 反映
+```
+
+幾何検証が通らない状態で視覚レビューに進むのは、見えないものを探す時間を捨てる。逆も真で、幾何が通っても視覚レビュー抜きでは「合格」と言わない。
 
 ## 6. コンポーネントカタログによる検証
 
