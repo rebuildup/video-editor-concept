@@ -309,17 +309,28 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row.selected .head, .tl-row.selected .track { background: var(--accent-soft); }
 .tl-row.selected .track::before, .tl-row.selected .head::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+/* layer bar は「行高より薄く、label color で塗る」。
+   Cavalry の Time Editor が layer bar に label colour を継承するのと同じ考え方で、
+   未選択の layer でも「ここが素材である」ことが読めるようにする。 */
 .layer-bar { position: absolute; top: 50%; transform: translateY(-50%);
-  height: var(--tl-bar-h-graphic); background: var(--bg-raised); border: 1px solid var(--line-strong);
+  height: var(--tl-bar-h-graphic); background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
   border-radius: 2px; display: flex; align-items: center; overflow: hidden; }
+.layer-bar.graphic { background: linear-gradient(180deg, rgba(95,141,255,.22), rgba(95,141,255,.10)),
+  var(--bg-raised); }
+.layer-bar.video { background: linear-gradient(180deg, rgba(122,139,168,.30), rgba(122,139,168,.14)),
+  var(--bg-raised); }
+.layer-bar.audio { background: linear-gradient(180deg, rgba(110,138,114,.30), rgba(110,138,114,.14)),
+  var(--bg-raised); }
 .layer-bar.video { height: var(--tl-bar-h-video); }
 .layer-bar.audio { height: var(--tl-bar-h-audio); }
 .layer-bar.graphic { height: var(--tl-bar-h-graphic); }
+/* selected は背景の hue を保ったまま accent の境界で持ち上げる */
+.layer-bar.selected { background: var(--accent-soft); border-color: var(--accent); }
 .layer-bar .trim { position: absolute; top: 0; bottom: 0; width: 5px; cursor: ew-resize;
   background: var(--line-strong); }
 .layer-bar .trim.l { left: 0; border-radius: 2px 0 0 2px; }
 .layer-bar .trim.r { right: 0; border-radius: 0 2px 2px 0; }
-.layer-bar.selected { background: var(--accent-soft); border-color: var(--accent); }
 /* layer bar 内のラベル。After Effects と同じく layer 名が bar の中に出る */
 .layer-bar .bar-label { position: absolute; left: var(--space-2); top: 0; bottom: 0;
   display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-secondary);
