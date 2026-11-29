@@ -636,7 +636,7 @@ panel-foot  (任意, hairline 上境界)
 
 - **head は省略しない**。空の head ではなく、必要な操作(right controls)を置く
 - **body の内側余白は body 自身では持たない**。`panel-body` は padding 0。内容的余白は中の `.section` / `.list` / `.prop-group` が持つ(この方が各セクションが独立に整列できるため)
-- head の `title` は `white-space: nowrap`。1 段的レイアウト崩れない
+- head の `title` は `white-space: nowrap`。1 段的なレイアウト崩れが起きない
 - 右カラムのように幅が狭いパネルでは、head の controls が title を押し出さない。title 側が ellipsis になる
 
 ### 5.5.2 TabStrip — 1 行・折返し禁止

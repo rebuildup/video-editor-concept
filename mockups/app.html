@@ -314,7 +314,7 @@ const graphEditor = () => {
     return `C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
   }).join(' ');
 
-  /* 値目盛のラベルは左の gutter(ルーラーの corner 幅と同���)に置く。
+  /* 値目盛のラベルは左の gutter(ルーラーの corner 幅と同じ)に置く。
      目盛の線は plot の左端から右へ伸ばす。 */
   const valueTicks = [40,60,80,100,120,140].map(v =>
     `<div class="g-val-tick" style="top:${v2p(v)}%"><span>${v}</span></div>`).join('');
@@ -353,7 +353,7 @@ const graphEditor = () => {
       title="${PROP} ${p.v}${UNIT} @ ${tc(p.t)}"></div>`;
   }).join('');
 
-  /* 値軸ラベルと軸タイトルが重な���いよう、plot の外側に軸の gutter を置く。
+  /* 値軸ラベルと軸タイトルが重ならないよう、plot の外側に軸の gutter を置く。
      値目盛は左の gutter に、時刻目盛は下の gutter に描く。 */
   /* graph の time 軸はルーラーの time 軸と同一の origin を持つ。
      left: var(--head-w) により、graph の x とルーラーの x が同じ時刻を指す。 */
