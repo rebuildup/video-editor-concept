@@ -8,3 +8,11 @@ run = "bun install"
 [tasks.check]
 description = "Run the fast local quality gate"
 run = "bun run check"
+
+[tasks.check:geometry]
+description = "Verify the mockup structural contracts against the rendered DOM"
+run = "bun run check:geometry"
+
+[tasks.capture]
+description = "Render the mockups to WebP for visual review"
+run = "scripts/mockups/capture.sh"

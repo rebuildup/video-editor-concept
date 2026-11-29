@@ -23,9 +23,14 @@ const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const TIME_START = 0;
 const TIME_END = 4;
 const t2p = (sec) => ((sec - TIME_START) / (TIME_END - TIME_START)) * 100;
+/* timecode は After Effects と同じ h:mm:ss:ff 形式(30fps)で読む */
+const FPS = 30;
 const tc = (sec) => {
-  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-  return `00:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  const f = Math.round((sec % 1) * FPS);
+  return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(f).padStart(2,'0')}`;
 };
 
 /* ルーラー: major は 1 秒ごと、minor は 0.5 秒ごとに等間隔で打つ */
@@ -176,7 +181,7 @@ const compArt = () => `
   <g font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6">
     <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
     <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
-    <text x="1786" y="206" text-anchor="end" font-size="24" letter-spacing="1.6">00:01:23:15</text>
+    <text x="1786" y="206" text-anchor="end" font-size="24" letter-spacing="1.6">${tc(PLAYHEAD_T)}</text>
     <rect x="1600" y="966" width="186" height="1" fill="#ffffff" opacity="0.22"/>
     <text x="1786" y="1002" text-anchor="end" font-size="24" letter-spacing="1.6">1920×1080 · 29.97</text>
   </g>
@@ -191,7 +196,7 @@ const viewer = (h=340) => `
     ${compArt()}
   </div>
   <div class="res">1920×1080 · 1/2 · 29.97</div>
-  <div class="tc">00:01:23:15</div>
+  <div class="tc">${tc(PLAYHEAD_T)}</div>
 </div>`;
 
 const effectControls = `
@@ -211,18 +216,18 @@ const effectControls = `
   <div class="section">
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Source Text</span></div>
     <div class="s-body">
-      <div class="prop wide"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES.</span></div>
-      <div class="prop wide"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES.</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">96 px</span></div>
-      <div class="prop wide"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px"></span>#e8e9ec</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px"></span>#e8e9ec</span></div>
     </div>
   </div>
   <div class="section">
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
     <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><use href="icons.svg#i-key"/></svg><span class="p-label">Position</span><span class="p-value keyed">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><use href="icons.svg#i-key"/></svg><span class="p-label">Scale</span><span class="p-value keyed">100, 100%</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">960, 540</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">100, 100%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
     </div>
@@ -233,7 +238,7 @@ const effectControls = `
     <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
   </div>
   <div class="prop-row-block">
-    <div class="prop"><span class="p-stopwatch on"><use href="icons.svg#i-key"/></svg><span class="p-label">Blurriness</span><span class="p-value keyed">12.0</span></div>
+    <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value keyed">12.0</span></div>
   </div>
 </div>`;
 
@@ -289,7 +294,7 @@ const infoPanel = `
 <div class="tabstrip"><div class="tab active">Info</div></div>
 <div class="panel-body">
   <div class="prop-row-block">
-    <div class="prop wide"><span class="p-label">Composition</span><span class="p-value">Title_Sequence</span></div>
+    <div class="prop"><span class="p-label">Composition</span><span class="p-value">Title_Sequence</span></div>
     <div class="prop"><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
     <div class="prop"><span class="p-label">Duration</span><span class="p-value">00:00:04:00</span></div>
     <div class="prop"><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
@@ -462,7 +467,7 @@ const timeline = (graph=false) => `
 
 const statusbar = `
 <div class="statusbar">
-  <span class="num">00:01:23:15</span><span>29.97 fps</span><span>1920×1080</span><span>half</span>
+  <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>half</span>
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: hero_001</span>
@@ -476,7 +481,7 @@ function stageComposite(){
       ${compTabs}${viewer(320)}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel" style="width:300px;flex:none">${effectControls}</div>
+    <div class="right panel" style="width:320px;flex:none">${effectControls}</div>
   </div>
   <div class="splitter v"></div>
   ${timeline(false)}
@@ -491,7 +496,7 @@ function stageAnimate(){
       ${compTabs}${viewer(280)}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel" style="width:300px;flex:none">${effectControls}</div>
+    <div class="right panel" style="width:320px;flex:none">${effectControls}</div>
   </div>
   <div class="splitter v"></div>
   ${timeline(true)}
@@ -530,11 +535,9 @@ function stageReview(){
       <div style="flex:1;display:flex;flex-direction:column;min-width:0">
         <div class="tl-ruler"><div class="tl-corner"></div>
           <div class="tl-ticks">
-            <div class="tick major" style="left:0%"><span>00:00</span></div><div class="tick" style="left:10%"></div>
-            <div class="tick major" style="left:20%"><span>00:01</span></div><div class="tick" style="left:30%"></div>
-            <div class="tick major" style="left:50%"><span>00:02</span></div><div class="tick" style="left:60%"></div>
-            <div class="tick major" style="left:80%"><span>00:03</span></div><div class="tick" style="left:90%"></div>
-            <div class="workarea" style="left:10%;right:10%;top:0"></div><div class="playhead" style="left:45%"></div>
+            ${rulerTicks()}
+            <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
+            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
           </div>
         </div>
         <div class="tl-body" style="flex:1">
@@ -544,11 +547,14 @@ function stageReview(){
           </div>
           <div class="tl-rows" style="flex:1">
             <div class="tl-row h-v"><div class="track">
-              <div class="layer-bar video" style="left:10%;width:70%"><div class="trim l"></div><div class="trim r"></div></div>
+              <div class="layer-bar video" style="left:${t2p(0.4)}%;width:${t2p(3.4)}%">
+                <div class="trim l"></div><div class="trim r"></div>
+              </div>
             </div></div>
             <div class="tl-row h-a"><div class="track">
-              <div class="layer-bar audio" style="left:5%;width:80%"><div class="trim l"></div><div class="trim r"></div>
-                <div class="waveform"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
+              <div class="layer-bar audio" style="left:${t2p(0.1)}%;width:${t2p(3.8)}%">
+                <div class="trim l"></div><div class="trim r"></div>
+                ${waveformSvg()}
               </div>
             </div></div>
           </div>

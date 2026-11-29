@@ -654,12 +654,11 @@ label (minmax(72px, 1fr) | 10px secondary | ellipsis)
 value (--prop-value-w = 88px 固定 | mono 10px | 右揃え | sunken 面)
 ```
 
-- **keyframe affordance はラベルの左**に置く。After Effects の Effect Controls と Cavalry の Attribute Editor が共通して採る配置で、「どの行がアニメーション対象か」を左端の記号で一意に読める。Figma には keyframe が無いため、この位置を Figma にAligned させない
-- **3 列は行ごとに幅を変えない**。`grid-template-columns` は variant クラス(`wide`)でのみ差し替える
-- value 列は全行で同じ x に揃う。label が長くなっても value は動かない
-- テキスト・フォント名など可変長の値だけ `.wide` variant を使い、label 列を削って value を広くする。**行に inline `width` を書かない**
+- **keyframe affordance はラベルの左**に置く。After Effects の Effect Controls と Cavalry の Attribute Editor が共通して採る配置で、「どの行がアニメーション対象か」を左端の記号で一意に読める。Figma には keyframe が無いため、この位置を Figma に寄せない
+- **全行が同じ 3 列幅を持つ**。value 列は例外なく `--prop-value-w`(=88px)で、可変長だから値列を広げない。After Effects と同じ考え方であり、値を右揃えに揃える以上、列幅が一定でないと数値が縦に並ばない
+- 長い値(テキスト全文・フォント名)は **88px の中で ellipsis** にする。値列を広げる variant は作らない。値的整体を横に見たい場合は Info パネル等の KeyValue 表示へ移す
+- label が長くなっても value は動かない。affix 列は常幅 16px で、stopwatch がない行はその余地が空く
 - value の hover で `border-strong`、keyed は `accent-line` 枠 + `accent` 文字
-- affix 列は常幅 16px。affix がない行はその余地が空くが、**value の位置は行によらず同一**を保つ
 - 値・単位・比率・timecode は必ず mono。単位を含む値(`96 px`)も mono の中で完結させる。単位は常に値の近傍に置く(AE は suffix、Cavalry は prefix。どちらでもよいが混在させない)
 
 ### 5.5.4 TimelineRow — head 列と track 列の同一契約
