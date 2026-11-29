@@ -5,9 +5,8 @@
  * ロワーサード・コーナー slate を全て同じ 1920x1080 の座標系で組む。
  * viewBox を固定し、表示サイズに依らず構図の比率が崩れないようにする。
  *
- * app.html と system.html(カタログ) は同じ作品を共有する。カタログが別の
- * プレースホルダーを描くことはFg-none はない(プレースホルダーはカタログの
- * 信用を失わせる)。
+ * app.html と system.html(カタログ) は同じ作品を共有する。カタログが別に
+ * プレースホルダーを描くと、カタログの信用を失わせる。
  */
 (function (global) {
   const compArt = (opts) => {
@@ -64,7 +63,10 @@
     <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
     <text x="134" y="252" fill="#cfd6e2" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
     <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
-    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES<tspan fill="#5f8dff">.</tspan></text>
+    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
+    <!-- アクセントのピリオド。字面の ' . ' ではなく、光の輪として
+         他の要素と同じ baseline 線上に置く(浮いた青四角に見えない)。 -->
+    <rect x="742" y="612" width="26" height="26" fill="#5f8dff"/>
     <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
   </g>
 

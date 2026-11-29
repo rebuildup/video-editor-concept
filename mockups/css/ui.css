@@ -320,6 +320,16 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .layer-bar .trim.l { left: 0; border-radius: 2px 0 0 2px; }
 .layer-bar .trim.r { right: 0; border-radius: 0 2px 2px 0; }
 .layer-bar.selected { background: var(--accent-soft); border-color: var(--accent); }
+/* layer bar 内のラベル。After Effects と同じく layer 名が bar の中に出る */
+.layer-bar .bar-label { position: absolute; left: var(--space-2); top: 0; bottom: 0;
+  display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.layer-bar.selected .bar-label { color: var(--ink-primary); }
+
+/* video レイヤーの bar は frame の連なりで中身を示す */
+.layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }
+.layer-bar .filmstrip span { flex: 1; min-width: 0; border-right: 1px solid rgba(0,0,0,.35); }
+
 .kfd { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 8px; height: 8px;
   background: var(--ink-secondary); transform: translate(-50%,-50%) rotate(45deg); cursor: ew-resize; }
 .kfd.sel { background: var(--accent); }
@@ -334,10 +344,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 
 /* ---------- graph editor ---------- */
 .graph { position: relative; background: var(--bg-sunken); overflow: hidden; }
+/* graph のグリッドはルーラーの 1 秒 major tick に揃える。
+   同じ時刻軸を読んでいることが目視でも分かるようにする。 */
 .graph .grid-l { position: absolute; inset: 0;
   background-image: linear-gradient(var(--line-hairline) 1px, transparent 1px),
     linear-gradient(90deg, var(--line-hairline) 1px, transparent 1px);
-  background-size: 48px 32px; }
+  background-size: 100% 32px, 25% 100%; }
 .graph .curve { position: absolute; inset: 0; }
 .graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--ink-primary);
   border: 1px solid var(--bg-sunken); border-radius: 50%; transform: translate(-50%,-50%); cursor: ew-resize; }
@@ -349,17 +361,21 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* 軸ラベルと目盛。対象プロパティと単位が断定的に読めること。
    値目盛は左の gutter、時刻目盛は下の gutter に置き、plot の内側には
    ラベルを一切置かない(曲線と重ならない)。 */
-.graph { padding: 16px 0 18px 44px; }
-.graph .g-plot { position: absolute; top: 16px; bottom: 18px; left: 44px; right: 0; overflow: hidden; }
+/* Graph editor はルーラーと同じ時刻 origin を持つ。
+   ルーラーの目盛は .tl-corner(--head-w)の右から始まるため、
+   graph の plot も同じ --head-w だけ右にずらす。
+   これで graph の x とルーラーの x が同じ時刻を指す。 */
+.graph { padding: 16px 0 18px var(--head-w); }
+.graph .g-plot { position: absolute; top: 16px; bottom: 18px; left: var(--head-w); right: 0; overflow: hidden; }
 .graph .g-axis-label { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); letter-spacing: .04em; pointer-events: none; }
 .graph .g-axis-label span { color: var(--ink-secondary); }
 .graph .g-axis-y { left: var(--space-2); top: 2px; }
 .graph .g-axis-x { right: var(--space-2); bottom: 2px; }
-.graph .g-val-tick { position: absolute; left: 44px; right: 0; height: 1px;
+.graph .g-val-tick { position: absolute; left: var(--head-w); right: 0; height: 1px;
   background: var(--line-hairline); pointer-events: none; }
-.graph .g-val-tick span { position: absolute; left: -40px; top: -7px;
-  width: 36px; text-align: right; font-family: var(--font-mono); font-size: var(--text-2xs);
+.graph .g-val-tick span { position: absolute; right: calc(100% - var(--head-w) + var(--space-2)); top: -7px;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
 .graph .g-time-tick { position: absolute; top: 0; bottom: 0; width: 1px;
   background: var(--line-hairline); pointer-events: none; }
@@ -375,6 +391,24 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .g-target { display: inline-flex; align-items: center; gap: var(--space-1);
   font-size: var(--text-2xs); color: var(--ink-secondary); white-space: nowrap; }
 .g-target svg { color: var(--accent); }
+
+/* ---------- scopes ---------- */
+/* Scope は「何を計ったか」を自分で説明しない限り測定として読めない。
+   見出し(what)・軸の単位(IRE / channel)・目盛・graticule を必ず描く。 */
+.scope { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.scope-cap { font-size: var(--text-2xs); color: var(--ink-secondary); letter-spacing: .04em; }
+.scope-plot { position: relative; height: 110px; background: var(--bg-sunken);
+  border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
+.scope-axis { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); }
+.scope-axis-x { right: 4px; bottom: 2px; }
+.scope-axis-y { left: 4px; top: 2px; }
+.scope-ire { position: absolute; left: 3px; top: 0; bottom: 0; display: flex;
+  flex-direction: column; justify-content: space-between; padding: 2px 0;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums; }
+.scope-unit { position: absolute; right: 4px; bottom: 2px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-tertiary); }
 
 /* ---------- project panel ---------- */
 .footage { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h); padding-right: var(--space-2); }

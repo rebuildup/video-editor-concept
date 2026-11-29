@@ -86,6 +86,28 @@ const toolbar = `
   </div>
 </div>`;
 
+/* footage のサムネイル。単色の塗りでは「画像」に読まれないため、
+    Tiny 版 Baxer の構図(地平線・光源・被写体のシルエット)を描く。 */
+const thumbArt = (kind) => {
+  const art = {
+    ridge:  { sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220' },
+    studio:{ sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18' },
+    forest: { sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412' },
+  }[kind];
+  return `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">
+    <defs><linearGradient id="tg-${kind}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${art.sky[0]}"/>
+      <stop offset="55%" stop-color="${art.sky[1]}"/>
+      <stop offset="100%" stop-color="${art.sky[2]}"/></linearGradient></defs>
+    <rect width="64" height="36" fill="url(#tg-${kind})"/>
+    <circle cx="${kind==='studio'?22:44}" cy="${kind==='forest'?11:16}" r="${kind==='studio'?5:4}" fill="${art.sun}" opacity=".8"/>
+    <path d="M0,26 L12,20 L24,25 L36,19 L48,24 L64,18 L64,36 L0,36 Z" fill="${art.ground}"/>
+    ${kind==='forest'
+      ? `<path d="M8,36 L14,22 L20,36 Z M26,36 L31,20 L36,36 Z M44,36 L50,24 L56,36 Z" fill="${art.sil}"/>`
+      : `<path d="M0,36 L0,29 L10,29 L14,36 Z M40,36 L40,26 L52,26 L56,36 Z" fill="${art.sil}"/>`}
+  </svg>`;
+};
+
 const projectPanel = `
 <div class="panel" style="width:280px;flex:none">
   <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
@@ -94,12 +116,12 @@ const projectPanel = `
   </div>
   <div class="panel-body">
     <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-    <div class="footage selected" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art" style="background:linear-gradient(160deg,#3a4a5e 0%,#22303f 55%,#4a3a2e 100%)"></span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art" style="background:linear-gradient(200deg,#4a3f55 0%,#2c2438 60%,#54402e 100%)"></span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art" style="background:linear-gradient(120deg,#2e4a44 0%,#1f302c 55%,#3e4a2e 100%)"></span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art">${thumbArt('ridge')}</span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art">${thumbArt('studio')}</span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art">${thumbArt('forest')}</span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
     <div class="ti" style="margin-top:var(--space-2)"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
-    <div class="ti selected" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
+    <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
   </div>
@@ -168,21 +190,44 @@ const effectControls = `
   </div>
 </div>`;
 
+/* Scopes: 軸・単位・目盛・graticule を持つ。素の円や素の曲線は
+   「何を計った_traceなのか」が読めず Measurements にならない。
+   waveform は IRE 目盛、vectorscope は target box を持つ。 */
 const scopesPanel = `
 <div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
 <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
-  <div style="flex:1;height:110px;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);position:relative">
-    <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
-      <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
-      <path d="M50,50 L70,30 A28,28 0 0 1 75,55 Z" fill="var(--accent)" opacity=".35"/>
-      <circle cx="55" cy="45" r="3" fill="var(--danger)"/>
-    </svg>
+  <div class="scope">
+    <div class="scope-cap">Vectorscope — Y</div>
+    <div class="scope-plot">
+      <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
+        <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
+        <circle cx="50" cy="50" r="30" fill="none" stroke="var(--line-hairline)"/>
+        <circle cx="50" cy="50" r="20" fill="none" stroke="var(--line-hairline)"/>
+        <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
+        <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
+        <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
+        <path d="M50,50 L78,26 A34,34 0 0 1 84,58 Z" fill="var(--accent)" opacity=".28"/>
+        <path d="M50,50 L64,36 A18,18 0 0 1 68,54 Z" fill="var(--warning)" opacity=".3"/>
+        <circle cx="55" cy="45" r="2.5" fill="var(--danger)"/>
+      </svg>
+      <div class="scope-axis scope-axis-x">R</div>
+      <div class="scope-axis scope-axis-y">B</div>
+    </div>
   </div>
-  <div style="flex:1;height:110px;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);position:relative">
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-      <polyline points="0,70 15,55 30,62 45,40 60,48 75,30 90,35 100,20" fill="none" stroke="var(--ok)" stroke-width="1.5"/>
-      <polyline points="0,80 20,75 40,70 60,60 80,65 100,55" fill="none" stroke="var(--accent)" stroke-width="1" opacity=".6"/>
-    </svg>
+  <div class="scope">
+    <div class="scope-cap">Waveform — luma</div>
+    <div class="scope-plot">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        ${[0,20,40,60,80,100].map(v =>
+          `<line x1="0" y1="${v}" x2="100" y2="${v}" stroke="var(--line-hairline)"/>`).join('')}
+        ${[0,25,50,75,100].map(x =>
+          `<line x1="${x}" y1="0" x2="${x}" y2="100" stroke="var(--line-hairline)"/>`).join('')}
+        <polyline points="0,70 15,55 30,62 45,40 60,48 75,30 90,35 100,20" fill="none" stroke="var(--ok)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        <polyline points="0,80 20,75 40,70 60,60 80,65 100,55" fill="none" stroke="var(--accent)" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+      <div class="scope-unit">IRE</div>
+    </div>
   </div>
 </div>`;
 
@@ -192,7 +237,7 @@ const renderPanel = `
   <div class="li"><span class="status-dot ok"></span><span class="fname">Main_Comp</span><span class="fdur">H.264</span></div>
   <div class="li"><span class="status-dot warning"></span><span class="fname">Teaser_15s</span><span class="fdur">ProRes</span></div>
   <div class="li" style="flex-direction:column;align-items:stretch;height:auto;padding:var(--space-2)">
-    <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut — Rendering</span><span class="fdur num">65%</span></div>
+    <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut</span><span class="fdur">Rendering · 65%</span></div>
     <div class="progress" style="margin-top:var(--space-1)"><i style="width:65%"></i></div>
   </div>
   <div class="row" style="margin-top:var(--space-2)">
@@ -236,7 +281,7 @@ const LAYERS = [
   {kind:'g', name:'Text — Title',       cls:'selected', in:0.6, out:3.4,
    kf:[{p:0.18,sel:true},{p:0.52},{p:0.84}]},
   {kind:'g', name:'Shape — Lower Third',cls:'', in:0.4, out:3.0, kf:[{p:0.4}]},
-  {kind:'v', name:'Footage — plate_02', cls:'', in:0.2, out:3.8, kf:[]},
+  {kind:'v', name:'Footage — hero_001', cls:'', in:0.2, out:3.8, kf:[]},
   {kind:'a', name:'Audio — ambient_loop',cls:'', in:0.1, out:3.9, kf:[]},
 ];
 const ROW_CLASS = {g:'h-g', a:'h-a', v:'h-v'};
@@ -269,10 +314,31 @@ const graphEditor = () => {
     return `C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
   }).join(' ');
 
+  /* 値目盛のラベルは左の gutter(ルーラーの corner 幅と同���)に置く。
+     目盛の線は plot の左端から右へ伸ばす。 */
   const valueTicks = [40,60,80,100,120,140].map(v =>
     `<div class="g-val-tick" style="top:${v2p(v)}%"><span>${v}</span></div>`).join('');
   const timeTicks = [0,1,2,3,4].map(s =>
     `<div class="g-time-tick" style="left:${t2p(s)}%"><span>${s}s</span></div>`).join('');
+
+  /* playhead 位置での実際の値。曲線から逆算するので readout が嘘にならない。
+     補間は同じ 3 次 spline で行い、描画と読み出しが同じ式を共有する。 */
+  const valueAt = (t) => {
+    if (t <= pts[0].t) return pts[0].v;
+    if (t >= pts[pts.length-1].t) return pts[pts.length-1].v;
+    let i = 0;
+    while (i < pts.length - 2 && pts[i+1].t < t) i++;
+    const p0 = pts[i], p1 = pts[i+1];
+    const u = (t - p0.t) / (p1.t - p0.t);
+    const h00 = 2*u*u*u - 3*u*u + 1;
+    const h10 = u*u*u - 2*u*u + u;
+    const h01 = -2*u*u*u + 3*u*u;
+    const h11 = u*u*u - u*u;
+    const m0 = (p1.v - p0.v) / 3;
+    const m1 = (pts[i+2] ? pts[i+2].v - p1.v : p1.v - p0.v) / 3;
+    return h00*p0.v + h10*m0 + h01*p1.v + h11*m1;
+  };
+  const READOUT_V = Math.round(valueAt(PLAYHEAD_T));
 
   const handles = pts.slice(0,-1).map((p,i) => {
     const q = pts[i+1];
@@ -289,6 +355,8 @@ const graphEditor = () => {
 
   /* 値軸ラベルと軸タイトルが重な���いよう、plot の外側に軸の gutter を置く。
      値目盛は左の gutter に、時刻目盛は下の gutter に描く。 */
+  /* graph の time 軸はルーラーの time 軸と同一の origin を持つ。
+     left: var(--head-w) により、graph の x とルーラーの x が同じ時刻を指す。 */
   return `
   <div class="graph" style="flex:1;position:relative">
     <div class="g-plot">
@@ -302,12 +370,29 @@ const graphEditor = () => {
       ${points}
       <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
       <div class="g-readout" style="left:${t2p(PLAYHEAD_T)}%">
-        <span class="num">${tc(PLAYHEAD_T)}</span><span class="num">${PROP} 104${UNIT}</span>
+        <span class="num">${tc(PLAYHEAD_T)}</span><span class="num">${PROP} ${READOUT_V}${UNIT}</span>
       </div>
     </div>
     <div class="g-axis-label g-axis-y">${PROP} <span>(${UNIT})</span></div>
     <div class="g-axis-label g-axis-x">time (s)</div>
   </div>`;
+};
+
+/* Video レイヤーの bar は AE と同じく frame の連なり(フィルムストリップ)で
+   中身を示す。抽象の塗りでは「何が入っているか」が読めない。 */
+const filmstrip = (dur) => {
+  const n = Math.max(6, Math.round(dur * 9));
+  let out = '<div class="filmstrip">';
+  for (let i = 0; i < n; i++) {
+    const t = i / n;
+    /* 夕景の稜線を段階的にずらした抽象的な frame 表現 */
+    const hue = 208 + Math.sin(t * 6.1) * 26;
+    const sky = 16 + Math.round(t * 10);
+    out += `<span style="background:linear-gradient(180deg,
+      hsl(${hue} 34% ${sky}%) 0%, hsl(${hue - 12} 30% ${sky + 5}%) 52%,
+      hsl(${hue - 26} 26% ${sky + 2}%) 53%, hsl(${hue - 40} 22% ${sky - 3}%) 100%)"></span>`;
+  }
+  return out + '</div>';
 };
 
 const timeline = (graph=false) => `
@@ -358,7 +443,10 @@ const timeline = (graph=false) => `
               <div class="layer-bar ${BAR_CLASS[l.kind]}${l.cls?' '+l.cls:''}"
                    style="left:${t2p(l.in)}%;width:${t2p(l.out - l.in)}%">
                 <div class="trim l"></div><div class="trim r"></div>
-                ${l.kind==='a' ? waveformSvg() : l.kf.map(k =>
+                ${l.kind==='a' ? waveformSvg()
+                  : l.kind==='v' ? filmstrip(l.out - l.in)
+                  : `<span class="bar-label">${l.name}</span>`}
+                ${l.kf.map(k =>
                   `<div class="kfd${k.sel?' sel':''}" style="left:${(k.p*100).toFixed(2)}%"></div>`).join('')}
               </div>
             </div></div>`).join('')}
@@ -372,10 +460,10 @@ const timeline = (graph=false) => `
 
 const statusbar = `
 <div class="statusbar">
-  <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>half</span>
+  <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Half</span><span>Quality: Draft</span>
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
-  <span>Selection: hero_001</span>
+  <span>Selection: Text — Title</span>
 </div>`;
 
 function stageComposite(){

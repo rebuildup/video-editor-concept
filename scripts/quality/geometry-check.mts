@@ -99,6 +99,10 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
       head, track, bars, ruler, props, tabs, bodies,
       doc: { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight },
       graph: box(document.querySelector(".graph")),
+      /* the ruler playhead and the graph playhead must be the same instant,
+         so they must land on the same x */
+      rulerPlayhead: box(document.querySelector(".tl-ticks .playhead")),
+      graphPlayhead: box(document.querySelector(".g-plot .playhead")),
       graphAxis: {
         hasTarget: !!document.querySelector(".g-target"),
         hasValueAxis: !!document.querySelector(".g-axis-y"),
@@ -107,6 +111,23 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
         timeTicks: document.querySelectorAll(".g-time-tick").length,
       },
       waveform: document.querySelectorAll(".layer-bar.audio svg").length,
+      /* scopes must carry their own axes and units */
+      scopes: [...document.querySelectorAll(".scope")].map((el) => ({
+        caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
+        hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit"),
+      })),
+      /* the viewer timecode must not sit inside the comp artwork */
+      tcInsideFrame: (() => {
+        const tc = document.querySelector(".viewer .tc");
+        const fr = document.querySelector(".viewer .frame");
+        if (!tc || !fr) return false;
+        const a = tc.getBoundingClientRect(), b = fr.getBoundingClientRect();
+        return a.x < b.right && a.right > b.x && a.y < b.bottom && a.y + a.height > b.y;
+      })(),
+      /* selection must name one object, and it must be the highlighted one */
+      selectedNames: [...document.querySelectorAll(".ti.selected .fname, .li.selected .fname, .tl-row.selected .lname")]
+        .map((el) => el.textContent?.trim() ?? ""),
+      statusSelection: document.querySelector(".statusbar span:last-child")?.textContent?.trim() ?? null,
       frame: box(document.querySelector(".viewer .frame")),
       checker: document.querySelectorAll(".viewer .checker").length,
     };
@@ -189,11 +210,42 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
     if (!m.graphAxis.hasTimeAxis) fail(stage, "graph-axis", "no time axis label");
     if (m.graphAxis.valueTicks < 3) fail(stage, "graph-axis", `value axis has ${m.graphAxis.valueTicks} ticks`);
     if (m.graphAxis.timeTicks < 3) fail(stage, "graph-axis", `time axis has ${m.graphAxis.timeTicks} ticks`);
+
+    /* --- rule: the graph shares the ruler's time origin --- */
+    if (m.rulerPlayhead && m.graphPlayhead) {
+      const dx = Math.abs(m.rulerPlayhead.x - m.graphPlayhead.x);
+      if (dx > 1)
+        fail(stage, "playhead-align",
+          `ruler playhead x=${m.rulerPlayhead.x} vs graph playhead x=${m.graphPlayhead.x} (Δ${dx})`);
+    } else if (!m.rulerPlayhead || !m.graphPlayhead) {
+      fail(stage, "playhead-align", "ruler or graph playhead is missing");
+    }
   }
 
   /* --- rule: audio track renders an amplitude envelope, not flat blocks --- */
   if (stage === "composite" || stage === "review") {
     if (m.waveform === 0) fail(stage, "waveform", "audio track has no waveform");
+  }
+
+  /* --- rule: scopes state what they measure and carry their units --- */
+  if (stage === "finish") {
+    if (m.scopes.length < 2) fail(stage, "scope-axes", `only ${m.scopes.length} scope shown`);
+    for (const sc of m.scopes) {
+      if (!sc.caption) fail(stage, "scope-axes", "a scope has no caption");
+      if (!sc.hasAxis) fail(stage, "scope-axes", `scope "${sc.caption}" has no axis or unit`);
+    }
+  }
+
+  /* --- rule: the viewer timecode is viewer chrome, not part of the artwork --- */
+  if (m.tcInsideFrame)
+    fail(stage, "viewer-chrome", "viewer timecode overlaps the composition frame");
+
+  /* --- rule: the status bar and the highlighted row name the same object --- */
+  if (m.statusSelection && m.selectedNames.length) {
+    const named = m.statusSelection.replace(/^Selection:\s*/, "");
+    const hit = m.selectedNames.some((n) => named.includes(n) || n.includes(named));
+    if (!hit)
+      fail(stage, "selection", `status bar says "${named}" but the highlighted row is "${m.selectedNames.join(", ")}"`);
   }
 }
 

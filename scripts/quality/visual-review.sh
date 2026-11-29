@@ -113,7 +113,15 @@ open(dest, "w", encoding="utf-8").write(json.dumps(obj, ensure_ascii=False, inde
 print(f"{name}: {obj.get('verdict')} ({len(obj.get('defects', []))} defects)")
 PY
   else
-    echo "{\"image\": \"$name\", \"verdict\": \"unverified\", \"defects\": [], \"suggestions\": [], \"summary\": \"reviewer session failed: $(head -c 200 "$TMP/$name.err" | tr '\n' ' ')\"}" > "$OUT/$name.json"
+    # stderr は connector 警告が常に含まれるため、失敗原因を取り違えないよう
+    # 実際の失敗行(末尾)と stdout の末尾を優先して報告する。
+    reason="$(tail -c 400 "$TMP/$name.err" | tr '\n' ' ')"
+    out_tail="$(tail -c 300 "$TMP/$name.out" | tr '\n' ' ')"
+    case "$reason" in
+      *connectors*) reason="$out_tail" ;;
+    esac
+    printf '{"image": "%s", "verdict": "unverified", "defects": [], "suggestions": [], "summary": "reviewer session failed: %s"}\n' \
+      "$name" "$reason" > "$OUT/$name.json"
     echo "$name: unverified (session failed)" >&2
   fi
 done
