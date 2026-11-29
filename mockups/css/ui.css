@@ -436,7 +436,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    見出し(what)・軸の単位(IRE / channel)・目盛・graticule を必ず描く。 */
 .scope { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .scope-cap { font-size: var(--text-2xs); color: var(--ink-secondary); letter-spacing: .04em; }
-.scope-plot { position: relative; height: 110px; background: var(--bg-sunken);
+.scope-plot { position: relative; height: 96px; background: var(--bg-sunken);
   border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
 /* scope の channel / 単位ラベルは、その軸の端に接して置く。
    隅に孤立させると、どの軸のラベルか読めない。 */
@@ -447,12 +447,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .scope-legend { display: flex; gap: var(--space-2); align-items: center;
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .scope-legend i { font-style: normal; color: var(--ink-secondary); }
+/* IRE 目盛は軸の左に置く。数値は背景を持たせ、軌跡と重なっても読めなくならない。 */
 .scope-ire { position: absolute; left: 3px; top: 0; bottom: 0; display: flex;
   flex-direction: column; justify-content: space-between; padding: 2px 0;
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
   font-variant-numeric: tabular-nums; }
-.scope-unit { position: absolute; left: 3px; bottom: 2px; font-family: var(--font-mono);
-  font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.scope-ire span { background: var(--bg-sunken); padding: 0 2px; }
 
 /* ---------- project panel ---------- */
 .footage { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h); padding-right: var(--space-2); }
