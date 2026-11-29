@@ -51,9 +51,13 @@ if [ ${#IMAGES[@]} -eq 0 ]; then
   exit 2
 fi
 
-for src in "${IMAGES[@]}"; do
-  name="$(basename "$src" .webp)"
-  png="$TMP/$name.png"
+# 1 画像 1 セッション。並列実行できるように、1 画像の処理を関数に切り出す。
+review_one() {
+  local src="$1"
+  local name="$(basename "$src" .webp)"
+  # 並列実行するので、job ごとに temp dir を持つ(共有すると衝突する)
+  jtmp="$(mktemp -d)"
+  png="$jtmp/$name.png"
   dwebp -quiet "$src" -o "$png"
 
   echo "reviewing $name ..." >&2
@@ -124,7 +128,21 @@ PY
       "$name" "$reason" > "$OUT/$name.json"
     echo "$name: unverified (session failed)" >&2
   fi
+  find "$jtmp" -type f -delete 2>/dev/null
+  rmdir "$jtmp" 2>/dev/null || true
+}
+
+# 既定で並列実行する。逐次だと 1 セッションあたり数分かかり、
+# 全体を 1 回で終えるだけの時間が取れない。並列なら待ち時間は最長 1 セッション分。
+JOBS="${JOBS:-3}"
+pids=()
+for src in "${IMAGES[@]}"; do
+  review_one "$src" &
+  pids+=($!)
+  # wait -n は bash 3.2(macOS 標準)では使えないので、終了をポーリングする
+  while [ "$(jobs -rp | wc -l | tr -d ' ')" -ge "$JOBS" ]; do sleep 1; done
 done
+wait
 
 echo
 echo "verdicts written to $OUT"

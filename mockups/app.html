@@ -34,6 +34,39 @@ const tc = (sec) => {
   return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(f).padStart(2,'0')}`;
 };
 
+/* playhead の時刻。viewer・statusbar・graph・layer bar が同じ値を指す */
+const PLAYHEAD_T = 1.68;
+
+/* Graph Editor が対象とするプロパティのモデル。
+   **Effect Controls の値表示と Graph の readout は同じ元から計算する。**
+   別々に値を書くと、同じ時刻の同じプロパティが別の値を報告する(実測された欠陥)。 */
+const SCALE_PROP = 'Scale';
+const SCALE_UNIT = '%';
+const SCALE_PTS = [{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}];
+
+/* 3 次 Hermite 補間。描画の曲線と値の読み出しが同じ式を使う。 */
+const splineAt = (pts, t) => {
+  if (t <= pts[0].t) return pts[0].v;
+  if (t >= pts[pts.length-1].t) return pts[pts.length-1].v;
+  let i = 0;
+  while (i < pts.length - 2 && pts[i+1].t < t) i++;
+  const p0 = pts[i], p1 = pts[i+1];
+  const u = (t - p0.t) / (p1.t - p0.t);
+  const h00 = 2*u*u*u - 3*u*u + 1;
+  const h10 = u*u*u - 2*u*u + u;
+  const h01 = -2*u*u*u + 3*u*u;
+  const h11 = u*u*u - u*u;
+  const m0 = (p1.v - p0.v) / 3;
+  const m1 = (pts[i+2] ? pts[i+2].v - p1.v : p1.v - p0.v) / 3;
+  return h00*p0.v + h10*m0 + h01*p1.v + h11*m1;
+};
+/* playhead 時刻の Scale 値。Effect Controls と Graph の両方がこれを使う。 */
+const scaleAtPlayhead = () => Math.round(splineAt(SCALE_PTS, PLAYHEAD_T));
+
+
+/* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
+const waveformSvg = () => window.STRATA_WAVEFORM();
+
 /* ルーラー: major は 1 秒ごと、minor は 0.5 秒ごとに等間隔で打つ */
 const rulerTicks = () => {
   let out = '';
@@ -175,7 +208,7 @@ const effectControls = `
     <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">100, 100%</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${scaleAtPlayhead()}, ${scaleAtPlayhead()}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
     </div>
@@ -268,7 +301,7 @@ const infoPanel = `
   <div class="prop-row-block">
     <div class="prop"><span class="p-label">Composition</span><span class="p-value">Title_Sequence</span></div>
     <div class="prop"><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
-    <div class="prop"><span class="p-label">Duration</span><span class="p-value">00:00:04:00</span></div>
+    <div class="prop"><span class="p-label">Duration</span><span class="p-value">0:00:04:00</span></div>
     <div class="prop"><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
     <div class="prop"><span class="p-label">Layers</span><span class="p-value">5</span></div>
   </div>
@@ -287,20 +320,15 @@ const LAYERS = [
 ];
 const ROW_CLASS = {g:'h-g', a:'h-a', v:'h-v'};
 const BAR_CLASS = {g:'graphic', a:'audio', v:'video'};
-const PLAYHEAD_T = 1.68;
-
-/* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
-const waveformSvg = () => window.STRATA_WAVEFORM();
-
 /* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
    値軸は Scale(%)、横軸は time(s)。目盛は等間隔で、値ラベルは mono。 */
 const graphEditor = () => {
-  const PROP = 'Scale';
-  const UNIT = '%';
+  const PROP = SCALE_PROP;
+  const UNIT = SCALE_UNIT;
   const VMIN = 40, VMAX = 140;             /* 値軸の範囲 */
   /* 値軸は plot 内に 4% の余白を取って描き、端のラベルが切れないようにする */
   const v2p = (v) => 96 - ((v - VMIN) / (VMAX - VMIN)) * 92;
-  const pts = [{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}];
+  const pts = SCALE_PTS;
 
   /* 単調 3 次スプラインで keyframe 間を結ぶ */
   const curve = pts.map((p,i) => {
@@ -322,24 +350,8 @@ const graphEditor = () => {
   const timeTicks = [0,1,2,3,4].map(s =>
     `<div class="g-time-tick" style="left:${t2p(s)}%"><span>${s}s</span></div>`).join('');
 
-  /* playhead 位置での実際の値。曲線から逆算するので readout が嘘にならない。
-     補間は同じ 3 次 spline で行い、描画と読み出しが同じ式を共有する。 */
-  const valueAt = (t) => {
-    if (t <= pts[0].t) return pts[0].v;
-    if (t >= pts[pts.length-1].t) return pts[pts.length-1].v;
-    let i = 0;
-    while (i < pts.length - 2 && pts[i+1].t < t) i++;
-    const p0 = pts[i], p1 = pts[i+1];
-    const u = (t - p0.t) / (p1.t - p0.t);
-    const h00 = 2*u*u*u - 3*u*u + 1;
-    const h10 = u*u*u - 2*u*u + u;
-    const h01 = -2*u*u*u + 3*u*u;
-    const h11 = u*u*u - u*u;
-    const m0 = (p1.v - p0.v) / 3;
-    const m1 = (pts[i+2] ? pts[i+2].v - p1.v : p1.v - p0.v) / 3;
-    return h00*p0.v + h10*m0 + h01*p1.v + h11*m1;
-  };
-  const READOUT_V = Math.round(valueAt(PLAYHEAD_T));
+  /* readout の値は共有 spline から取る(Effect Controls と同じ値になる) */
+  const READOUT_V = scaleAtPlayhead();
 
   const handles = pts.slice(0,-1).map((p,i) => {
     const q = pts[i+1];
