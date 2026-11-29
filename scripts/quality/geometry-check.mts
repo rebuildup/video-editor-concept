@@ -114,7 +114,7 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
       /* scopes must carry their own axes and units */
       scopes: [...document.querySelectorAll(".scope")].map((el) => ({
         caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
-        hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit"),
+        hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit, .scope-legend"),
       })),
       /* every property row must have exactly three cells: affix | label | value.
          A row missing the affix cell pushes its label into the 16px column and

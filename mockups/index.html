@@ -22,10 +22,13 @@
      2 組を上下中央に置き、画面全体として釣り合わせる。 */
   .idx-body { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6);
     align-content: center; }
+  .idx-col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .idx-card .meta { margin-top: auto; }
   .idx-card { display: block; text-decoration: none; color: inherit;
     background: var(--bg-panel); border: 1px solid var(--line-hairline);
-    border-radius: var(--radius-md); padding: var(--space-4);
-    display: flex; flex-direction: column; gap: var(--space-3);
+    border-radius: var(--radius-md); padding: var(--space-6);
+    display: flex; flex-direction: column; gap: var(--space-4);
+    min-height: 320px;
     transition: border-color var(--motion-fast) var(--ease-out),
                 background var(--motion-fast) var(--ease-out); }
   .idx-card:hover { border-color: var(--accent-line); background: var(--bg-raised); }
@@ -33,16 +36,16 @@
   .idx-card .row1 { display: flex; align-items: center; gap: var(--space-2); }
   .idx-card .name { font-size: var(--text-md); font-weight: 600; color: var(--ink-primary); }
   .idx-card .kind { font-family: var(--font-mono); font-size: var(--text-2xs);
-    color: var(--ink-tertiary); }
+    color: var(--ink-tertiary); padding-left: var(--space-2);
+    border-left: 1px solid var(--line-hairline); }
   .idx-card .arrow { margin-left: auto; color: var(--ink-tertiary); }
   .idx-card:hover .arrow { color: var(--accent); }
-  .idx-card .desc { font-size: var(--text-xs); color: var(--ink-secondary); line-height: 1.6; }
+  .idx-card .desc { font-size: var(--text-sm); color: var(--ink-secondary); line-height: 1.7; }
   .idx-card .meta { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .idx-card .meta span { font-family: var(--font-mono); font-size: var(--text-2xs);
     color: var(--ink-tertiary); border: 1px solid var(--line-hairline);
     border-radius: var(--radius-sm); padding: 1px var(--space-1); }
-  .idx-docs h3 { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .04em;
-    text-transform: uppercase; color: var(--ink-secondary); margin: 0 0 var(--space-3); }
+  .idx-docs .row1 { display: flex; align-items: baseline; gap: var(--space-2); }
   .idx-docs ul { list-style: none; margin: 0; padding: 0;
     display: flex; flex-direction: column; gap: var(--space-1); }
   .idx-docs li { display: flex; align-items: baseline; gap: var(--space-2);
@@ -94,7 +97,10 @@
 
     <div class="idx-col idx-docs">
       <div class="idx-card" style="cursor:default">
-      <h3>正本</h3>
+      <div class="row1">
+        <span class="name">正本</span>
+        <span class="kind">docs/concept</span>
+      </div>
       <ul>
         <li><code>docs/concept/vision.md</code> — ビジョン</li>
         <li><code>docs/concept/product-definition.md</code> — 領域・機能・操作体系</li>

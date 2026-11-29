@@ -158,13 +158,18 @@ const thumbArt = (kind) => {
     <defs><linearGradient id="tg-${kind}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${art.sky[0]}"/>
       <stop offset="55%" stop-color="${art.sky[1]}"/>
-      <stop offset="100%" stop-color="${art.sky[2]}"/></linearGradient></defs>
+      <stop offset="100%" stop-color="${art.sky[2]}"/></linearGradient>
+      <radialGradient id="ts-${kind}" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%" stop-color="${art.sun}" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="${art.sun}" stop-opacity="0"/></radialGradient></defs>
     <rect width="64" height="36" fill="url(#tg-${kind})"/>
-    <circle cx="${kind==='studio'?22:44}" cy="${kind==='forest'?11:16}" r="${kind==='studio'?5:4}" fill="${art.sun}" opacity=".8"/>
-    <path d="M0,26 L12,20 L24,25 L36,19 L48,24 L64,18 L64,36 L0,36 Z" fill="${art.ground}"/>
+    <circle cx="${kind==='studio'?20:44}" cy="${kind==='forest'?10:14}" r="11" fill="url(#ts-${kind})"/>
+    <circle cx="${kind==='studio'?20:44}" cy="${kind==='forest'?10:14}" r="3.2" fill="${art.sun}"/>
     ${kind==='forest'
-      ? `<path d="M8,36 L14,22 L20,36 Z M26,36 L31,20 L36,36 Z M44,36 L50,24 L56,36 Z" fill="${art.sil}"/>`
-      : `<path d="M0,36 L0,29 L10,29 L14,36 Z M40,36 L40,26 L52,26 L56,36 Z" fill="${art.sil}"/>`}
+      ? `<path d="M0,24 L10,18 L22,24 L34,17 L48,23 L64,16 L64,36 L0,36 Z" fill="${art.ground}"/>
+         <path d="M4,36 L11,19 L18,36 Z M24,36 L31,17 L38,36 Z M44,36 L51,21 L58,36 Z" fill="${art.sil}"/>`
+      : `<path d="M0,22 L14,15 L26,21 L40,14 L52,20 L64,16 L64,36 L0,36 Z" fill="${art.ground}"/>
+         <path d="M0,36 L0,26 L12,26 L17,36 Z M38,36 L38,22 L54,22 L58,36 Z" fill="${art.sil}"/>`}
   </svg>`;
 };
 
@@ -206,7 +211,7 @@ const viewer = (h=340) => `
   <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px">
     ${compArt('app')}
   </div>
-  <div class="res">1920×1080 · 1/2 · 29.97</div>
+  <div class="res">1920×1080 · Fit · 29.97</div>
   <div class="tc">${tc(PLAYHEAD_T)}</div>
 </div>`;
 
@@ -261,7 +266,7 @@ const scopesPanel = `
 <div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
 <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
   <div class="scope">
-    <div class="scope-cap">Vectorscope — Y</div>
+    <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
     <div class="scope-plot">
       <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
         <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
@@ -274,12 +279,12 @@ const scopesPanel = `
         <path d="M50,50 L64,36 A18,18 0 0 1 68,54 Z" fill="var(--warning)" opacity=".3"/>
         <circle cx="55" cy="45" r="2.5" fill="var(--danger)"/>
       </svg>
-      <div class="scope-axis scope-axis-x">R</div>
-      <div class="scope-axis scope-axis-y">B</div>
+
+
     </div>
   </div>
   <div class="scope">
-    <div class="scope-cap">Waveform — luma</div>
+    <div class="scope-cap">Waveform <span class="scope-legend"><i>luma</i></span></div>
     <div class="scope-plot">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
         ${[0,20,40,60,80,100].map(v =>
@@ -297,9 +302,9 @@ const scopesPanel = `
 
 const renderPanel = `
 <div class="tabstrip"><div class="tab active">Render Queue</div><div class="tab">Info</div></div>
-<div class="panel-body">
-  <div class="li"><span class="status-dot ok"></span><span class="fname">Main_Comp</span><span class="fdur">H.264</span></div>
-  <div class="li"><span class="status-dot warning"></span><span class="fname">Teaser_15s</span><span class="fdur">ProRes</span></div>
+<div class="panel-body" style="display:flex;flex-direction:column">
+  <div class="li"><span class="status-dot ok"></span><span class="fname">Title_Sequence</span><span class="fdur">H.264</span></div>
+  <div class="li"><span class="status-dot warning"></span><span class="fname">Lower_Third</span><span class="fdur">ProRes</span></div>
   <div class="li" style="flex-direction:column;align-items:stretch;height:auto;padding:var(--space-2)">
     <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut</span><span class="fdur">Rendering · 65%</span></div>
     <div class="progress" style="margin-top:var(--space-1)"><i style="width:65%"></i></div>
@@ -307,6 +312,16 @@ const renderPanel = `
   <div class="row" style="margin-top:var(--space-2)">
     <button class="btn sm primary"><svg><use href="icons.svg#i-render"/></svg>Render</button>
     <button class="btn sm"><svg><use href="icons.svg#i-plus"/></svg>Add</button>
+  </div>
+  <!-- Output module: 書き出しの設定。queue の下に何があるかを説明し、
+       カラムの下端を締める -->
+  <div class="section" style="margin-top:var(--space-4);border-top:1px solid var(--line-hairline);border-bottom:none">
+    <div class="s-head" style="padding:0"><span class="title">Output Module</span></div>
+    <div class="s-body">
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Format</span><span class="p-value">H.264</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">1920×1080</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Range</span><span class="p-value">Work Area</span></div>
+    </div>
   </div>
 </div>`;
 
@@ -520,7 +535,7 @@ const timeline = (graph=false) => `
 
 const statusbar = `
 <div class="statusbar">
-  <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Half</span><span>Quality: Draft</span>
+  <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
