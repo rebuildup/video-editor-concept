@@ -141,7 +141,7 @@ const compArt = (uid, tcText) => window.STRATA_COMP_ART({ uid, timecode: tcText 
 const viewer = (h=340) => `
 <div class="viewer" style="height:${h}px">
   <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px">
-    ${compArt('app', tc(PLAYHEAD_T))}
+    ${compArt('app')}
   </div>
   <div class="res">1920×1080 · 1/2 · 29.97</div>
   <div class="tc">${tc(PLAYHEAD_T)}</div>
@@ -183,7 +183,8 @@ const effectControls = `
   <div class="effect-head">
     <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
     <span class="spacer"></span>
-    <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
+    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-reset"/></svg></span>
+    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
   </div>
   <div class="prop-row-block">
     <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value keyed">12.0</span></div>

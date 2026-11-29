@@ -12,7 +12,6 @@
   const compArt = (opts) => {
     const o = opts || {};
     const uid = o.uid || 'a';
-    const tc = o.timecode || '0:00:01:20';
     return `
 <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;display:block">
   <defs>
@@ -66,7 +65,7 @@
     <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
     <!-- アクセントのピリオド。字面の ' . ' ではなく、光の輪として
          他の要素と同じ baseline 線上に置く(浮いた青四角に見えない)。 -->
-    <rect x="742" y="612" width="26" height="26" fill="#5f8dff"/>
+    <rect x="736" y="600" width="30" height="30" fill="#5f8dff"/>
     <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
   </g>
 
@@ -77,13 +76,13 @@
     <text x="166" y="936" fill="#98a2b3" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
   </g>
 
-  <!-- コーナー slate -->
+  <!-- コーナー slate。
+       作品の continent に属する情報(エピソード番号)だけを焼き込み、
+       timecode や解像度は viewer の chrome に任せる。
+       作品を 2 回情報表示しない(どちらが現在の状態か曖昧になる)。 -->
   <g font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6">
     <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
     <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
-    <text x="1786" y="206" text-anchor="end" font-size="24" letter-spacing="1.6">${tc}</text>
-    <rect x="1600" y="966" width="186" height="1" fill="#ffffff" opacity="0.22"/>
-    <text x="1786" y="1002" text-anchor="end" font-size="24" letter-spacing="1.6">1920×1080 · 29.97</text>
   </g>
 
   <rect width="1920" height="1080" fill="url(#vig-${uid})"/>
