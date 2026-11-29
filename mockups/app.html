@@ -44,24 +44,51 @@ const SCALE_PROP = 'Scale';
 const SCALE_UNIT = '%';
 const SCALE_PTS = [{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}];
 
-/* 3 次 Hermite 補間。描画の曲線と値の読み出しが同じ式を使う。 */
-const splineAt = (pts, t) => {
+/* 単調 3 次補間(Fritsch-Carlson)。
+   通常の Hermite は局所極値で overshoot して曲線が折り返す(キーフレームの
+   補間としては誤り)。単調補間なら極値で折り返さず、値も単調に収まる。
+   描画の曲線と値の読み出しが同じ式を使う。 */
+const monotoneTangents = (pts) => {
+  const n = pts.length;
+  const d = [];
+  for (let i = 0; i < n - 1; i++) d.push((pts[i+1].v - pts[i].v) / (pts[i+1].t - pts[i].t));
+  const m = [d[0]];
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i-1] * d[i] <= 0) m.push(0);
+    else {
+      const w1 = 2 * (pts[i+1].t - pts[i].t) + (pts[i].t - pts[i-1].t);
+      const w2 = (pts[i+1].t - pts[i].t) + 2 * (pts[i].t - pts[i-1].t);
+      m.push((w1 + w2) / (w1 / d[i-1] + w2 / d[i]));
+    }
+  }
+  m.push(d[n - 2]);
+  /* Fritsch-Carlson の上限: 傾きが 3 を越えないよう丸める */
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i+1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i+1] / d[i];
+    const h = Math.hypot(a, b);
+    if (h > 3) { const t = 3 / h; m[i] = t * a * d[i]; m[i+1] = t * b * d[i]; }
+  }
+  return m;
+};
+
+const splineAt = (pts, t, tangents) => {
   if (t <= pts[0].t) return pts[0].v;
   if (t >= pts[pts.length-1].t) return pts[pts.length-1].v;
   let i = 0;
   while (i < pts.length - 2 && pts[i+1].t < t) i++;
   const p0 = pts[i], p1 = pts[i+1];
-  const u = (t - p0.t) / (p1.t - p0.t);
+  const h = p1.t - p0.t;
+  const u = (t - p0.t) / h;
   const h00 = 2*u*u*u - 3*u*u + 1;
   const h10 = u*u*u - 2*u*u + u;
   const h01 = -2*u*u*u + 3*u*u;
   const h11 = u*u*u - u*u;
-  const m0 = (p1.v - p0.v) / 3;
-  const m1 = (pts[i+2] ? pts[i+2].v - p1.v : p1.v - p0.v) / 3;
-  return h00*p0.v + h10*m0 + h01*p1.v + h11*m1;
+  return h00*p0.v + h10*h*tangents[i] + h01*p1.v + h11*h*tangents[i+1];
 };
 /* playhead 時刻の Scale 値。Effect Controls と Graph の両方がこれを使う。 */
-const scaleAtPlayhead = () => Math.round(splineAt(SCALE_PTS, PLAYHEAD_T));
+const SCALE_TANGENTS = monotoneTangents(SCALE_PTS);
+const scaleAtPlayhead = () => Math.round(splineAt(SCALE_PTS, PLAYHEAD_T, SCALE_TANGENTS));
 
 
 /* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
@@ -334,16 +361,34 @@ const graphEditor = () => {
   const pts = SCALE_PTS;
 
   /* 単調 3 次スプラインで keyframe 間を結ぶ */
-  const curve = pts.map((p,i) => {
-    const x = t2p(p.t);
-    const y = v2p(p.v);
-    if (i === 0) return `M${x.toFixed(2)},${y.toFixed(2)}`;
-    const prev = pts[i-1], prev2 = pts[i-2], next = pts[i+1], next2 = pts[i+2];
-    const c1x = x - (t2p(p.t) - t2p(prev.t)) / 3;
-    const c1y = y - (v2p(p.v) - v2p(prev.v)) / 3;
-    const c2x = x + ((next ? t2p(next.t) : x) - x) / 3;
-    const c2y = y + ((next ? v2p(next.v) : y) - y) / 3;
-    return `C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
+  /* 曲線は単調補間と同じ接線から constructing する。
+     画面座標系は x が時間(%)、y が値(%)で y が反転しているため、
+     接線 dy/dx = (dy/dv)·(dv/dt) / (dx/dt) で control point を求める。 */
+  const tangents = monotoneTangents(pts);
+  const YS = -92 / (VMAX - VMIN);              /* 値 1 単位あたりの画面 y(%) */
+  const XS = 100 / (TIME_END - TIME_START);     /* 1 秒あたりの画面 x(%) */
+  const segs = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i], p1 = pts[i+1];
+    const x0 = t2p(p0.t), y0 = v2p(p0.v);
+    const x1 = t2p(p1.t), y1 = v2p(p1.v);
+    const dx = x1 - x0;
+    const k0 = (YS * tangents[i]) / XS;        /* 画面座標での傾き */
+    const k1 = (YS * tangents[i+1]) / XS;
+    segs.push({
+      p0, p1,
+      c1x: x0 + dx / 3, c1y: y0 + k0 * dx / 3,
+      c2x: x1 - dx / 3, c2y: y1 - k1 * dx / 3,
+    });
+  }
+  const curve = segs.map((g, i) => {
+    const end = `${t2p(g.p1.t).toFixed(2)},${v2p(g.p1.v).toFixed(2)}`;
+    if (i === 0) {
+      /* 最初の点は keyframe そのものから始める */
+      return `M${t2p(g.p0.t).toFixed(2)},${v2p(g.p0.v).toFixed(2)} `
+           + `C${g.c1x.toFixed(2)},${g.c1y.toFixed(2)} ${g.c2x.toFixed(2)},${g.c2y.toFixed(2)} ${end}`;
+    }
+    return `C${g.c1x.toFixed(2)},${g.c1y.toFixed(2)} ${g.c2x.toFixed(2)},${g.c2y.toFixed(2)} ${end}`;
   }).join(' ');
 
   /* 値目盛のラベルは左の gutter(ルーラーの corner 幅と同じ)に置く。
@@ -356,11 +401,10 @@ const graphEditor = () => {
   /* readout の値は共有 spline から取る(Effect Controls と同じ値になる) */
   const READOUT_V = scaleAtPlayhead();
 
-  const handles = pts.slice(0,-1).map((p,i) => {
-    const q = pts[i+1];
-    const x1 = t2p(p.t), y1 = v2p(p.v), x2 = t2p(q.t), y2 = v2p(q.v);
+  /* handle は実際の control point に置く(補間の向きと速さを示す) */
+  const handles = segs.map((g, i) => {
     const sel = i === 1 ? ' sel' : '';
-    return `<div class="ghandle${sel}" style="left:${((x1+x2)/2).toFixed(2)}%;top:${((y1+y2)/2).toFixed(2)}%"></div>`;
+    return `<div class="ghandle${sel}" style="left:${g.c2x.toFixed(2)}%;top:${g.c2y.toFixed(2)}%"></div>`;
   }).join('');
 
   const points = pts.map((p,i) => {
