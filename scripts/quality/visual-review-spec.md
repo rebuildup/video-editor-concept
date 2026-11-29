@@ -1,22 +1,65 @@
 STRATA desktop video-compositing app mockup review.
 
-Context: dark neutral pro-tool UI (AE-like layer/comp workflow). Evaluate rendered screenshots against these invariants:
+Context: dark neutral pro-tool UI (layer/comp workflow in the After Effects
+family). Evaluate the rendered screenshot against these invariants. The
+canonical source for the structural rules is
+`docs/concept/design-system.md` §5.5; the review should agree with it, and
+report where the screenshot departs from it.
 
 Layout contract (critical):
-- Menubar top, toolbar below, then main row (left Project panel | center comp viewer | right tabbed panel column), timeline spanning the FULL width at bottom. The timeline must NOT be squeezed into a narrow right-edge column.
+- Menubar top, toolbar below, then main row (left Project panel | center comp
+  viewer | right tabbed panel column), timeline spanning the FULL width at
+  bottom. The timeline must NOT be squeezed into a narrow right-edge column.
 - Panels separated by 1px hairlines; splitters visible between regions.
 - All content within 1600x900 viewport; no unintended clipping or overflow.
 
+Structural contract (critical — this is what recurs):
+- Timeline: the layer-name column and the track column are the SAME rows at
+  the SAME heights. Every layer bar is centred in its row and shorter than
+  the row. A bar that sits above or below its name is a defect.
+- Timeline ruler: second markers are evenly spaced along one time axis. If
+  the gaps between the 00:00 / 00:01 / 00:02 labels are visibly different,
+  that is a defect.
+- Timeline: the playhead is one vertical line, and it lines up with the
+  same instant in the ruler, the layer bars and the viewer timecode.
+- Property rows: the value column is one fixed width, right-aligned, and
+  every row's value starts at the same x. Values must not shift sideways
+  from row to row.
+- Property rows: the keyframe/stopwatch affordance is to the LEFT of the
+  label, not to the right of the value.
+- Property rows: long values ellipsize inside the column; they must not
+  widen the column or spill over the panel edge.
+- Tabs: one line each, never wrapped onto a second line.
+- Comp viewer: no checkerboard behind an opaque composition. The checkerboard
+  means transparency, so it must not appear as a background texture.
+- Graph editor (Animate preset): states which property it is graphing, and
+  both axes carry labels and units (value axis in the property's unit, time
+  axis in seconds). A curve with no axis labels is a defect.
+
 Visual craft:
-- Consistent 4px spacing rhythm; aligned edges; no cramped or floating elements.
-- State expression: selected rows show accent tint + left accent bar; active tabs show accent underline; keyframed values show accent-colored mono text.
-- Typography: sans for labels, mono tabular for timecode/numeric values; legible at 11-13px.
-- Layer bars in timeline show trim handles and keyframe diamonds; audio shows waveform; playhead is a vertical accent line.
-- Iconography: consistent 16px stroke icons, no missing/broken glyphs.
+- Consistent 4px spacing rhythm; aligned edges; no cramped or floating
+  elements.
+- State expression: selected rows show accent tint + left accent bar; active
+  tabs show accent underline; keyframed values show accent-colored mono text.
+- Typography: sans for labels, mono tabular for timecode/numeric values;
+  legible at 11-13px.
+- Layer bars in timeline show trim handles and keyframe diamonds; audio shows
+  a waveform with visible peaks and troughs, not a flat band of equal-height
+  blocks; playhead is a vertical accent line.
+- Iconography: consistent 16px stroke icons, no missing/broken glyphs, and
+  every icon reads as what it names (a magnet reads as a magnet, not a cross).
 
 Content realism (app-composite only):
-- Project panel lists footage/audio/compositions plausibly.
-- Timeline shows a realistic motion-graphics layer stack (adjustment, text, shape, footage, audio).
+- Project panel lists footage/audio/compositions plausibly, with a thumbnail
+  that reads as an image rather than an empty placeholder box.
+- Timeline shows a realistic motion-graphics layer stack (adjustment, text,
+  shape, footage, audio).
 - Effect Controls shows Text + Transform properties with keyed values.
+- The composition in the viewer must read as a FINISHED motion-graphics
+  frame — a designed title card, a real layout, deliberate typography. Flag
+  any view that is still an abstract rectangle or placeholder shape.
 
-Report findings as defects (layout breakage, clipping, illegibility, inconsistent styling, missing icons) vs suggestions. Do not penalize intentional dark pro-tool aesthetic.
+Report findings as defects (layout breakage, clipping, illegibility,
+inconsistent styling, missing icons, placeholder content) vs suggestions. Cite
+the screen region and the visible evidence for every defect. Do not penalize
+the intentional dark pro-tool aesthetic.
