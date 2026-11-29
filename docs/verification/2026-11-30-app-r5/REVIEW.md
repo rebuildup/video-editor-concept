@@ -65,6 +65,9 @@ Read ツールで画像を渡す経路(`scripts/quality/visual-review.sh`)でレ
 | r11 | app-composite | **approve** | レイアウト契約・行の整列・目盛の間隔・playhead の同期はすべて問題なし。残る指摘は craft 上の提案のみ |
 | r11 | app-animate | request-changes | graph の時間軸が右端で切れる・readout と曲線が食い違う・曲線の折れが連続に見えない・作品内に余分なマーク |
 | r11 | app-review | request-changes | Info の property label が 3 文字に切れている・2 つの tab 列が競合・layer が 2 つしかない |
+| r12 | app-composite | request-changes | 作品のアクセントマークが浮いて見える・viewer の zoom 表示が実描と食い違う・サムネイルが単色の塗り |
+| r12 | app-finish | request-changes | 同上のアクセントマーク・右カラム下端の空き・scope のラベルと単位が軸から離れている |
+| r12 | index | request-changes | 内容が画面の中央の細い帯に留まる・2 列の見出しレベルがそろっていない |
 
 **この経路が実際に見つけた欠陥**(実装側からは見えなかったもの):
 
@@ -75,6 +78,8 @@ Read ツールで画像を渡す経路(`scripts/quality/visual-review.sh`)でレ
 | r11 | Effect Controls の Scale と graph の readout が違う値だった | 両者が別々の式で計算していた |
 | r11 | Review preset の property label が 3 文字に切れていた | affix セルを欠いた行が label を 16px 列に押し込んだ |
 | r11 | graph の値目盛が軸に付いていない | 目盛のコンテナが二重にオフセットし、plot がラベルをクリップしていた |
+| r12 | グラフの曲線が極値で折り返していた | Hermite 補間が overshoot していた(単調補間へ変更) |
+| r12 | active タブの下線が消えていた | 横スクロールする tab strip が bottom:-1px の要素を clip していた |
 
 指摘は本ラウンドで反映済み。再レビュー結果は `reviews/*.json` に残る。
 
