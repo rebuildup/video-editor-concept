@@ -2,7 +2,7 @@
 /**
  * DOM geometry gate for the mockups.
  *
- * Verifies the structural contracts in docs/concept/design-system.md §5.5
+ * Verifies the structural contracts in docs/concept/design-system.md §5.4
  * against the real rendered DOM. These are the failures that a visual
  * review catches late and expensively: a ruler whose ticks are not evenly
  * spaced, a value column that drifts between rows, a tab that wraps.

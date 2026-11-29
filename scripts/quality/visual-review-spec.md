@@ -3,7 +3,7 @@ STRATA desktop video-compositing app mockup review.
 Context: dark neutral pro-tool UI (layer/comp workflow in the After Effects
 family). Evaluate the rendered screenshot against these invariants. The
 canonical source for the structural rules is
-`docs/concept/design-system.md` §5.5; the review should agree with it, and
+`docs/concept/design-system.md` §5.4; the review should agree with it, and
 report where the screenshot departs from it.
 
 Layout contract (critical):

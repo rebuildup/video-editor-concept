@@ -4,9 +4,9 @@ Issue #63 / PR #66 の成果物検証。
 
 ## 対象
 
-- `docs/concept/design-system.md` — §5.5「内部構造と組合せの規約」を全面的に書き直し
+- `docs/concept/design-system.md` — §5.4「内部構造と組合せの規約」を全面的に書き直し
   (Panel / TabStrip / PropertyRow / TimelineRow / Toolbar / Menu の内部構造と、
-  部品どうしの組合せ規則)、§5.6「視覚品質の検証経路」を新設
+  部品どうしの組合せ規則)、§5.5「視覚品質の検証経路」を新設
 - `docs/research/pro-tool-ui-baseline.md` — After Effects / Figma / Blender / Cavalry の
   実画面 UI 構造 baseline(公式ドキュメント・公式スクリーンショットより)
 - `mockups/comp-art.js` — 「FIELD NOTES — Title Sequence」の作品と音声波形の共有モジュール

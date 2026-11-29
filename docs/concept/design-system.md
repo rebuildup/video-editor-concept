@@ -612,20 +612,20 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - 現在時間・選択対象・zoom・fps・cache 状態を表示する
 - `--text-2xs` で表示する
 
-## 5.5 内部構造と組合せの規約
+## 5.4 内部構造と組合せの規約
 
 個別部品の見た目ではなく、**複合部品が内部をどう持ち、どんな順序で積み重なるか**の規則を固定する。実装は `mockups/css/ui.css` に従う。
 
 この節の規則は「画面が 1 枚出来上がっているか」を検査するためのものである。規則違反は、DOM 幾何の測定で必ず露見する。違反した状態は視覚レビューを待たずに欠陥として扱う。
 
-### 5.5.0 共通前提
+### 5.4.0 共通前提
 
 - すべての内側余白は `--panel-pad`(8px)、head の水平余白は `--panel-head-pad`(8px) の **1 値だけ**を使う。場面ごとに 6px や 10px を作らない
 - 高さは「役割」で決める。Panel head は 32px、TabStrip は 28px、Toolbar は 40px、Menubar は 28px。**この 4 値は入れ替えない**
 - 幅を持つ列(値列・affix 列)は `token` 側で 1 回だけ決め、全行が同じ x に揃う。行ごとに `width` を上書きしない
 - 1 画面・1 パネル内で、同じ役割の要素は同じ高さ・同じ余白・同じ境界を持つ。差異は「意味の差」にのみ許す
 
-### 5.5.1 Panel — 3 段固定構造
+### 5.4.1 Panel — 3 段固定構造
 
 ```
 panel-head  (32px, hairline 下境界, 必須)
@@ -639,14 +639,14 @@ panel-foot  (任意, hairline 上境界)
 - head の `title` は `white-space: nowrap`。1 段的なレイアウト崩れが起きない
 - 右カラムのように幅が狭いパネルでは、head の controls が title を押し出さない。title 側が ellipsis になる
 
-### 5.5.2 TabStrip — 1 行・折返し禁止
+### 5.4.2 TabStrip — 1 行・折返し禁止
 
 - 高さ `--tabstrip-h`(28px) 固定。**タブのラベルは 1 行に収める**。`white-space: nowrap` + `text-overflow: ellipsis` とし、折返さない
 - `max-width: 160px`。幅が足りないときは ellipsis で落とす
 - 列がパネル幅を超えるときは **横スクロール**する(`overflow-x: auto`、スクロールバーは隠す)。タブを 2 段に折り返さない
 - active は `--bg-app` の面 + `--accent` の下線 2px。dirty は warning の点(6px)。close は常に 10px 幅を保持し、ラベル幅を押し縮める
 
-### 5.5.3 PropertyRow — 3 列固定格子
+### 5.4.3 PropertyRow — 3 列固定格子
 
 ```
 affix (--prop-affix-w = 16px 固定 | keyframe / stopwatch)
@@ -661,7 +661,7 @@ value (--prop-value-w = 88px 固定 | mono 10px | 右揃え | sunken 面)
 - value の hover で `border-strong`、keyed は `accent-line` 枠 + `accent` 文字
 - 値・単位・比率・timecode は必ず mono。単位を含む値(`96 px`)も mono の中で完結させる。単位は常に値の近傍に置く(AE は suffix、Cavalry は prefix。どちらでもよいが混在させない)
 
-### 5.5.4 TimelineRow — head 列と track 列の同一契約
+### 5.4.4 TimelineRow — head 列と track 列の同一契約
 
 タイムラインは「左のレイヤー名列」と「右のトラック列」の 2 段構造で、両者は **同一の行列入同一の行高**を持つ。
 
@@ -682,7 +682,7 @@ value (--prop-value-w = 88px 固定 | mono 10px | 右揃え | sunken 面)
 - graph editor の plot はルーラーの目盛開始位置と同じ origin を持つ。playhead が 1 本の時刻軸を指す
 - head 列と track 列のスクロールは同期する。片方だけスクロールする構成にしない
 
-### 5.5.5 Toolbar — group / separator / spacer
+### 5.4.5 Toolbar — group / separator / spacer
 
 ```
 toolgroup (sunken 面 + hairline 枠, 内側 1px, icon-btn を密集)
@@ -695,7 +695,7 @@ tspacer   (残りを埋める elastic な余白)
 - separator は group 間の区切りにのみ置き、group 内の要素の間には置かない
 - toolbar の最右に置く workspace 切替は `SegmentedControl` を使い、toolgroup とは別の visual weight にする
 
-### 5.5.6 Menu — 同一の項目構造を共有
+### 5.4.6 Menu — 同一の項目構造を共有
 
 ```
 menubar (28px, bg-panel, hairline 下境界)
@@ -729,7 +729,7 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 | Viewer + Artwork | comp の内側に焼き込む情報は、**作品に属する情報だけ**にする。timecode や解像度は viewer の chrome の領域で、作品には入れない(どちらが現在の状態か曖昧になる) |
 | Panel + PropertyRow | Section の内側に置く PropertyRow と Section の外側に置く単独 PropertyRow は同じ余白を持つ(`--panel-pad`)。両者が同じ段落で並んでも段差が出ない |
 
-## 5.6 視覚品質の検証経路
+## 5.5 視覚品質の検証経路
 
 DOM 幾何の測定だけでは視覚品質は判定できない。本 project の visual-review は次の 3 段構えで、**いずれも quota に依存しない経路**を正とする。
 
@@ -739,9 +739,9 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 | 撮影 | 画面の WebP 化 | `scripts/mockups/capture.sh <dir>` |
 | 視覚レビュー | 造形の完成度・整合性・可読性・作品としての成立 | `scripts/quality/visual-review.sh <dir>` |
 
-### 5.6.1 幾何検証(`scripts/quality/geometry-check.mts`)
+### 5.5.1 幾何検証(`scripts/quality/geometry-check.mts`)
 
-§5.5 の契約を **rendered DOM** に対して測定する。視覚レビューは遅く高く、幾何違反は早く安い。目盛の不揃いや列のずれは、写真だけでは気づけない。
+§5.4 の契約を **rendered DOM** に対して測定する。視覚レビューは遅く高く、幾何違反は早く安い。目盛の不揃いや列のずれは、写真だけでは気づけない。
 
 検出する契約:
 
@@ -756,7 +756,7 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 
 この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。
 
-### 5.6.2 視覚レビュー(`scripts/quality/visual-review.sh`)
+### 5.5.2 視覚レビュー(`scripts/quality/visual-review.sh`)
 
 review 対象の WebP を PNG に復号し、**独立した headless Claude Code セッションに Read ツールで画像を渡して** spec に対する verdict を得る。
 
@@ -765,7 +765,7 @@ review 対象の WebP を PNG に復号し、**独立した headless Claude Code
 - ツールを `--allowedTools Read` に制限し、レビューアーが副作用を持たないようにしている
 - verdict は JSON で `reviews/<name>.json` に残る。`unverified` は「判定できなかった」を意味し、合格ではない
 
-### 5.6.3 順序
+### 5.5.3 順序
 
 ```
 実装 → geometry-check → capture → visual-review → 反映
@@ -800,12 +800,11 @@ review 対象の WebP を PNG に復号し、**独立した headless Claude Code
 - 画面構成: `docs/concept/information-architecture.md`
 - 視覚方向の判断根拠: `docs/concept/vision.md`
 - コンポジティング系ツールの baseline: `docs/research/compositing-baseline.md`
-- プロツール実画面の UI 構造 baseline: `docs/research/pro-tool-ui-baseline.md`
-
-## 8. 参照の追加
-
 - プロツール実画面の UI 構造 baseline(After Effects / Figma / Blender / Cavalry): `docs/research/pro-tool-ui-baseline.md`
   - PropertyRow の keyframe affordance を**ラベルの左**に置く根拠
   - 値を右カラムの固定幅スロットに置く根拠
   - Playhead を ruler 上端の三角マーカー + 縦線とする根拠
+  - layer bar を label colour で塗る根拠
   - 「comp viewer 右上の情報オーバーレイ」は AE 由来ではないという注意
+- プロツール実画面の UI 構造 baseline: `docs/research/pro-tool-ui-baseline.md`
+
