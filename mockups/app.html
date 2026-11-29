@@ -15,6 +15,30 @@
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 
+/* タイムラインの時刻モデル。
+   ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
+   時刻軸(%s → %)から導出される。別々の割合を手書きすると、
+   目盛とバーの位置が相互にずれる(実測された欠陥)。
+   TIME_END は可視範囲の長さ(秒)。SEC_PER_PX は 1 秒あたりの Track 幅%。 */
+const TIME_START = 0;
+const TIME_END = 4;
+const t2p = (sec) => ((sec - TIME_START) / (TIME_END - TIME_START)) * 100;
+const tc = (sec) => {
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return `00:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+};
+
+/* ルーラー: major は 1 秒ごと、minor は 0.5 秒ごとに等間隔で打つ */
+const rulerTicks = () => {
+  let out = '';
+  for (let s = 0; s <= TIME_END; s += 0.5) {
+    const major = Number.isInteger(s);
+    out += `<div class="tick${major ? ' major' : ''}" style="left:${t2p(s)}%">`
+         + (major ? `<span>${tc(s)}</span>` : '') + `</div>`;
+  }
+  return out;
+};
+
 const menubar = `
 <div class="menubar">
   <span class="mi">STRATA</span><span class="mi">File</span><span class="mi">Edit</span>
@@ -67,7 +91,7 @@ const projectPanel = `
     <div class="footage selected" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art" style="background:linear-gradient(160deg,#3a4a5e 0%,#22303f 55%,#4a3a2e 100%)"></span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art" style="background:linear-gradient(200deg,#4a3f55 0%,#2c2438 60%,#54402e 100%)"></span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art" style="background:linear-gradient(120deg,#2e4a44 0%,#1f302c 55%,#3e4a2e 100%)"></span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
+    <div class="ti" style="margin-top:var(--space-2)"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
     <div class="ti selected" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
@@ -82,31 +106,89 @@ const compTabs = `
   <div class="tab">Social_Cut</div>
 </div>`;
 
+/* Comp 作品:「FIELD NOTES — Title Sequence」
+   抽象的な矩形の代用ではなく、DKD のタイトルパッケージとして成立する 1 コマを
+   組む。夕景の空・3 層の稜線・霧・編集的な 타이ポグラフィのロックアップ・
+   ロワーサード・コーナー slate を全て同じ 1920x1080 の座標系で組む。
+   viewBox を固定し、表示サイズに依らず構図の比率が崩れないようにする。 */
+const compArt = () => `
+<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;display:block">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#101a2b"/>
+      <stop offset="46%" stop-color="#2a3350"/>
+      <stop offset="74%" stop-color="#7d5560"/>
+      <stop offset="100%" stop-color="#d99a63"/>
+    </linearGradient>
+    <linearGradient id="ridge3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b3550"/><stop offset="100%" stop-color="#1b2136"/>
+    </linearGradient>
+    <linearGradient id="ridge2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d2438"/><stop offset="100%" stop-color="#131826"/>
+    </linearGradient>
+    <linearGradient id="ridge1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0e1220"/><stop offset="100%" stop-color="#080a12"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.68" cy="0.62" r="0.34">
+      <stop offset="0%" stop-color="#ffd9a3" stop-opacity="0.85"/>
+      <stop offset="45%" stop-color="#f0a36a" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f0a36a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8c39a" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#e8c39a" stop-opacity="0.30"/>
+    </linearGradient>
+    <radialGradient id="vig" cx="0.5" cy="0.48" r="0.78">
+      <stop offset="55%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.55"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer></filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#sun)"/>
+
+  <!-- 遠景の稜線(大気遠近で 3 層) -->
+  <path fill="url(#ridge3)" d="M0,690 L180,612 L330,668 L520,588 L700,652 L880,600 L1060,664 L1240,606 L1420,660 L1620,614 L1800,668 L1920,628 L1920,1080 L0,1080 Z"/>
+  <path fill="url(#ridge2)" d="M0,778 L200,712 L380,766 L560,700 L760,762 L950,706 L1140,764 L1330,708 L1520,760 L1720,716 L1920,762 L1920,1080 L0,1080 Z"/>
+  <rect x="0" y="700" width="1920" height="120" fill="url(#mist)"/>
+  <path fill="url(#ridge1)" d="M0,872 L220,818 L420,864 L640,806 L860,860 L1080,810 L1300,858 L1520,814 L1740,858 L1920,824 L1920,1080 L0,1080 Z"/>
+
+  <!-- 編集的なロックアップ -->
+  <g font-family="Inter, -apple-system, sans-serif">
+    <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
+    <text x="134" y="252" fill="#cfd6e2" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
+    <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
+    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES<tspan fill="#5f8dff">.</tspan></text>
+    <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
+  </g>
+
+  <!-- ロワーサード -->
+  <g font-family="Inter, -apple-system, sans-serif">
+    <rect x="134" y="856" width="6" height="86" fill="#5f8dff"/>
+    <text x="166" y="900" fill="#f2f4f8" font-size="42" font-weight="650">Dr. Amara Reyes</text>
+    <text x="166" y="936" fill="#98a2b3" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
+  </g>
+
+  <!-- コーナー slate -->
+  <g font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6">
+    <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
+    <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
+    <text x="1786" y="206" text-anchor="end" font-size="24" letter-spacing="1.6">00:01:23:15</text>
+    <rect x="1600" y="966" width="186" height="1" fill="#ffffff" opacity="0.22"/>
+    <text x="1786" y="1002" text-anchor="end" font-size="24" letter-spacing="1.6">1920×1080 · 29.97</text>
+  </g>
+
+  <rect width="1920" height="1080" fill="url(#vig)"/>
+  <rect width="1920" height="1080" filter="url(#grain)" opacity="0.55"/>
+</svg>`;
+
 const viewer = (h=340) => `
 <div class="viewer" style="height:${h}px">
-  <div class="checker"></div>
-  <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px;background:#101216;overflow:hidden">
-    <div style="position:absolute;inset:0;background:
-      radial-gradient(ellipse 80% 60% at 70% 20%, rgba(95,141,255,.14), transparent 60%),
-      linear-gradient(180deg,#141a22 0%,#0e1116 100%)"></div>
-    <div style="position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--accent),transparent 55%)"></div>
-    <div style="position:absolute;left:7%;top:16%;font-family:var(--font-sans);font-weight:800;font-size:${Math.round(h*0.16)}px;line-height:1.02;letter-spacing:-.02em;color:#f2f3f5">
-      FIELD<br>NOTES<span style="color:var(--accent)">.</span>
-    </div>
-    <div style="position:absolute;left:7%;top:${Math.round(h*0.52)}px;width:${Math.round(h*0.5)}px;height:2px;background:var(--accent)"></div>
-    <div style="position:absolute;left:7%;top:${Math.round(h*0.56)}px;font-family:var(--font-sans);font-size:${Math.round(h*0.045)}px;letter-spacing:.14em;text-transform:uppercase;color:#9aa3ad">
-      A Natural Science Documentary — Title Sequence
-    </div>
-    <div style="position:absolute;left:7%;bottom:${Math.round(h*0.12)}px;display:flex;align-items:center;gap:${Math.round(h*0.02)}px">
-      <div style="width:${Math.round(h*0.05)}px;height:${Math.round(h*0.05)}px;background:var(--accent)"></div>
-      <div>
-        <div style="font-family:var(--font-sans);font-size:${Math.round(h*0.038)}px;font-weight:600;color:#e8e9ec">Dr. A. Reyes</div>
-        <div style="font-family:var(--font-sans);font-size:${Math.round(h*0.03)}px;color:#8b929c">Field Research Unit</div>
-      </div>
-    </div>
-    <div style="position:absolute;right:6%;top:14%;font-family:var(--font-mono);font-size:${Math.max(9,Math.round(h*0.034))}px;color:#8b929c">EP.04 / 00:01:23:15</div>
-    <div style="position:absolute;right:6%;bottom:14%;width:${Math.round(h*0.2)}px;height:1px;background:rgba(255,255,255,.14)"></div>
-    <div style="position:absolute;right:6%;bottom:calc(14% + ${Math.round(h*0.04)}px);font-family:var(--font-mono);font-size:${Math.max(9,Math.round(h*0.032))}px;color:#8b929c">1920×1080 · 29.97</div>
+  <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px">
+    ${compArt()}
   </div>
   <div class="res">1920×1080 · 1/2 · 29.97</div>
   <div class="tc">00:01:23:15</div>
@@ -129,20 +211,20 @@ const effectControls = `
   <div class="section">
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Source Text</span></div>
     <div class="s-body">
-      <div class="prop"><span class="p-label">Text</span><span class="p-value" style="width:auto">FIELD NOTES.</span></div>
-      <div class="prop"><span class="p-label">Font</span><span class="p-value" style="width:auto">Inter Bold</span></div>
-      <div class="prop"><span class="p-label">Size</span><span class="p-value">96 px</span></div>
-      <div class="prop"><span class="p-label">Fill</span><span class="p-value" style="width:auto"><span class="swatch" style="width:12px;height:12px"></span>#e8e9ec</span></div>
+      <div class="prop wide"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES.</span></div>
+      <div class="prop wide"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">96 px</span></div>
+      <div class="prop wide"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px"></span>#e8e9ec</span></div>
     </div>
   </div>
   <div class="section">
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
     <div class="s-body">
-      <div class="prop"><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
-      <div class="prop"><span class="p-label">Position</span><span class="p-value keyed">960, 540</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
-      <div class="prop"><span class="p-label">Scale</span><span class="p-value keyed">100, 100%</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
-      <div class="prop"><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
-      <div class="prop"><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
+      <div class="prop"><span class="p-stopwatch on"><use href="icons.svg#i-key"/></svg><span class="p-label">Position</span><span class="p-value keyed">960, 540</span></div>
+      <div class="prop"><span class="p-stopwatch on"><use href="icons.svg#i-key"/></svg><span class="p-label">Scale</span><span class="p-value keyed">100, 100%</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
     </div>
   </div>
   <div class="effect-head">
@@ -150,8 +232,8 @@ const effectControls = `
     <span class="spacer"></span>
     <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
   </div>
-  <div style="padding:0 var(--space-2) var(--space-2)">
-    <div class="prop"><span class="p-label">Blurriness</span><span class="p-value keyed">12.0</span><svg class="p-stopwatch on"><use href="icons.svg#i-key"/></svg></div>
+  <div class="prop-row-block">
+    <div class="prop"><span class="p-stopwatch on"><use href="icons.svg#i-key"/></svg><span class="p-label">Blurriness</span><span class="p-value keyed">12.0</span></div>
   </div>
 </div>`;
 
@@ -205,16 +287,121 @@ const previewPanel = `
 
 const infoPanel = `
 <div class="tabstrip"><div class="tab active">Info</div></div>
-<div class="panel-body" style="padding:var(--space-2)">
-  <div class="prop"><span class="p-label">Composition</span><span class="p-value" style="width:auto">Main_Comp</span></div>
-  <div class="prop"><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
-  <div class="prop"><span class="p-label">Duration</span><span class="p-value">00:00:30:00</span></div>
-  <div class="prop"><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
-  <div class="prop"><span class="p-label">Layers</span><span class="p-value">5</span></div>
+<div class="panel-body">
+  <div class="prop-row-block">
+    <div class="prop wide"><span class="p-label">Composition</span><span class="p-value">Title_Sequence</span></div>
+    <div class="prop"><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
+    <div class="prop"><span class="p-label">Duration</span><span class="p-value">00:00:04:00</span></div>
+    <div class="prop"><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
+    <div class="prop"><span class="p-label">Layers</span><span class="p-value">5</span></div>
+  </div>
 </div>`;
 
+/* タイムラインの content model。
+   各レイヤーは in/out(秒)と keyframe(秒)を宣言し、描画時に t2p で % に変換する。
+   キーフレーム位置は layer bar 内の相対位置(%)で_owned する。 */
+const LAYERS = [
+  {kind:'g', name:'Adjustment — Grade', cls:'', in:0,    out:4,    kf:[]},
+  {kind:'g', name:'Text — Title',       cls:'selected', in:0.6, out:3.4,
+   kf:[{p:0.18,sel:true},{p:0.52},{p:0.84}]},
+  {kind:'g', name:'Shape — Lower Third',cls:'', in:0.4, out:3.0, kf:[{p:0.4}]},
+  {kind:'v', name:'Footage — plate_02', cls:'', in:0.2, out:3.8, kf:[]},
+  {kind:'a', name:'Audio — ambient_loop',cls:'', in:0.1, out:3.9, kf:[]},
+];
+const ROW_CLASS = {g:'h-g', a:'h-a', v:'h-v'};
+const BAR_CLASS = {g:'graphic', a:'audio', v:'video'};
+const PLAYHEAD_T = 1.68;
+
+/* 音声波形: 振幅 envelope。peak(外側)と rms(内側)の 2 段で描く。
+   全棒が同じ高さの帯ではなく、ピークと谷が読める形にする。 */
+const WAVEFORM = (() => {
+  const n = 96;
+  const peaks = [], rms = [];
+  for (let i = 0; i < n; i++) {
+    const p = i / n;
+    const env = Math.sin(p * Math.PI) * 0.72 + 0.28;          /* 立ち上がり・立ち下がり */
+    const wob = 0.62 + 0.38 * Math.sin(p * 27.3) * Math.sin(p * 8.1 + 1.7);
+    const peak = Math.max(0.08, Math.min(1, env * wob));
+    peaks.push(peak);
+    rms.push(peak * (0.42 + 0.2 * Math.abs(Math.sin(p * 41.7))));
+  }
+  return {peaks, rms};
+})();
+
+const waveformSvg = () => {
+  const n = WAVEFORM.peaks.length;
+  const step = 100 / n;
+  const pts = (arr, sign) => arr.map((v, i) =>
+    `${(i * step + step / 2).toFixed(3)},${(50 - sign * v * 46).toFixed(2)}`).join(' ');
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+    <polygon points="${pts(WAVEFORM.rms,1)} ${pts(WAVEFORM.rms,-1).split(' ').reverse().join(' ')}"
+      fill="var(--ink-tertiary)" opacity=".85"/>
+    <polyline points="${pts(WAVEFORM.peaks,1)}" fill="none" stroke="var(--ink-secondary)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts(WAVEFORM.peaks,-1)}" fill="none" stroke="var(--ink-secondary)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+};
+
+/* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
+   値軸は Scale(%)、横軸は time(s)。目盛は等間隔で、値ラベルは mono。 */
+const graphEditor = () => {
+  const PROP = 'Scale';
+  const UNIT = '%';
+  const VMIN = 40, VMAX = 140;             /* 値軸の範囲 */
+  const v2p = (v) => 100 - ((v - VMIN) / (VMAX - VMIN)) * 100;
+  const pts = [{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}];
+
+  /* 単調 3 次スプラインで keyframe 間を結ぶ */
+  const curve = pts.map((p,i) => {
+    const x = t2p(p.t);
+    const y = v2p(p.v);
+    if (i === 0) return `M${x.toFixed(2)},${y.toFixed(2)}`;
+    const prev = pts[i-1], prev2 = pts[i-2], next = pts[i+1], next2 = pts[i+2];
+    const c1x = x - (t2p(p.t) - t2p(prev.t)) / 3;
+    const c1y = y - (v2p(p.v) - v2p(prev.v)) / 3;
+    const c2x = x + ((next ? t2p(next.t) : x) - x) / 3;
+    const c2y = y + ((next ? v2p(next.v) : y) - y) / 3;
+    return `C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
+  }).join(' ');
+
+  const valueTicks = [40,60,80,100,120,140].map(v =>
+    `<div class="g-val-tick" style="top:${v2p(v)}%"><span>${v}</span></div>`).join('');
+  const timeTicks = [0,1,2,3,4].map(s =>
+    `<div class="g-time-tick" style="left:${t2p(s)}%"><span>${s}s</span></div>`).join('');
+
+  const handles = pts.slice(0,-1).map((p,i) => {
+    const q = pts[i+1];
+    const x1 = t2p(p.t), y1 = v2p(p.v), x2 = t2p(q.t), y2 = v2p(q.v);
+    const sel = i === 1 ? ' sel' : '';
+    return `<div class="ghandle${sel}" style="left:${((x1+x2)/2).toFixed(2)}%;top:${((y1+y2)/2).toFixed(2)}%"></div>`;
+  }).join('');
+
+  const points = pts.map((p,i) => {
+    const sel = i === 1 ? ' sel' : '';
+    return `<div class="gpt${sel}" style="left:${t2p(p.t).toFixed(2)}%;top:${v2p(p.v).toFixed(2)}%"
+      title="${PROP} ${p.v}${UNIT} @ ${tc(p.t)}"></div>`;
+  }).join('');
+
+  return `
+  <div class="graph" style="flex:1;position:relative">
+    <div class="grid-l"></div>
+    <div class="g-axis-label g-axis-y">${PROP} <span>(${UNIT})</span></div>
+    <div class="g-axis-label g-axis-x">time (s)</div>
+    ${valueTicks}
+    ${timeTicks}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+      <path d="${curve}" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    </svg>
+    ${handles}
+    ${points}
+    <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
+    <div class="g-readout" style="left:${t2p(PLAYHEAD_T)}%">
+      <span class="num">${tc(PLAYHEAD_T)}</span><span class="num">${PROP} 104${UNIT}</span>
+    </div>
+  </div>`;
+};
+
 const timeline = (graph=false) => `
-<div class="panel" style="flex:none;height:${graph?340:292}px;display:flex;flex-direction:column">
+<div class="panel" style="flex:none;height:${graph?340:284}px;display:flex;flex-direction:column">
   <div class="panel-head" style="flex:none">
     <span class="title">Timeline</span>
     <div class="seg" style="margin-left:var(--space-2)">
@@ -222,77 +409,50 @@ const timeline = (graph=false) => `
       <button class="${graph?'active':''}"><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
     </div>
     <span class="spacer"></span>
+    ${graph ? `<span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>Text — Title · Transform · Scale</span>` : ''}
     <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
   </div>
   <div style="flex:1;display:flex;min-height:0">
     ${graph ? `<div style="flex:1;display:flex;flex-direction:column">
       <div class="tl-ruler"><div class="tl-corner"></div>
         <div class="tl-ticks">
-          <div class="tick major" style="left:0%"><span>00:00</span></div><div class="tick" style="left:10%"></div>
-          <div class="tick major" style="left:20%"><span>00:01</span></div><div class="tick" style="left:30%"></div>
-          <div class="tick major" style="left:50%"><span>00:02</span></div><div class="tick" style="left:60%"></div>
-          <div class="tick major" style="left:80%"><span>00:03</span></div><div class="tick" style="left:90%"></div>
-          <div class="workarea" style="left:18%;right:22%;top:0"></div><div class="playhead" style="left:42%"></div>
+          ${rulerTicks()}
+          <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
+          <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
         </div>
       </div>
-      <div class="graph" style="flex:1;position:relative">
-        <div class="grid-l"></div>
-        <div style="position:absolute;left:var(--space-2);top:var(--space-1);font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--ink-tertiary)">Scale — keyframe interpolation</div>
-        <div style="position:absolute;right:var(--space-2);bottom:var(--space-1);font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--ink-tertiary)">time → / value ↑</div>
-        <svg viewBox="0 0 600 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-          <path d="M0,160 C100,160 160,60 300,60 C440,60 500,140 600,20" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
-          <line x1="0" y1="60" x2="600" y2="60" stroke="var(--line-hairline)" stroke-dasharray="3 4"/>
-        </svg>
-        <div class="gpt sel" style="left:50%;top:30%"></div>
-        <div class="ghandle sel" style="left:42%;top:42%"></div>
-        <div class="ghandle" style="left:58%;top:22%"></div>
-        <div class="playhead" style="left:42%"></div>
-      </div>
+      ${graphEditor()}
     </div>` : `
     <div class="tl" style="flex:1;display:flex;min-height:0">
       <div style="flex:1;display:flex;flex-direction:column;min-width:0">
         <div class="tl-ruler"><div class="tl-corner"></div>
           <div class="tl-ticks">
-            <div class="tick major" style="left:0%"><span>00:00</span></div><div class="tick" style="left:10%"></div>
-            <div class="tick major" style="left:20%"><span>00:01</span></div><div class="tick" style="left:30%"></div>
-            <div class="tick major" style="left:50%"><span>00:02</span></div><div class="tick" style="left:60%"></div>
-            <div class="tick major" style="left:80%"><span>00:03</span></div><div class="tick" style="left:90%"></div>
-            <div class="workarea" style="left:18%;right:22%;top:0"></div><div class="playhead" style="left:42%"></div>
+            ${rulerTicks()}
+            <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
+            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
           </div>
         </div>
         <div class="tl-body" style="flex:1">
           <div class="tl-head">
-            <div class="tl-row h-g"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Adjustment — Grade</span></div></div>
-            <div class="tl-row h-g selected"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Text — Title</span></div></div>
-            <div class="tl-row h-g"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Shape — Lower Third</span></div></div>
-            <div class="tl-row h-v"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Footage — plate_02</span></div></div>
-            <div class="tl-row h-a"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Audio — ambient_loop</span></div></div>
+            ${LAYERS.map(l => `
+            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="head" style="width:100%">
+              ${l.kind==='g'
+                ? `<svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg>`
+                : `<span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>`}
+              <span class="lname">${l.name}</span>
+            </div></div>`).join('')}
           </div>
           <div class="tl-rows" style="flex:1">
-            <div class="tl-row h-g"><div class="track">
-              <div class="layer-bar graphic" style="left:0%;width:100%"><div class="trim l"></div><div class="trim r"></div></div>
-            </div></div>
-            <div class="tl-row h-g selected"><div class="track">
-              <div class="layer-bar graphic selected" style="left:18%;width:55%">
+            ${LAYERS.map(l => `
+            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="track">
+              <div class="layer-bar ${BAR_CLASS[l.kind]}${l.cls?' '+l.cls:''}"
+                   style="left:${t2p(l.in)}%;width:${t2p(l.out - l.in)}%">
                 <div class="trim l"></div><div class="trim r"></div>
-                <div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:55%"></div><div class="kfd" style="left:75%"></div>
+                ${l.kind==='a' ? waveformSvg() : l.kf.map(k =>
+                  `<div class="kfd${k.sel?' sel':''}" style="left:${(k.p*100).toFixed(2)}%"></div>`).join('')}
               </div>
-            </div></div>
-            <div class="tl-row h-g"><div class="track">
-              <div class="layer-bar graphic" style="left:15%;width:60%"><div class="trim l"></div><div class="trim r"></div>
-                <div class="kfd" style="left:40%"></div>
-              </div>
-            </div></div>
-            <div class="tl-row h-v"><div class="track">
-              <div class="layer-bar video" style="left:10%;width:70%"><div class="trim l"></div><div class="trim r"></div></div>
-            </div></div>
-            <div class="tl-row h-a"><div class="track">
-              <div class="layer-bar audio" style="left:5%;width:80%">
-                <div class="trim l"></div><div class="trim r"></div>
-                <div class="waveform"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
-              </div>
-            </div></div>
-            <div class="playhead" style="left:42%"></div>
+            </div></div>`).join('')}
+            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
           </div>
         </div>
       </div>
@@ -305,7 +465,7 @@ const statusbar = `
   <span class="num">00:01:23:15</span><span>29.97 fps</span><span>1920×1080</span><span>half</span>
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
-  <span>Selection: Title</span>
+  <span>Selection: hero_001</span>
 </div>`;
 
 function stageComposite(){
