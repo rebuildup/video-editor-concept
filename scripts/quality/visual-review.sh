@@ -93,8 +93,13 @@ Rules:
 EOF
 )"
 
+  # The reviewer must not be able to touch the working tree. `acceptEdits`
+  # lets it write scratch crop scripts into the repository, which both
+  # pollutes the tree and breaks the "the reviewer sees only the image and
+  # the spec" guarantee that makes this a cold review.
   if claude -p "$prompt" --model "$MODEL" \
-       --allowedTools "Read" --permission-mode acceptEdits \
+       --allowedTools "Read" --disallowedTools "Write,Edit,Bash,NotebookEdit" \
+       --permission-mode default \
        > "$TMP/$name.out" 2> "$TMP/$name.err"; then
     # Extract the JSON object from whatever wrapper text came back.
     python3 - "$TMP/$name.out" "$OUT/$name.json" "$name" <<'PY'
@@ -135,6 +140,15 @@ PY
 # 既定で並列実行する。逐次だと 1 セッションあたり数分かかり、
 # 全体を 1 回で終えるだけの時間が取れない。並列なら待ち時間は最長 1 セッション分。
 JOBS="${JOBS:-3}"
+# レビューアーが作業ツリーを汚していないことを、実行前後で比較して確かめる。
+# 「読ませるだけ」の保証は、要求ではなく検証で守る。
+# 判定対象の出力先(OUT 配下)だけは、この実行が作るので差分から除外する。
+OUT_REL="$(cd "$ROOT" && python3 -c 'import os,sys;print(os.path.relpath(sys.argv[1], os.getcwd()))' "$OUT")"
+tree_state() {
+  git -C "$ROOT" status --porcelain --untracked-files=all 2>/dev/null \
+    | grep -v "^?? $OUT_REL/" || true
+}
+TREE_BEFORE="$(tree_state)"
 pids=()
 for src in "${IMAGES[@]}"; do
   review_one "$src" &
@@ -143,6 +157,13 @@ for src in "${IMAGES[@]}"; do
   while [ "$(jobs -rp | wc -l | tr -d ' ')" -ge "$JOBS" ]; do sleep 1; done
 done
 wait
+
+TREE_AFTER="$(tree_state)"
+if [ "$TREE_BEFORE" != "$TREE_AFTER" ]; then
+  echo "WARNING: the review run changed the working tree:" >&2
+  git -C "$ROOT" status --porcelain >&2
+  exit 1
+fi
 
 echo
 echo "verdicts written to $OUT"
