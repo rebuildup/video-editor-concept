@@ -2,25 +2,123 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>STRATA — Mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRATA — Concept Mockups</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/ui.css">
+<style>
+  /* インデックスページは画面そのものなので、1600x900 の枠の中に
+     2 つの行き先と正本一覧を、左右に分けて置く。
+     「左上に寄った余白の大きいページ」にしない。 */
+  .idx { display: flex; flex-direction: column; min-height: 100vh;
+    padding: var(--space-8) var(--space-6); gap: var(--space-6); }
+  .idx-head { display: flex; align-items: baseline; gap: var(--space-4);
+    padding-bottom: var(--space-4); border-bottom: 1px solid var(--line-hairline); }
+  .idx-head h1 { font-size: var(--text-xl); margin: 0; letter-spacing: -0.01em; }
+  .idx-head .tag { font-family: var(--font-mono); font-size: var(--text-2xs);
+    color: var(--accent); letter-spacing: .08em; }
+  .idx-head .sub { margin-left: auto; font-size: var(--text-xs); color: var(--ink-secondary); }
+  /* 内容が上半分に寄ると、1600x900 の残りが余白になる。
+     2 組を上下中央に置き、画面全体として釣り合わせる。 */
+  .idx-body { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6);
+    align-content: center; }
+  /* 段組みの余白は 1 段(24px)に揃える。縦横で別の値を使うと
+     組んだように見えない。 */
+  .idx-col { display: flex; flex-direction: column; gap: var(--space-6); }
+  .idx-card .meta { margin-top: auto; }
+  .idx-card { display: block; text-decoration: none; color: inherit;
+    background: var(--bg-panel); border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-md); padding: var(--space-6);
+    display: flex; flex-direction: column; gap: var(--space-4);
+    min-height: 240px;
+    transition: border-color var(--motion-fast) var(--ease-out),
+                background var(--motion-fast) var(--ease-out); }
+  .idx-card:hover { border-color: var(--accent-line); background: var(--bg-raised); }
+  .idx-card:focus-visible { outline: 1px solid var(--line-focus); outline-offset: 2px; }
+  .idx-card .row1 { display: flex; align-items: center; gap: var(--space-2); }
+  .idx-card .name { font-size: var(--text-md); font-weight: 600; color: var(--ink-primary); }
+  .idx-card .kind { font-family: var(--font-mono); font-size: var(--text-2xs);
+    color: var(--ink-tertiary); padding-left: var(--space-2);
+    border-left: 1px solid var(--line-hairline); }
+  .idx-card .arrow { margin-left: auto; color: var(--ink-tertiary); }
+  .idx-card:hover .arrow { color: var(--accent); }
+  .idx-card .desc { font-size: var(--text-sm); color: var(--ink-secondary); line-height: 1.7; }
+  .idx-card .meta { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .idx-card .meta span { font-family: var(--font-mono); font-size: var(--text-2xs);
+    color: var(--ink-tertiary); border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-sm); padding: 1px var(--space-1); }
+  .idx-docs .row1 { display: flex; align-items: baseline; gap: var(--space-2); }
+  .idx-docs ul { list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: var(--space-1); }
+  .idx-docs li { display: flex; align-items: baseline; gap: var(--space-2);
+    font-size: var(--text-xs); color: var(--ink-secondary); }
+  .idx-docs li::before { content: ""; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--accent); flex: none; transform: translateY(-2px); }
+  .idx-docs code { font-family: var(--font-mono); font-size: var(--text-2xs);
+    color: var(--ink-primary); }
+  .idx-foot { font-size: var(--text-2xs); color: var(--ink-tertiary);
+    display: flex; gap: var(--space-3); }
+</style>
 </head>
 <body>
-<div class="cat" style="max-width:640px">
-  <h1>STRATA — Concept Mockups</h1>
-  <p class="muted">レイヤー/コンポジション型の映像制作環境。正本: docs/concept/。</p>
-  <div class="col" style="gap:var(--space-3)">
-    <a class="btn" href="system.html" style="text-decoration:none;justify-content:flex-start">Component Catalog — system.html</a>
-    <a class="btn" href="app.html" style="text-decoration:none;justify-content:flex-start">Application — app.html</a>
+<div class="idx">
+  <header class="idx-head">
+    <span class="tag">STRATA</span>
+    <h1>Concept Mockups</h1>
+    <span class="sub">レイヤー / コンポジション型の映像制作環境</span>
+  </header>
+
+  <div class="idx-body">
+    <div class="idx-col">
+      <a class="idx-card" href="app.html">
+        <div class="row1">
+          <span class="name">Application</span>
+          <span class="kind">app.html</span>
+          <svg class="arrow" style="width:14px;height:14px"><use href="icons.svg#i-chev-r"/></svg>
+        </div>
+        <div class="desc">コンポジションワークスペースの 4 プリセット。
+          Composite / Animate / Finish / Review のそれぞれが、実行中の画面として成立する。</div>
+        <div class="meta">
+          <span>4 presets</span><span>1600×900</span><span>layer / comp</span>
+        </div>
+      </a>
+
+      <a class="idx-card" href="system.html">
+        <div class="row1">
+          <span class="name">Component Catalog</span>
+          <span class="kind">system.html</span>
+          <svg class="arrow" style="width:14px;height:14px"><use href="icons.svg#i-chev-r"/></svg>
+        </div>
+        <div class="desc">デザインシステムの全部品。Foundations からプリミティブ、
+          複合、映像制作固有の部品までを、各状態の並びで示す。</div>
+        <div class="meta">
+          <span>foundations</span><span>primitives</span><span>video-specific</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="idx-col idx-docs">
+      <div class="idx-card" style="cursor:default">
+      <div class="row1">
+        <span class="name">正本</span>
+        <span class="kind">docs/concept</span>
+      </div>
+      <ul>
+        <li><code>docs/concept/vision.md</code> — ビジョン</li>
+        <li><code>docs/concept/product-definition.md</code> — 領域・機能・操作体系</li>
+        <li><code>docs/concept/information-architecture.md</code> — 画面構成</li>
+        <li><code>docs/concept/design-system.md</code> — デザインシステム</li>
+        <li><code>docs/research/compositing-baseline.md</code> — 構造 baseline</li>
+        <li><code>docs/research/pro-tool-ui-baseline.md</code> — プロツール実画面</li>
+      </ul>
+      </div>
+    </div>
   </div>
-  <h3>正本</h3>
-  <ul class="muted">
-    <li>docs/concept/vision.md — ビジョン</li>
-    <li>docs/concept/product-definition.md — 領域・機能・操作体系</li>
-    <li>docs/concept/information-architecture.md — 画面構成</li>
-    <li>docs/concept/design-system.md — デザインシステム</li>
-  </ul>
+
+  <footer class="idx-foot">
+    <span>STRATA — concept stage</span>
+    <span>設計資料であり shipping 製品ではない</span>
+  </footer>
 </div>
 </body>
 </html>

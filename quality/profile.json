@@ -17,15 +17,16 @@
   ],
   "verification_taxonomy": {
     "deterministic-check": "repository-controlled command; scripts/quality/*",
+    "geometry-check": "DOM geometry of the rendered mockup measured against the structural contracts in docs/concept/design-system.md §5.5; scripts/quality/geometry-check.mts; browser required, no model quota",
     "visual-review": "rendered artifact (browser screenshot) reviewed against concept docs and composition principles; manual/agent visual gate, not a command",
     "prose-review": "writing-discipline / natural-japanese self-review before committing reader-facing text"
   },
   "change_type_to_verification": {
     "docs-only (markdown)": ["check:skills", "prose-review"],
-    "mockup html/css/js": ["check:skills", "visual-review (screenshot of every changed screen)"],
+    "mockup html/css/js": ["check:skills", "geometry-check", "visual-review (screenshot of every changed screen)"],
     "skills or skills-lock.json": ["check:skills", "bunx skills experimental_install --dry-run --frozen-lockfile"],
     "config (mise/package/CI)": ["check:skills", "fresh-clone bootstrap reproduction"],
-    "release-candidate": ["check:skills", "visual-review of all mockups", "consistency pass across concept docs"]
+    "release-candidate": ["check:skills", "geometry-check", "visual-review of all mockups", "consistency pass across concept docs"]
   },
   "gates": {
     "worker": {
@@ -34,7 +35,7 @@
     },
     "ticket_integration": {
       "entry_point": "mise run check",
-      "semantics": "worker gate plus visual-review evidence for changed mockups attached to the PR"
+      "semantics": "worker gate plus geometry-check plus visual-review evidence for changed mockups attached to the PR"
     },
     "release": {
       "entry_point": "mise run check",
@@ -43,7 +44,10 @@
   },
   "canonical_entry_points": {
     "check": "bun run check",
-    "check:skills": "bun scripts/quality/vendored-skills-contract.mts"
+    "check:skills": "bun scripts/quality/vendored-skills-contract.mts",
+    "check:geometry": "bun scripts/quality/geometry-check.mts",
+    "capture": "scripts/mockups/capture.sh",
+    "visual-review": "scripts/quality/visual-review.sh"
   },
   "ci": {
     "workflow": ".github/workflows/check.yml",

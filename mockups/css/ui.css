@@ -63,9 +63,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 }
 .input::placeholder { color: var(--ink-tertiary); }
 .input.error, .select.error { border-color: var(--danger); }
-.input.search { padding-left: calc(var(--space-2) + var(--icon-size) + var(--space-1)); background-image: none; }
-.search-wrap { position: relative; display: inline-flex; align-items: center; }
-.search-wrap svg { position: absolute; left: var(--space-2); color: var(--ink-tertiary); pointer-events: none; }
+/* search は icon + placeholder が重ならないよう左余白を icon 分確保する */
+.input.search { padding-left: calc(var(--space-2) + var(--icon-size-sm) + var(--space-1)); background-image: none; }
+.search-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.search-wrap svg { position: absolute; left: var(--space-2); width: var(--icon-size-sm); height: var(--icon-size-sm);
+  color: var(--ink-tertiary); pointer-events: none; }
 .search-wrap .input { width: 100%; }
 
 .num-input { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -129,31 +131,44 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* ---------- panels / tabs / splitter ---------- */
 .panel { display: flex; flex-direction: column; background: var(--bg-panel); min-width: 0; min-height: 0; }
 .panel-head { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
-  padding: 0 var(--space-2); border-bottom: 1px solid var(--line-hairline); flex: none; }
+  padding: 0 var(--panel-head-pad); border-bottom: 1px solid var(--line-hairline); flex: none; }
 .panel-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .04em;
-  text-transform: uppercase; color: var(--ink-secondary); }
+  text-transform: uppercase; color: var(--ink-secondary); white-space: nowrap; }
 .panel-head .spacer { flex: 1; }
-.panel-body { flex: 1; overflow: auto; min-height: 0; }
-.panel-foot { flex: none; border-top: 1px solid var(--line-hairline); padding: var(--space-1) var(--space-2); }
+.panel-body { flex: 1; overflow: auto; min-height: 0; padding: 0; }
+.panel > .panel-body:last-of-type { display: flex; flex-direction: column; }
+.panel-foot { flex: none; border-top: 1px solid var(--line-hairline); padding: var(--space-1) var(--panel-head-pad);
+  display: flex; align-items: center; gap: var(--space-3); }
+/* panel body の末尾に置く foot は下端に寄せる(列を締める) */
+.panel-body > .panel-foot { margin-top: auto; }
+.panel-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 
-.tabstrip { display: flex; align-items: stretch; height: 28px; background: var(--bg-panel);
-  border-bottom: 1px solid var(--line-hairline); overflow: hidden; }
+/* TabStrip — 高さ 28px 固定、タブは 1 行に収める(折返し禁止)。
+   幅が足りないときは ellipsis で落とす。横スクロールは container 側で行う。 */
+.tabstrip { display: flex; align-items: stretch; height: var(--tabstrip-h); background: var(--bg-panel);
+  border-bottom: 1px solid var(--line-hairline); overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; flex: none; }
+.tabstrip::-webkit-scrollbar { display: none; }
 .tab { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2);
   font-size: var(--text-xs); color: var(--ink-secondary); border-right: 1px solid var(--line-hairline);
-  cursor: default; position: relative; max-width: 160px; white-space: nowrap; overflow: hidden; }
+  cursor: default; position: relative; flex: none; max-width: 160px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tab.active { background: var(--bg-app); color: var(--ink-primary); }
-.tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); }
-.tab .close { display: inline-flex; color: var(--ink-tertiary); border-radius: 2px; }
+/* タブの active 下線は tab の内側に描く。
+   tab strip は横スクロールするため、bottom:-1px の要素は
+   スクロールコンテナに clip されて消える。 */
+.tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
+.tab .close { display: inline-flex; color: var(--ink-tertiary); border-radius: 2px; flex: none; }
 .tab .close:hover { background: var(--bg-hover); color: var(--ink-primary); }
-.tab.dirty::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); }
+.tab.dirty::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); flex: none; }
 
 .splitter { flex: none; background: var(--line-hairline); position: relative; }
 .splitter.h { width: 1px; cursor: col-resize; }
 .splitter.v { height: 1px; cursor: row-resize; }
 .splitter:hover, .splitter.drag { background: var(--accent-line); }
 .splitter::after { content: ""; position: absolute; inset: -3px; }
-.splitter.h::after { top: 0; bottom: 0; }
-.splitter.v::after { left: 0; right: 0; }
+.splitter.h::after { cursor: col-resize; top: 0; bottom: 0; }
+.splitter.v::after { cursor: row-resize; left: 0; right: 0; }
 
 /* ---------- lists / tree / table ---------- */
 .list { display: flex; flex-direction: column; }
@@ -224,34 +239,62 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* ---------- section / property ---------- */
 .section { border-bottom: 1px solid var(--line-hairline); }
 .section > .s-head { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
-  padding: 0 var(--space-2); cursor: default; user-select: none; }
+  padding: 0 var(--panel-head-pad); cursor: default; user-select: none; }
 .section > .s-head:hover { background: var(--bg-hover); }
 .section > .s-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .04em;
   text-transform: uppercase; color: var(--ink-secondary); }
-.section > .s-body { padding: var(--space-1) var(--space-2) var(--space-2); }
+.section > .s-body { padding: 0 var(--panel-pad) var(--space-2); }
 .section.collapsed > .s-body { display: none; }
 .section .twirl { color: var(--ink-tertiary); transition: transform var(--motion-fast); }
 .section .twirl.open { transform: rotate(90deg); }
 
-.prop { display: flex; align-items: center; gap: var(--space-1); min-height: 22px; }
+/* PropertyRow — 3 列固定格子。
+   affix(keyframe/stopwatch) | label(flexible, ellipsis) | value(--prop-value-w 固定, 右揃え)
+   keyframe affordance はラベルの左に置く。After Effects の Effect Controls と
+   Cavalry の Attribute Editor が共通して採る配置で、対象プロパティが
+   「どの行がアニメーション対象か」を左端の記号で一意に読める。
+   value 列は全行で同じ x に揃える。幅を変えるのは variant クラスだけで、
+   行ごとに width を上書きしない。 */
+.prop { display: grid; align-items: center; gap: var(--space-1);
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr) var(--prop-value-w);
+  min-height: var(--control-h-sm); }
 .prop:hover { background: var(--bg-hover); }
-.prop .p-label { flex: 1; font-size: var(--text-2xs); color: var(--ink-secondary); min-width: 0;
+.prop .p-label { font-size: var(--text-2xs); color: var(--ink-secondary); min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prop .p-value { width: 88px; height: var(--control-h-sm); display: flex; align-items: center;
+/* ellipsis が付くのは長すぎる label だけ。省略記号を付ける宽度は確保する */
+.prop .p-label { text-overflow: clip; }
+.prop .p-value { width: 100%; height: var(--control-h-sm); display: flex; align-items: center;
   justify-content: flex-end; gap: var(--space-1); padding: 0 var(--space-1);
   background: var(--bg-sunken); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
-  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary);
+  overflow: hidden; white-space: nowrap; }
 .prop .p-value:hover { border-color: var(--line-strong); }
 .prop .p-value.keyed { border-color: var(--accent-line); color: var(--accent); }
-.prop .p-stopwatch { width: 14px; height: 14px; color: var(--ink-tertiary); cursor: default; }
+/* 可変長の値でも列幅は変えない。88px の中で ellipsis にする。 */
+.prop .p-value { text-overflow: ellipsis; min-width: 0; }
+.prop .p-value > span { overflow: hidden; text-overflow: ellipsis; }
+.prop .p-stopwatch { width: var(--prop-affix-w); height: var(--prop-affix-w); color: var(--ink-tertiary);
+  cursor: default; justify-self: center; }
 .prop .p-stopwatch.on { color: var(--accent); }
-.effect-head { display: flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2); }
-.effect-head .ename { font-size: var(--text-xs); font-weight: 600; }
+/* Section の外側にある単独のプロパティ行。Section body と同じ余白を持つ */
+.prop-row-block { padding: 0 var(--panel-pad) var(--space-2); }
+/* EffectHeader: enable checkbox → 名前 → (右) reset / close。
+   keyframe affordance は名前ではなく、その下にある PropertyRow の
+   affix 列に置く。 EFFect 行の右端に key を出すと、下の行の affix 列と
+   位置が合わず「どれがアニメーション対象か」が読めない。 */
+.effect-head { display: flex; align-items: center; gap: var(--space-1); height: var(--tabstrip-h);
+  padding: 0 var(--panel-pad); }
+/* 末尾の control はパネル端から 1 段離す(端に貼り付くと切れたように見える) */
+.effect-head .mini:last-child { margin-right: var(--space-1); }
+.effect-head .ename { font-size: var(--text-xs); font-weight: 500; color: var(--ink-secondary); }
 .effect-head .spacer { flex: 1; }
 .effect-head .mini { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
   color: var(--ink-tertiary); border-radius: 2px; cursor: default; }
 .effect-head .mini:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .effect-head .mini.on { color: var(--accent); }
+/* enable checkbox は affix 列(16px)にそろえる */
+.effect-head > input[type="checkbox"] { width: var(--prop-affix-w); height: var(--prop-affix-w);
+  margin: 0; accent-color: var(--accent); }
 
 /* ---------- timeline pieces ---------- */
 .tl { display: flex; flex-direction: column; background: var(--bg-panel); }
@@ -268,10 +311,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
 .tl-head::-webkit-scrollbar { display: none; }
 .tl-rows { flex: 1; overflow: auto; position: relative; }
-.tl-row { display: flex; height: var(--layer-row-h); align-items: center; position: relative; }
-.tl-row.h-v { height: 64px; }
-.tl-row.h-a { height: 48px; }
-.tl-row.h-g { height: 36px; }
+/* 行高は種別ごとに固定。head 列と track 列は同一のクラスを共有し、
+   行の並びと高さが必ず一致する。 */
+.tl-row { display: flex; height: var(--tl-row-h-graphic); align-items: center; position: relative; }
+.tl-row.h-v { height: var(--tl-row-h-video); }
+.tl-row.h-a { height: var(--tl-row-h-audio); }
+.tl-row.h-g { height: var(--tl-row-h-graphic); }
 .tl-row .head { width: var(--head-w); flex: none; display: flex; align-items: center; gap: 2px;
   padding: 0 var(--space-1); border-bottom: 1px solid var(--line-hairline); }
 .tl-row .head .twirl { color: var(--ink-tertiary); }
@@ -284,17 +329,38 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row.selected .head, .tl-row.selected .track { background: var(--accent-soft); }
 .tl-row.selected .track::before, .tl-row.selected .head::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+/* layer bar は「行高より薄く、label color で塗る」。
+   Cavalry の Time Editor が layer bar に label colour を継承するのと同じ考え方で、
+   未選択の layer でも「ここが素材である」ことが読めるようにする。 */
 .layer-bar { position: absolute; top: 50%; transform: translateY(-50%);
-  height: var(--track-h-graphic); min-height: 14px; background: var(--bg-raised); border: 1px solid var(--line-strong);
+  height: var(--tl-bar-h-graphic); background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
   border-radius: 2px; display: flex; align-items: center; overflow: hidden; }
-.layer-bar.video { height: var(--track-h-video); }
-.layer-bar.audio { height: var(--track-h-audio); }
-.layer-bar.graphic { height: var(--track-h-graphic); }
+.layer-bar.graphic { background: linear-gradient(180deg, rgba(95,141,255,.22), rgba(95,141,255,.10)),
+  var(--bg-raised); }
+.layer-bar.video { background: linear-gradient(180deg, rgba(122,139,168,.30), rgba(122,139,168,.14)),
+  var(--bg-raised); }
+.layer-bar.audio { background: linear-gradient(180deg, rgba(110,138,114,.30), rgba(110,138,114,.14)),
+  var(--bg-raised); }
+.layer-bar.video { height: var(--tl-bar-h-video); }
+.layer-bar.audio { height: var(--tl-bar-h-audio); }
+.layer-bar.graphic { height: var(--tl-bar-h-graphic); }
+/* selected は背景の hue を保ったまま accent の境界で持ち上げる */
+.layer-bar.selected { background: var(--accent-soft); border-color: var(--accent); }
 .layer-bar .trim { position: absolute; top: 0; bottom: 0; width: 5px; cursor: ew-resize;
   background: var(--line-strong); }
 .layer-bar .trim.l { left: 0; border-radius: 2px 0 0 2px; }
 .layer-bar .trim.r { right: 0; border-radius: 0 2px 2px 0; }
-.layer-bar.selected { background: var(--accent-soft); border-color: var(--accent); }
+/* layer bar 内のラベル。After Effects と同じく layer 名が bar の中に出る */
+.layer-bar .bar-label { position: absolute; left: var(--space-2); top: 0; bottom: 0;
+  display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.layer-bar.selected .bar-label { color: var(--ink-primary); }
+
+/* video レイヤーの bar は frame の連なりで中身を示す */
+.layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }
+.layer-bar .filmstrip span { flex: 1; min-width: 0; border-right: 1px solid rgba(0,0,0,.35); }
+
 .kfd { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 8px; height: 8px;
   background: var(--ink-secondary); transform: translate(-50%,-50%) rotate(45deg); cursor: ew-resize; }
 .kfd.sel { background: var(--accent); }
@@ -304,15 +370,17 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .playhead::before { content: ""; position: absolute; top: 0; left: -4px; border: 5px solid transparent;
   border-top-color: var(--accent); }
 .waveform { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
-  height: 60%; display: flex; align-items: center; gap: 1px; padding: 0 2px; opacity: .8; }
-.waveform i { flex: 1; background: var(--ink-secondary); border-radius: 1px; min-width: 1px; }
+  height: 72%; pointer-events: none; }
+.waveform svg { width: 100%; height: 100%; }
 
 /* ---------- graph editor ---------- */
 .graph { position: relative; background: var(--bg-sunken); overflow: hidden; }
+/* graph のグリッドはルーラーの 1 秒 major tick に揃える。
+   同じ時刻軸を読んでいることが目視でも分かるようにする。 */
 .graph .grid-l { position: absolute; inset: 0;
   background-image: linear-gradient(var(--line-hairline) 1px, transparent 1px),
     linear-gradient(90deg, var(--line-hairline) 1px, transparent 1px);
-  background-size: 48px 32px; }
+  background-size: 100% 32px, 25% 100%; }
 .graph .curve { position: absolute; inset: 0; }
 .graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--ink-primary);
   border: 1px solid var(--bg-sunken); border-radius: 50%; transform: translate(-50%,-50%); cursor: ew-resize; }
@@ -321,14 +389,92 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   border: 1px solid var(--bg-sunken); transform: translate(-50%,-50%) rotate(45deg); }
 .graph .ghandle.sel { background: var(--accent); }
 
+/* 軸ラベルと目盛。対象プロパティと単位が断定的に読めること。
+   値目盛は左の gutter、時刻目盛は下の gutter に置き、plot の内側には
+   ラベルを一切置かない(曲線と重ならない)。 */
+/* Graph editor はルーラーと同じ時刻 origin を持つ。
+   ルーラーの目盛は .tl-corner(--head-w)の右から始まるため、
+   graph の plot も同じ --head-w だけ右にずらす。
+   これで graph の x とルーラーの x が同じ時刻を指す。 */
+.graph { padding: 16px 0 18px var(--head-w); }
+/* g-plot は origin をルーラーと揃える(左が --head-w)。
+   overflow は visible のままにすることで、gutter に出る目盛ラベルと
+   下の時刻目盛が clipped されないようにする。 */
+.graph .g-plot { position: absolute; top: 16px; bottom: 18px; left: var(--head-w); right: 0; overflow: visible; }
+.graph .g-time-tick span { bottom: -13px; }
+.graph .g-axis-label { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .04em; pointer-events: none; }
+.graph .g-axis-label span { color: var(--ink-secondary); }
+/* 値軸のタイトルは、その軸のラベル(値目盛)の真上に置く。
+   左端の空き列に孤立して置くと、どの軸の説明か分からなくなる。 */
+.graph .g-axis-y { left: 0; top: 2px; width: var(--head-w); padding-right: var(--space-2);
+  text-align: right; }
+.graph .g-axis-x { right: var(--space-2); bottom: 2px; }
+/* 値目盛の線は plot の左端から右へ。ラベルは plot のすぐ左の gutter に置き、
+   plot の左端(軸)に右揃えで接させる。 */
+.graph .g-val-tick { position: absolute; left: 0; right: 0; height: 1px;
+  background: var(--line-hairline); pointer-events: none; }
+.graph .g-val-tick span { position: absolute; right: calc(100% + var(--space-2)); top: -7px;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+/* 時刻目盛: 線は plot の高さを Filling 目盛ラベルは plot の内側の下に置く。
+   ルーラーの 1 秒 major と一致する位置(0/25/50/75%)に打つ。 */
+.graph .g-time-tick { position: absolute; top: 0; bottom: 14px; width: 1px;
+  background: var(--line-hairline); pointer-events: none; }
+.graph .g-time-tick span { position: absolute; bottom: -13px; left: 3px; padding: 0 3px;
+  background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.graph .g-readout { position: absolute; top: var(--space-1); display: flex; gap: var(--space-2);
+  padding: 2px var(--space-2); transform: translateX(-50%);
+  background: var(--bg-overlay); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary);
+  font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+.graph .g-readout span + span { color: var(--ink-secondary); }
+.g-target { display: inline-flex; align-items: center; gap: var(--space-1);
+  font-size: var(--text-2xs); color: var(--ink-secondary); white-space: nowrap; }
+.g-target svg { color: var(--accent); }
+
+/* ---------- scopes ---------- */
+/* Scope は「何を計ったか」を自分で説明しない限り測定として読めない。
+   見出し(what)・軸の単位(IRE / channel)・目盛・graticule を必ず描く。 */
+.scope { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.scope-cap { font-size: var(--text-2xs); color: var(--ink-secondary); letter-spacing: .04em; }
+.scope-plot { position: relative; height: 96px; background: var(--bg-sunken);
+  border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
+/* Vectorscope は円なので、plot 自体も正方形に换来、
+   graticule が面を埋めて読めるようにする。 */
+.scope-plot.square { width: 96px; flex: none; }
+/* scope の channel / 単位ラベルは、その軸の端に接して置く。
+   隅に孤立させると、どの軸のラベルか読めない。 */
+.scope-axis { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); }
+.scope-axis-x { right: 4px; bottom: 2px; }
+.scope-axis-y { left: 4px; top: 2px; }
+/* 波形 scope の時間軸 */
+.scope-time { position: absolute; left: 0; right: 0; bottom: 0; display: flex;
+  justify-content: space-between; padding: 0 3px 1px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.scope-legend { display: flex; gap: var(--space-2); align-items: center;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.scope-legend i { font-style: normal; color: var(--ink-secondary); }
+/* IRE 目盛は軸の左に置く。数値は背景を持たせ、軌跡と重なっても読めなくならない。 */
+.scope-ire { position: absolute; left: 3px; top: 0; bottom: 0; display: flex; z-index: 2;
+  flex-direction: column; justify-content: space-between; padding: 2px 0;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums; }
+.scope-ire span { background: var(--bg-sunken); padding: 0 2px; }
+
 /* ---------- project panel ---------- */
 .footage { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h); padding-right: var(--space-2); }
 .footage .thumb { width: 44px; height: 26px; flex: none; border-radius: 2px; overflow: hidden;
   background: var(--bg-sunken); border: 1px solid var(--line-hairline); position: relative; }
 .footage .thumb::after { content: ""; position: absolute; inset: 30% 20%; background: var(--line-strong); border-radius: 2px; }
-.footage .thumb.art::after { display: none; }
-.footage .thumb.art { background-size: cover; background-position: center; }
-.footage .fname { flex: 1; font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 一覧行の「名前」と「右端の値」は最低 1 つの余白で離す。
+   隣接して書くと 1 つの語のように読めてしまい、項目の境界が読めない。 */
+.li .fname, .footage .fname { flex: 1; min-width: 0; font-size: var(--text-xs);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.li .fdur, .footage .fdur { margin-left: var(--space-3); flex: none;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .footage .fdur { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .label-bar { width: 3px; height: 14px; border-radius: 1px; flex: none; }
 
@@ -388,7 +534,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .viewer .checker { position: absolute; inset: 0;
   background-image: conic-gradient(var(--line-hairline) 25%, transparent 0 50%, var(--line-hairline) 0 75%, transparent 0);
   background-size: 16px 16px; opacity: .4; }
-.viewer .frame { position: relative; background: #1a1d24; box-shadow: 0 0 0 1px var(--line-hairline); }
+/* comp frame: 作品の外側に 1px の枠と僅かな影で「画面之上的画面」を示す。
+   16:9 の枠を viewer の領域に「収まるだけ」大きくする
+   (高さを固定すると、広い領域の中で 小さく描かれて余白が残る)。 */
+.viewer .frame { position: relative; overflow: hidden; background: #0b0d12;
+  box-shadow: 0 0 0 1px var(--line-strong), 0 18px 48px rgba(0,0,0,.55);
+  aspect-ratio: 16 / 9; height: 88%; width: auto; max-width: 88%; }
 .viewer .tc { position: absolute; right: var(--space-2); bottom: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-md); color: var(--ink-primary);
   background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }
@@ -397,7 +548,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }
 .statusbar { display: flex; align-items: center; gap: var(--space-3); height: 22px; padding: 0 var(--space-2);
   background: var(--bg-panel); border-top: 1px solid var(--line-hairline);
-  font-size: var(--text-2xs); color: var(--ink-secondary); }
+  font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .statusbar .spacer { flex: 1; }
 
 @media (prefers-reduced-motion: reduce) {

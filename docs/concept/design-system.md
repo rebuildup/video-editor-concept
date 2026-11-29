@@ -612,16 +612,166 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - 現在時間・選択対象・zoom・fps・cache 状態を表示する
 - `--text-2xs` で表示する
 
-## 5.5 内部構造規約
+## 5.4 内部構造と組合せの規約
 
-個別部品の見た目だけでなく、複合部品の内部構造と組み合わせの規則を固定する。実装は `mockups/css/ui.css` に従う。
+個別部品の見た目ではなく、**複合部品が内部をどう持ち、どんな順序で積み重なるか**の規則を固定する。実装は `mockups/css/ui.css` に従う。
 
-- **Panel**: `panel-head`(32px、title は 10px uppercase secondary、右端に controls)→ `panel-body`(scroll、内側余白 8px)→ `panel-foot`(上境界 hairline)の3段。body 内のコンテンツはすべて `--space-2` グリッドに整列する
-- **TabStrip**: タブは `max-width:160px` で ellipsis、active は accent 下線 2px、dirty は warning の点。タブ列は折り返さず横スクロール/圧縮で処理する
-- **PropertyRow**: `label(flex:1, 10px secondary)` | `value(88px 固定, mono 10px, 右寄せ)` | `stopwatch(14px)` の3列。value の hover で border-strong、keyed は accent-line 枠+accent 文字
-- **TimelineRow**: 行の高さはトラック種別で固定 — `h-g`=36px(graphic/text/adjustment)、`h-a`=48px(audio)、`h-v`=64px(video footage)。head 列と track 列は同一の高さクラスを持ち、行頭ラベルとバーが垂直に一致する。layer-bar は行の中央揃え、高さは graphic 32px / audio 40px / video 56px
-- **Toolbar**: `toolgroup`(sunken 面+hairline 枠に icon-btn を密集)を `tsep`(1px×20px)で区切り、`tspacer` で右寄せ群を分離。group 内 icon-btn は 20px、標準は 24px
-- **Menu**: `menubar`(28px、bg-panel+下境界)と `menu`(bg-overlay、radius-md、min-width 200px、項目 24px)は同一の項目構造(label flex:1 / shortcut mono 10px tertiary / check-slot 16px / submenu chevron)を共有する
+この節の規則は「画面が 1 枚出来上がっているか」を検査するためのものである。規則違反は、DOM 幾何の測定で必ず露見する。違反した状態は視覚レビューを待たずに欠陥として扱う。
+
+### 5.4.0 共通前提
+
+- すべての内側余白は `--panel-pad`(8px)、head の水平余白は `--panel-head-pad`(8px) の **1 値だけ**を使う。場面ごとに 6px や 10px を作らない
+- 高さは「役割」で決める。Panel head は 32px、TabStrip は 28px、Toolbar は 40px、Menubar は 28px。**この 4 値は入れ替えない**
+- 幅を持つ列(値列・affix 列)は `token` 側で 1 回だけ決め、全行が同じ x に揃う。行ごとに `width` を上書きしない
+- 1 画面・1 パネル内で、同じ役割の要素は同じ高さ・同じ余白・同じ境界を持つ。差異は「意味の差」にのみ許す
+
+### 5.4.1 Panel — 3 段固定構造
+
+```
+panel-head  (32px, hairline 下境界, 必須)
+  └ title (10px uppercase secondary) | spacer | controls (右寄せ)
+panel-body  (flex:1, overflow:auto, 内側余白は呼び出し側が決める)
+panel-foot  (任意, hairline 上境界)
+```
+
+- **head は省略しない**。空の head ではなく、必要な操作(right controls)を置く
+- **body の内側余白は body 自身では持たない**。`panel-body` は padding 0。内容的余白は中の `.section` / `.list` / `.prop-group` が持つ(この方が各セクションが独立に整列できるため)
+- head の `title` は `white-space: nowrap`。1 段的なレイアウト崩れが起きない
+- 右カラムのように幅が狭いパネルでは、head の controls が title を押し出さない。title 側が ellipsis になる
+
+### 5.4.2 TabStrip — 1 行・折返し禁止
+
+- 高さ `--tabstrip-h`(28px) 固定。**タブのラベルは 1 行に収める**。`white-space: nowrap` + `text-overflow: ellipsis` とし、折返さない
+- `max-width: 160px`。幅が足りないときは ellipsis で落とす
+- 列がパネル幅を超えるときは **横スクロール**する(`overflow-x: auto`、スクロールバーは隠す)。タブを 2 段に折り返さない
+- active は `--bg-app` の面 + `--accent` の下線 2px。dirty は warning の点(6px)。close は常に 10px 幅を保持し、ラベル幅を押し縮める
+
+### 5.4.3 PropertyRow — 3 列固定格子
+
+```
+affix (--prop-affix-w = 16px 固定 | keyframe / stopwatch)
+label (minmax(72px, 1fr) | 10px secondary | ellipsis)
+value (--prop-value-w = 88px 固定 | mono 10px | 右揃え | sunken 面)
+```
+
+- **keyframe affordance はラベルの左**に置く。After Effects の Effect Controls と Cavalry の Attribute Editor が共通して採る配置で、「どの行がアニメーション対象か」を左端の記号で一意に読める。Figma には keyframe が無いため、この位置を Figma に寄せない
+- **全行が同じ 3 列幅を持つ**。value 列は例外なく `--prop-value-w`(=88px)で、可変長だから値列を広げない。After Effects と同じ考え方であり、値を右揃えに揃える以上、列幅が一定でないと数値が縦に並ばない
+- 長い値(テキスト全文・フォント名)は **88px の中で ellipsis** にする。値列を広げる variant は作らない。値的整体を横に見たい場合は Info パネル等の KeyValue 表示へ移す
+- label が長くなっても value は動かない。affix 列は常幅 16px で、stopwatch がない行はその余地が空く
+- value の hover で `border-strong`、keyed は `accent-line` 枠 + `accent` 文字
+- 値・単位・比率・timecode は必ず mono。単位を含む値(`96 px`)も mono の中で完結させる。単位は常に値の近傍に置く(AE は suffix、Cavalry は prefix。どちらでもよいが混在させない)
+
+### 5.4.4 TimelineRow — head 列と track 列の同一契約
+
+タイムラインは「左のレイヤー名列」と「右のトラック列」の 2 段構造で、両者は **同一の行列入同一の行高**を持つ。
+
+| 種別 | 行高 (`--tl-row-h-*`) | bar 高 (`--tl-bar-h-*`) | 差 |
+| --- | --- | --- | --- |
+| graphic / text / adjustment | 36px | 32px | 4px |
+| audio | 48px | 40px | 8px |
+| video footage | 64px | 56px | 8px |
+
+- head 列と track 列は **同じ高さクラス**(`h-g` / `h-a` / `h-v`)を行ごとに持たなければならない。片方だけ違うクラスを持つと行頭ラベルと track が 1 段ずれる
+- layer bar は行の中央揃え(`top:50%` + `translateY(-50%)`)。行の上端・下端に寄せない
+- 行高と bar 高の差(4px / 8px)は「行が呼吸するための余白」であり、種別ごとに異なる。**bar 高は常に行高より小さい**
+- **bar は種別ごとの色面で塗る**。単一の raised 面だと「素材である」ことが読めない。Cavalry の Time Editor が layer の label colour を bar に継承するのと同じ考え方。selected は accent の境界で持ち上げる
+- graphic / text / adjustment の bar には **layer 名**を記入する(After Effects と同じ)。bar が無地の繰り返しになると読めない
+- video の bar は frame の連なり(フィルムストリップ)で中身を示す。audio の bar は peak/rms の 2 段の波形
+- ルーラーの時刻目盛は **1 軸の等間隔**とする。major tick の間隔が一定でないルーラーは禁止(実測可能な欠陥)
+- **ルーラー・bar・playhead・graph editor は同じ時刻モデルから位置を導く**。別々の割合を手書きすると目盛とバーがずれる
+- graph editor の plot はルーラーの目盛開始位置と同じ origin を持つ。playhead が 1 本の時刻軸を指す
+- head 列と track 列のスクロールは同期する。片方だけスクロールする構成にしない
+
+### 5.4.5 Toolbar — group / separator / spacer
+
+```
+toolgroup (sunken 面 + hairline 枠, 内側 1px, icon-btn を密集)
+tsep      (1px × 20px の縦罫線)
+tspacer   (残りを埋める elastic な余白)
+```
+
+- group 内の icon-btn は `--control-h-sm`(20px)、group 外の単独 icon-btn は `--control-h`(24px)
+- group は「同時に 1 つだけ有効になる」一群にのみ付ける。選択.singleton でない操作(undo/redo)は group 内に置かない
+- separator は group 間の区切りにのみ置き、group 内の要素の間には置かない
+- toolbar の最右に置く workspace 切替は `SegmentedControl` を使い、toolgroup とは別の visual weight にする
+
+### 5.4.6 Menu — 同一の項目構造を共有
+
+```
+menubar (28px, bg-panel, hairline 下境界)
+  └ .mi (padding 0 8px, hover で bg-hover)
+
+menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
+  └ .mitem (24px)
+      ├ check-slot (16px)
+      ├ label (flex:1)
+      ├ shortcut (mono 10px tertiary, 右寄せ)
+      └ submenu chevron (右端)
+```
+
+- menubar の項目と menu の項目は、**label / shortcut / chevron の並びが同じ**である。menubar 側だけ shortcut を出さない、という原則を破らない
+- menu は画面外に出ないよう、flipped(上方向)に開く。開いた menu は hover した項目に `accent-soft`
+- disabled は `--ink-tertiary` のみ。opacity 低下で済ませない
+
+### 5.5.7 部品の組合せ規則
+
+| 組み合わせ | 規則 |
+| --- | --- |
+| Panel + TabStrip | TabStrip は panel-head の **代替**であり、併用しない。head が必要な場合は TabStrip の中に head 相当の title 要素を置く |
+| Section + PropertyRow | Section の body は padding 0 で、PropertyRow 自身が `--panel-pad` を左右に持つ。Section ごとに padding を変えない |
+| Panel + List | List の行は `--row-h`(24px) 固定。Thumbnail を持つ行も高さは変えない(thumbnail は 26px だが行内に収める) |
+| Toolbar + Button | toolbar 内の button は `--control-h-sm`。 panels 内の button は `--control-h`。**同一行に 2 つの高さを混ぜない** |
+| Viewer + overlay | comp の外側に置く information(resolution / timecode / safe area)は comp の内側 artwork に混ぜない。viewer は「作品」と「viewer の chrome」を分離する。**不透明な comp の外側に checkerboard を敷かない**(checkerboard は透過の表現である) |
+| Timeline + GraphEditor | GraphEditor はタイムラインの **別モード**であり、同一画面内で graph と layer stack を二重に表示しない。graph には必ず対象プロパティ名と軸の単位を書く |
+| Timeline + Ruler | ルーラー・layer bar・playhead は **同一の時刻モデル**から位置を導く。目盛間隔が一定でないルーラーは禁止 |
+| Timeline + EffectControls | graph editor が扱うプロパティの値は、Effect Controls の同じ行と **同一の計算式で**出す。別の式で計算すると、同じ時刻の同じプロパティが別の値を報告する(実測された欠陥)。値を持つものはすべて 1 か所で計算し、参照で配る |
+| GraphEditor + Keyframe | 補間は **単調**にする。通常の Hermite は局所極値で overshoot して曲線が折り返す。Fritsch-Carlson の単調 3 次補間なら(keyframe が通る点で折り返さない) |
+| Viewer + Artwork | comp の内側に焼き込む情報は、**作品に属する情報だけ**にする。timecode や解像度は viewer の chrome の領域で、作品には入れない(どちらが現在の状態か曖昧になる) |
+| Panel + PropertyRow | Section の内側に置く PropertyRow と Section の外側に置く単独 PropertyRow は同じ余白を持つ(`--panel-pad`)。両者が同じ段落で並んでも段差が出ない |
+
+## 5.5 視覚品質の検証経路
+
+DOM 幾何の測定だけでは視覚品質は判定できない。本 project の visual-review は次の 3 段構えで、**いずれも quota に依存しない経路**を正とする。
+
+| 段 | 内容 | 手段 |
+| --- | --- | --- |
+| 幾何検証 | 契約違反の検出(行高の不一致、列幅の不整合、目盛の不揃い、overflow) | `bun scripts/quality/geometry-check.mts` |
+| 撮影 | 画面の WebP 化 | `scripts/mockups/capture.sh <dir>` |
+| 視覚レビュー | 造形の完成度・整合性・可読性・作品としての成立 | `scripts/quality/visual-review.sh <dir>` |
+
+### 5.5.1 幾何検証(`scripts/quality/geometry-check.mts`)
+
+§5.4 の契約を **rendered DOM** に対して測定する。視覚レビューは遅く高く、幾何違反は早く安い。目盛の不揃いや列のずれは、写真だけでは気づけない。
+
+検出する契約:
+
+- timeline の head 列と track 列が 1:1 で、行高が一致する
+- layer bar が行内に収まり、行の中央に揃う
+- **ルーラーの major 目盛が等間隔**である(1 本の時刻軸上の並び)
+- プロパティの value 列が、1 パネル内で全行同じ x にある
+- keyframe affordance が value より左にある
+- タブが折返さない
+- 不透明な comp の外側に checkerboard がない
+- graph editor が対象プロパティと両軸のラベル・目盛を持つ
+
+この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。
+
+### 5.5.2 視覚レビュー(`scripts/quality/visual-review.sh`)
+
+review 対象の WebP を PNG に復号し、**独立した headless Claude Code セッションに Read ツールで画像を渡して** spec に対する verdict を得る。
+
+- `agent review`(agy executor)とは別系統のため、agy の Gemini / Claude-GPT quota の枯渇に影響されない。**quota 回復を進行条件にしない**
+- レビューアーは実装を見ない。画像と spec だけを受け取るため、cold review として成立する
+- ツールを `--allowedTools Read` に制限し、レビューアーが副作用を持たないようにしている
+- verdict は JSON で `reviews/<name>.json` に残る。`unverified` は「判定できなかった」を意味し、合格ではない
+
+### 5.5.3 順序
+
+```
+実装 → geometry-check → capture → visual-review → 反映
+```
+
+幾何検証が通らない状態で視覚レビューに進むのは、見えないものを探す時間を捨てる。逆も真で、幾何が通っても視覚レビュー抜きでは「合格」と言わない。
 
 ## 6. コンポーネントカタログによる検証
 
@@ -635,9 +785,26 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - 映像制作固有: composition viewer・timeline(layer row・layer bar・keyframe diamond・graph editor・work area)・effect controls・effects & presets・preview・info・render queue・scopes・audio waveform・project panel・composition tabs
 - ワークスペース: app frame・workspace presets・status bar
 
+カタログの構成規則:
+
+- 部品は **.section ごとに grid で並べる**。`.cat-grid`(`minmax(340px, 1fr)` の auto-fill)を使い、標本は行頭と行末の辺を揃える
+- 各標本には `.spec-label`(mono 10px tertiary)で **名前**を明示する。ラベル-less の標本は「何の部品か分からない標本」として扱う
+- Foundations は「値 → 使い所」の順で並べる。swatch には必ず token 名を添える
+- 状態は部品の隣に並べる(default / hover / active / selected / disabled / error / focus)。状態ごとに別 section にしない
+- GraphEditor・CompositionViewer のような画面部品は、app の実画面と同じ契約を共有して描画する(実画面とカタログで高さが違う標本は契約違反)
+- カタログは「内部構造が読める」ことを優先する。1 つの部品について **Parts の解剖図(内部の並び) → States(状態の並び) → Usage(実画面での見え方)** の 3 段を同じ section に置く
+
 ## 7. 参照
 
 - 領域・機能・操作体系: `docs/concept/product-definition.md`
 - 画面構成: `docs/concept/information-architecture.md`
 - 視覚方向の判断根拠: `docs/concept/vision.md`
 - コンポジティング系ツールの baseline: `docs/research/compositing-baseline.md`
+- プロツール実画面の UI 構造 baseline(After Effects / Figma / Blender / Cavalry): `docs/research/pro-tool-ui-baseline.md`
+  - PropertyRow の keyframe affordance を**ラベルの左**に置く根拠
+  - 値を右カラムの固定幅スロットに置く根拠
+  - Playhead を ruler 上端の三角マーカー + 縦線とする根拠
+  - layer bar を label colour で塗る根拠
+  - 「comp viewer 右上の情報オーバーレイ」は AE 由来ではないという注意
+- プロツール実画面の UI 構造 baseline: `docs/research/pro-tool-ui-baseline.md`
+

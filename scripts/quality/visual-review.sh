@@ -51,9 +51,13 @@ if [ ${#IMAGES[@]} -eq 0 ]; then
   exit 2
 fi
 
-for src in "${IMAGES[@]}"; do
-  name="$(basename "$src" .webp)"
-  png="$TMP/$name.png"
+# 1 画像 1 セッション。並列実行できるように、1 画像の処理を関数に切り出す。
+review_one() {
+  local src="$1"
+  local name="$(basename "$src" .webp)"
+  # 並列実行するので、job ごとに temp dir を持つ(共有すると衝突する)
+  jtmp="$(mktemp -d)"
+  png="$jtmp/$name.png"
   dwebp -quiet "$src" -o "$png"
 
   echo "reviewing $name ..." >&2
@@ -89,8 +93,13 @@ Rules:
 EOF
 )"
 
+  # The reviewer must not be able to touch the working tree. `acceptEdits`
+  # lets it write scratch crop scripts into the repository, which both
+  # pollutes the tree and breaks the "the reviewer sees only the image and
+  # the spec" guarantee that makes this a cold review.
   if claude -p "$prompt" --model "$MODEL" \
-       --allowedTools "Read" --permission-mode acceptEdits \
+       --allowedTools "Read" --disallowedTools "Write,Edit,Bash,NotebookEdit" \
+       --permission-mode default \
        > "$TMP/$name.out" 2> "$TMP/$name.err"; then
     # Extract the JSON object from whatever wrapper text came back.
     python3 - "$TMP/$name.out" "$OUT/$name.json" "$name" <<'PY'
@@ -113,10 +122,48 @@ open(dest, "w", encoding="utf-8").write(json.dumps(obj, ensure_ascii=False, inde
 print(f"{name}: {obj.get('verdict')} ({len(obj.get('defects', []))} defects)")
 PY
   else
-    echo "{\"image\": \"$name\", \"verdict\": \"unverified\", \"defects\": [], \"suggestions\": [], \"summary\": \"reviewer session failed: $(head -c 200 "$TMP/$name.err" | tr '\n' ' ')\"}" > "$OUT/$name.json"
+    # stderr は connector 警告が常に含まれるため、失敗原因を取り違えないよう
+    # 実際の失敗行(末尾)と stdout の末尾を優先して報告する。
+    reason="$(tail -c 400 "$TMP/$name.err" | tr '\n' ' ')"
+    out_tail="$(tail -c 300 "$TMP/$name.out" | tr '\n' ' ')"
+    case "$reason" in
+      *connectors*) reason="$out_tail" ;;
+    esac
+    printf '{"image": "%s", "verdict": "unverified", "defects": [], "suggestions": [], "summary": "reviewer session failed: %s"}\n' \
+      "$name" "$reason" > "$OUT/$name.json"
     echo "$name: unverified (session failed)" >&2
   fi
+  find "$jtmp" -type f -delete 2>/dev/null
+  rmdir "$jtmp" 2>/dev/null || true
+}
+
+# 既定で並列実行する。逐次だと 1 セッションあたり数分かかり、
+# 全体を 1 回で終えるだけの時間が取れない。並列なら待ち時間は最長 1 セッション分。
+JOBS="${JOBS:-3}"
+# レビューアーが作業ツリーを汚していないことを、実行前後で比較して確かめる。
+# 「読ませるだけ」の保証は、要求ではなく検証で守る。
+# 判定対象の出力先(OUT 配下)だけは、この実行が作るので差分から除外する。
+OUT_REL="$(cd "$ROOT" && python3 -c 'import os,sys;print(os.path.relpath(sys.argv[1], os.getcwd()))' "$OUT")"
+tree_state() {
+  git -C "$ROOT" status --porcelain --untracked-files=all 2>/dev/null \
+    | grep -v "^?? $OUT_REL/" || true
+}
+TREE_BEFORE="$(tree_state)"
+pids=()
+for src in "${IMAGES[@]}"; do
+  review_one "$src" &
+  pids+=($!)
+  # wait -n は bash 3.2(macOS 標準)では使えないので、終了をポーリングする
+  while [ "$(jobs -rp | wc -l | tr -d ' ')" -ge "$JOBS" ]; do sleep 1; done
 done
+wait
+
+TREE_AFTER="$(tree_state)"
+if [ "$TREE_BEFORE" != "$TREE_AFTER" ]; then
+  echo "WARNING: the review run changed the working tree:" >&2
+  git -C "$ROOT" status --porcelain >&2
+  exit 1
+fi
 
 echo
 echo "verdicts written to $OUT"
