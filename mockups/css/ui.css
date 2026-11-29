@@ -136,8 +136,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   text-transform: uppercase; color: var(--ink-secondary); white-space: nowrap; }
 .panel-head .spacer { flex: 1; }
 .panel-body { flex: 1; overflow: auto; min-height: 0; padding: 0; }
+.panel > .panel-body:last-of-type { display: flex; flex-direction: column; }
 .panel-foot { flex: none; border-top: 1px solid var(--line-hairline); padding: var(--space-1) var(--panel-head-pad);
   display: flex; align-items: center; gap: var(--space-3); }
+/* panel body の末尾に置く foot は下端に寄せる(列を締める) */
+.panel-body > .panel-foot { margin-top: auto; }
 .panel-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 
 /* TabStrip — 高さ 28px 固定、タブは 1 行に収める(折返し禁止)。
@@ -448,7 +451,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .scope-legend i { font-style: normal; color: var(--ink-secondary); }
 /* IRE 目盛は軸の左に置く。数値は背景を持たせ、軌跡と重なっても読めなくならない。 */
-.scope-ire { position: absolute; left: 3px; top: 0; bottom: 0; display: flex;
+.scope-ire { position: absolute; left: 3px; top: 0; bottom: 0; display: flex; z-index: 2;
   flex-direction: column; justify-content: space-between; padding: 2px 0;
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
   font-variant-numeric: tabular-nums; }

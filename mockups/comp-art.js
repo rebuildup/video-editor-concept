@@ -67,7 +67,7 @@
          直後に、baseline(y=662)に接するように丸く置く。
          角いブロックだと「はみ出したハンドル」に見えるので、
          読點(てんてん)としての円にする。 -->
-    <circle cx="866" cy="640" r="21" fill="#5f8dff"/>
+    <circle cx="884" cy="638" r="20" fill="#5f8dff"/>
     <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
   </g>
 

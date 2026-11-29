@@ -235,7 +235,7 @@ const effectControls = `
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES.</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">96 px</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px"></span>#e8e9ec</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px;background:#e8e9ec"></span>#e8e9ec</span></div>
     </div>
   </div>
   <div class="section">
@@ -321,7 +321,14 @@ const renderPanel = `
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Format</span><span class="p-value">H.264</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">1920×1080</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Range</span><span class="p-value">Work Area</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value">High</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Audio</span><span class="p-value">AAC 48k</span></div>
     </div>
+  </div>
+  <!-- Render Queue は末尾で締める。列の途中で切れたままだと、
+       残りが「設計の空き」ではなく「脱落」に見える -->
+  <div class="panel-foot">
+    <span class="num">3 items</span><span class="num">1 rendering</span>
   </div>
 </div>`;
 
@@ -578,7 +585,7 @@ function stageFinish(){
     <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
       ${compTabs}${viewer(300)}
       <div class="splitter v"></div>
-      <div style="height:180px;flex:none">${scopesPanel}</div>
+      <div style="height:196px;flex:none">${scopesPanel}</div>
     </div>
     <div class="splitter h"></div>
     <div class="right panel" style="width:300px;flex:none">${renderPanel}</div>
