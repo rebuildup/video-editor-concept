@@ -793,3 +793,11 @@ review 対象の WebP を PNG に復号し、**独立した headless Claude Code
 - 視覚方向の判断根拠: `docs/concept/vision.md`
 - コンポジティング系ツールの baseline: `docs/research/compositing-baseline.md`
 - プロツール実画面の UI 構造 baseline: `docs/research/pro-tool-ui-baseline.md`
+
+## 8. 参照の追加
+
+- プロツール実画面の UI 構造 baseline(After Effects / Figma / Blender / Cavalry): `docs/research/pro-tool-ui-baseline.md`
+  - PropertyRow の keyframe affordance を**ラベルの左**に置く根拠
+  - 値を右カラムの固定幅スロットに置く根拠
+  - Playhead を ruler 上端の三角マーカー + 縦線とする根拠
+  - 「comp viewer 右上の情報オーバーレイ」は AE 由来ではないという注意
