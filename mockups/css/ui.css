@@ -441,12 +441,19 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .scope-cap { font-size: var(--text-2xs); color: var(--ink-secondary); letter-spacing: .04em; }
 .scope-plot { position: relative; height: 96px; background: var(--bg-sunken);
   border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
+/* Vectorscope は円なので、plot 自体も正方形に换来、
+   graticule が面を埋めて読めるようにする。 */
+.scope-plot.square { width: 96px; flex: none; }
 /* scope の channel / 単位ラベルは、その軸の端に接して置く。
    隅に孤立させると、どの軸のラベルか読めない。 */
 .scope-axis { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); }
 .scope-axis-x { right: 4px; bottom: 2px; }
 .scope-axis-y { left: 4px; top: 2px; }
+/* 波形 scope の時間軸 */
+.scope-time { position: absolute; left: 0; right: 0; bottom: 0; display: flex;
+  justify-content: space-between; padding: 0 3px 1px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .scope-legend { display: flex; gap: var(--space-2); align-items: center;
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .scope-legend i { font-style: normal; color: var(--ink-secondary); }
@@ -527,9 +534,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .viewer .checker { position: absolute; inset: 0;
   background-image: conic-gradient(var(--line-hairline) 25%, transparent 0 50%, var(--line-hairline) 0 75%, transparent 0);
   background-size: 16px 16px; opacity: .4; }
-/* comp frame: 作品の外側に 1px の枠と僅かな影で「画面之上的画面」を示す */
+/* comp frame: 作品の外側に 1px の枠と僅かな影で「画面之上的画面」を示す。
+   16:9 の枠を viewer の領域に「収まるだけ」大きくする
+   (高さを固定すると、広い領域の中で 小さく描かれて余白が残る)。 */
 .viewer .frame { position: relative; overflow: hidden; background: #0b0d12;
-  box-shadow: 0 0 0 1px var(--line-strong), 0 18px 48px rgba(0,0,0,.55); }
+  box-shadow: 0 0 0 1px var(--line-strong), 0 18px 48px rgba(0,0,0,.55);
+  aspect-ratio: 16 / 9; height: 88%; width: auto; max-width: 88%; }
 .viewer .tc { position: absolute; right: var(--space-2); bottom: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-md); color: var(--ink-primary);
   background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }

@@ -64,10 +64,10 @@
     <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
     <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
     <!-- アクセントのピリオド。wordmark(NOTES は x=126 から 826 まで)の
-         直後に、baseline(y=662)に接するように丸く置く。
-         角いブロックだと「はみ出したハンドル」に見えるので、
-         読點(てんてん)としての円にする。 -->
-    <circle cx="884" cy="638" r="20" fill="#5f8dff"/>
+         直後に、baseline(y=662)に乗る小さい「.」として置く。
+         独立した円や角は「はみ出したハンドル」に見えるので、
+         文字としてのピリオドにする。 -->
+    <text x="836" y="662" fill="#5f8dff" font-size="96" font-weight="800">.</text>
     <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
   </g>
 

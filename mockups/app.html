@@ -206,11 +206,11 @@ const compTabs = `
    カタログ(system.html)も同じ作品を共有する。 */
 const compArt = (uid, tcText) => window.STRATA_COMP_ART({ uid, timecode: tcText });
 
-const viewer = (h=340) => `
-<div class="viewer" style="height:${h}px">
-  <div class="frame" style="width:${Math.round(h*16/9*0.9)}px;height:${Math.round(h*0.9)}px">
-    ${compArt('app')}
-  </div>
+/* viewer は領域いっぱいに広がり、frame はその中で 16:9 に収まる。
+   高さを固定すると広い領域の中で小さく描かれて余白が残る。 */
+const viewer = () => `
+<div class="viewer">
+  <div class="frame">${compArt('app')}</div>
   <div class="res">1920×1080 · Fit · 29.97</div>
   <div class="tc">${tc(PLAYHEAD_T)}</div>
 </div>`;
@@ -262,12 +262,30 @@ const effectControls = `
 /* Scopes: 軸・単位・目盛・graticule を持つ。素の円や素の曲線は
    「何を計った_traceなのか」が読めず Measurements にならない。
    waveform は IRE 目盛、vectorscope は target box を持つ。 */
+/* Waveform scope の trace。平坦な 2 本の勾配ではなく、
+   ピークと谷を持つ luma の波形を描く。 */
+const scopeWaveSvg = () => {
+  const n = 64;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const p = i / n;
+    const env = Math.sin(p * Math.PI) * 0.62 + 0.38;
+    const wob = 0.55 + 0.45 * Math.sin(p * 19.7) * Math.sin(p * 7.3 + 0.9);
+    const v = Math.max(0.06, Math.min(0.97, env * wob));
+    pts.push([+(p * 100).toFixed(2), +(88 - v * 74).toFixed(2)]);
+  }
+  const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
+  const lower = pts.map(([x, y]) => `${x},${(100 - (88 - y) * 0.42).toFixed(2)}`).join(' ');
+  return `<polyline points="${line}" fill="none" stroke="var(--ok)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
+};
+
 const scopesPanel = `
 <div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
 <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
   <div class="scope">
     <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
-    <div class="scope-plot">
+    <div class="scope-plot square">
       <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
         <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
         <circle cx="50" cy="50" r="30" fill="none" stroke="var(--line-hairline)"/>
@@ -291,9 +309,11 @@ const scopesPanel = `
           `<line x1="0" y1="${v}" x2="100" y2="${v}" stroke="var(--line-hairline)"/>`).join('')}
         ${[0,25,50,75,100].map(x =>
           `<line x1="${x}" y1="0" x2="${x}" y2="100" stroke="var(--line-hairline)"/>`).join('')}
-        <polyline points="0,70 15,55 30,62 45,40 60,48 75,30 90,35 100,20" fill="none" stroke="var(--ok)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-        <polyline points="0,80 20,75 40,70 60,60 80,65 100,55" fill="none" stroke="var(--accent)" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke"/>
+        <!-- 振幅の trace。平坦な勾配ではなく、ピークと谷を持つ波形にする -->
+        ${scopeWaveSvg()}
       </svg>
+      <!-- 時間軸: 何秒の波形かを示す -->
+      <div class="scope-time"><span>0s</span><span>1s</span><span>2s</span><span>3s</span></div>
       <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
 
     </div>
@@ -553,7 +573,7 @@ function stageComposite(){
     ${projectPanel}
     <div class="splitter h"></div>
     <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
-      ${compTabs}${viewer(320)}
+      ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
     <div class="right panel" style="width:320px;flex:none">${effectControls}</div>
@@ -568,7 +588,7 @@ function stageAnimate(){
     ${projectPanel}
     <div class="splitter h"></div>
     <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
-      ${compTabs}${viewer(280)}
+      ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
     <div class="right panel" style="width:320px;flex:none">${effectControls}</div>
@@ -583,7 +603,7 @@ function stageFinish(){
     ${projectPanel}
     <div class="splitter h"></div>
     <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
-      ${compTabs}${viewer(300)}
+      ${compTabs}${viewer()}
       <div class="splitter v"></div>
       <div style="height:196px;flex:none">${scopesPanel}</div>
     </div>
@@ -598,7 +618,7 @@ function stageReview(){
     ${projectPanel}
     <div class="splitter h"></div>
     <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
-      ${compTabs}${viewer(400)}
+      ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
     <div class="right panel" style="width:280px;flex:none">${previewPanel}${infoPanel}</div>
