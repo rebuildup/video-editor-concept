@@ -811,8 +811,10 @@ const graphEditor = () => {
   const valueTicks = [];
   for (let v = Math.ceil(VMIN / step) * step; v <= VMAX + step / 2; v += step)
     valueTicks.push(`<div class="g-val-tick" style="top:${v2p(v)}%"><span>${Math.round(v * 10) / 10}</span></div>`);
+  /* 末尾の時刻ラベルは右揃え。左寄せのままだと plot 右端を越えて
+     overflow:hidden に切られる(カタログレビューで実測)。 */
   const timeTicks = [0,1,2,3,4].map(s =>
-    `<div class="g-time-tick" style="left:${t2p(s)}%"><span>${s}s</span></div>`).join('');
+    `<div class="g-time-tick" style="left:${t2p(s)}%"><span${s === 4 ? ' style="left:auto;right:0"' : ''}>${s}s</span></div>`).join('');
 
   const READOUT_V = valOf(PLAYHEAD_T);
   const readoutLabel = gmode === 'speed' ? `Speed` : prop.name;
