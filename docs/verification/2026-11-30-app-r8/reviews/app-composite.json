@@ -1,0 +1,27 @@
+{
+  "image": "app-composite.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Comp viewer, inside the 'FIELD NOTES' title (right of the word NOTES, ~x=735, y=389)",
+      "finding": "A small stray blue square glyph is rendered inside the composition image, immediately after the end of the word 'NOTES'. It reads as an editing-handle/overlay artifact rather than part of the designed title card, so the comp does not fully read as a clean finished frame.",
+      "evidence": "Distinct blue-filled ~6px square sitting on the black background just past the 'S' of NOTES, inside the viewer picture area (viewer bounds ~x=390–1170, y=123–555); no other element of the title card uses that blue at that position."
+    },
+    {
+      "severity": "minor",
+      "area": "Effect Controls panel, SOURCE TEXT group (Text / Font / Size / Fill rows, y≈160–225)",
+      "finding": "The value cells in SOURCE TEXT are rendered as bare text, while every value in the TRANSFORM group below (Anchor Point, Position, Scale, Rotation, Opacity) and the Gaussian Blur 'Blurriness' row is rendered inside a shaded rounded field. The same value column is therefore styled two different ways in one panel.",
+      "evidence": "Dark filled rectangles are visible behind '960, 540', '109, 109%', '0°', '100%' and '12.0' (x≈1508–1590), but no such rectangle appears behind 'FIELD NOTES.', 'Inter Bold', '96 px' or '#e8e9ec' in the group above."
+    }
+  ],
+  "suggestions": [
+    "Needs-verification: the 'Text' value reads 'FIELD NOTES.' (possibly 'FIELD NOTES…') and appears to sit within a few pixels of the right panel edge at x≈1583, with no visible ellipsis or field chrome; confirm the long string ellipsizes inside the value column rather than being clipped at the panel border.",
+    "Needs-verification: trim handles (the small bracket grips at layer-bar ends) are not discernible on the Adjustment, Text, Shape, Footage or Audio bars at 1x; confirm they exist and are large enough to read at 11–13px.",
+    "Needs-verification: the playhead line running from the ruler down through all tracks (x≈800) reads as white/light gray rather than accent-colored, while the small marker triangle above it at y≈627 does read as accent blue.",
+    "Needs-verification: in the right column the active tab 'Effect Controls' is set in brighter type but no accent underline is visible under it; the spec asks for an accent underline on the active tab.",
+    "Needs-verification: the right edges of the SOURCE TEXT values ('FIELD NOTES.', 'Inter Bold', '96 px') appear to land a few pixels right of the right edges of the TRANSFORM values ('960, 540', '100%'); confirm both groups share one fixed-width, right-aligned value column.",
+    "Non-blocking: the timeline 'Layers' mode tab is highlighted as a filled blue pill, while the app-level tabs (Composite/Animate/Finish/Review) use a different accent treatment; unifying the two would strengthen the state language."
+  ],
+  "summary": "The Composite preset satisfies the layout contract (menubar, toolbar, Project | viewer | tabbed right column, full-width timeline) and the structural contracts (aligned layer-name/track rows with centred shorter bars, evenly spaced ruler labels, a single playhead at 0:00:01:20 matching the viewer timecode, left-side stopwatch icons, and a waveform with real peaks), with only a stray blue glyph inside the title card and inconsistent value-field chrome in the SOURCE TEXT group as visible defects."
+}

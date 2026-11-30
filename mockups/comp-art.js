@@ -62,10 +62,11 @@
     <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
     <text x="134" y="252" fill="#cfd6e2" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
     <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
-    <!-- アクセントのピリオドは wordmark と同じ text 要素の tspan として置く。
-         別の text 要素で絶対 x を指定すると、字面の実幅(font metrics)と
-         ずれて「S」の上に重なる。tspan なら常に直後へ接続する。 -->
-    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES<tspan dx="14" fill="#5f8dff" font-size="96">.</tspan></text>
+    <!-- アクセントは冒頭の rule とロワーサードの縦棒に集約する。
+         wordmark の直後に置いた小さい矩形は、/reviews でも
+         「編集ハンドルに見える」「不要な点のよう」と毎回指摘された。
+         装飾を足すより、意味のある 2 箇所に絞る。 -->
+    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
     <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
   </g>
 

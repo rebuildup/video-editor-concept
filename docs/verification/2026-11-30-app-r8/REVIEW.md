@@ -39,13 +39,40 @@ gate が `[review] tab-unique: tab "Info" appears in 2 strips of the same column
 reviewer が作業ツリーに scratch script を書き込んでいた。書き込み系 tool を deny し、
 さらに実行の前後で作業ツリーを比較して差分があれば gate を落とすようにした。
 
-### 指示の解像度と誤検出
+### 判定は提案であり、受け取って実測する
 
-撮影は 1600×900 の 1x で、UI 文字は 9〜11px である。r7 の独立レビューは
-「Blurriness を Blurrieness と誤読」「窓端の value cell を clipping と誤読」
-「右揃えの value 列を sawtooth と誤読」といった誤検出を含んでいた。
-spec に判読限界の記述と確度ラベル(`confirmed` / `needs-verification`)を加えた結果、
-r8 の指摘は確度を明示する形に変わった。**受け取った指摘は DOM で実測して裏を取る**。
+撮影は 1600×900 の 1x で、UI 文字は 9〜11px である。r7 の独立レビューには
+「`Blurrieness` という誤字」「窓端の value cell が clipping」「右揃えの value 列が
+sawtooth」といった誤検出が含まれていた。実測すると value cell は x=1504 / right=1592 で
+揃っており、文字は `Blurriness` だった。
+
+spec に判読限界の記述と確度ラベル(`confirmed` / `needs-verification`)を入れた結果、
+r8 の指摘は確度を明示する形に変わった。**受け取った指摘は DOM で実測して裏を取り、
+裏を取れなかったものは直さず、誤りとして記録する。**
+
+### r8 の verdict
+
+| 対象 | verdict | 指摘 |
+| --- | --- | --- |
+| app-animate | approve | 0 |
+| app-finish | approve | 0 |
+| app-composite | approve | 2 minor(1 は実 defect、1 は誤検出) |
+| index | approve | 1 minor(左 nav の下部余白) |
+| app-review | unverified | reviewer 出力の JSON parse 失敗 |
+| system / system-full | unverified | 同上 / quota 枯渇(429) |
+
+reviewer 出力の parse 失敗は tool 側の不具合だった。最初の `{` と最後の `}` の間を
+丸ごと JSON として解釈していたため、後続の散文を含めると壊れる。
+最初の JSON オブジェクトだけを `raw_decode` で読むよう直し、失敗時の書き出しも
+shell の printf から Python の encoder に替えた。修正後の再レビューが r9 になる。
+
+### r8 の指摘の扱い
+
+| 指摘 | 判定 | 対応 |
+| --- | --- | --- |
+| r8 app-composite: wordmark 直後の青い小矩形が編集ハンドルに見える | confirmed | 作品から削除した。アクセントは冒頭の rule とロワーサードの縦棒に集約する。**同じ指摘が r7 / r8 / r11 / r12 と毎回出ている。装飾を足すより、意味のある箇所に絞った** |
+| r8 app-composite: SOURCE TEXT の value cell だけが裸の文字 | **false** | 原寸で切り出した画像では、TRANSFORM と同じ sunken の枠と右揃えが入っている。swatch が値の手前にあるため 1x では長く見えただけ |
+| r8 index: 左 nav の下部が空 | 採用(軽微) | 索引 rail として許容範囲。見た目の追加では埋めない |
 
 ## このラウンドで直したもの
 

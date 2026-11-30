@@ -1,0 +1,32 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "bottom-most section 「ワークスペース」 — the embedded app mockup labelled as the composite preset (region spans the full page width just above the final strip)",
+      "finding": "The embedded application frame is truncated: it shows menubar, toolbar, and the Project | viewer | Effect Controls row, and then simply stops. There is no full-width timeline band (ruler with time labels + layer rows/bars) anywhere below that row, and the frame's own status bar is absent too. The composite preset is defined with a timeline spanning the full width at the bottom, so the specimen shows the preset without its defining element, and the left PROJECT panel and the right Effect Controls column are sliced mid-panel by a hard horizontal edge rather than ending on a panel boundary.",
+      "evidence": "Between the bottom edge of the Project/viewer/Effect Controls row and the final page strip there is no ruler, no tick marks and no layer-bar band; the Project panel's list and the Effect Controls column are cut by a straight line at the specimen's lower edge. The only status-bar-like row on the page is a separate full-width strip at the very bottom (left group of timecode/fps/resolution, right group of two status words), which sits below and outside the mockup rather than inside it."
+    },
+    {
+      "severity": "minor",
+      "area": "section 「複合コンポーネント」 — the band containing the section/property-row specimen and the effect-header specimen",
+      "finding": "The section is not composed across the viewport: it holds only two ~320px-wide specimens, both pushed to the left, and the remaining right-hand ~60% of the 1600px page width is undifferentiated empty background at the same vertical band.",
+      "evidence": "The two labelled specimens (a property-row list and an effect header with a Blurriness row) end roughly a third of the way across the page; to their right the band is flat, unbroken background with no specimen, rule or content out to the page edge."
+    },
+    {
+      "severity": "minor",
+      "area": "section 「映像制作固有コンポーネント」 — the composition-viewer specimen (and the same viewer's equivalent inside the workspace mockup)",
+      "finding": "The composition does not fill its region: a small title-card artwork (a dusk landscape with a FIELD / NOTES lock-up) sits centred as a little box inside a viewer region that is far wider and taller than the artwork, leaving wide empty bands on both sides of it.",
+      "evidence": "In the composition-viewer specimen the card occupies roughly a fifth of the specimen's width and sits alone in a large sunken field; the same proportion holds in the workspace mockup's centre column, where the card is small relative to the viewer well around it."
+    }
+  ],
+  "suggestions": [
+    "needs-verification: in the timeline specimen (section 「映像制作固有コンポーネント」) the two upper layer bars — the rows headed 「Text — Title」 and 「Adjustment — Grade」 — read to me as plain blue/grey rectangles with no label inside them, while the lower footage bar shows keyframe diamonds and the audio row shows a waveform. I could not resolve any glyph inside the two upper bars at 1x, but design-system §5.4.4 asks graphic/text/adjustment bars to carry the layer name (the app screen's bars do), so please confirm whether these bars are labelled.",
+    "needs-verification: in the graph-editor specimen I read a y-axis label at the top left and a time-axis label at the bottom right, and a value scale down the left edge (roughly 140/120/100/80/60/40) with 0s–4s along the bottom; at this resolution the unit in the y label could not be confirmed, so please verify it is the property's own unit rather than a bare number.",
+    "In the 「spacing — 4px 基準」 specimen the 4px and 8px bars are only a few pixels tall/wide on screen and read as specks; the caption explains the 1:1 rule, but a magnifier affordance would make the scale readable.",
+    "The workspace mockup would read better if its frame were given enough height to show the full preset (main row + full-width timeline + status bar) rather than a truncated main row.",
+    "The page's mono specimen labels (10px) sit at the legibility limit in a 1x capture; a slightly larger label size for section captions would survive both screen and screenshot."
+  ],
+  "summary": "This is the design-system component-catalog page rather than an app screen, and it is well composed overall — even section rhythm, one shared token/type system, a legible icon set, a graph editor that names its property and units, and a timeline whose ruler, bars and playhead all share one time model — but the workspace specimen that documents the composite preset is cut off with no full-width timeline at all, and two section bands leave large unexplained dead space."
+}
