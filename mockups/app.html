@@ -91,12 +91,12 @@ const splineAt = (pts, t, tangents) => {
    transform を選択できる。keyframe ごとの外向き補間(out)が segment の
    描画方式(linear / bezier / hold)を決める。 */
 const GRAPH_PROPS = {
-  scale: { layer:'Text — Title', group:'Transform', name:'Scale', unit:'%',
+  scale: { layer:'Text — Title', group:'Transform', name:'Scale', unit:'%', label:1,
     vmin:40, vmax:140, def:'bezier', pts:SCALE_PTS },
-  position: { layer:'Text — Title', group:'Transform', name:'Position X', unit:'px',
+  position: { layer:'Text — Title', group:'Transform', name:'Position X', unit:'px', label:1,
     vmin:880, vmax:1180, def:'linear',
     pts:[{t:0.6,v:960},{t:1.8,v:960},{t:2.6,v:1120},{t:3.4,v:1120}] },
-  opacity: { layer:'Text — Title', group:'Transform', name:'Opacity', unit:'%',
+  opacity: { layer:'Text — Title', group:'Transform', name:'Opacity', unit:'%', label:1,
     vmin:0, vmax:120, def:'linear',
     pts:[{t:0.6,v:0},{t:1.0,v:100}] },
 };
@@ -497,10 +497,10 @@ const svgIcon = (id, px = 11) =>
   `<svg style="width:${px}px;height:${px}px"><use href="icons.svg#${id}"/></svg>`;
 
 const LAYERS = [
-  { kind:'g', icon:'i-wand',  name:'Adjustment — Grade',    in:0,    out:4 },
-  { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', in:0,    out:4, vis:0 },
-  { kind:'n', icon:'i-guide', name:'Null — TitleRig',      in:0,    out:4 },
-  { kind:'g', icon:'i-type',  name:'Text — Title',         cls:'selected', in:0.6, out:3.4,
+  { kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4 },
+  { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0 },
+  { kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4 },
+  { kind:'g', icon:'i-type',  name:'Text — Title', label:1,         cls:'selected', in:0.6, out:3.4,
     solo:1, parent:'Null — TitleRig',
     groups:[
       { name:'Transform', open:true, props:[
@@ -515,7 +515,7 @@ const LAYERS = [
         { name:'Size', v:'42' }, { name:'Fill', v:'#E8E9EC' },
       ]},
     ]},
-  { kind:'g', icon:'i-shape', name:'Shape — Lower Third',  in:0.4,  out:3.0,
+  { kind:'g', icon:'i-shape', name:'Shape — Lower Third', label:4,  in:0.4,  out:3.0,
     parent:'Null — TitleRig', kf:[{p:0.4}],
     groups:[
       { name:'Transform', open:false, props:[
@@ -525,12 +525,12 @@ const LAYERS = [
         { name:'Opacity', v:'100%' },
       ]},
     ]},
-  { kind:'g', icon:'i-shape', name:'Shape — Map Route',    in:0.8,  out:3.6,
+  { kind:'g', icon:'i-shape', name:'Shape — Map Route', label:5,    in:0.8,  out:3.6,
     matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}] },
-  { kind:'g', icon:'i-shape', name:'Shape — Mask_Path',    in:0.8,  out:3.6, vis:0 },
-  { kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', in:0.2,  out:3.8,
+  { kind:'g', icon:'i-shape', name:'Shape — Mask_Path', label:6,    in:0.8,  out:3.6, vis:0 },
+  { kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', label:7, in:0.2,  out:3.8,
     kf:[{p:0.2},{p:0.8}] },
-  { kind:'v', icon:'i-frame', name:'Footage — hero_001',   in:0.2,  out:3.8,
+  { kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1,   in:0.2,  out:3.8,
     kf:[{p:0.3,sel:true},{p:0.7}],
     groups:[
       { name:'Transform', open:true, props:[
@@ -540,12 +540,12 @@ const LAYERS = [
         { name:'Opacity', sw:1, kf:[0.2, 1.0], v:'100%' },
       ]},
     ]},
-  { kind:'v', icon:'i-frame', name:'Footage — broll_042',  in:1.0,  out:3.5, shy:1 },
-  { kind:'g', icon:'i-grid',  name:'Solid — Warm Grade',   in:0,    out:4, lock:1,
+  { kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1 },
+  { kind:'g', icon:'i-grid',  name:'Solid — Warm Grade', label:2,   in:0,    out:4, lock:1,
     kf:[{p:0.5}] },
-  { kind:'a', icon:'i-audio', name:'Audio — VO_take3',     in:0.2,  out:3.7,
+  { kind:'a', icon:'i-audio', name:'Audio — VO_take3', label:3,     in:0.2,  out:3.7,
     kf:[{p:0.6}] },
-  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', in:0.1,  out:3.9 },
+  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9 },
 ];
 const ROW_H = { g:'h-g', n:'h-g', v:'h-v', a:'h-a' };
 const BAR_T = { g:'graphic', n:'null', v:'video', a:'audio' };
@@ -628,7 +628,7 @@ const trackCell = (r) => {
       : '';
     return `<div class="tl-row ${r.cls}${barCls}" data-ctx="layer"><div class="track">
       <div class="layer-bar ${BAR_T[l.kind]}${barCls}"
-           style="left:${t2p(l.in)}%;width:${t2p(dur)}%">
+           style="left:${t2p(l.in)}%;width:${t2p(dur)}%;--lb:var(--label-${l.label})">
         ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
         ${l.kind === 'a' ? waveformSvg()
           : l.kind === 'v' ? filmstrip(dur)
@@ -838,13 +838,13 @@ const graphEditor = () => {
   }).join('');
 
   return `
-  <div class="graph" style="flex:1;position:relative">
+  <div class="graph" style="flex:1;position:relative;--gcol:var(--label-${prop.label || 1})">
     <div class="g-plot">
       <div class="grid-l"></div>
       ${valueTicks.join('')}
       ${timeTicks}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-        <path d="${curve}" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        <path d="${curve}" fill="none" stroke="var(--gcol, var(--accent))" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         ${speedHandles}
       </svg>
       ${handles}
