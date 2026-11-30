@@ -22,7 +22,7 @@ STRATA は 1 つの application である。工程ごとに別ページを用意
 │          │                                               │  Render Queue     │
 │          │                                               │  Scopes           │
 ├──────────┴───────────────────────────────────────────────┴───────────────────┤
-│ F Timeline — layer bars / keyframes / graph editor / work area               │
+│ F Timeline — layer/property/keyframe rows・graph editor・work area        │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -44,7 +44,7 @@ E のタブは作業対象によって内容が変わる。レイヤーを選べ
 | --- | --- | --- |
 | Project | プロジェクトの素材とコンポジションの一覧 | bins・footage・compositions・assets。検索・label・thumbnail |
 | Composition | コンポジションの結果表示 | comp 表示・resolution 切替・guide/safe area・overlay(layer 名・mask・path) |
-| Timeline | 層構造と時間変化の表示・編集 | layer bars・keyframe diamonds・work area・graph editor |
+| Timeline | 層構造と時間変化の表示・編集 | layer/property/keyframe の 3 段行・操作列・layer bars・work area・graph editor |
 | Effect Controls | 選択中レイヤー/エフェクトのパラメータ | transform・effects・mask・matte・audio の値編集 |
 | Effects & Presets | エフェクト・preset の一覧と検索 | category・検索・drag & drop |
 | Preview | プレビュー制御 | quality・resolution・frame rate・cache |
@@ -109,9 +109,22 @@ STRATA は 4 つの独立した状態を同時に持つ。
 | Layer bar ドラッグ | レイヤーの時間位置を移動 |
 | Layer bar 端ドラッグ | レイヤーの in/out をトリム |
 | Keyframe diamond ドラッグ | キーフレームの時間位置を移動 |
-| Graph editor 内ドラッグ | キーフレームの値・速度を編集 |
+| Graph editor 内ドラッグ | キーフレームの値・速度・接線を編集 |
 | Composition viewer ドラッグ | 選択レイヤーの位置を変更(transform) |
+| Composition viewer ハンドル | 選択レイヤーの位置・拡大・回転を直接編集する overlay |
 | Scroll | タイムラインの時間スクロール。Cmd/Ctrl+scroll でズーム |
+| 右クリック | 対象固有のコンテキストメニューを開く(§4.4) |
+
+### 4.4 コンテキストメニュー
+
+制作対象ごとに固有のメニューを持つ。項目はその対象に対して実際に行える操作で構成し、メニューの階層は 1 段までとする。
+
+| 対象 | メニューの内容 |
+| --- | --- |
+| レイヤー行・レイヤーバー | 表示切替・Solo・Lock・複製・分割・削除・Pre-compose・マット設定・親の指定・レイヤー名の変更 |
+| プロパティ行 | キーフレーム化の切替・すべてのキーフレームを削除・グラフエディターで表示・補間の一括変更 |
+| キーフレーム diamond | キーフレームを削除・補間の変更(linear / bezier / hold)・キーフレーム補助 |
+| コンポジションビューア | 選択レイヤーの変形・ガイドの表示切替・解像度の変更・ビューのリセット |
 
 ## 5. 情報の所在
 
@@ -164,6 +177,8 @@ STRATA は 4 つの独立した状態を同時に持つ。
 | 複数 footage の比較 | C Project(選択)→ D Composition |
 | Composition | F Timeline(表示対象)、D Composition(結果) |
 | Layer stack | F Timeline |
+| Layer controls | F Timeline |
+| Property rows | F Timeline |
 | Layer types | F Timeline、E Effect Controls |
 | Transform | E Effect Controls、D Composition |
 | Pre-compose | F Timeline、Cmd/Ctrl+Shift+C |
