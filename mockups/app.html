@@ -87,10 +87,6 @@ const splineAt = (pts, t, tangents) => {
   const h11 = u*u*u - u*u;
   return h00*p0.v + h10*h*tangents[i] + h01*p1.v + h11*h*tangents[i+1];
 };
-/* playhead 時刻の Scale 値。Effect Controls と Graph の両方がこれを使う。 */
-const SCALE_TANGENTS = monotoneTangents(SCALE_PTS);
-const scaleAtPlayhead = () => Math.round(splineAt(SCALE_PTS, PLAYHEAD_T, SCALE_TANGENTS));
-
 /* Graph Editor の対象プロパティ。timeline の prop row で keyframe 化された
    transform を選択できる。keyframe ごとの外向き補間(out)が segment の
    描画方式(linear / bezier / hold)を決める。 */
@@ -108,6 +104,38 @@ const propKey = GRAPH_PROPS[Q.get('prop')] ? Q.get('prop') : 'scale';
 const gmode = Q.get('gmode') === 'speed' ? 'speed' : 'value';
 const INTERPS = ['linear','bezier','hold'];
 const qinterp = INTERPS.includes(Q.get('interp')) ? Q.get('interp') : null;
+
+/* 選択 keyframe の index。graph editor・値評価・補間 UI が同じ対象を指す。 */
+const graphSelIdx = () => {
+  const n = GRAPH_PROPS[propKey].pts.length;
+  return n > 2 ? 1 : 0;
+};
+const graphInterp = () => qinterp ?? GRAPH_PROPS[propKey].def;
+
+/* 補間を含むプロパティ値の唯一の評価器。
+   graph editor の readout・Effect Controls の値・timeline の現在値は
+   すべてこの関数から値を取る。別々に値を書くと、同じ時刻の同じ
+   プロパティが別の値を報告する(r11 で実測された 126% vs 109% の混在)。
+   segment の補間は graph editor と同じ規則: 選択 keyframe の外向き補間を
+   qinterp(なければ property 既定)で上書きし、残りは keyframe ごとの out。 */
+const propValueAt = (key, t) => {
+  const prop = GRAPH_PROPS[key];
+  const pts = prop.pts.map((p, i) =>
+    i === graphSelIdx() ? { ...p, out: graphInterp() } : { ...p });
+  const modes = pts.map((p, i) => i < pts.length - 1 ? (p.out ?? prop.def) : null);
+  const tangents = monotoneTangents(pts);
+  if (t <= pts[0].t) return pts[0].v;
+  if (t >= pts[pts.length-1].t) return pts[pts.length-1].v;
+  let i = 0;
+  while (i < pts.length - 2 && pts[i+1].t < t) i++;
+  const m = modes[i];
+  if (m === 'hold') return pts[i].v;
+  if (m === 'linear') {
+    const u = (t - pts[i].t) / (pts[i+1].t - pts[i].t);
+    return pts[i].v + u * (pts[i+1].v - pts[i].v);
+  }
+  return splineAt(pts, t, tangents);
+};
 
 
 /* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
@@ -225,17 +253,20 @@ const compTabs = `
 const compArt = (uid, tcText) => window.STRATA_COMP_ART({ uid, timecode: tcText });
 
 /* viewer は領域いっぱいに広がり、frame はその中で 16:9 に収まる。
-   高さを固定すると広い領域の中で小さく描かれて余白が残る。 */
-const viewer = () => `
-<div class="viewer">
-  <div class="frame" data-ctx="viewer">${compArt('app')}
-    <div class="vsel" id="vsel" style="left:4%;top:14%;width:46%;height:60%">
+   高さを固定すると広い領域の中で小さく描かれて余白が残る。
+   authoring(制作)と review(確認・出力)で状態を分ける:
+   選択 overlay・直接操作・対象メニューは制作時だけに出し、
+   確認時は結果だけを見る。 */
+const viewer = (authoring = true) => `
+<div class="viewer${authoring ? '' : ' review'}">
+  <div class="frame"${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app')}
+    ${authoring ? `<div class="vsel" id="vsel" style="left:4%;top:14%;width:46%;height:60%">
       <div class="vmove"></div>
       <div class="vrot"></div>
       <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
       <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
       <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
-    </div>
+    </div>` : '<div class="vstate">OUTPUT PREVIEW</div>'}
   </div>
   <div class="res">1920×1080 · Fit · 29.97</div>
   <div class="tc">${tc(PLAYHEAD_T)}</div>
@@ -268,10 +299,10 @@ const effectControls = `
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
     <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${scaleAtPlayhead()}, ${scaleAtPlayhead()}%</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">${Math.round(propValueAt('position', PLAYHEAD_T))}, 540</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span><span class="p-value keyed">${Math.round(propValueAt('opacity', PLAYHEAD_T))}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value"><span>Null — TitleRig</span></span></div>
     </div>
   </div>
@@ -541,6 +572,17 @@ LAYERS.forEach(l => {
   });
 });
 
+/* timeline の現在値も propValueAt に一本化する。
+   GRAPH_PROPS が対象とする Text — Title の transform だけ動的に評価し、
+   それ以外のプロパティはモデルの静的な値をそのまま表示する。 */
+const TL_PROP_KEYS = { 'Text — Title': { Position:'position', Scale:'scale', Opacity:'opacity' } };
+const tlPropValue = (l, p) => {
+  const key = TL_PROP_KEYS[l.name]?.[p.name];
+  if (!key) return p.v || '';
+  const v = propValueAt(key, PLAYHEAD_T);
+  return key === 'position' ? `${Math.round(v)}, 540` : `${Math.round(v)}%`;
+};
+
 const headCell = (r) => {
   if (r.type === 'layer') {
     const l = r.l;
@@ -556,7 +598,7 @@ const headCell = (r) => {
   if (r.type === 'prop')
     return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
       <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
-      <span class="pname">${r.p.name}</span><span class="pval">${r.p.v || ''}</span></div></div>`;
+      <span class="pname">${r.p.name}</span><span class="pval">${tlPropValue(r.l, r.p)}</span></div></div>`;
 };
 
 const trackCell = (r) => {
@@ -638,13 +680,6 @@ const timeline = (graph = false) => `
   ${tlCore(graph)}
 </div>`;
 
-/* 選択中 keyframe(selIdx)の外向き補間。URL の interp 指定がなければ
-   property の既定値を使う。graphEditor と interp select の両方が参照する。 */
-const graphSelIdx = () => {
-  const n = GRAPH_PROPS[propKey].pts.length;
-  return n > 2 ? 1 : 0;
-};
-const graphInterp = () => qinterp ?? GRAPH_PROPS[propKey].def;
 /* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
    値軸は対象プロパティの値域、横軸は time(s)。目盛は等間隔で、値ラベルは mono。
    speed mode では縦軸を |dv/dt| に置き換える。 */
@@ -659,20 +694,9 @@ const graphEditor = () => {
   const modes = pts.map((p, i) => i < pts.length - 1 ? (p.out ?? prop.def) : null);
   const tangents = monotoneTangents(pts);
 
-  /* 値→y(%)と時刻→x(%)の写像。value / speed で縦軸の意味だけが変わる。 */
-  const valueAt = (t) => {
-    if (t <= pts[0].t) return pts[0].v;
-    if (t >= pts[pts.length - 1].t) return pts[pts.length - 1].v;
-    let i = 0;
-    while (i < pts.length - 2 && pts[i+1].t < t) i++;
-    const m = modes[i];
-    if (m === 'hold') return pts[i].v;
-    if (m === 'linear') {
-      const u = (t - pts[i].t) / (pts[i+1].t - pts[i].t);
-      return pts[i].v + u * (pts[i+1].v - pts[i].v);
-    }
-    return splineAt(pts, t, tangents);
-  };
+  /* 値の評価は propValueAt に一本化する。ここで別式を書くと
+     readout と inspector/timeline の値がずれる(実測された欠陥)。 */
+  const valueAt = (t) => propValueAt(propKey, t);
   const speedAt = (t) => {
     const e = 0.02;
     const a = Math.max(pts[0].t, t - e), b = Math.min(pts[pts.length - 1].t, t + e);
@@ -844,7 +868,7 @@ function stageFinish(){
     ${projectPanel}
     <div class="splitter h"></div>
     <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
-      ${compTabs}${viewer()}
+      ${compTabs}${viewer(false)}
       <div class="splitter v"></div>
       <div style="height:196px;flex:none">${scopesPanel}</div>
     </div>
@@ -859,7 +883,7 @@ function stageReview(){
     ${projectPanel}
     <div class="splitter h"></div>
     <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
-      ${compTabs}${viewer()}
+      ${compTabs}${viewer(false)}
     </div>
     <div class="splitter h"></div>
     <div class="right panel" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>
@@ -912,10 +936,19 @@ document.querySelectorAll('[data-gmode]').forEach(b =>
 const cmi = (label, o = {}) =>
   `<div class="cmi${o.dis ? ' disabled' : ''}"><span class="ck">${o.on ? svgIcon('i-check', 11) : ''}</span>`
   + `<span class="cl">${label}</span>${o.kbd ? `<span class="ckbd">${o.kbd}</span>` : ''}</div>`;
+/* 補間メニューの on 状態は graph editor・補間 select と同じ
+   graphInterp()(URL 指定または property 既定)を映す。
+   メニューごとに別の既定を書くと、同じ対象が別の状態を示す。 */
+const GI = graphInterp();
+const INTERP_MENU = [
+  cmi('Linear', { on: GI === 'linear' }),
+  cmi('Auto Bezier', { on: GI === 'bezier' }),
+  cmi('Hold', { on: GI === 'hold' }),
+].join('');
 const MENUS = {
   layer: [
-    cmi('Hide Layer', { kbd:'Ctrl+H' }), '|',
-    cmi('Solo', { kbd:'Ctrl+M' }), cmi('Lock Layer'), cmi('Shy'), '|',
+    cmi('Hide Layer', { kbd:'⇧⌘H' }), '|',
+    cmi('Solo', { kbd:'⌃M' }), cmi('Lock Layer'), cmi('Shy'), '|',
     cmi('Duplicate', { kbd:'⌘D' }), cmi('Split Layer', { kbd:'⌘K', dis:true }), '|',
     cmi('Pre-compose…', { dis:true }), cmi('Rename Layer…'), '|',
     cmi('Track Matte', { dis:true }), cmi('Set Parent…', { dis:true }),
@@ -929,12 +962,12 @@ const MENUS = {
     cmi('Delete All Keyframes', { kbd:'⌥⌘K', dis:true }), '|',
     cmi('Show in Graph Editor'), '|',
     '<div class="csec">INTERPOLATION</div>',
-    cmi('Linear'), cmi('Auto Bezier', { on:true }), cmi('Hold'),
+    INTERP_MENU,
   ].join(''),
   kf: [
     cmi('Delete Keyframe', { kbd:'⌫' }), '|',
     '<div class="csec">INTERPOLATION</div>',
-    cmi('Linear'), cmi('Auto Bezier', { on:true }), cmi('Hold'), '|',
+    INTERP_MENU, '|',
     cmi('Linearize Temporal Interpolation'), cmi('Easy Ease', { kbd:'F9' }),
   ].join(''),
   viewer: [
@@ -970,6 +1003,16 @@ document.addEventListener('contextmenu', e => {
   const t = e.target.closest('[data-ctx]');
   if (!t) return;
   e.preventDefault();
+  /* 右クリックは対象を選択してから menu を開く(AE と同じ)。
+     menu の on 状態はその選択に従う。 */
+  const row = t.closest('.tl-row');
+  if (row) {
+    const body = row.closest('.tl-body') || document;
+    body.querySelectorAll('.tl-row.selected').forEach(el => el.classList.remove('selected'));
+    row.classList.add('selected');
+  }
+  /* menu は pointer の位置に出し、viewport と statusbar の内側に clamp する。
+     対象から切り離れた場所には出さない。 */
   openMenu(t.dataset.ctx, e.clientX, e.clientY);
 });
 document.addEventListener('pointerdown', e => {

@@ -657,6 +657,15 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   width: 1px; height: 17px; margin-left: -0.5px; background: var(--accent); }
 .vsel .vmove { position: absolute; inset: 0; pointer-events: auto; cursor: move; }
 
+/* ---------- viewer review state ----------
+   確認・出力画面では選択 overlay を出さず、代わりに状態を示す小さな
+   badge を frame の上に置く。制作用の操作 affordance と結果表示を
+   同じ viewer 内で混ぜない。 */
+.viewer .vstate { position: absolute; right: var(--space-2); top: var(--space-2);
+  font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: .06em;
+  color: var(--ink-secondary); background: rgba(15,16,19,.8);
+  padding: 2px var(--space-1); border-radius: var(--radius-sm); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
