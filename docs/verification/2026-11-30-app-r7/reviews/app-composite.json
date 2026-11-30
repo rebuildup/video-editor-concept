@@ -1,0 +1,23 @@
+{
+  "image": "app-composite.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Timeline — Audio — ambient_loop lane (bottom-most track, full-width timeline)",
+      "finding": "The audio clip does not read as a waveform: it is drawn as an essentially flat, hairline-thin band running along the lane centre with a single shallow lens-shaped bulge around the middle-left, so there are no alternating peaks and troughs.",
+      "evidence": "Across the whole lane (x≈255–1565) the light band stays at a near-constant vertical thickness hugging the centre line; only around x≈600–850 is there a low, flat arc. A real waveform envelope should show repeated vertical excursions above and below the centre."
+    }
+  ],
+  "suggestions": [
+    "Needs-verification — Timeline ruler: the second labels (0:00:00:00 / 0:00:01:00 / 0:00:02:00 / 0:00:03:00) are evenly spaced (~340 px apart), but I also see full-height vertical teal separators at roughly x≈360, 735, 1108 and 1425 (~373 px pitch) that do not coincide with any label. If those are the second gridlines, the ruler's tick marks are on a different pitch from its labels. Please confirm at 2x which is authoritative.",
+    "Needs-verification — Comp viewer framing: the artwork appears to start flush at the viewer's left edge (x≈283) but to stop around x≈1170, leaving an unexplained dark strip before the viewer panel edge at ≈1281 with no matching margin on the left. I read the title-card artwork, the 'EP.04' mark and the rule beside it as all ending at that same right boundary; please confirm the comp is not left-aligned/letterboxed inside the viewer.",
+    "Needs-verification — Effect Controls value column: in SOURCE TEXT the values I read as 'FIELD NOTES.', 'Inter Bold', '96 px' and '#e8e9ec' sit at differing left edges inside differently sized boxes, whereas the TRANSFORM values ('960, 540', '109, 109%', '0°', '100%') all end on one common right edge. Judge the SOURCE TEXT cells by their shaded rectangle edges, not the text, to confirm whether one fixed-width right-aligned column is really in force.",
+    "Needs-verification — Effect Controls, 'Text' property row: the value field at the far right looks as if it runs into the window edge; the final glyph and the field's right border may be cut. Please check at 2x.",
+    "Comp viewer content: a small saturated blue square sits immediately after the word 'NOTES' (approx. x=735, y=390). It reads either as a deliberate accent block on the title card or as a leaked selection handle — please confirm it is intended artwork.",
+    "State expression: the active 'Effect Controls' tab does not show a clearly visible accent underline at 1x (the 'Composite' preset chip in the toolbar does show an accent fill). Please confirm the active-tab underline exists and is legible at normal density.",
+    "Toolbar/timeline redundancy: a 'Snap' chip sits in the top toolbar and a second 'Snap' control sits at the right of the timeline header. Consider labelling or removing one so the two are not read as the same control.",
+    "Effect Controls header: the 'Text — Title' row ends with an unlabeled circular glyph at the far right edge, which reads as a floating button; consider giving it a tooltip/label or removing it."
+  ],
+  "summary": "The Composite preset satisfies the layout contract (full-width timeline, Effect Controls present, playhead at 0:00:01:20 consistent across ruler, bars, viewer and status bar) and the comp reads as a finished title card, but the audio lane's flat, peakless waveform is a confirmed contract violation; remaining items (ruler gridline pitch, viewer dead space, value-column alignment) need 2x verification."
+}
