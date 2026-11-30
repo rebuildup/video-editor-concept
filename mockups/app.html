@@ -245,6 +245,20 @@ const effectControls = `
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${scaleAtPlayhead()}, ${scaleAtPlayhead()}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value">Null — TitleRig</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span></div>
+    <div class="s-body">
+      <div class="effect-head" style="padding:0">
+        <input type="checkbox" checked><span class="ename">Mask 1</span>
+        <span class="spacer"></span>
+        <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-mask"/></svg></span>
+      </div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Path</span><span class="p-value">Rectangle</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span><span class="p-value">100%</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span><span class="p-value">0 px</span></div>
     </div>
   </div>
   <div class="effect-head">
@@ -402,25 +416,169 @@ const infoPanel = `
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span><span class="p-value">0:00:04:00</span></div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span><span class="p-value">5</span></div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span><span class="p-value">13</span></div>
   </div>
 </div>`;
 
 /* タイムラインの content model。
-   各レイヤーは in/out(秒)と keyframe(秒)を宣言し、描画時に t2p で % に変換する。
-   キーフレーム位置は layer bar 内の相対位置(%)で_owned する。 */
+   行は layer / group / property / keyframe row の段で構成する。
+   head 列と track 列は同じ行モデル(ROWS)から生成し、行高クラスを共有する。
+   別々に行を組み立てると 1:1 対応が崩れる(実測された欠陥クラス)。
+
+   kind: g = graphic 系(text/shape/adjustment/null), v = video, a = audio
+   ops : vis / solo / lock / shy / parent / matte — レイヤー行の操作列。
+         AE と同じく種類を問わず同じ位置に置く。 */
+const svgIcon = (id, px = 11) =>
+  `<svg style="width:${px}px;height:${px}px"><use href="icons.svg#${id}"/></svg>`;
+
 const LAYERS = [
-  {kind:'g', name:'Adjustment — Grade', cls:'', in:0,    out:4,    kf:[]},
-  {kind:'g', name:'Text — Title',       cls:'selected', in:0.6, out:3.4,
-   kf:[{p:0.18,sel:true},{p:0.52},{p:0.84}]},
-  {kind:'g', name:'Shape — Lower Third',cls:'', in:0.4, out:3.0, kf:[{p:0.4}]},
-  {kind:'v', name:'Footage — hero_001', cls:'', in:0.2, out:3.8, kf:[]},
-  {kind:'a', name:'Audio — ambient_loop',cls:'', in:0.1, out:3.9, kf:[]},
+  { kind:'g', icon:'i-wand',  name:'Adjustment — Grade',    in:0,    out:4 },
+  { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', in:0,    out:4, vis:0 },
+  { kind:'n', icon:'i-guide', name:'Null — TitleRig',      in:0,    out:4 },
+  { kind:'g', icon:'i-type',  name:'Text — Title',         cls:'selected', in:0.6, out:3.4,
+    solo:1, parent:'Null — TitleRig',
+    groups:[
+      { name:'Transform', open:true, props:[
+        { name:'Anchor Point' },
+        { name:'Position', sw:1, kf:[0.6, 3.4] },
+        { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4] },
+        { name:'Rotation' },
+        { name:'Opacity', sw:1, kf:[0.6, 1.0] },
+      ]},
+      { name:'Text', open:false, props:[
+        { name:'Source Text' }, { name:'Font' }, { name:'Size' }, { name:'Fill' },
+      ]},
+    ]},
+  { kind:'g', icon:'i-shape', name:'Shape — Lower Third',  in:0.4,  out:3.0,
+    parent:'Null — TitleRig', kf:[{p:0.4}] },
+  { kind:'g', icon:'i-shape', name:'Shape — Map Route',    in:0.8,  out:3.6,
+    matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}] },
+  { kind:'g', icon:'i-shape', name:'Shape — Mask_Path',    in:0.8,  out:3.6, vis:0 },
+  { kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', in:0.2,  out:3.8,
+    kf:[{p:0.2},{p:0.8}] },
+  { kind:'v', icon:'i-frame', name:'Footage — hero_001',   in:0.2,  out:3.8,
+    kf:[{p:0.3,sel:true},{p:0.7}] },
+  { kind:'v', icon:'i-frame', name:'Footage — broll_042',  in:1.0,  out:3.5, shy:1 },
+  { kind:'g', icon:'i-grid',  name:'Solid — Warm Grade',   in:0,    out:4, lock:1,
+    kf:[{p:0.5}] },
+  { kind:'a', icon:'i-audio', name:'Audio — VO_take3',     in:0.2,  out:3.7,
+    kf:[{p:0.6}] },
+  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', in:0.1,  out:3.9 },
 ];
-const ROW_CLASS = {g:'h-g', a:'h-a', v:'h-v'};
-const BAR_CLASS = {g:'graphic', a:'audio', v:'video'};
-/* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
-   値軸は Scale(%)、横軸は time(s)。目盛は等間隔で、値ラベルは mono。 */
+const ROW_H = { g:'h-g', n:'h-g', v:'h-v', a:'h-a' };
+const BAR_T = { g:'graphic', n:'null', v:'video', a:'audio' };
+
+/* レイヤー行の操作列。列の順序は docs/concept/product-definition.md
+   「レイヤー行の操作列」に従う。 */
+const opCol = (icon, on, title) =>
+  `<span class="opcol${on ? ' on' : ''}" title="${title}">${svgIcon(icon)}</span>`;
+const layerOps = (l) => `<span class="ops">
+  ${opCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
+  ${opCol('i-solo', !!l.solo, 'Solo')}
+  ${opCol('i-lock', !!l.lock, l.lock ? 'Unlock layer' : 'Lock layer')}
+  ${opCol('i-shy', !!l.shy, 'Shy')}
+  ${opCol('i-parent', !!l.parent, l.parent ? `Parent: ${l.parent}` : 'No parent')}
+  ${opCol('i-mask', !!l.matte, l.matte || 'No track matte')}
+</span>`;
+
+/* ROWS: head 列と track 列が共有する唯一の行モデル。
+   layer 行の直下に、展開された group → property → keyframe row が続く。 */
+const ROWS = [];
+LAYERS.forEach(l => {
+  ROWS.push({ type:'layer', l, cls:ROW_H[l.kind] });
+  (l.groups || []).forEach(g => {
+    ROWS.push({ type:'group', l, g, cls:'h-s' });
+    if (!g.open) return;
+    g.props.forEach(p => {
+      ROWS.push({ type:'prop', l, p, cls:'h-s' + (p.sel ? ' selected' : '') });
+      if (p.kf) ROWS.push({ type:'kf', l, p, cls:'h-s' });
+    });
+  });
+});
+
+const headCell = (r) => {
+  if (r.type === 'layer') {
+    const l = r.l;
+    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}"><div class="head" style="width:100%">
+      <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
+      <span class="ticon">${svgIcon(l.icon)}</span>
+      <span class="lname">${l.name}</span>${layerOps(l)}</div></div>`;
+  }
+  if (r.type === 'group')
+    return `<div class="tl-row h-s"><div class="head"><span style="width:18px"></span>
+      <span class="twirl${r.g.open ? ' open' : ''}">${svgIcon(r.g.open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
+      <span class="pname">${r.g.name}</span></div></div>`;
+  if (r.type === 'prop')
+    return `<div class="tl-row ${r.cls}"><div class="head"><span style="width:32px"></span>
+      <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
+      <span class="pname">${r.p.name}</span></div></div>`;
+  /* keyframe row: head は indent だけ。diamond は track 列が担う */
+  return `<div class="tl-row h-s"><div class="head"><span style="width:46px"></span></div></div>`;
+};
+
+const trackCell = (r) => {
+  if (r.type === 'layer') {
+    const l = r.l, dur = l.out - l.in;
+    const barCls = `${l.cls ? ' ' + l.cls : ''}${l.kind === 'n' ? ' null' : ''}`;
+    /* 展開中の layer は keyframe を property / keyframe row に委ね、
+       bar 上の集約 diamond は出さない(AE と同じ) */
+    const kf = (!l.groups && l.kf)
+      ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
+      : '';
+    return `<div class="tl-row ${r.cls}${barCls}"><div class="track">
+      <div class="layer-bar ${BAR_T[l.kind]}${barCls}"
+           style="left:${t2p(l.in)}%;width:${t2p(dur)}%">
+        ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
+        ${l.kind === 'a' ? waveformSvg()
+          : l.kind === 'v' ? filmstrip(dur)
+          : l.kind === 'g' ? `<span class="bar-label">${l.name}</span>` : ''}
+        ${kf}
+      </div>
+    </div></div>`;
+  }
+  if (r.type === 'kf') {
+    /* 選択 diamond は playhead に最も近い keyframe */
+    const selI = r.p.kf.reduce((bi, t, i) =>
+      Math.abs(t - PLAYHEAD_T) < Math.abs(r.p.kf[bi] - PLAYHEAD_T) ? i : bi, 0);
+    return `<div class="tl-row ${r.cls}"><div class="track">${r.p.kf.map((t, i) =>
+      `<div class="kfd${i === selI ? ' sel' : ''}" style="left:${t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
+  }
+  return `<div class="tl-row ${r.cls}"><div class="track"></div></div>`;
+};
+
+const tlCore = (graph = false) => `
+  <div class="tl" style="flex:1;min-height:0">
+    <div class="tl-ruler"><div class="tl-corner"></div>
+      <div class="tl-ticks">
+        ${rulerTicks()}
+        <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
+        <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
+      </div>
+    </div>
+    ${graph
+      ? `<div style="flex:1;display:flex;flex-direction:column;min-height:0">${graphEditor()}</div>`
+      : `<div class="tl-body">
+          <div class="tl-head">${ROWS.map(headCell).join('')}</div>
+          <div class="tl-rows-wrap"><div class="tl-rows">${ROWS.map(trackCell).join('')}</div>
+            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
+          </div>
+        </div>`}
+  </div>`;
+
+const timeline = (graph = false) => `
+<div class="panel" style="flex:none;height:${graph ? 340 : 320}px;display:flex;flex-direction:column">
+  <div class="panel-head" style="flex:none">
+    <span class="title">Timeline</span>
+    <div class="seg" style="margin-left:var(--space-2)">
+      <button class="${!graph ? 'active' : ''}">Layers</button>
+      <button class="${graph ? 'active' : ''}"><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
+    </div>
+    <span class="spacer"></span>
+    ${graph ? `<span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>Text — Title · Transform · Scale</span>` : ''}
+    <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
+  </div>
+  ${tlCore(graph)}
+</div>`;
 const graphEditor = () => {
   const PROP = SCALE_PROP;
   const UNIT = SCALE_UNIT;
@@ -524,69 +682,6 @@ const filmstrip = (dur) => {
   return out + '</div>';
 };
 
-const timeline = (graph=false) => `
-<div class="panel" style="flex:none;height:${graph?340:284}px;display:flex;flex-direction:column">
-  <div class="panel-head" style="flex:none">
-    <span class="title">Timeline</span>
-    <div class="seg" style="margin-left:var(--space-2)">
-      <button class="${!graph?'active':''}">Layers</button>
-      <button class="${graph?'active':''}"><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
-    </div>
-    <span class="spacer"></span>
-    ${graph ? `<span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>Text — Title · Transform · Scale</span>` : ''}
-    <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
-  </div>
-  <div style="flex:1;display:flex;min-height:0">
-    ${graph ? `<div style="flex:1;display:flex;flex-direction:column">
-      <div class="tl-ruler"><div class="tl-corner"></div>
-        <div class="tl-ticks">
-          ${rulerTicks()}
-          <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
-          <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
-        </div>
-      </div>
-      ${graphEditor()}
-    </div>` : `
-    <div class="tl" style="flex:1;display:flex;min-height:0">
-      <div style="flex:1;display:flex;flex-direction:column;min-width:0">
-        <div class="tl-ruler"><div class="tl-corner"></div>
-          <div class="tl-ticks">
-            ${rulerTicks()}
-            <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
-            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
-          </div>
-        </div>
-        <div class="tl-body" style="flex:1">
-          <div class="tl-head">
-            ${LAYERS.map(l => `
-            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="head" style="width:100%">
-              ${l.kind==='g'
-                ? `<svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg>`
-                : `<span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>`}
-              <span class="lname">${l.name}</span>
-            </div></div>`).join('')}
-          </div>
-          <div class="tl-rows" style="flex:1">
-            ${LAYERS.map(l => `
-            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="track">
-              <div class="layer-bar ${BAR_CLASS[l.kind]}${l.cls?' '+l.cls:''}"
-                   style="left:${t2p(l.in)}%;width:${t2p(l.out - l.in)}%">
-                <div class="trim l"></div><div class="trim r"></div>
-                ${l.kind==='a' ? waveformSvg()
-                  : l.kind==='v' ? filmstrip(l.out - l.in)
-                  : `<span class="bar-label">${l.name}</span>`}
-                ${l.kf.map(k =>
-                  `<div class="kfd${k.sel?' sel':''}" style="left:${(k.p*100).toFixed(2)}%"></div>`).join('')}
-              </div>
-            </div></div>`).join('')}
-            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
-          </div>
-        </div>
-      </div>
-    </div>`}
-  </div>
-</div>`;
-
 const statusbar = `
 <div class="statusbar">
   <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
@@ -651,51 +746,34 @@ function stageReview(){
     <div class="right panel" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>
   </div>
   <div class="splitter v"></div>
-  <div class="panel" style="height:288px;flex:none">
+  <div class="panel" style="height:320px;flex:none">
     <div class="panel-head"><span class="title">Timeline — review</span></div>
-    <div class="tl" style="flex:1;display:flex;min-height:0">
-      <div style="flex:1;display:flex;flex-direction:column;min-width:0">
-        <div class="tl-ruler"><div class="tl-corner"></div>
-          <div class="tl-ticks">
-            ${rulerTicks()}
-            <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
-            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
-          </div>
-        </div>
-        <div class="tl-body" style="flex:1">
-          <div class="tl-head">
-            ${LAYERS.map(l => `
-            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="head" style="width:100%">
-              ${l.kind==='g'
-                ? `<svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg>`
-                : `<span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>`}
-              <span class="lname">${l.name}</span>
-            </div></div>`).join('')}
-          </div>
-          <div class="tl-rows" style="flex:1">
-            ${LAYERS.map(l => `
-            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="track">
-              <div class="layer-bar ${BAR_CLASS[l.kind]}${l.cls?' '+l.cls:''}"
-                   style="left:${t2p(l.in)}%;width:${t2p(l.out - l.in)}%">
-                <div class="trim l"></div><div class="trim r"></div>
-                ${l.kind==='a' ? waveformSvg()
-                  : l.kind==='v' ? filmstrip(l.out - l.in)
-                  : `<span class="bar-label">${l.name}</span>`}
-                ${l.kf.map(k =>
-                  `<div class="kfd${k.sel?' sel':''}" style="left:${(k.p*100).toFixed(2)}%"></div>`).join('')}
-              </div>
-            </div></div>`).join('')}
-            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    ${tlCore(false)}
   </div>
   </div>${statusbar}`;
 }
 
 const stages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};
 document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage]||stageComposite)();
+
+/* head 列と track 列は別々の scroll container。行高が一致していても
+   scroll がずれると対応が崩れるため、scrollTop を同期する。
+   初期位置は展開した layer の塊が読めるよう Text — Title に合わせる。 */
+document.querySelectorAll('.tl-body').forEach(body => {
+  const head = body.querySelector('.tl-head');
+  const wrap = body.querySelector('.tl-rows-wrap');
+  const rows = wrap && wrap.querySelector('.tl-rows');
+  if (!head || !rows) return;
+  head.addEventListener('scroll', () => { rows.scrollTop = head.scrollTop; });
+  rows.addEventListener('scroll', () => { head.scrollTop = rows.scrollTop; });
+  const target = [...rows.querySelectorAll('.tl-row')].find(r =>
+    r.querySelector('.bar-label')?.textContent === 'Text — Title');
+  if (target) {
+    const y = Math.max(0, target.offsetTop - 10);
+    head.scrollTop = rows.scrollTop = y;
+  }
+});
+
 </script>
 </body>
 </html>
