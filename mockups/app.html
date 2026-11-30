@@ -123,8 +123,14 @@ const graphInterp = () => qinterp ?? GRAPH_PROPS[propKey].def;
    qinterp(なければ property 既定)で上書きし、残りは keyframe ごとの out。 */
 const propValueAt = (key, t) => {
   const prop = GRAPH_PROPS[key];
+  /* sel/interp の上書きは graph editor が今編集している対象
+     (key === propKey)にだけ効く。他 property の値はその property
+     自身の keyframe 補間で評価する。ここを分けないと、graph の
+     対象を変えるたびに Effect Controls の別 property の値が
+     変わる(実測: prop=position で Scale が 109%→110%)。 */
+  const isTarget = key === propKey;
   const pts = prop.pts.map((p, i) =>
-    i === graphSelIdx() ? { ...p, out: graphInterp() } : { ...p });
+    isTarget && i === graphSelIdx() ? { ...p, out: graphInterp() } : { ...p });
   const modes = pts.map((p, i) => i < pts.length - 1 ? (p.out ?? prop.def) : null);
   const tangents = monotoneTangents(pts);
   if (t <= pts[0].t) return pts[0].v;
@@ -260,7 +266,15 @@ const compTabs = `
 
 /* Comp 作品は共有モジュール(mockups/comp-art.js)から読む。
    カタログ(system.html)も同じ作品を共有する。 */
-const compArt = (uid, tcText) => window.STRATA_COMP_ART({ uid, timecode: tcText });
+const compArt = (uid, xf) => window.STRATA_COMP_ART({ uid, xf });
+/* viewer に映す transform は propValueAt の評価値そのもの。
+   graph・inspector・timeline と同じ時刻・同じ補間で、作品の見た目が
+   「今の値」を示す。catalog は xf を渡さず静的作品のまま。 */
+const viewerXf = () => ({
+  s: propValueAt('scale', PLAYHEAD_T) / 100,
+  o: propValueAt('opacity', PLAYHEAD_T) / 100,
+  dx: propValueAt('position', PLAYHEAD_T) - 960,
+});
 
 /* viewer は領域いっぱいに広がり、frame はその中で 16:9 に収まる。
    高さを固定すると広い領域の中で小さく描かれて余白が残る。
@@ -269,7 +283,7 @@ const compArt = (uid, tcText) => window.STRATA_COMP_ART({ uid, timecode: tcText 
    確認時は結果だけを見る。 */
 const viewer = (authoring = true) => `
 <div class="viewer${authoring ? '' : ' review'}">
-  <div class="frame"${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app')}
+  <div class="frame"${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
     ${authoring ? `<div class="vsel" id="vsel" style="left:4%;top:14%;width:46%;height:60%">
       <div class="vmove"></div>
       <div class="vrot"></div>
@@ -827,8 +841,11 @@ const graphEditor = () => {
       dx /= len; dy /= len;
       const L = 5; /* handle の長さ(%座標) */
       const cx = t2p(p.t), cy = v2p(speedAt(p.t));
-      speedHandles += `<line x1="${(cx - dx*L).toFixed(2)}" y1="${(cy - dy*L).toFixed(2)}" `
-        + `x2="${(cx + dx*L).toFixed(2)}" y2="${(cy + dy*L).toFixed(2)}" `
+      /* 接線が plot の外(value=0 の基線や上端)へはみ出さないよう
+         両端を 0..100 に clamp する */
+      const clamp = (v) => Math.min(100, Math.max(0, v));
+      speedHandles += `<line x1="${clamp(cx - dx*L).toFixed(2)}" y1="${clamp(cy - dy*L).toFixed(2)}" `
+        + `x2="${clamp(cx + dx*L).toFixed(2)}" y2="${clamp(cy + dy*L).toFixed(2)}" `
         + `stroke="var(--ink-secondary)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
     });
   }
