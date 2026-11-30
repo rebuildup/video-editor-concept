@@ -799,9 +799,10 @@ review 対象の WebP を PNG に復号し、**独立した headless Claude Code
 
 カタログの構成規則:
 
-- 部品は **.section ごとに grid で並べる**。`.cat-grid`(`minmax(340px, 1fr)` の auto-fill)を使い、標本は行頭と行末の辺を揃える
+- 部品は **.section ごとに並べる**。`.cat-grid` は CSS multi-column(`column-count`、狭幅で段数を落とす)を使い、標本は段の高さを自動で詰める。全段幅を使う標本は `.span-all`(`column-span: all`)
 - 各標本には `.spec-label`(mono 10px tertiary)で **名前**を明示する。ラベル-less の標本は「何の部品か分からない標本」として扱う
 - Foundations は「値 → 使い所」の順で並べる。swatch には必ず token 名を添える
+- **カタログに表示する token の値(hex・px・radius)は markup に手書きしない**。`data-tok` / `data-space` / `data-type` / `data-radius` を宣言し、system.html の script が `tokens.css` の computed value を書き戻す。手書き値は token 変更時に静かにずれる(実績: ink-3 が旧値を表示し続けた)
 - 状態は部品の隣に並べる(default / hover / active / selected / disabled / error / focus)。状態ごとに別 section にしない
 - GraphEditor・CompositionViewer のような画面部品は、app の実画面と同じ契約を共有して描画する(実画面とカタログで高さが違う標本は契約違反)
 - カタログは「内部構造が読める」ことを優先する。1 つの部品について **Parts の解剖図(内部の並び) → States(状態の並び) → Usage(実画面での見え方)** の 3 段を同じ section に置く
