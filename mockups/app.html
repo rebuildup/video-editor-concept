@@ -783,6 +783,30 @@ const graphEditor = () => {
   const handles = segs.map(g =>
     `<div class="ghandle${g.sel ? ' sel' : ''}" style="left:${g.c2x.toFixed(2)}%;top:${g.c2y.toFixed(2)}%"></div>`).join('');
 
+  /* speed graph の keyframe には AE と同じ direction handle を出す。
+     handle はその時刻の speed 曲線の接線で、左右に分かれて
+     加速・減速の方向と強さを示す。value graph の bezier handle
+     (.ghandle)とは別の図形 — speed 側は接線そのものを描く。 */
+  let speedHandles = '';
+  if (gmode === 'speed') {
+    pts.forEach((p) => {
+      const h = 0.12;
+      const t0 = Math.max(pts[0].t, p.t - h), t1 = Math.min(pts[pts.length-1].t, p.t + h);
+      if (t1 - t0 < 1e-6) return;
+      const xa = t2p(t0), xb = t2p(t1);
+      const ya = v2p(speedAt(t0)), yb = v2p(speedAt(t1));
+      let dx = xb - xa, dy = yb - ya;
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-6) return;
+      dx /= len; dy /= len;
+      const L = 5; /* handle の長さ(%座標) */
+      const cx = t2p(p.t), cy = v2p(speedAt(p.t));
+      speedHandles += `<line x1="${(cx - dx*L).toFixed(2)}" y1="${(cy - dy*L).toFixed(2)}" `
+        + `x2="${(cx + dx*L).toFixed(2)}" y2="${(cy + dy*L).toFixed(2)}" `
+        + `stroke="var(--ink-secondary)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    });
+  }
+
   /* keyframe marker の形はその keyframe の外向き補間を表す */
   const shapeOf = (i) => {
     const m = modes[i] ?? modes[i - 1] ?? prop.def;
@@ -804,6 +828,7 @@ const graphEditor = () => {
       ${timeTicks}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
         <path d="${curve}" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        ${speedHandles}
       </svg>
       ${handles}
       ${points}
