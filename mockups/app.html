@@ -583,13 +583,22 @@ const tlPropValue = (l, p) => {
   return key === 'position' ? `${Math.round(v)}, 540` : `${Math.round(v)}%`;
 };
 
+/* timeline の表示名。種別は ticon が担うので "Type — " 接頭辞は
+   落とし、限られた head 幅を実名に使う(AE と同じ)。
+   データ上の l.name は変更しない — graph select・Effect Controls・
+   TL_PROP_KEYS は完全名を参照する。 */
+const lDisp = (l) => {
+  const i = l.name.indexOf(' — ');
+  return i > 0 ? l.name.slice(i + 3) : l.name;
+};
+
 const headCell = (r) => {
   if (r.type === 'layer') {
     const l = r.l;
     return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}" data-ctx="layer"><div class="head" style="width:100%">
       <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
-      <span class="lname">${l.name}</span>${layerOps(l)}</div></div>`;
+      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}</div></div>`;
   }
   if (r.type === 'group')
     return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
@@ -616,7 +625,7 @@ const trackCell = (r) => {
         ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
         ${l.kind === 'a' ? waveformSvg()
           : l.kind === 'v' ? filmstrip(dur)
-          : l.kind === 'g' ? `<span class="bar-label">${l.name}</span>` : ''}
+          : l.kind === 'g' ? `<span class="bar-label">${lDisp(l)}</span>` : ''}
         ${kf}
       </div>
     </div></div>`;
