@@ -10,6 +10,9 @@
   body { overflow: auto; }
   /* ctxmenu は app では fixed。catalog では specimen の中に静置する */
   .specimen .ctxmenu { position: relative; box-shadow: none; }
+  /* .app は app 画面用に height:100vh。specimen 内では枠に合わせる。
+     100vh のままだと specimen (780px) より高くなり statusbar が切れる。 */
+  .specimen .app { height: 100%; }
 </style>
 </head>
 <body>
@@ -347,7 +350,7 @@
           <div class="panel-body"><div class="li selected"><span class="fname">hero_001.mov</span></div><div class="li"><span class="fname">broll_042.mov</span></div></div>
         </div>
         <div class="splitter h"></div>
-        <div class="panel" style="width:230px">
+        <div class="panel" style="width:296px">
           <div class="tabstrip">
             <div class="tab active">Effect Controls <span class="close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
             <div class="tab dirty">Preview</div>
@@ -548,10 +551,10 @@
                 <span class="pwatch"></span><span class="pname">Anchor Point</span><span class="pval">960, 540</span></div></div>
               <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
                 <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
-                <span class="pname">Position</span><span class="pval">1120, 540</span></div></div>
+                <span class="pname">Position</span><span class="pval">960, 540</span></div></div>
               <div class="tl-row h-s selected"><div class="head"><span style="width:32px"></span>
                 <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
-                <span class="pname">Scale</span><span class="pval">100%</span></div></div>
+                <span class="pname">Scale</span><span class="pval">109%</span></div></div>
               <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
                 <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
                 <span class="pname">Opacity</span><span class="pval">100%</span></div></div>
@@ -595,7 +598,7 @@
             <div class="tl-rows" style="flex:1">
               <div class="tl-row h-g selected">
                 <div class="track">
-                  <div class="layer-bar graphic selected" style="left:15%;width:60%;--lb:var(--label-1)">
+                  <div class="layer-bar graphic selected" style="left:15%;width:70%;--lb:var(--label-1)">
                     <div class="trim l"></div><div class="trim r"></div>
                     <span class="bar-label">Title</span>
                   </div>
@@ -608,7 +611,7 @@
                 <div class="track"></div>
               </div>
               <div class="tl-row h-s">
-                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:85%"></div></div>
+                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:45%"></div><div class="kfd" style="left:80%"></div><div class="kfd" style="left:85%"></div></div>
               </div>
               <div class="tl-row h-s selected">
                 <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:50%"></div><div class="kfd" style="left:70%"></div><div class="kfd" style="left:85%"></div></div>
@@ -680,7 +683,7 @@
             <div class="ghandle" style="left:22%;top:16.88%"></div>
             <div class="playhead" style="left:42%"></div>
             <div class="g-readout" style="left:42%">
-              <span class="num">0:00:01:20</span><span class="num">Scale 114%</span>
+              <span class="num">0:00:01:20</span><span class="num">Scale 109%</span>
             </div>
           </div>
           <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
@@ -839,18 +842,24 @@
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Scopes</span></div>
           <div class="panel-body" style="display:flex;flex-direction:row;gap:var(--space-2);padding:var(--space-2)">
-            <div style="flex:1 1 auto;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
+            <div class="col" style="flex:1 1 auto">
+              <div class="small muted" style="margin-bottom:var(--space-1)">RGB</div>
+              <div style="background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
               <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
                 <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
                 <path d="M50,50 L70,30 A28,28 0 0 1 75,55 Z" fill="var(--accent)" opacity=".4"/>
                 <circle cx="55" cy="45" r="3" fill="var(--danger)"/>
               </svg>
+              </div>
             </div>
-            <div style="flex:1 1 auto;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
+            <div class="col" style="flex:1 1 auto">
+              <div class="small muted" style="margin-bottom:var(--space-1)">YCbCr</div>
+              <div style="background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
                 <polyline points="0,70 15,55 30,62 45,40 60,48 75,30 90,35 100,20" fill="none" stroke="var(--ok)" stroke-width="1.5"/>
                 <polyline points="0,80 20,75 40,70 60,60 80,65 100,55" fill="none" stroke="var(--accent)" stroke-width="1" opacity=".6"/>
               </svg>
+              </div>
             </div>
           </div>
         </div>
@@ -887,7 +896,7 @@
               <span class="fname">broll_042.mov</span>
               <span class="fdur">00:00:58</span>
             </div>
-            <div class="ti"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
+            <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
             <div class="footage" style="padding-left:22px">
               <span class="label-bar" style="background:var(--label-3)"></span>
               <svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg>
@@ -990,11 +999,14 @@
                 <div class="tl-ruler"><div class="tl-corner"></div>
                   <div class="tl-ticks">
                     <div class="tick major" style="left:0%"><span>00:00</span></div>
-                    <div class="tick" style="left:10%"></div><div class="tick major" style="left:20%"><span>00:01</span></div>
-                    <div class="tick" style="left:30%"></div><div class="tick" style="left:40%"></div>
+                    <div class="tick" style="left:12.5%"></div>
+                    <div class="tick major" style="left:25%"><span>00:01</span></div>
+                    <div class="tick" style="left:37.5%"></div>
                     <div class="tick major" style="left:50%"><span>00:02</span></div>
-                    <div class="tick" style="left:60%"></div><div class="tick" style="left:70%"></div>
-                    <div class="tick major" style="left:80%"><span>00:03</span></div><div class="tick" style="left:90%"></div>
+                    <div class="tick" style="left:62.5%"></div>
+                    <div class="tick major" style="left:75%"><span>00:03</span></div>
+                    <div class="tick" style="left:87.5%"></div>
+                    <div class="tick major" style="left:100%"><span style="left:auto;right:0">00:04</span></div>
                     <div class="workarea" style="left:18%;right:22%;top:0"></div>
                     <div class="playhead" style="left:42%"></div>
                   </div>
@@ -1014,7 +1026,7 @@
                     <div class="tl-row h-a"><div class="track">
                       <div class="layer-bar audio" style="left:5%;width:80%;--lb:var(--label-5)">
                         <div class="trim l"></div><div class="trim r"></div>
-                        <div class="waveform"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
+                        <div class="waveform" id="cat-wave-app"></div>
                       </div>
                     </div></div>
                     <div class="playhead" style="left:42%"></div>
@@ -1048,6 +1060,7 @@
   document.getElementById('cat-comp').innerHTML = window.STRATA_COMP_ART({uid:'cat1'});
   document.getElementById('cat-comp-frame').innerHTML = window.STRATA_COMP_ART({uid:'cat2'});
   document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
+  document.getElementById('cat-wave-app').innerHTML = window.STRATA_WAVEFORM();
 
   /* ---------- token 同期 ----------
      カタログに表示する値はすべて tokens.css から描画時に解決する。

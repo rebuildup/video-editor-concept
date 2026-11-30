@@ -274,6 +274,9 @@ const viewerXf = () => ({
   s: propValueAt('scale', PLAYHEAD_T) / 100,
   o: propValueAt('opacity', PLAYHEAD_T) / 100,
   dx: propValueAt('position', PLAYHEAD_T) - 960,
+  /* solo が 1 つでも立っていれば、作品はその層だけを映す。
+     背景と他の層は消え、viewer は comp の地だけを見せる。 */
+  solo: LAYERS.some(l => l.solo),
 });
 
 /* viewer は領域いっぱいに広がり、frame はその中で 16:9 に収まる。
@@ -281,10 +284,24 @@ const viewerXf = () => ({
    authoring(制作)と review(確認・出力)で状態を分ける:
    選択 overlay・直接操作・対象メニューは制作時だけに出し、
    確認時は結果だけを見る。 */
+/* 選択枠は artwork の lockup と同じ評価 transform を受ける。
+   comp 座標(1920x1080)で基準 box を定義し、translate(dx)+scale(530,540)
+   を適用してから % に戻す。値と枠が別モデルだと、scale 109% の作品に
+   126% の枠が残る(外部レビューで実測された矛盾)。 */
+const vselBox = () => {
+  const xf = viewerXf();
+  const xs = xf.s, xd = xf.dx;
+  const X = v => xd + 530 + (v - 530) * xs;
+  const Y = v => 540 + (v - 540) * xs;
+  const x0 = X(76.8), y0 = Y(151.2), x1 = X(960), y1 = Y(799.2);
+  return `left:${(x0 / 1920 * 100).toFixed(2)}%;top:${(y0 / 1080 * 100).toFixed(2)}%;`
+       + `width:${((x1 - x0) / 1920 * 100).toFixed(2)}%;height:${((y1 - y0) / 1080 * 100).toFixed(2)}%`;
+};
+
 const viewer = (authoring = true) => `
 <div class="viewer${authoring ? '' : ' review'}">
   <div class="frame"${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
-    ${authoring ? `<div class="vsel" id="vsel" style="left:4%;top:14%;width:46%;height:60%">
+    ${authoring ? `<div class="vsel" id="vsel" style="${vselBox()}">
       <div class="vmove"></div>
       <div class="vrot"></div>
       <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
@@ -313,7 +330,7 @@ const effectControls = `
   <div class="section">
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Source Text</span></div>
     <div class="s-body">
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES.</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">96 px</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px;background:#e8e9ec"></span>#e8e9ec</span></div>
@@ -761,6 +778,7 @@ const graphEditor = () => {
   const YS = -92 / (VMAX - VMIN);
   const XS = 100 / (TIME_END - TIME_START);
   const segs = [];
+  const tanLines = []; // 選択 keyframe とその bezier handle を結ぶ接線
   let curve = '';
   if (gmode === 'value') {
     pts.forEach((p, i) => {
@@ -786,6 +804,11 @@ const graphEditor = () => {
       const k1 = (YS * tangents[i]) / XS;
       segs.push({ p0, p1: p, c2x: x1 - dx / 3, c2y: y1 - k1 * dx / 3,
         sel: i - 1 === selIdx });
+      /* 選択 keyframe の両側の接線: 出る側は c1、入る側は c2 */
+      if (i - 1 === selIdx)
+        tanLines.push([x0, y0, x0 + dx / 3, y0 + k0 * dx / 3]);
+      if (i === selIdx)
+        tanLines.push([x1, y1, x1 - dx / 3, y1 - k1 * dx / 3]);
       curve += ` C${(x0 + dx / 3).toFixed(2)},${(y0 + k0 * dx / 3).toFixed(2)} `
              + `${(x1 - dx / 3).toFixed(2)},${(y1 - k1 * dx / 3).toFixed(2)} ${x},${y}`;
     });
@@ -809,7 +832,7 @@ const graphEditor = () => {
   };
   const step = niceStep((VMAX - VMIN) / 5);
   const valueTicks = [];
-  for (let v = Math.ceil(VMIN / step) * step; v <= VMAX + step / 2; v += step)
+  for (let v = Math.ceil(VMIN / step) * step; v <= VMAX + 1e-6; v += step)
     valueTicks.push(`<div class="g-val-tick" style="top:${v2p(v)}%"><span>${Math.round(v * 10) / 10}</span></div>`);
   /* 末尾の時刻ラベルは右揃え。左寄せのままだと plot 右端を越えて
      overflow:hidden に切られる(カタログレビューで実測)。 */
@@ -877,6 +900,8 @@ const graphEditor = () => {
       ${timeTicks}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
         <path d="${curve}" fill="none" stroke="var(--gcol, var(--accent))" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        ${tanLines.map(t =>
+          `<line x1="${t[0].toFixed(2)}" y1="${t[1].toFixed(2)}" x2="${t[2].toFixed(2)}" y2="${t[3].toFixed(2)}" stroke="var(--gcol, var(--accent))" stroke-width="1" opacity="0.55"/>`).join('')}
         ${speedHandles}
       </svg>
       ${handles}
@@ -1042,7 +1067,7 @@ const MENUS = {
   layer: [
     cmi('Hide Layer', { kbd:'⇧⌘H' }), '|',
     cmi('Solo', { kbd:'⌃M' }), cmi('Lock Layer'), cmi('Shy'), '|',
-    cmi('Duplicate', { kbd:'⌘D' }), cmi('Split Layer', { kbd:'⌘K', dis:true }), '|',
+    cmi('Duplicate', { kbd:'⌘D' }), cmi('Split Layer', { kbd:'⌘K' }), '|',
     cmi('Pre-compose…', { dis:true }), cmi('Rename Layer…'), '|',
     cmi('Track Matte', { dis:true }), cmi('Set Parent…', { dis:true }),
   ].join(''),
@@ -1052,7 +1077,7 @@ const MENUS = {
   ].join(''),
   prop: [
     cmi('Keyframe Stopwatch', { kbd:'⇧⌘K' }), '|',
-    cmi('Delete All Keyframes', { kbd:'⌥⌘K', dis:true }), '|',
+    cmi('Delete All Keyframes', { kbd:'⌥⌘K' }), '|',
     cmi('Show in Graph Editor'), '|',
     '<div class="csec">INTERPOLATION</div>',
     INTERP_MENU,

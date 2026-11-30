@@ -103,7 +103,9 @@
 
   /* ---------- property row columns ---------- */
   /* PropertyRow は 3 列固定格子。value 列は全行で同一幅・右揃え */
-  --prop-value-w: 88px;
+  /* "Title_Sequence"(84px)が 88px では content 幅に収まらず clip された
+     (外部レビュー実測)。100px で mono 2xs の長い comp 名まで収める。 */
+  --prop-value-w: 100px;
   /* stopwatch/keyframe affordance 列 */
   --prop-affix-w: 16px;
   /* label 列の最小幅。これ未満は ellipsis */
