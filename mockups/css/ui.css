@@ -435,11 +435,11 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
    ルーラーの目盛は .tl-corner(--head-w)の右から始まるため、
    graph の plot も同じ --head-w だけ右にずらす。
    これで graph の x とルーラーの x が同じ時刻を指す。 */
-.graph { padding: 16px 0 18px var(--head-w); }
+.graph { padding: 34px 0 18px var(--head-w); }
 /* g-plot は origin をルーラーと揃える(左が --head-w)。
    overflow は visible のままにすることで、gutter に出る目盛ラベルと
    下の時刻目盛が clipped されないようにする。 */
-.graph .g-plot { position: absolute; top: 16px; bottom: 18px; left: var(--head-w); right: 0; overflow: visible; }
+.graph .g-plot { position: absolute; top: 34px; bottom: 18px; left: var(--head-w); right: 0; overflow: visible; }
 .graph .g-time-tick span { bottom: -13px; }
 .graph .g-axis-label { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); letter-spacing: .04em; pointer-events: none; }
@@ -497,6 +497,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .scope-time { position: absolute; left: 0; right: 0; bottom: 0; display: flex;
   justify-content: space-between; padding: 0 3px 1px; font-family: var(--font-mono);
   font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* 時間目盛も IRE 目盛と同じく背景を持たせ、trace が下を通っても読める */
+.scope-time span { background: var(--bg-sunken); padding: 0 2px; }
 .scope-legend { display: flex; gap: var(--space-2); align-items: center;
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .scope-legend i { font-style: normal; color: var(--ink-secondary); }

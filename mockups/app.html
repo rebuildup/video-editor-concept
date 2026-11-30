@@ -401,7 +401,7 @@ const renderPanel = `
   <!-- Output module: 書き出しの設定。queue の下に何があるかを説明し、
        カラムの下端を締める -->
   <div class="section" style="margin-top:var(--space-4);border-top:1px solid var(--line-hairline);border-bottom:none">
-    <div class="s-head" style="padding:0"><span class="title">Output Module</span></div>
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Output Module</span></div>
     <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Format</span><span class="p-value">H.264</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">1920×1080</span></div>
@@ -943,8 +943,11 @@ const openMenu = (kind, x, y) => {
   ctxEl.innerHTML = html;
   document.body.appendChild(ctxEl);
   const r = ctxEl.getBoundingClientRect();
+  /* statusbar の裏に潜らないよう、下端は statusbar の上で止める */
+  const sb = document.querySelector('.statusbar');
+  const bottom = sb ? sb.getBoundingClientRect().top : innerHeight;
   ctxEl.style.left = Math.min(x, innerWidth - r.width - 8) + 'px';
-  ctxEl.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+  ctxEl.style.top = Math.min(y, bottom - r.height - 8) + 'px';
 };
 document.addEventListener('contextmenu', e => {
   const t = e.target.closest('[data-ctx]');
