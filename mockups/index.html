@@ -42,9 +42,14 @@
   .idx-nav .grp { padding: var(--space-3) var(--panel-head-pad) var(--space-1);
     font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: .08em;
     color: var(--ink-tertiary); text-transform: uppercase; }
-  .idx-nav .foot { margin-top: auto; padding: var(--space-2) var(--panel-head-pad);
+  .idx-nav .foot { padding: var(--space-2) var(--panel-head-pad);
     border-top: 1px solid var(--line-hairline); font-size: var(--text-2xs);
     color: var(--ink-tertiary); line-height: 1.7; }
+  /* rail の下端に 1 行の footer を置く。app の status bar と同じ役目で、
+     列の下端が空のまま残らないようにする。 */
+  .rail-foot { margin-top: auto; padding: 6px var(--panel-head-pad);
+    border-top: 1px solid var(--line-hairline); font-family: var(--font-mono);
+    font-size: var(--text-2xs); color: var(--ink-tertiary); letter-spacing: .04em; }
 
   /* 中央: コンセプトの主張と、到達できる画面 */
   .idx-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -123,6 +128,7 @@
         4 つのプリセットは同一のワークスペースの別表示であり、<br>
         工程ごとに別ページを持つ構成ではない。
       </div>
+      <div class="rail-foot">STRATA — concept stage</div>
     </nav>
 
     <main class="idx-stage">
@@ -173,6 +179,7 @@
         <div class="kv"><span>Viewport</span><b>1600×900</b></div>
         <div class="kv"><span>Refresh</span><b>29.97 fps</b></div>
       </div>
+      <div class="rail-foot">設計資料であり shipping 製品ではない</div>
       <div class="sec">
         <div class="head">Review rounds</div>
         <div class="kv"><span>r5 — 構造契約の正本化</span><b>3 findings</b></div>
