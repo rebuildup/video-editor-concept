@@ -46,6 +46,7 @@ bunx skills experimental_install --frozen-lockfile
 | motion 設計 | `.agents/skills/motion-system/SKILL.md` | animation / motion graphics を設計・実装・改善する時 |
 | Web 標準 | `.agents/skills/modern-web-guidance/SKILL.md` | HTML/CSS/DOM/client-side JS の mockup を書く・直す時 |
 | 品質 gate | `.agents/skills/quality-gate/SKILL.md` | 検証 level・gate・CI を設計・実行・更新する時 |
+| resource 効率 | `.agents/skills/resource-efficiency/SKILL.md` | ディスク・時間・再検証などの浪費を、品質を保ったまま削る判断をする時 |
 | 全体品質 | `.agents/skills/system-quality/SKILL.md` | 新規実装・追加・要求変更で全体整合を扱う時 |
 | 命名・構造 | `.agents/skills/code-naming/SKILL.md` | コード・file・識別子の新規作成・変更時 |
 | delivery | `.agents/skills/github-delivery/SKILL.md` | Issue / branch / PR / release の運用時 |
