@@ -85,7 +85,7 @@ footage・layer に付ける分類色。状態色とは別系統で、素材の�
 | `--label-7` | `#6a6a8a` | 藍色 |
 | `--label-8` | `#8a6a5a` | 赤褐色 |
 
-label 色は低彩度に抑え、面の塗りではなく小さな標識(行頭の縦棒・icon の縁)に使う。
+label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の縁・project panel の footage)に加え、layer bar と graph editor の curve/keyframe marker をその layer の label 色で tint する(AE/Cavalry と同じく、bar の色が layer↔プロパティの対応を担う)。面の塗りとしては低 alpha の tint に留め、面そのものを label 色で塗り潰さない。
 
 ### 1.2 スペーシング
 
@@ -684,8 +684,9 @@ value (--prop-value-w = 88px 固定 | mono 10px | 右揃え | sunken 面)
 - head 列と track 列は **同じ高さクラス**(`h-g` / `h-a` / `h-v`)を行ごとに持たなければならない。片方だけ違うクラスを持つと行頭ラベルと track が 1 段ずれる
 - layer bar は行の中央揃え(`top:50%` + `translateY(-50%)`)。行の上端・下端に寄せない
 - 行高と bar 高の差(4px / 8px)は「行が呼吸するための余白」であり、種別ごとに異なる。**bar 高は常に行高より小さい**
-- **bar は種別ごとの色面で塗る**。単一の raised 面だと「素材である」ことが読めない。Cavalry の Time Editor が layer の label colour を bar に継承するのと同じ考え方。selected は accent の境界で持ち上げる
-- graphic / text / adjustment の bar には **layer 名**を記入する(After Effects と同じ)。bar が無地の繰り返しになると読めない
+- **bar は layer の label colour で tint する**。単一の raised 面だと「どの layer か」が読めず、kind 固定色だと layer 間の識別ができない。Cavalry の Time Editor・AE の label colour 運用と同じ考え方。selected は tint を強めて accent の境界で持ち上げる(色相は失わない)
+- graph editor の curve と keyframe marker も対象 property の layer の label colour で描く。選択 keyframe だけ accent で持ち上げる
+- すべての layer bar(graphic・video・audio)に **layer 名**を記入する(After Effects と同じ)。null layer はバーを持たないので対象外。bar が無地の繰り返しになると読めない
 - video の bar は frame の連なり(フィルムストリップ)で中身を示す。audio の bar は peak/rms の 2 段の波形
 - ルーラーの時刻目盛は **1 軸の等間隔**とする。major tick の間隔が一定でないルーラーは禁止(実測可能な欠陥)
 - **ルーラー・bar・playhead・graph editor は同じ時刻モデルから位置を導く**。別々の割合を手書きすると目盛とバーがずれる
