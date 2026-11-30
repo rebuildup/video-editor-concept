@@ -54,10 +54,17 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
 
     const head = rows(".tl-head .tl-row");
     const track = rows(".tl-rows .tl-row");
-    const bars = [...document.querySelectorAll(".tl-rows .layer-bar")].map((el) => ({
-      ...(box(el)!),
-      kind: el.className.replace("layer-bar ", ""),
-    }));
+    /* bars belong to layer rows only; sub-rows (group/property/keyframe)
+       have no bar. Pair each bar with its own row, not by list index. */
+    const bars = [...document.querySelectorAll(".tl-rows .layer-bar")].map((el) => {
+      const row = el.closest(".tl-row");
+      const rr = row?.getBoundingClientRect();
+      return {
+        ...(box(el)!),
+        kind: el.className.replace("layer-bar ", ""),
+        row: rr ? { y: +rr.y.toFixed(2), h: +rr.height.toFixed(2) } : null,
+      };
+    });
 
     /* ruler: x of every major tick, and the label it carries */
     const ruler = [...document.querySelectorAll(".tl-ticks .tick")].map((el) => {
@@ -170,15 +177,15 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
   });
 
   /* --- rule: layer bar fits inside its row and is centred --- */
-  m.track.forEach((t, i) => {
-    const bar = m.bars[i];
-    if (!bar) return;
-    if (bar.h > t.h) fail(stage, "timeline-bar", `row ${i}: bar h=${bar.h} exceeds row h=${t.h}`);
+  for (const bar of m.bars) {
+    const t = bar.row;
+    if (!t) { fail(stage, "timeline-bar", "a bar has no owning row"); continue; }
+    if (bar.h > t.h) fail(stage, "timeline-bar", `bar h=${bar.h} exceeds row h=${t.h}`);
     const centre = bar.y + bar.h / 2;
     const rowCentre = t.y + t.h / 2;
     if (Math.abs(centre - rowCentre) > 0.6)
-      fail(stage, "timeline-bar", `row ${i}: bar centre ${centre} vs row centre ${rowCentre}`);
-  });
+      fail(stage, "timeline-bar", `bar centre ${centre} vs row centre ${rowCentre}`);
+  }
 
   /* --- rule: ruler ticks are evenly spaced (one time grid) --- */
   const majors = m.ruler.filter((r) => r.major);

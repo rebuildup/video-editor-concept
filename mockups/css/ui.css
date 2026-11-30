@@ -312,8 +312,15 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-body { display: flex; flex: 1; min-height: 0; }
 .tl-head { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline);
   overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
+/* head 列は column flex container。overflow 時に行が content 高まで
+   shrink すると track 列と 1:1 対応が崩れるため、行高を固定する。 */
+.tl-head > .tl-row { flex: none; }
 .tl-head::-webkit-scrollbar { display: none; }
 .tl-rows { flex: 1; overflow: auto; position: relative; }
+/* playhead は scroll する行の外側に置き、見えている行の全高を貫く。
+   .tl-rows の中に置くと scrollTop 分だけ上にずれて短く見える。 */
+.tl-rows-wrap { flex: 1; position: relative; min-width: 0; display: flex; }
+.tl-rows-wrap > .tl-rows { flex: 1; min-width: 0; }
 /* 行高は種別ごとに固定。head 列と track 列は同一のクラスを共有し、
    行の並びと高さが必ず一致する。 */
 .tl-row { display: flex; height: var(--tl-row-h-graphic); align-items: center; position: relative; }
@@ -323,7 +330,24 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row .head { width: var(--head-w); flex: none; display: flex; align-items: center; gap: 2px;
   padding: 0 var(--space-1); border-bottom: 1px solid var(--line-hairline); }
 .tl-row .head .twirl { color: var(--ink-tertiary); }
-.tl-row .head .lname { font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-row .head .lname { font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+/* 下位行(group / property / keyframe)は layer 行より薄い */
+.tl-row.h-s { height: var(--tl-row-h-sub); }
+.tl-row .head .ticon { width: 12px; height: 12px; color: var(--ink-tertiary); flex: none; }
+.tl-row .head .ops { display: flex; align-items: center; gap: 1px; margin-left: auto; flex: none; }
+.tl-row .head .opcol { width: 13px; height: 14px; display: inline-flex; align-items: center;
+  justify-content: center; color: var(--ink-tertiary); }
+.tl-row .head .opcol.on { color: var(--accent); }
+.tl-row .head .opcol svg { width: 11px; height: 11px; }
+.tl-row .head .pname { font-size: var(--text-2xs); color: var(--ink-secondary); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.tl-row .head .pwatch { width: 14px; height: 14px; flex: none; display: inline-flex;
+  align-items: center; justify-content: center; color: var(--ink-tertiary); }
+.tl-row .head .pwatch.on { color: var(--accent); }
+.tl-row .head .pwatch svg { width: 10px; height: 10px; }
+/* null レイヤーの bar は素材ではなくリグの目印。破線の細い線で示す */
+.layer-bar.null { height: 2px; background: transparent; border: none;
+  border-top: 1px dashed var(--line-strong); }
 .tl-row .head .toggle { color: var(--ink-tertiary); width: 14px; height: 14px; display: inline-flex;
   align-items: center; justify-content: center; border-radius: 2px; }
 .tl-row .head .toggle:hover { background: var(--bg-hover); color: var(--ink-primary); }
