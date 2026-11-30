@@ -8,6 +8,8 @@
 <script src="comp-art.js"></script>
 <style>
   body { overflow: auto; }
+  /* ctxmenu は app では fixed。catalog では specimen の中に静置する */
+  .specimen .ctxmenu { position: relative; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -281,6 +283,27 @@
     </div>
 
     <div class="spec">
+      <div class="spec-label">context-menu — 対象別・1 段</div>
+      <div class="specimen">
+        <div class="ctxmenu" style="min-width:220px">
+          <div class="cmi"><span class="ck"></span><span class="cl">Hide Layer</span><span class="ckbd">Ctrl+H</span></div>
+          <div class="cmi"><span class="ck"></span><span class="cl">Solo</span><span class="ckbd">Ctrl+M</span></div>
+          <div class="cmi"><span class="ck"></span><span class="cl">Lock Layer</span></div>
+          <div class="cmi"><span class="ck"></span><span class="cl">Shy</span></div>
+          <div class="csep"></div>
+          <div class="cmi"><span class="ck"></span><span class="cl">Duplicate</span><span class="ckbd">⌘D</span></div>
+          <div class="cmi disabled"><span class="ck"></span><span class="cl">Split Layer</span><span class="ckbd">⌘K</span></div>
+          <div class="csep"></div>
+          <div class="cmi disabled"><span class="ck"></span><span class="cl">Pre-compose…</span></div>
+          <div class="cmi"><span class="ck"></span><span class="cl">Rename Layer…</span></div>
+          <div class="csep"></div>
+          <div class="cmi disabled"><span class="ck"></span><span class="cl">Track Matte</span></div>
+          <div class="cmi disabled"><span class="ck"></span><span class="cl">Set Parent…</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
       <div class="spec-label">panel / tabstrip / splitter</div>
       <div class="specimen" style="display:flex;align-items:stretch;height:150px;padding:var(--space-2)">
         <div class="panel" style="width:200px">
@@ -471,23 +494,108 @@
           </div>
           <div class="tl-body">
             <div class="tl-head">
-              <div class="tl-row h-g"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Text — Title</span></div></div>
-              <div class="tl-row h-g"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Adjustment — Grade</span></div></div>
-              <div class="tl-row h-v"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Footage — hero_001</span></div></div>
-              <div class="tl-row h-a"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">Audio — ambient_loop</span></div></div>
+              <div class="tl-row h-g"><div class="head" style="width:100%">
+                <span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span>
+                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-type"/></svg></span>
+                <span class="lname">Text — Title</span>
+                <span class="ops">
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
+                  <span class="opcol on"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
+                  <span class="opcol on"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
+                </span></div></div>
+              <div class="tl-row h-s"><div class="head"><span style="width:18px"></span>
+                <span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span>
+                <span class="pname">Transform</span></div></div>
+              <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
+                <span class="pwatch"></span><span class="pname">Anchor Point</span></div></div>
+              <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
+                <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
+                <span class="pname">Position</span></div></div>
+              <div class="tl-row h-s"><div class="head"><span style="width:46px"></span></div></div>
+              <div class="tl-row h-s selected"><div class="head"><span style="width:32px"></span>
+                <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
+                <span class="pname">Scale</span></div></div>
+              <div class="tl-row h-s"><div class="head"><span style="width:46px"></span></div></div>
+              <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
+                <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
+                <span class="pname">Opacity</span></div></div>
+              <div class="tl-row h-s"><div class="head"><span style="width:46px"></span></div></div>
+              <div class="tl-row h-g"><div class="head" style="width:100%">
+                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
+                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-wand"/></svg></span>
+                <span class="lname">Adjustment — Grade</span>
+                <span class="ops">
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
+                </span></div></div>
+              <div class="tl-row h-v"><div class="head" style="width:100%">
+                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
+                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-frame"/></svg></span>
+                <span class="lname">Footage — hero_001</span>
+                <span class="ops">
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
+                </span></div></div>
+              <div class="tl-row h-a"><div class="head" style="width:100%">
+                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
+                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-audio"/></svg></span>
+                <span class="lname">Audio — ambient_loop</span>
+                <span class="ops">
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
+                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
+                </span></div></div>
             </div>
             <div class="tl-rows" style="flex:1">
               <div class="tl-row h-g selected">
                 <div class="track">
                   <div class="layer-bar graphic selected" style="left:15%;width:60%">
                     <div class="trim l"></div><div class="trim r"></div>
-                    <div class="kfd sel" style="left:30%"></div><div class="kfd" style="left:55%"></div><div class="kfd sel" style="left:75%"></div>
+                    <span class="bar-label">Text — Title</span>
                   </div>
                 </div>
               </div>
+              <div class="tl-row h-s">
+                <div class="track"></div>
+              </div>
+              <div class="tl-row h-s">
+                <div class="track"></div>
+              </div>
+              <div class="tl-row h-s">
+                <div class="track"></div>
+              </div>
+              <div class="tl-row h-s">
+                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:85%"></div></div>
+              </div>
+              <div class="tl-row h-s selected">
+                <div class="track"></div>
+              </div>
+              <div class="tl-row h-s">
+                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:50%"></div><div class="kfd" style="left:70%"></div><div class="kfd" style="left:85%"></div></div>
+              </div>
+              <div class="tl-row h-s">
+                <div class="track"></div>
+              </div>
+              <div class="tl-row h-s">
+                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:25%"></div></div>
+              </div>
               <div class="tl-row h-g">
                 <div class="track">
-                  <div class="layer-bar graphic" style="left:20%;width:55%"><div class="trim l"></div><div class="trim r"></div></div>
+                  <div class="layer-bar graphic" style="left:20%;width:55%"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Adjustment — Grade</span></div>
                 </div>
               </div>
               <div class="tl-row h-v">
@@ -495,6 +603,7 @@
                   <div class="layer-bar video" style="left:10%;width:70%">
                     <div class="trim l"></div><div class="trim r"></div>
                     <div class="kfd" style="left:35%"></div><div class="kfd sel" style="left:60%"></div>
+                    <span class="bar-label">Footage — hero_001</span>
                   </div>
                 </div>
               </div>
@@ -503,6 +612,7 @@
                   <div class="layer-bar audio" style="left:5%;width:80%">
                     <div class="trim l"></div><div class="trim r"></div>
                     <div class="waveform" id="cat-wave"></div>
+                    <span class="bar-label">Audio — ambient_loop</span>
                   </div>
                 </div>
               </div>
@@ -548,6 +658,51 @@
           </div>
           <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
           <div class="g-axis-label g-axis-x">time (s)</div>
+        </div>
+      </div>
+    </div>
+    <div class="spec">
+      <div class="spec-label">graph-editor — keyframe 補間の形と対象選択</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="row" style="margin-bottom:var(--space-2)">
+          <span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>
+            <select class="gsel"><option>Text — Title · Transform · Scale</option></select></span>
+          <div class="seg"><button class="active">Value</button><button>Speed</button></div>
+          <select class="gsel"><option>Auto Bezier</option><option>Linear</option><option>Hold</option></select>
+        </div>
+        <div class="row" style="gap:var(--space-4)">
+          <div class="col"><div class="graph" style="position:relative;width:180px;height:90px;padding:0">
+            <div class="gpt bezier sel" style="left:30%;top:40%"></div>
+            <div class="gpt" style="left:60%;top:60%"></div>
+          </div><span class="small muted">bezier — 接線 handle あり</span></div>
+          <div class="col"><div class="graph" style="position:relative;width:180px;height:90px;padding:0">
+            <div class="gpt" style="left:30%;top:40%"></div>
+            <div class="gpt" style="left:60%;top:60%"></div>
+          </div><span class="small muted">linear — 直線補間</span></div>
+          <div class="col"><div class="graph" style="position:relative;width:180px;height:90px;padding:0">
+            <div class="gpt hold" style="left:30%;top:40%"></div>
+            <div class="gpt" style="left:60%;top:60%"></div>
+          </div><span class="small muted">hold — 値を保持</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">viewer — 選択レイヤーの直接操作 overlay</div>
+      <div class="specimen flush">
+        <div class="viewer" style="height:200px">
+          <div class="frame" style="width:320px;height:180px">
+            <div style="position:absolute;inset:0;background:linear-gradient(160deg,#2b3550,#7d5560 55%,#3a2c22)"></div>
+            <div style="position:absolute;left:16%;top:30%;width:40%;height:12%;background:#f6f7f9;border-radius:2px"></div>
+            <div class="vsel" style="left:14%;top:24%;width:46%;height:34%">
+              <div class="vrot"></div>
+              <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
+              <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
+              <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
+            </div>
+          </div>
+          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="tc">0:00:01:20</div>
         </div>
       </div>
     </div>
