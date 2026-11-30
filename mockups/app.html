@@ -508,7 +508,7 @@ const LAYERS = [
     groups:[
       { name:'Transform', open:true, props:[
         { name:'Anchor Point', v:'960, 540' },
-        { name:'Position', sw:1, kf:[0.6, 3.4], v:'1,120, 540' },
+        { name:'Position', sw:1, kf:[0.6, 1.8, 2.6, 3.4], v:'1,120, 540' },
         { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'100%' },
         { name:'Rotation', v:'0°' },
         { name:'Opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
@@ -642,10 +642,15 @@ const trackCell = (r) => {
     </div></div>`;
   }
   if (r.type === 'prop' && r.p.kf) {
-    /* property row がキーフレームを内包する。選択 diamond は playhead に
-       最も近い keyframe。diamond 自体が keyframe の context menu 対象 */
-    const selI = r.p.kf.reduce((bi, t, i) =>
-      Math.abs(t - PLAYHEAD_T) < Math.abs(r.p.kf[bi] - PLAYHEAD_T) ? i : bi, 0);
+    /* property row がキーフレームを内包する。graph editor の対象
+       property は graph と同じ選択 keyframe(?sel=)を映し、
+       それ以外は playhead に最も近い keyframe を選択表示する。
+       diamond 自体が keyframe の context menu 対象 */
+    const gkey = TL_PROP_KEYS[r.l.name]?.[r.p.name];
+    const selI = gkey
+      ? Math.min(graphSelIdx(), r.p.kf.length - 1)
+      : r.p.kf.reduce((bi, t, i) =>
+          Math.abs(t - PLAYHEAD_T) < Math.abs(r.p.kf[bi] - PLAYHEAD_T) ? i : bi, 0);
     return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="track">${r.p.kf.map((t, i) =>
       `<div class="kfd${i === selI ? ' sel' : ''}" data-ctx="kf" style="left:${t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
   }
