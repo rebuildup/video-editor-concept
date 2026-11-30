@@ -22,6 +22,10 @@
        未指定の標本(catalog 等)は恒等変換で従来どおり静的。 */
     const xf = o.xf || {};
     const xs = xf.s ?? 1, xo = xf.o ?? 1, xd = xf.dx ?? 0;
+    /* solo: AE と同じく、solo された層以外は作品から消える。
+       背景・ロワーサード・slate は全て非 solo 層なので、
+       solo 中は地だけが残る。vig・grain は仕上げなので残す。 */
+    const bgOp = xf.solo ? 0 : 1, fgOp = xf.solo ? 0 : 1;
     const xform = `translate(${xd} 0) translate(530 540) scale(${xs}) translate(-530 -540)`;
     return `
 <svg viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
@@ -59,6 +63,7 @@
       <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer></filter>
   </defs>
 
+  <g opacity="${bgOp}">
   <rect width="1920" height="1080" fill="url(#sky-${uid})"/>
   <rect width="1920" height="1080" fill="url(#sun-${uid})"/>
 
@@ -67,6 +72,7 @@
   <path fill="url(#ridge2-${uid})" d="M0,778 L200,712 L380,766 L560,700 L760,762 L950,706 L1140,764 L1330,708 L1520,760 L1720,716 L1920,762 L1920,1080 L0,1080 Z"/>
   <rect x="0" y="700" width="1920" height="120" fill="url(#mist-${uid})"/>
   <path fill="url(#ridge1-${uid})" d="M0,872 L220,818 L420,864 L640,806 L860,860 L1080,810 L1300,858 L1520,814 L1740,858 L1920,824 L1920,1080 L0,1080 Z"/>
+  </g>
 
   <!-- 編集的なロックアップ。graph editor の対象 property
        (Text — Title の Transform)の評価値をそのまま反映する。
@@ -85,7 +91,7 @@
   </g>
 
   <!-- ロワーサード -->
-  <g font-family="Inter, -apple-system, sans-serif">
+  <g font-family="Inter, -apple-system, sans-serif" opacity="${fgOp}">
     <rect x="134" y="856" width="6" height="86" fill="#5f8dff"/>
     <text x="166" y="900" fill="#f2f4f8" font-size="42" font-weight="650">Dr. Amara Reyes</text>
     <text x="166" y="936" fill="#98a2b3" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
@@ -95,7 +101,7 @@
        作品の continent に属する情報(エピソード番号)だけを焼き込み、
        timecode や解像度は viewer の chrome に任せる。
        作品を 2 回情報表示しない(どちらが現在の状態か曖昧になる)。 -->
-  <g font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6">
+  <g font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6" opacity="${fgOp}">
     <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
     <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
   </g>
