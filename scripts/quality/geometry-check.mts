@@ -79,6 +79,11 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
       };
     });
 
+    const strips = [...document.querySelectorAll(".tabstrip")].map((strip) => ({
+      /* 同じ列の strip をまとめる。列の id は右カラムのように祖先で決まる */
+      column: strip.closest(".right, .left, .center")?.className ?? "",
+      labels: [...strip.querySelectorAll(".tab")].map((el) => el.textContent?.trim() ?? ""),
+    }));
     const tabs = [...document.querySelectorAll(".tabstrip")].flatMap((strip) =>
       [...strip.querySelectorAll(".tab")].map((el) => ({
         text: el.textContent?.trim() ?? "",
@@ -96,7 +101,7 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
     });
 
     return {
-      head, track, bars, ruler, props, tabs, bodies,
+      head, track, bars, ruler, props, tabs, bodies, strips,
       doc: { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight },
       graph: box(document.querySelector(".graph")),
       /* the ruler playhead and the graph playhead must be the same instant,
@@ -218,6 +223,23 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
   for (const t of m.tabs) {
     if (t.scrollH > t.clientH + 1)
       fail(stage, "tab-nowrap", `"${t.text}" wraps (scrollH=${t.scrollH} clientH=${t.clientH})`);
+  }
+
+  /* --- rule: a tab label belongs to exactly one strip in a column ---
+     1 つの panel に 2 本の tab strip を置き、同じ名前の tab を
+     両方に載せると、「どちらが有効なタブか」が読めなくなる。 */
+  const seen = new Map<string, string[]>();
+  for (const strip of m.strips) {
+    for (const label of strip.labels) {
+      const key = `${strip.column}|${label}`;
+      seen.set(key, [...(seen.get(key) ?? []), label]);
+    }
+  }
+  for (const [key, labels] of seen) {
+    if (labels.length > 1) {
+      const [, label] = key.split("|");
+      fail(stage, "tab-unique", `tab "${label}" appears in ${labels.length} strips of the same column`);
+    }
   }
 
   /* --- rule: no checkerboard behind an opaque comp --- */

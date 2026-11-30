@@ -13,7 +13,7 @@
     const o = opts || {};
     const uid = o.uid || 'a';
     return `
-<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;display:block">
+<svg viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
   <defs>
     <linearGradient id="sky-${uid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#101a2b"/>
@@ -62,12 +62,10 @@
     <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
     <text x="134" y="252" fill="#cfd6e2" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
     <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
-    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
-    <!-- アクセントのピリオド。wordmark(NOTES は x=126 から 826 まで)の
-         直後に、baseline(y=662)に乗る小さい「.」として置く。
-         独立した円や角は「はみ出したハンドル」に見えるので、
-         文字としてのピリオドにする。 -->
-    <text x="836" y="662" fill="#5f8dff" font-size="96" font-weight="800">.</text>
+    <!-- アクセントのピリオドは wordmark と同じ text 要素の tspan として置く。
+         別の text 要素で絶対 x を指定すると、字面の実幅(font metrics)と
+         ずれて「S」の上に重なる。tspan なら常に直後へ接続する。 -->
+    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES<tspan dx="14" fill="#5f8dff" font-size="96">.</tspan></text>
     <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
   </g>
 
@@ -96,15 +94,38 @@
   /* 音声波形: peak(外側)と rms(内側)の 2 段で描く。
      全棒が同じ高さの帯ではなく、ピークと谷が読める形にする。 */
   const WAVEFORM = (() => {
-    const n = 96;
+    /* 環境音(潮・風・鳥)を環境音として描く。
+       単一の緩い弧だと「平坦な帯」にしか見えないので、
+       起伏のあるイベント(鳴き声・波音)を重ねて、
+       ピークと谷がはっきり読める形にする。 */
+    const rnd = (i, seed) => {
+      const x = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const events = [
+      { p: 0.07, w: 0.035, a: 0.92 },
+      { p: 0.19, w: 0.022, a: 0.54 },
+      { p: 0.34, w: 0.045, a: 1.00 },
+      { p: 0.47, w: 0.028, a: 0.61 },
+      { p: 0.58, w: 0.070, a: 0.88 },
+      { p: 0.74, w: 0.030, a: 0.72 },
+      { p: 0.86, w: 0.050, a: 0.97 },
+    ];
+    const n = 220;
     const peaks = [], rms = [];
     for (let i = 0; i < n; i++) {
       const p = i / n;
-      const env = Math.sin(p * Math.PI) * 0.72 + 0.28;
-      const wob = 0.62 + 0.38 * Math.sin(p * 27.3) * Math.sin(p * 8.1 + 1.7);
-      const peak = Math.max(0.08, Math.min(1, env * wob));
+      let v = 0.05 + 0.07 * rnd(i, 1);
+      for (const e of events) {
+        const d = (p - e.p) / e.w;
+        v += e.a * Math.exp(-d * d);
+      }
+      v *= 0.82 + 0.36 * rnd(i, 2);
+      const peak = Math.max(0.04, Math.min(1, v));
       peaks.push(peak);
-      rms.push(peak * (0.42 + 0.2 * Math.abs(Math.sin(p * 41.7))));
+      /* RMS はピークより丸く小さい。peak を平滑した値に係数をかける */
+      const smooth = (peaks[Math.max(0, i - 2)] + peak + peaks[Math.min(n - 1, i + 2)]) / 3;
+      rms.push(smooth * 0.46);
     }
     return { peaks, rms };
   })();
