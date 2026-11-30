@@ -100,3 +100,24 @@ index page, judge it as an index page:
 
 Say so plainly in the summary that this is the index, and judge it by the
 rules above rather than by the app-screen contract.
+
+## Verification discipline — what a 1600x900 capture can and cannot show
+
+The screenshot is 1600x900 with 1x pixel density. UI text is 9-11px, so the
+rendered glyphs are at the limit of legibility. Two classes of finding are
+therefore common and usually wrong:
+
+- **Spelling of small text.** A 10px label can be misread letter by letter.
+  If you are not certain of the exact string, write the finding as
+  `needs-verification` and name what you read, rather than asserting a typo.
+- **Clipping at the window edge.** Panels run to the viewport edge by
+  design; the last column of values ends a few pixels before it. Text that
+  ends close to the edge is not clipped unless you can see that a glyph
+  itself is cut in half.
+- **Column alignment.** A right-aligned value column looks ragged when the
+  *text* lengths differ, even though the cells share one x. Judge alignment
+  by the cell edges (the shaded rectangles), not by the text.
+
+State the confidence you have: `confirmed` (clearly visible), `needs-verification`
+(likely but at the resolution limit), or `suggestion`. A defect must be
+`confirmed` to be counted as a defect; the rest are recorded separately.

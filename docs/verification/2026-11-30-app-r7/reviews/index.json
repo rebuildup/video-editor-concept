@@ -1,0 +1,37 @@
+{
+  "image": "index.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "centre column — comp preview vs. copy block below",
+      "finding": "The comp preview image is not left-aligned with the text column it sits above; its left edge sits roughly 20px to the right of the 'CONCEPT' heading and the two destination cards.",
+      "evidence": "Image left edge reads x≈305 while 'CONCEPT' / the heading text and both card borders begin at x≈285, despite sharing the same centre column."
+    },
+    {
+      "severity": "minor",
+      "area": "left and right side columns (lower halves)",
+      "finding": "Both side columns carry large, unexplained voids below their content, so the composition is top-heavy in the periphery while the centre column is fully packed.",
+      "evidence": "Left column: nothing between '05 Component Catalog' (y≈265) and a detached footnote at y≈847 — roughly 550px of empty canvas; right column: nothing between the end of the VERIFICATION table (y≈450) and the viewport bottom (y=900) — roughly 450px empty."
+    },
+    {
+      "severity": "minor",
+      "area": "right column CANONICAL list, per-item Japanese captions; top-right header tagline; bottom-left footnote",
+      "finding": "Secondary annotation text renders at roughly 9–10px, below the 11–13px legibility floor the typography rule states.",
+      "evidence": "The grey one-line captions under each doc path (e.g. 'ビジョン', '設計思想'), the top-right tagline 'レイアウト / コンポジション型の映像制作環境 …', and the three-line note at bottom-left are all visibly smaller and lower-contrast than the 14–18px headings and the 11–13px card body text."
+    },
+    {
+      "severity": "minor",
+      "area": "left column, bottom-left footnote",
+      "finding": "The three-line footnote floats at the very bottom of the left column with no heading, rule, or visual anchor attaching it to the SCREENS list above it, so it reads as orphaned rather than as a caption.",
+      "evidence": "It sits at y≈847–884, roughly 550px below the last nav item, with no divider or label between '05 Component Catalog' and the text."
+    }
+  ],
+  "suggestions": [
+    "needs-verification: the bottom-left note reads as '4つのプリセットは同一のワークスペースの別表示であり、工程ごとに別ページを持つ構成ではない。' — confirm the string at full resolution, but the detached placement (above) stands regardless of exact wording.",
+    "Give the four preset entries in the left SCREENS list the same chevron affordance the 'Application / app.html' and 'Component Catalog / system.html' cards use, so destinations read as links at a glance rather than as plain list text.",
+    "needs-verification: the VERIFICATION table shows 'Visual review  r6'; the working tree also contains verification folders for r5 and r7, so the stated review round may be stale — worth confirming which round this capture corresponds to.",
+    "Consider anchoring the left-column footnote directly under the SCREENS list, or moving it to the bottom of the centre column, so no region reads as unused canvas."
+  ],
+  "summary": "This is the navigation index (not an app screen), and it satisfies the index rules — it is composed across the full viewport, the doc list sits under its CANONICAL heading, and the two destination cards carry chevrons — with only minor alignment, dead-space and small-type issues."
+}

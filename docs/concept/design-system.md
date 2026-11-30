@@ -645,6 +645,7 @@ panel-foot  (任意, hairline 上境界)
 - `max-width: 160px`。幅が足りないときは ellipsis で落とす
 - 列がパネル幅を超えるときは **横スクロール**する(`overflow-x: auto`、スクロールバーは隠す)。タブを 2 段に折り返さない
 - active は `--bg-app` の面 + `--accent` の下線 2px。dirty は warning の点(6px)。close は常に 10px 幅を保持し、ラベル幅を押し縮める
+- **1 つの列に、同じ名前の tab を 2 つの TabStrip へ置かない**。1 本の panel に 2 本の strip を置くのは許すが、その場合タブ名は重複させない(重複すると「どちらが有効なタブか」が読めなくなる)。重複は geometry-check の `tab-unique` 契約で検出する
 
 ### 5.4.3 PropertyRow — 3 列固定格子
 
@@ -753,6 +754,7 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 - タブが折返さない
 - 不透明な comp の外側に checkerboard がない
 - graph editor が対象プロパティと両軸のラベル・目盛を持つ
+- 同じ列の 2 つの TabStrip が同じ名前の tab を持たない(`tab-unique`)
 
 この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。
 
@@ -762,7 +764,8 @@ review 対象の WebP を PNG に復号し、**独立した headless Claude Code
 
 - `agent review`(agy executor)とは別系統のため、agy の Gemini / Claude-GPT quota の枯渇に影響されない。**quota 回復を進行条件にしない**
 - レビューアーは実装を見ない。画像と spec だけを受け取るため、cold review として成立する
-- ツールを `--allowedTools Read` に制限し、レビューアーが副作用を持たないようにしている
+- ツールを `--allowedTools Read` に制限し、`Write` / `Edit` / `Bash` を明示的に deny して、レビューアーに副作用を持たせない。**実行の前後で作業ツリーを比較し、差分があれば gate を落とす**(要求ではなく検証で守る)
+- 撮影は 1600×900 の 1x である。UI 文字は 9〜11px で判読の限界にあるため、**文字列の読み違い・窓端での切れ・列のギザギザした見え方は誤検出 가까운**。レビューアーは certainty のないものを defect として断定せず `needs-verification` として報告する。受け取った指摘は **DOM で実測して裏を取る**
 - verdict は JSON で `reviews/<name>.json` に残る。`unverified` は「判定できなかった」を意味し、合格ではない
 
 ### 5.5.3 順序

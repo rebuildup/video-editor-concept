@@ -1,124 +1,194 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STRATA — Concept Mockups</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/ui.css">
 <style>
-  /* インデックスページは画面そのものなので、1600x900 の枠の中に
-     2 つの行き先と正本一覧を、左右に分けて置く。
-     「左上に寄った余白の大きいページ」にしない。 */
-  .idx { display: flex; flex-direction: column; min-height: 100vh;
-    padding: var(--space-8) var(--space-6); gap: var(--space-6); }
-  .idx-head { display: flex; align-items: baseline; gap: var(--space-4);
-    padding-bottom: var(--space-4); border-bottom: 1px solid var(--line-hairline); }
-  .idx-head h1 { font-size: var(--text-xl); margin: 0; letter-spacing: -0.01em; }
-  .idx-head .tag { font-family: var(--font-mono); font-size: var(--text-2xs);
-    color: var(--accent); letter-spacing: .08em; }
-  .idx-head .sub { margin-left: auto; font-size: var(--text-xs); color: var(--ink-secondary); }
-  /* 内容が上半分に寄ると、1600x900 の残りが余白になる。
-     2 組を上下中央に置き、画面全体として釣り合わせる。 */
-  .idx-body { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6);
-    align-content: center; }
-  /* 段組みの余白は 1 段(24px)に揃える。縦横で別の値を使うと
-     組んだように見えない。 */
-  .idx-col { display: flex; flex-direction: column; gap: var(--space-6); }
-  .idx-card .meta { margin-top: auto; }
-  .idx-card { display: block; text-decoration: none; color: inherit;
-    background: var(--bg-panel); border: 1px solid var(--line-hairline);
-    border-radius: var(--radius-md); padding: var(--space-6);
-    display: flex; flex-direction: column; gap: var(--space-4);
-    min-height: 240px;
-    transition: border-color var(--motion-fast) var(--ease-out),
-                background var(--motion-fast) var(--ease-out); }
-  .idx-card:hover { border-color: var(--accent-line); background: var(--bg-raised); }
-  .idx-card:focus-visible { outline: 1px solid var(--line-focus); outline-offset: 2px; }
-  .idx-card .row1 { display: flex; align-items: center; gap: var(--space-2); }
-  .idx-card .name { font-size: var(--text-md); font-weight: 600; color: var(--ink-primary); }
-  .idx-card .kind { font-family: var(--font-mono); font-size: var(--text-2xs);
-    color: var(--ink-tertiary); padding-left: var(--space-2);
-    border-left: 1px solid var(--line-hairline); }
-  .idx-card .arrow { margin-left: auto; color: var(--ink-tertiary); }
-  .idx-card:hover .arrow { color: var(--accent); }
-  .idx-card .desc { font-size: var(--text-sm); color: var(--ink-secondary); line-height: 1.7; }
-  .idx-card .meta { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-  .idx-card .meta span { font-family: var(--font-mono); font-size: var(--text-2xs);
-    color: var(--ink-tertiary); border: 1px solid var(--line-hairline);
-    border-radius: var(--radius-sm); padding: 1px var(--space-1); }
-  .idx-docs .row1 { display: flex; align-items: baseline; gap: var(--space-2); }
-  .idx-docs ul { list-style: none; margin: 0; padding: 0;
-    display: flex; flex-direction: column; gap: var(--space-1); }
-  .idx-docs li { display: flex; align-items: baseline; gap: var(--space-2);
-    font-size: var(--text-xs); color: var(--ink-secondary); }
-  .idx-docs li::before { content: ""; width: 4px; height: 4px; border-radius: 50%;
-    background: var(--accent); flex: none; transform: translateY(-2px); }
-  .idx-docs code { font-family: var(--font-mono); font-size: var(--text-2xs);
-    color: var(--ink-primary); }
-  .idx-foot { font-size: var(--text-2xs); color: var(--ink-tertiary);
-    display: flex; gap: var(--space-3); }
+  /* インデックスは「共通.Web のカード一覧」ではなく、app.html と同じ
+     3 分割(ナビ rail / 作業面 / 検査 rail)の骨格を借りた index。
+     同じ画面文法を持つことで、この概念が 1 つの製品だと分かる。 */
+  .idx { display: flex; flex-direction: column; height: 100vh; background: var(--bg-app); }
+  .idx-head { display: flex; align-items: center; gap: var(--space-3); height: 40px;
+    padding: 0 var(--space-4); border-bottom: 1px solid var(--line-hairline);
+    background: var(--bg-panel); flex: none; }
+  .idx-head .mark { font-family: var(--font-mono); font-size: var(--text-xs);
+    letter-spacing: .18em; color: var(--accent); }
+  .idx-head h1 { font-size: var(--text-md); font-weight: 600; margin: 0; color: var(--ink-primary); }
+  .idx-head .sub { margin-left: auto; font-size: var(--text-2xs); color: var(--ink-tertiary); }
+
+  .idx-main { flex: 1; display: flex; min-height: 0; }
+
+  /* 左: 行き先の索引。app の Project rail と同じ幅と rhythm */
+  .idx-nav { width: 260px; flex: none; border-right: 1px solid var(--line-hairline);
+    background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
+  .idx-nav .head { height: var(--panel-head-h); display: flex; align-items: center;
+    padding: 0 var(--panel-head-pad); border-bottom: 1px solid var(--line-hairline);
+    font-size: var(--text-2xs); font-weight: 600; letter-spacing: .08em;
+    color: var(--ink-tertiary); text-transform: uppercase; }
+  .idx-nav .list { padding: var(--space-2) 0; overflow: auto; }
+  .idx-nav a { display: flex; align-items: baseline; gap: var(--space-2);
+    padding: 6px var(--panel-head-pad); text-decoration: none; color: var(--ink-secondary);
+    font-size: var(--text-xs); border-left: 2px solid transparent; }
+  .idx-nav a .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .idx-nav a em { font-style: normal; font-size: var(--text-2xs); color: var(--ink-tertiary);
+    line-height: 1.5; }
+  .idx-nav a:hover { background: var(--bg-hover); color: var(--ink-primary); }
+  .idx-nav a:focus-visible { outline: 1px solid var(--line-focus); outline-offset: -1px; }
+  .idx-nav a .n { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+  .idx-nav a:hover .n { color: var(--accent); }
+  .idx-nav .grp { padding: var(--space-3) var(--panel-head-pad) var(--space-1);
+    font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: .08em;
+    color: var(--ink-tertiary); text-transform: uppercase; }
+  .idx-nav .foot { margin-top: auto; padding: var(--space-2) var(--panel-head-pad);
+    border-top: 1px solid var(--line-hairline); font-size: var(--text-2xs);
+    color: var(--ink-tertiary); line-height: 1.7; }
+
+  /* 中央: コンセプトの主張と、到達できる画面 */
+  .idx-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  /* 作品と主張を 1 つの帯に並べる。
+     帯の高さを取るのが作品で、右に本文を置く。 */
+  .idx-art { display: flex; align-items: center; gap: var(--space-6);
+    width: 100%; flex: 1 1 auto; min-height: 320px;
+    background: var(--bg-sunken); padding: var(--space-6);
+    border-bottom: 1px solid var(--line-hairline); }
+  .idx-artwork { position: relative; flex: none; width: 60%; aspect-ratio: 16 / 9;
+    overflow: hidden; box-shadow: inset 0 0 0 1px var(--line-hairline); }
+  .idx-artwork svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .idx-lede { flex: 1; min-width: 0; }
+  .idx-lede .kicker { font-family: var(--font-mono); font-size: var(--text-2xs);
+    letter-spacing: .14em; color: var(--accent); text-transform: uppercase; }
+  .idx-lede h2 { margin: var(--space-2) 0 0; font-size: var(--text-xl); line-height: 1.3;
+    font-weight: 600; color: var(--ink-primary); letter-spacing: -0.01em; }
+  .idx-lede p { margin: var(--space-3) 0 0; font-size: var(--text-sm); line-height: 1.8;
+    color: var(--ink-secondary); max-width: 62ch; }
+  .idx-side .dest { padding: 0 var(--panel-head-pad) var(--space-3); display: flex;
+    flex-direction: column; }
+  .idx-side .dest a { display: grid; align-items: center; gap: var(--space-2);
+    grid-template-columns: auto 1fr auto; padding: 5px 0; text-decoration: none;
+    border-bottom: 1px solid var(--line-hairline); color: var(--ink-primary); }
+  .idx-side .dest a:hover .name { color: var(--accent); }
+  .idx-side .dest .name { font-size: var(--text-xs); font-weight: 600; }
+  .idx-side .dest .kind { font-family: var(--font-mono); font-size: var(--text-2xs);
+    color: var(--ink-tertiary); }
+  .idx-side .dest .arrow { color: var(--ink-tertiary); }
+  .idx-side .dest a:hover .arrow { color: var(--accent); }
+  .idx-side .dest em { grid-column: 1 / -1; font-style: normal; font-size: var(--text-2xs);
+    color: var(--ink-tertiary); margin-top: -2px; }
+
+  /* 右: 正本文書と検証の証跡 */
+  .idx-side { width: 300px; flex: none; border-left: 1px solid var(--line-hairline);
+    background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
+  .idx-side .sec { border-bottom: 1px solid var(--line-hairline); }
+  .idx-side .sec .head { height: var(--panel-head-h); display: flex; align-items: center;
+    padding: 0 var(--panel-head-pad); font-size: var(--text-2xs); font-weight: 600;
+    letter-spacing: .08em; color: var(--ink-tertiary); text-transform: uppercase; }
+  .idx-side ul { list-style: none; margin: 0; padding: 0 var(--panel-head-pad) var(--space-3); }
+  .idx-side li { padding: 5px 0 5px 12px; font-size: var(--text-2xs); color: var(--ink-secondary);
+    position: relative; }
+  .idx-side li::before { content: ""; position: absolute; left: 0; top: 11px;
+    width: 3px; height: 3px; border-radius: 50%; background: var(--accent); }
+  .idx-side li code { display: block; }
+  .idx-side li em { display: block; font-style: normal; color: var(--ink-tertiary); }
+  .idx-side code { font-family: var(--font-mono); color: var(--ink-primary); }
+  .idx-side .kv { display: flex; justify-content: space-between; gap: var(--space-2);
+    padding: 3px var(--panel-head-pad); font-size: var(--text-2xs); color: var(--ink-secondary); }
+  .idx-side .kv b { font-family: var(--font-mono); font-weight: 500; color: var(--ink-primary); }
+  .idx-side .kv b.ok { color: var(--ok); }
 </style>
 </head>
 <body>
 <div class="idx">
   <header class="idx-head">
-    <span class="tag">STRATA</span>
+    <span class="mark">STRATA</span>
     <h1>Concept Mockups</h1>
-    <span class="sub">レイヤー / コンポジション型の映像制作環境</span>
+    <span class="sub">レイヤー / コンポジション型の映像制作環境 — 設計資料であり shipping 製品ではない</span>
   </header>
 
-  <div class="idx-body">
-    <div class="idx-col">
-      <a class="idx-card" href="app.html">
-        <div class="row1">
-          <span class="name">Application</span>
-          <span class="kind">app.html</span>
-          <svg class="arrow" style="width:14px;height:14px"><use href="icons.svg#i-chev-r"/></svg>
-        </div>
-        <div class="desc">コンポジションワークスペースの 4 プリセット。
-          Composite / Animate / Finish / Review のそれぞれが、実行中の画面として成立する。</div>
-        <div class="meta">
-          <span>4 presets</span><span>1600×900</span><span>layer / comp</span>
-        </div>
-      </a>
-
-      <a class="idx-card" href="system.html">
-        <div class="row1">
-          <span class="name">Component Catalog</span>
-          <span class="kind">system.html</span>
-          <svg class="arrow" style="width:14px;height:14px"><use href="icons.svg#i-chev-r"/></svg>
-        </div>
-        <div class="desc">デザインシステムの全部品。Foundations からプリミティブ、
-          複合、映像制作固有の部品までを、各状態の並びで示す。</div>
-        <div class="meta">
-          <span>foundations</span><span>primitives</span><span>video-specific</span>
-        </div>
-      </a>
-    </div>
-
-    <div class="idx-col idx-docs">
-      <div class="idx-card" style="cursor:default">
-      <div class="row1">
-        <span class="name">正本</span>
-        <span class="kind">docs/concept</span>
+  <div class="idx-main">
+    <nav class="idx-nav">
+      <div class="head">Screens</div>
+      <div class="list">
+        <div class="grp">Application</div>
+        <a href="app.html?stage=composite"><span class="n">01</span><span class="t">Composite<em>合成。viewer と Effect Controls と全幅 timeline</em></span></a>
+        <a href="app.html?stage=animate"><span class="n">02</span><span class="t">Animate<em>アニメーション。graph editor が timeline を置き換える</em></span></a>
+        <a href="app.html?stage=finish"><span class="n">03</span><span class="t">Finish<em>仕上げ。scope 帯と render queue。timeline は無い</em></span></a>
+        <a href="app.html?stage=review"><span class="n">04</span><span class="t">Review<em>検品。Preview / Info と再生用の timeline</em></span></a>
+        <div class="grp">Catalog</div>
+        <a href="system.html"><span class="n">05</span><span class="t">Component Catalog<em>デザインシステムの全部品と各状態</em></span></a>
       </div>
-      <ul>
-        <li><code>docs/concept/vision.md</code> — ビジョン</li>
-        <li><code>docs/concept/product-definition.md</code> — 領域・機能・操作体系</li>
-        <li><code>docs/concept/information-architecture.md</code> — 画面構成</li>
-        <li><code>docs/concept/design-system.md</code> — デザインシステム</li>
-        <li><code>docs/research/compositing-baseline.md</code> — 構造 baseline</li>
-        <li><code>docs/research/pro-tool-ui-baseline.md</code> — プロツール実画面</li>
-      </ul>
+      <div class="foot">
+        4 つのプリセットは同一のワークスペースの別表示であり、<br>
+        工程ごとに別ページを持つ構成ではない。
       </div>
-    </div>
+    </nav>
+
+    <main class="idx-stage">
+      <div class="idx-art">
+        <div class="idx-artwork" id="art"></div>
+        <div class="idx-lede">
+        <div class="kicker">Concept</div>
+        <h2>編集・合成・書き出しを、同じ timecode 軸の上で 1 つの制作環境として扱う</h2>
+        <p>STRATA は、長尺自然科学ドキュメンタリー(自然・野生動物・地形・営み)の制作を前提にした、
+          レイヤー / コンポジション型の映像制作環境である。工程ごとにページを分けず、
+          工程が変わっても timecode 軸と選択状態を引き継ぐ。構造の内部を正本として固定し、
+            見た目の独自性は、その上の層として加える。</p>
+        </div>
+      </div>
+    </main>
+
+    <aside class="idx-side">
+      <div class="sec">
+        <div class="head">Destinations</div>
+        <div class="dest">
+          <a href="app.html">
+            <span class="name">Application</span><span class="kind">app.html</span>
+            <svg class="arrow" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg>
+            <em>4 プリセットのワークスペース</em>
+          </a>
+          <a href="system.html">
+            <span class="name">Component Catalog</span><span class="kind">system.html</span>
+            <svg class="arrow" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg>
+            <em>デザインシステムの全部品</em>
+          </a>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="head">Canonical</div>
+        <ul>
+          <li><code>docs/concept/vision.md</code><em>ビジョン</em></li>
+          <li><code>docs/concept/product-definition.md</code><em>領域・機能・操作体系</em></li>
+          <li><code>docs/concept/information-architecture.md</code><em>画面構成</em></li>
+          <li><code>docs/concept/design-system.md</code><em>デザインシステム</em></li>
+          <li><code>docs/research/compositing-baseline.md</code><em>構造 baseline</em></li>
+          <li><code>docs/research/pro-tool-ui-baseline.md</code><em>プロツール実画面</em></li>
+        </ul>
+      </div>
+      <div class="sec">
+        <div class="head">Verification</div>
+        <div class="kv"><span>Geometry gate</span><b class="ok">PASS</b></div>
+        <div class="kv"><span>Visual review</span><b>r7</b></div>
+        <div class="kv"><span>Viewport</span><b>1600×900</b></div>
+        <div class="kv"><span>Refresh</span><b>29.97 fps</b></div>
+      </div>
+      <div class="sec">
+        <div class="head">Review rounds</div>
+        <div class="kv"><span>r5 — 構造契約の正本化</span><b>3 findings</b></div>
+        <div class="kv"><span>r6 — 幾何 gate 導入</span><b>5 findings</b></div>
+        <div class="kv"><span>r7 — 内部構造の是正</span><b>2 findings</b></div>
+        <div class="kv"><span>記録</span><b>docs/verification/</b></div>
+      </div>
+    </aside>
   </div>
-
-  <footer class="idx-foot">
-    <span>STRATA — concept stage</span>
-    <span>設計資料であり shipping 製品ではない</span>
-  </footer>
 </div>
+
+<script src="comp-art.js"></script>
+<script>
+  /* カタログ(app.html / system.html)と同じ作品を共有する。
+     インデックスだけ別の絵اصرにしない。 */
+  document.getElementById('art').innerHTML = window.STRATA_COMP_ART({ uid: 'idx', fit: 'xMidYMid meet' });
+</script>
 </body>
 </html>

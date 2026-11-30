@@ -89,6 +89,11 @@ Respond with ONLY a JSON object, no prose before or after it, matching:
 Rules:
 - Report only what is visible in the image. Do not speculate about code.
 - A defect must name the screen region and cite visible evidence.
+- The screenshot is 1600x900 at 1x density and the UI text is 9-11px, so
+  small text is at the limit of legibility. If you are not certain of the
+  exact string of a label, or of whether a glyph is truly cut off, report it
+  as a "needs-verification" suggestion instead of a defect, and say what you
+  read. A panel ending at the window edge is normal and is not clipping.
 - If the image is unreadable or absent, say so in the summary and set verdict to request-changes.
 EOF
 )"
@@ -97,26 +102,48 @@ EOF
   # lets it write scratch crop scripts into the repository, which both
   # pollutes the tree and breaks the "the reviewer sees only the image and
   # the spec" guarantee that makes this a cold review.
-  if claude -p "$prompt" --model "$MODEL" \
-       --allowedTools "Read" --disallowedTools "Write,Edit,Bash,NotebookEdit" \
-       --permission-mode default \
-       > "$TMP/$name.out" 2> "$TMP/$name.err"; then
+  # permission-mode plan は書き込み系を実行できない。default だと
+  # 許可を待つ状態になって止まるため使わない。
+  # 一時的な失敗(model alias の不认识など)は 1 度だけ再試行する。
+  # quota 枯渇(429)では再試行しても通らないので、その場合は unverified のままにする。
+  status=1
+  for attempt in 1 2; do
+    if claude -p "$prompt" --model "$MODEL" \
+         --allowedTools "Read" --disallowedTools "Write,Edit,Bash,NotebookEdit" \
+         --permission-mode plan \
+         > "$TMP/$name.out" 2> "$TMP/$name.err"; then
+      status=0
+      break
+    fi
+    if [ "$attempt" = "1" ]; then
+      echo "$name: retrying after a failed session ..." >&2
+      sleep 20
+    fi
+  done
+
+  if [ "$status" = "0" ]; then
     # Extract the JSON object from whatever wrapper text came back.
     python3 - "$TMP/$name.out" "$OUT/$name.json" "$name" <<'PY'
-import json, re, sys
+import json, sys
 raw, dest, name = sys.argv[1], sys.argv[2], sys.argv[3]
 text = open(raw, encoding="utf-8").read()
-start = text.find("{")
-end = text.rfind("}")
-if start == -1 or end <= start:
-    obj = {"image": name, "verdict": "unverified", "defects": [], "suggestions": [],
-           "summary": "reviewer returned no JSON: " + text[:200]}
-else:
+# 最初の JSON オブジェクトだけを読み取る。最初と最後の {} を結ぶと、
+# 後続の散文や 2 つ目のオブジェクトを巻き込んで parse が壊れる。
+obj = None
+dec = json.JSONDecoder()
+for i, ch in enumerate(text):
+    if ch != "{":
+        continue
     try:
-        obj = json.loads(text[start:end+1])
-    except json.JSONDecodeError as e:
-        obj = {"image": name, "verdict": "unverified", "defects": [], "suggestions": [],
-               "summary": f"unparseable reviewer JSON ({e})"}
+        candidate, _ = dec.raw_decode(text[i:])
+    except json.JSONDecodeError:
+        continue
+    if isinstance(candidate, dict) and "verdict" in candidate:
+        obj = candidate
+        break
+if obj is None:
+    obj = {"image": name, "verdict": "unverified", "defects": [], "suggestions": [],
+           "summary": "reviewer returned no usable JSON: " + text[:200]}
 obj["image"] = obj.get("image", name)
 open(dest, "w", encoding="utf-8").write(json.dumps(obj, ensure_ascii=False, indent=2))
 print(f"{name}: {obj.get('verdict')} ({len(obj.get('defects', []))} defects)")
@@ -129,8 +156,16 @@ PY
     case "$reason" in
       *connectors*) reason="$out_tail" ;;
     esac
-    printf '{"image": "%s", "verdict": "unverified", "defects": [], "suggestions": [], "summary": "reviewer session failed: %s"}\n' \
-      "$name" "$reason" > "$OUT/$name.json"
+    # 失敗理由には引用符やバックスラッシュが含まれるため、
+    # shell の printf で JSON を組むと壊れた JSON になる。
+    # Python の encoder で書く。
+    python3 - "$OUT/$name.json" "$name" "$reason" <<'PY'
+import json, sys
+dest, name, reason = sys.argv[1], sys.argv[2], sys.argv[3]
+obj = {"image": name, "verdict": "unverified", "defects": [], "suggestions": [],
+       "summary": "reviewer session failed: " + reason}
+open(dest, "w", encoding="utf-8").write(json.dumps(obj, ensure_ascii=False, indent=2))
+PY
     echo "$name: unverified (session failed)" >&2
   fi
   find "$jtmp" -type f -delete 2>/dev/null

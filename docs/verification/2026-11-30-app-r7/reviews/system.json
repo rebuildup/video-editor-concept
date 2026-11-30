@@ -1,0 +1,20 @@
+{
+  "image": "system.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Foundations section grid — lower-right quadrant (roughly x 800–1600, y 500–900)",
+      "finding": "The four-column card grid has strongly unequal column heights, leaving a large, unexplained dead region: the two right-hand columns of cards (the 'label – footage colors' panel and the 'spacing – 4px 基準' panel) end near the top third of the section, so the entire lower-right quarter of the canvas is empty while the two left columns continue down to the 'icons' heading.",
+      "evidence": "The 'spacing' card's bottom border sits at roughly y=270 and the 'label – footage colors' card's bottom border at roughly y=495, whereas the 'type scale' and 'radius / line' cards in the left columns extend to roughly y=830. From x≈800 to x=1560 below y≈500 there is nothing but the flat background, and the next visible content ('icons — 16px stroke set') only starts at y≈860, confirming the hole rather than a section boundary."
+    }
+  ],
+  "suggestions": [
+    "needs-verification: in the 'spacing – 4px 基準' card, the six blue bars labelled 4 / 8 / 12 / 16 / 24 / 32 appear to increase only marginally across the first four (the 4px and 8px bars look nearly the same length), so the bar widths may not be proportional to the values they name — worth confirming at full resolution that the widths are rendered from the actual pixel values.",
+    "needs-verification: the 'Panel label / 補助表示 0123456789' specimen in the 'type scale' card is the smallest text on the page and sits at the legibility limit at 1600x900/1x — confirm it renders at the intended 10px and is not anti-aliased into a smear.",
+    "The 'radius / line' card wraps to a second line with a single orphan item, 'focus' (blue underline), left-aligned under the first item — regrouping the radius tokens and the line/weight tokens into two labelled rows would read more deliberately.",
+    "In the 'label – footage colors' card, the third row holds only two swatches, leaving a two-cell hole; matching the 3-column row rhythm of the other rows would tighten the card.",
+    "The 'STRATA — Component Catalog' title and the one-line Japanese subtitle sit close to the '01 Foundations' heading — a little more separation between the page header block and the first section would clarify the hierarchy."
+  ],
+  "summary": "This is the STRATA Component Catalog (a design-system reference page, not an app screen or the index), and while its token values and swatch layout are legible and internally consistent, the Foundations grid leaves a large empty lower-right region and should be rebalanced."
+}

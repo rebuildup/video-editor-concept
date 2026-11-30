@@ -135,7 +135,6 @@ const toolbar = `
     <button class="icon-btn"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
   </div>
   <span class="tsep"></span>
-  <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
   <button class="btn sm"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
   <span class="tspacer"></span>
   <div class="seg">
@@ -191,7 +190,7 @@ const projectPanel = `
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
   </div>
   <div class="panel-foot">
-    <span class="num">3 comps</span><span class="num">3 items</span>
+    <span class="num">3 comps</span><span class="num">4 items</span>
   </div>
 </div>`;
 
@@ -280,10 +279,37 @@ const scopeWaveSvg = () => {
     <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
 };
 
+/* Vectorscope の trace。装飾的な扇形ではなく、測定値として
+   「どの色がどれだけ出ているか」を示す散布にする。
+   作品の 3 系統(青のアクセント、夕景の暖色、文字の無彩色)を
+   vectorscope 上の位置でクラスタに落とす。 */
+const scopeVectorTrace = () => {
+  /* [中心x, 中心y, 広がり, 色, 点数] */
+  const loci = [
+    [34, 46, 7, 'var(--accent)', 16],
+    [68, 40, 8, 'var(--warning)', 18],
+    [52, 54, 5, 'var(--ink-secondary)', 12],
+  ];
+  let out = '';
+  loci.forEach(([cx, cy, spread, color, count], li) => {
+    for (let i = 0; i < count; i++) {
+      /* 決定的な擬似乱数。描画のたびに trace が変わらないこと */
+      const a = (i * 2.399 + li * 1.7) % (Math.PI * 2);
+      const rr = ((i * 0.618) % 1);
+      const x = cx + Math.cos(a) * spread * rr;
+      const y = cy + Math.sin(a) * spread * rr * 0.72;
+      const s = (1.6 + (i % 3) * 0.9).toFixed(1);
+      out += `<rect x="${(x - s / 2).toFixed(2)}" y="${(y - s / 2).toFixed(2)}" width="${s}" height="${s}"
+        fill="${color}" opacity="${(0.34 + (i % 4) * 0.12).toFixed(2)}"/>`;
+    }
+  });
+  return out;
+};
+
 const scopesPanel = `
 <div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
 <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
-  <div class="scope">
+  <div class="scope scope-v">
     <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
     <div class="scope-plot square">
       <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
@@ -293,9 +319,7 @@ const scopesPanel = `
         <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
         <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
         <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
-        <path d="M50,50 L78,26 A34,34 0 0 1 84,58 Z" fill="var(--accent)" opacity=".28"/>
-        <path d="M50,50 L64,36 A18,18 0 0 1 68,54 Z" fill="var(--warning)" opacity=".3"/>
-        <circle cx="55" cy="45" r="2.5" fill="var(--danger)"/>
+        ${scopeVectorTrace()}
       </svg>
 
 
@@ -352,9 +376,12 @@ const renderPanel = `
   </div>
 </div>`;
 
+/* 検品ステージの右カラムは AE と同じく、Preview パネルと Info パネルを
+   上下に並べる。1 つの panel に 2 本の tab strip を置くと
+   「どちらが有効なタブか」が読めなくなる。 */
 const previewPanel = `
-<div class="tabstrip"><div class="tab active">Preview</div><div class="tab">Info</div></div>
-<div class="panel-body" style="padding:var(--space-2)">
+<div class="tabstrip"><div class="tab active">Preview</div></div>
+<div class="panel-body" style="padding:var(--space-2);flex:none">
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">Full</span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value">Draft</span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
@@ -621,10 +648,10 @@ function stageReview(){
       ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel" style="width:280px;flex:none">${previewPanel}${infoPanel}</div>
+    <div class="right panel" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>
   </div>
   <div class="splitter v"></div>
-  <div class="panel" style="height:200px;flex:none">
+  <div class="panel" style="height:288px;flex:none">
     <div class="panel-head"><span class="title">Timeline — review</span></div>
     <div class="tl" style="flex:1;display:flex;min-height:0">
       <div style="flex:1;display:flex;flex-direction:column;min-width:0">
@@ -637,21 +664,28 @@ function stageReview(){
         </div>
         <div class="tl-body" style="flex:1">
           <div class="tl-head">
-            <div class="tl-row h-v"><div class="head" style="width:100%"><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">hero_001</span></div></div>
-            <div class="tl-row h-a"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><span class="lname">ambient_loop</span></div></div>
+            ${LAYERS.map(l => `
+            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="head" style="width:100%">
+              ${l.kind==='g'
+                ? `<svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg>`
+                : `<span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>`}
+              <span class="lname">${l.name}</span>
+            </div></div>`).join('')}
           </div>
           <div class="tl-rows" style="flex:1">
-            <div class="tl-row h-v"><div class="track">
-              <div class="layer-bar video" style="left:${t2p(0.4)}%;width:${t2p(3.4)}%">
+            ${LAYERS.map(l => `
+            <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="track">
+              <div class="layer-bar ${BAR_CLASS[l.kind]}${l.cls?' '+l.cls:''}"
+                   style="left:${t2p(l.in)}%;width:${t2p(l.out - l.in)}%">
                 <div class="trim l"></div><div class="trim r"></div>
+                ${l.kind==='a' ? waveformSvg()
+                  : l.kind==='v' ? filmstrip(l.out - l.in)
+                  : `<span class="bar-label">${l.name}</span>`}
+                ${l.kf.map(k =>
+                  `<div class="kfd${k.sel?' sel':''}" style="left:${(k.p*100).toFixed(2)}%"></div>`).join('')}
               </div>
-            </div></div>
-            <div class="tl-row h-a"><div class="track">
-              <div class="layer-bar audio" style="left:${t2p(0.1)}%;width:${t2p(3.8)}%">
-                <div class="trim l"></div><div class="trim r"></div>
-                ${waveformSvg()}
-              </div>
-            </div></div>
+            </div></div>`).join('')}
+            <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
           </div>
         </div>
       </div>

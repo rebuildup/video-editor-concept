@@ -142,6 +142,9 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* panel body の末尾に置く foot は下端に寄せる(列を締める) */
 .panel-body > .panel-foot { margin-top: auto; }
 .panel-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* 1 つの panel の中に 2 つのパネル(Preview / Info)を縦に積むときの境目。
+   tab strip を 2 本見せない代わりに、境界を 1 本の hairline で示す。 */
+.panel-divider { flex: none; height: 1px; background: var(--line-hairline); }
 
 /* TabStrip — 高さ 28px 固定、タブは 1 行に収める(折返し禁止)。
    幅が足りないときは ellipsis で落とす。横スクロールは container 側で行う。 */
@@ -444,6 +447,10 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* Vectorscope は円なので、plot 自体も正方形に换来、
    graticule が面を埋めて読めるようにする。 */
 .scope-plot.square { width: 96px; flex: none; }
+/* Vectorscope は円なので、instrument の footprint も正方形にそろえる。
+   pane を flex で広げると、plot の右側に余白だけが残って
+   「2 つの instrument を並べた帯」に見えない。 */
+.scope-v { flex: none; width: 96px; }
 /* scope の channel / 単位ラベルは、その軸の端に接して置く。
    隅に孤立させると、どの軸のラベルか読めない。 */
 .scope-axis { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
@@ -498,16 +505,27 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   font-family: var(--font-mono); letter-spacing: .02em; }
 .cat .spec { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .cat .spec .specimen { flex: 1; }
-.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--space-4); align-items: start; }
-.cat-grid.wide { grid-template-columns: 1fr; }
+/* カタログの並びは CSS multi-column を使う。
+   grid だと行ごとに高さが揃うため、短い card が並ぶ行の直下に
+   大きな空白が残る(Foundations の右下 quadrant が空く原因)。
+   multi-column は段の高さを自動で詰める。 */
+.cat-grid { column-count: 4; column-gap: var(--space-4); }
+.cat-grid.wide { column-count: 1; }
+.cat-grid > * { break-inside: avoid; margin: 0 0 var(--space-4); display: inline-block; width: 100%; }
+@media (max-width: 1280px) { .cat-grid { column-count: 3; } }
+@media (max-width: 900px)  { .cat-grid { column-count: 2; } }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-3) var(--space-2); }
 .swatch-cell { display: flex; flex-direction: column; gap: var(--space-1); align-items: stretch; }
 .swatch-cell .swatch { width: 100%; height: 40px; border-color: var(--line-strong); }
 .swatch-cell .swatch-name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
 .swatch-cell .swatch-hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* 間隔の標本。bar の長さは実際の px(1:1)で描く。
+   4px / 8px は裸のままだと長さが読めないため、
+   同じ高さの track を敷いて「どこで終わるか」を比較できるようにする。 */
 .space-scale { display: flex; align-items: flex-end; gap: var(--space-4); padding: var(--space-2) 0; }
 .space-cell { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.space-track { height: 12px; width: 96px; display: flex; align-items: center;
+  border-bottom: 1px solid var(--line-hairline); }
 .space-bar { height: 12px; background: var(--accent); border-radius: 1px; }
 .space-cell span { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .type-scale { display: flex; flex-direction: column; gap: var(--space-3); }
