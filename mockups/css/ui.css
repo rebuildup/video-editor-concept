@@ -395,9 +395,14 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   background: var(--line-strong); }
 .layer-bar .trim.l { left: 0; border-radius: 2px 0 0 2px; }
 .layer-bar .trim.r { right: 0; border-radius: 0 2px 2px 0; }
-/* layer bar 内のラベル。After Effects と同じく layer 名が bar の中に出る */
+/* layer bar 内のラベル。After Effects と同じく layer 名が bar の中に出る。
+   video の filmstrip・audio の waveform が下を走るので、文字の背後に
+   panel 色の薄い下地を敷いて可読性を確保する。 */
 .layer-bar .bar-label { position: absolute; left: var(--space-2); top: 0; bottom: 0;
   display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-secondary);
+  padding: 0 var(--space-1); margin-left: calc(-1 * var(--space-1));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg-panel) 78%, transparent) 0%,
+    color-mix(in srgb, var(--bg-panel) 78%, transparent) 70%, transparent 100%);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .layer-bar.selected .bar-label { color: var(--ink-primary); }
 

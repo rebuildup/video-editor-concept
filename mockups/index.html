@@ -39,6 +39,8 @@
   .idx-nav a:focus-visible { outline: 1px solid var(--line-focus); outline-offset: -1px; }
   .idx-nav a .n { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
   .idx-nav a:hover .n { color: var(--accent); }
+  .idx-nav a .chev { margin-left: auto; align-self: center; color: var(--ink-tertiary); flex: none; }
+  .idx-nav a:hover .chev { color: var(--accent); }
   .idx-nav .grp { padding: var(--space-3) var(--panel-head-pad) var(--space-1);
     font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: .08em;
     color: var(--ink-tertiary); text-transform: uppercase; }
@@ -112,12 +114,12 @@
       <div class="head">Screens</div>
       <div class="list">
         <div class="grp">Application</div>
-        <a href="app.html?stage=composite"><span class="n">01</span><span class="t">Composite<em>合成。viewer と Effect Controls と全幅 timeline</em></span></a>
-        <a href="app.html?stage=animate"><span class="n">02</span><span class="t">Animate<em>アニメーション。graph editor が timeline を置き換える</em></span></a>
-        <a href="app.html?stage=finish"><span class="n">03</span><span class="t">Finish<em>仕上げ。scope 帯と render queue。timeline は無い</em></span></a>
-        <a href="app.html?stage=review"><span class="n">04</span><span class="t">Review<em>検品。Preview / Info と再生用の timeline</em></span></a>
+        <a href="app.html?stage=composite"><span class="n">01</span><span class="t">Composite<em>合成。viewer と Effect Controls と全幅 timeline</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
+        <a href="app.html?stage=animate"><span class="n">02</span><span class="t">Animate<em>アニメーション。graph editor が timeline を置き換える</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
+        <a href="app.html?stage=finish"><span class="n">03</span><span class="t">Finish<em>仕上げ。scope 帯と render queue。timeline は無い</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
+        <a href="app.html?stage=review"><span class="n">04</span><span class="t">Review<em>検品。Preview / Info と再生用の timeline</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
         <div class="grp">Catalog</div>
-        <a href="system.html"><span class="n">05</span><span class="t">Component Catalog<em>デザインシステムの全部品と各状態</em></span></a>
+        <a href="system.html"><span class="n">05</span><span class="t">Component Catalog<em>デザインシステムの全部品と各状態</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
       </div>
       <div class="foot">
         4 つのプリセットは同一のワークスペースの別表示であり、<br>
@@ -131,8 +133,10 @@
         <div class="idx-lede">
         <div class="kicker">Concept</div>
         <h2>編集・合成・書き出しを、同じ timecode 軸の上で 1 つの制作環境として扱う</h2>
-        <p>STRATA は、長尺自然科学ドキュメンタリー(自然・野生動物・地形・営み)の制作を前提にした、
-          レイヤー / コンポジション型の映像制作環境である。工程ごとにページを分けず、
+        <p>STRATA は、モーショングラフィックス・映像合成・アニメーションを横断する
+          汎用的なレイヤー / コンポジション型の制作環境である。CM・MV の表現主導の制作から
+          ドキュメンタリー仕上げまで、完成形が時間の上に積み上げられた層である制作を対象とし、
+          FIELD NOTES はそのサンプルのひとつである。工程ごとにページを分けず、
           工程が変わっても timecode 軸と選択状態を引き継ぐ。構造の内部を正本として固定し、
             見た目の独自性は、その上の層として加える。</p>
         </div>
@@ -169,15 +173,15 @@
       <div class="sec">
         <div class="head">Verification</div>
         <div class="kv"><span>Geometry gate</span><b class="ok">PASS</b></div>
-        <div class="kv"><span>Visual review</span><b>r7</b></div>
+        <div class="kv"><span>Visual review</span><b>r18</b></div>
         <div class="kv"><span>Viewport</span><b>1600×900</b></div>
-        <div class="kv"><span>Refresh</span><b>29.97 fps</b></div>
+        <div class="kv"><span>Frame rate</span><b>29.97 fps</b></div>
       </div>
       <div class="sec">
         <div class="head">Review rounds</div>
-        <div class="kv"><span>r5 — 構造契約の正本化</span><b>3 findings</b></div>
-        <div class="kv"><span>r6 — 幾何 gate 導入</span><b>5 findings</b></div>
-        <div class="kv"><span>r7 — 内部構造の是正</span><b>2 findings</b></div>
+        <div class="kv"><span>r5–r7 — 構造契約と幾何 gate</span><b>10 findings</b></div>
+        <div class="kv"><span>r11–r15 — 外部レビュー差分の消化</span><b>landing 済み</b></div>
+        <div class="kv"><span>r16–r18 — label 色・keyframe モデル</span><b>landing 済み</b></div>
         <div class="kv"><span>記録</span><b>docs/verification/</b></div>
       </div>
     </aside>
