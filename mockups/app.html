@@ -102,7 +102,7 @@ const GRAPH_PROPS = {
 };
 const propKey = GRAPH_PROPS[Q.get('prop')] ? Q.get('prop') : 'scale';
 const gmode = Q.get('gmode') === 'speed' ? 'speed' : 'value';
-const INTERPS = ['linear','bezier','hold'];
+const INTERPS = ['linear','bezier','hold','ease'];
 const qinterp = INTERPS.includes(Q.get('interp')) ? Q.get('interp') : null;
 
 /* 選択 keyframe の index。graph editor・値評価・補間 UI が同じ対象を指す。 */
@@ -133,6 +133,13 @@ const propValueAt = (key, t) => {
   if (m === 'linear') {
     const u = (t - pts[i].t) / (pts[i+1].t - pts[i].t);
     return pts[i].v + u * (pts[i+1].v - pts[i].v);
+  }
+  if (m === 'ease') {
+    /* Easy Ease: 区間内を smoothstep で補間する。両端で速度が 0 に
+       なるため、keyframe で「止まる」motion の基礎形になる。 */
+    const u = (t - pts[i].t) / (pts[i+1].t - pts[i].t);
+    const s = u * u * (3 - 2 * u);
+    return pts[i].v + s * (pts[i+1].v - pts[i].v);
   }
   return splineAt(pts, t, tangents);
 };
@@ -682,7 +689,7 @@ const timeline = (graph = false) => `
       <button class="${gmode === 'speed' ? 'active' : ''}" data-gmode="speed">Speed</button>
     </div>
     <select class="gsel" id="sel-interp" title="Selected keyframe interpolation">
-      ${INTERPS.map(i => `<option value="${i}"${i === graphInterp() ? ' selected' : ''}>${i === 'bezier' ? 'Auto Bezier' : i[0].toUpperCase() + i.slice(1)}</option>`).join('')}
+      ${INTERPS.map(i => `<option value="${i}"${i === graphInterp() ? ' selected' : ''}>${i === 'bezier' ? 'Auto Bezier' : i === 'ease' ? 'Ease Ease' : i[0].toUpperCase() + i.slice(1)}</option>`).join('')}
     </select>` : ''}
     <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
   </div>
@@ -741,6 +748,16 @@ const graphEditor = () => {
       const x1 = t2p(p.t), y1 = v2p(p.v);
       if (m === 'linear') { curve += ` L${x},${y}`; return; }
       if (m === 'hold') { curve += ` L${x1.toFixed(2)},${y0.toFixed(2)} L${x},${y}`; return; }
+      if (m === 'ease') {
+        /* smoothstep は解析的に cubic へ分解できるが、
+           valueAt(= propValueAt)で直接評価した方が
+           readout・inspector と必ず一致する。16 点刻みで描く。 */
+        for (let k = 1; k <= 16; k++) {
+          const t = p0.t + (p.t - p0.t) * k / 16;
+          curve += ` L${t2p(t).toFixed(2)},${v2p(valueAt(t)).toFixed(2)}`;
+        }
+        return;
+      }
       const dx = x1 - x0;
       const k0 = (YS * tangents[i-1]) / XS;
       const k1 = (YS * tangents[i]) / XS;
@@ -978,6 +995,7 @@ const INTERP_MENU = [
   cmi('Linear', { on: GI === 'linear' }),
   cmi('Auto Bezier', { on: GI === 'bezier' }),
   cmi('Hold', { on: GI === 'hold' }),
+  cmi('Ease Ease', { on: GI === 'ease' }),
 ].join('');
 const MENUS = {
   layer: [
