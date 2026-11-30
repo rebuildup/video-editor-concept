@@ -105,10 +105,13 @@ const gmode = Q.get('gmode') === 'speed' ? 'speed' : 'value';
 const INTERPS = ['linear','bezier','hold','ease'];
 const qinterp = INTERPS.includes(Q.get('interp')) ? Q.get('interp') : null;
 
-/* 選択 keyframe の index。graph editor・値評価・補間 UI が同じ対象を指す。 */
+/* 選択 keyframe の index。graph editor・値評価・補間 UI が同じ対象を指す。
+   ?sel= で明示でき、graph 上の keyframe click と prev/next button が
+   ここに畳み込まれる。範囲外・未指定は先頭側の既定に落とす。 */
 const graphSelIdx = () => {
   const n = GRAPH_PROPS[propKey].pts.length;
-  return n > 2 ? 1 : 0;
+  const s = parseInt(Q.get('sel'), 10);
+  return Number.isInteger(s) && s >= 0 && s < n ? s : (n > 2 ? 1 : 0);
 };
 const graphInterp = () => qinterp ?? GRAPH_PROPS[propKey].def;
 
@@ -833,12 +836,16 @@ const graphEditor = () => {
     /* speed graph では marker をその時刻の speed に置く */
     const v = gmode === 'speed' ? speedAt(p.t) : p.v;
     const sel = i === selIdx ? ' sel' : '';
-    return `<div class="gpt${shapeOf(i)}${sel}" style="left:${t2p(p.t).toFixed(2)}%;top:${v2p(v).toFixed(2)}%"
+    return `<div class="gpt${shapeOf(i)}${sel}" data-si="${i}" style="left:${t2p(p.t).toFixed(2)}%;top:${v2p(v).toFixed(2)}%"
       title="${prop.name} ${Math.round(p.v)}${UNIT} @ ${tc(p.t)} · ${modes[i] ?? ''}"></div>`;
   }).join('');
 
   return `
   <div class="graph" style="flex:1;position:relative;--gcol:var(--label-${prop.label || 1})">
+    <div class="g-nav">
+      <button class="btn sm icon" data-ksel="-1" title="Previous keyframe"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
+      <button class="btn sm icon" data-ksel="1" title="Next keyframe"><svg><use href="icons.svg#i-chev-r"/></svg></button>
+    </div>
     <div class="g-plot">
       <div class="grid-l"></div>
       ${valueTicks.join('')}
@@ -979,6 +986,15 @@ document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop:
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
   b.addEventListener('click', () => nav({ gmode: b.dataset.gmode })));
+/* graph の keyframe 選択。marker click と prev/next button は同じ
+   ?sel= param に畳み込む。 */
+document.querySelectorAll('.gpt[data-si]').forEach(el =>
+  el.addEventListener('click', () => nav({ sel: el.dataset.si })));
+document.querySelectorAll('[data-ksel]').forEach(b =>
+  b.addEventListener('click', () => {
+    const n = GRAPH_PROPS[propKey].pts.length;
+    nav({ sel: Math.min(n - 1, Math.max(0, graphSelIdx() + parseInt(b.dataset.ksel, 10))) });
+  }));
 
 /* ---------- context menu ----------
    対象ごとの右クリックメニュー。docs/concept/product-definition.md

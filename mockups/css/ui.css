@@ -486,6 +486,11 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary);
   font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 .graph .g-readout span + span { color: var(--ink-secondary); }
+/* keyframe prev/next。graph plot の右上に浮かせ、AE のキーフレーム
+   ナビゲーションに相当する。値軸タイトル(g-axis-y)とは干渉しない位置。 */
+.graph .g-nav { position: absolute; top: 36px; right: var(--space-2); z-index: 2;
+  display: flex; gap: 2px; }
+.btn.icon.sm { width: var(--control-h-sm); padding: 0; justify-content: center; }
 .g-target { display: inline-flex; align-items: center; gap: var(--space-1);
   font-size: var(--text-2xs); color: var(--ink-secondary); white-space: nowrap; }
 .g-target svg { color: var(--accent); }
