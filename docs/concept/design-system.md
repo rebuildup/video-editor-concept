@@ -792,8 +792,8 @@ review 対象の WebP を PNG に復号し、**独立した headless Claude Code
 カタログに並べるもの:
 
 - Foundations: surface・line・ink・accent・semantic・label のスウォッチ、spacing、type scale、radius、icon
-- 汎用プリミティブ: button・icon button・input・select・checkbox・radio・switch・slider・fader・menu・context menu・tabs・tree・table・toolbar・splitter・tooltip・popover・dialog・progress・spinner・status dot・kbd・color swatch・empty state
-- 複合コンポーネント: dock layout・tabbed panel・toolbar cluster・section・property row・menu bar
+- 汎用プリミティブ: button・icon button・input・select・checkbox・radio・switch・slider・menu・context menu・panel・tabstrip・splitter・list・tree・table・tooltip・popover・dialog・progress・spinner・status dot・kbd・color swatch・empty state
+- 複合コンポーネント: section・property row・effect header — 制作ドメインの情報構造を持つ面
 - 映像制作固有: composition viewer・timeline(layer row・layer bar・keyframe diamond・graph editor・work area)・effect controls・effects & presets・preview・info・render queue・scopes・audio waveform・project panel・composition tabs
 - ワークスペース: app frame・workspace presets・status bar
 
