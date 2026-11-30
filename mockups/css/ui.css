@@ -345,6 +345,13 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   align-items: center; justify-content: center; color: var(--ink-tertiary); }
 .tl-row .head .pwatch.on { color: var(--accent); }
 .tl-row .head .pwatch svg { width: 10px; height: 10px; }
+/* property 行の現在値。名前の右に右揃えで置き、キーフレーム化された
+   値は keyed と同じ accent で示す。値は mono で桁を揃える。 */
+.tl-row .head .pval { margin-left: auto; flex: none; max-width: 88px;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tl-row .head:has(.pwatch.on) .pval { color: var(--ink-secondary); }
 /* null レイヤーの bar は素材ではなくリグの目印。破線の細い線で示す */
 .layer-bar.null { height: 2px; background: transparent; border: none;
   border-top: 1px dashed var(--line-strong); }
