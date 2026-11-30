@@ -635,7 +635,8 @@ const trackCell = (r) => {
         ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
         ${l.kind === 'a' ? waveformSvg()
           : l.kind === 'v' ? filmstrip(dur)
-          : l.kind === 'g' ? `<span class="bar-label">${lDisp(l)}</span>` : ''}
+          : ''}
+        ${l.kind !== 'n' ? `<span class="bar-label">${lDisp(l)}</span>` : ''}
         ${kf}
       </div>
     </div></div>`;
