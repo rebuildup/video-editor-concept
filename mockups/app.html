@@ -15,6 +15,7 @@
 <script src="comp-art.js"></script>
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
+const Q = new URLSearchParams(location.search);
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -89,6 +90,24 @@ const splineAt = (pts, t, tangents) => {
 /* playhead 時刻の Scale 値。Effect Controls と Graph の両方がこれを使う。 */
 const SCALE_TANGENTS = monotoneTangents(SCALE_PTS);
 const scaleAtPlayhead = () => Math.round(splineAt(SCALE_PTS, PLAYHEAD_T, SCALE_TANGENTS));
+
+/* Graph Editor の対象プロパティ。timeline の prop row で keyframe 化された
+   transform を選択できる。keyframe ごとの外向き補間(out)が segment の
+   描画方式(linear / bezier / hold)を決める。 */
+const GRAPH_PROPS = {
+  scale: { layer:'Text — Title', group:'Transform', name:'Scale', unit:'%',
+    vmin:40, vmax:140, def:'bezier', pts:SCALE_PTS },
+  position: { layer:'Text — Title', group:'Transform', name:'Position X', unit:'px',
+    vmin:880, vmax:1180, def:'linear',
+    pts:[{t:0.6,v:960},{t:1.8,v:960},{t:2.6,v:1120},{t:3.4,v:1120}] },
+  opacity: { layer:'Text — Title', group:'Transform', name:'Opacity', unit:'%',
+    vmin:0, vmax:120, def:'linear',
+    pts:[{t:0.6,v:0},{t:1.0,v:100}] },
+};
+const propKey = GRAPH_PROPS[Q.get('prop')] ? Q.get('prop') : 'scale';
+const gmode = Q.get('gmode') === 'speed' ? 'speed' : 'value';
+const INTERPS = ['linear','bezier','hold'];
+const qinterp = INTERPS.includes(Q.get('interp')) ? Q.get('interp') : null;
 
 
 /* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
@@ -209,7 +228,15 @@ const compArt = (uid, tcText) => window.STRATA_COMP_ART({ uid, timecode: tcText 
    高さを固定すると広い領域の中で小さく描かれて余白が残る。 */
 const viewer = () => `
 <div class="viewer">
-  <div class="frame">${compArt('app')}</div>
+  <div class="frame" data-ctx="viewer">${compArt('app')}
+    <div class="vsel" id="vsel" style="left:5%;top:15%;width:38%;height:57%">
+      <div class="vmove"></div>
+      <div class="vrot"></div>
+      <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
+      <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
+      <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
+    </div>
+  </div>
   <div class="res">1920×1080 · Fit · 29.97</div>
   <div class="tc">${tc(PLAYHEAD_T)}</div>
 </div>`;
@@ -499,21 +526,21 @@ LAYERS.forEach(l => {
 const headCell = (r) => {
   if (r.type === 'layer') {
     const l = r.l;
-    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}"><div class="head" style="width:100%">
+    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}" data-ctx="layer"><div class="head" style="width:100%">
       <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
       <span class="lname">${l.name}</span>${layerOps(l)}</div></div>`;
   }
   if (r.type === 'group')
-    return `<div class="tl-row h-s"><div class="head"><span style="width:18px"></span>
+    return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
       <span class="twirl${r.g.open ? ' open' : ''}">${svgIcon(r.g.open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="pname">${r.g.name}</span></div></div>`;
   if (r.type === 'prop')
-    return `<div class="tl-row ${r.cls}"><div class="head"><span style="width:32px"></span>
+    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
       <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
       <span class="pname">${r.p.name}</span></div></div>`;
   /* keyframe row: head は indent だけ。diamond は track 列が担う */
-  return `<div class="tl-row h-s"><div class="head"><span style="width:46px"></span></div></div>`;
+  return `<div class="tl-row h-s" data-ctx="kf"><div class="head"><span style="width:46px"></span></div></div>`;
 };
 
 const trackCell = (r) => {
@@ -525,7 +552,7 @@ const trackCell = (r) => {
     const kf = (!l.groups && l.kf)
       ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
       : '';
-    return `<div class="tl-row ${r.cls}${barCls}"><div class="track">
+    return `<div class="tl-row ${r.cls}${barCls}" data-ctx="layer"><div class="track">
       <div class="layer-bar ${BAR_T[l.kind]}${barCls}"
            style="left:${t2p(l.in)}%;width:${t2p(dur)}%">
         ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
@@ -540,10 +567,11 @@ const trackCell = (r) => {
     /* 選択 diamond は playhead に最も近い keyframe */
     const selI = r.p.kf.reduce((bi, t, i) =>
       Math.abs(t - PLAYHEAD_T) < Math.abs(r.p.kf[bi] - PLAYHEAD_T) ? i : bi, 0);
-    return `<div class="tl-row ${r.cls}"><div class="track">${r.p.kf.map((t, i) =>
+    return `<div class="tl-row ${r.cls}" data-ctx="kf"><div class="track">${r.p.kf.map((t, i) =>
       `<div class="kfd${i === selI ? ' sel' : ''}" style="left:${t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
   }
-  return `<div class="tl-row ${r.cls}"><div class="track"></div></div>`;
+  const ctx = r.type === 'group' ? 'group' : 'prop';
+  return `<div class="tl-row ${r.cls}" data-ctx="${ctx}"><div class="track"></div></div>`;
 };
 
 const tlCore = (graph = false) => `
@@ -574,81 +602,155 @@ const timeline = (graph = false) => `
       <button class="${graph ? 'active' : ''}"><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
     </div>
     <span class="spacer"></span>
-    ${graph ? `<span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>Text — Title · Transform · Scale</span>` : ''}
+    ${graph ? `
+    <span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>
+      <select class="gsel" id="sel-prop" title="Graph target property">
+        ${Object.entries(GRAPH_PROPS).map(([k,p]) =>
+          `<option value="${k}"${k === propKey ? ' selected' : ''}>${p.layer} · ${p.group} · ${p.name}</option>`).join('')}
+      </select>
+    </span>
+    <div class="seg">
+      <button class="${gmode === 'value' ? 'active' : ''}" data-gmode="value">Value</button>
+      <button class="${gmode === 'speed' ? 'active' : ''}" data-gmode="speed">Speed</button>
+    </div>
+    <select class="gsel" id="sel-interp" title="Selected keyframe interpolation">
+      ${INTERPS.map(i => `<option value="${i}"${i === graphInterp() ? ' selected' : ''}>${i === 'bezier' ? 'Auto Bezier' : i[0].toUpperCase() + i.slice(1)}</option>`).join('')}
+    </select>` : ''}
     <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
   </div>
   ${tlCore(graph)}
 </div>`;
+
+/* 選択中 keyframe(selIdx)の外向き補間。URL の interp 指定がなければ
+   property の既定値を使う。graphEditor と interp select の両方が参照する。 */
+const graphSelIdx = () => {
+  const n = GRAPH_PROPS[propKey].pts.length;
+  return n > 2 ? 1 : 0;
+};
+const graphInterp = () => qinterp ?? GRAPH_PROPS[propKey].def;
+/* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
+   値軸は対象プロパティの値域、横軸は time(s)。目盛は等間隔で、値ラベルは mono。
+   speed mode では縦軸を |dv/dt| に置き換える。 */
 const graphEditor = () => {
-  const PROP = SCALE_PROP;
-  const UNIT = SCALE_UNIT;
-  const VMIN = 40, VMAX = 140;             /* 値軸の範囲 */
-  /* 値軸は plot 内に 4% の余白を取って描き、端のラベルが切れないようにする */
-  const v2p = (v) => 96 - ((v - VMIN) / (VMAX - VMIN)) * 92;
-  const pts = SCALE_PTS;
-
-  /* 単調 3 次スプラインで keyframe 間を結ぶ */
-  /* 曲線は単調補間と同じ接線から constructing する。
-     画面座標系は x が時間(%)、y が値(%)で y が反転しているため、
-     接線 dy/dx = (dy/dv)·(dv/dt) / (dx/dt) で control point を求める。 */
+  const prop = GRAPH_PROPS[propKey];
+  const UNIT = prop.unit;
+  const selIdx = graphSelIdx();
+  const interp = graphInterp();
+  /* 表示用の点列。選択 keyframe の外向き補間だけ URL 指定で差し替える。 */
+  const pts = prop.pts.map((p, i) =>
+    i === selIdx ? { ...p, out: interp } : { ...p });
+  const modes = pts.map((p, i) => i < pts.length - 1 ? (p.out ?? prop.def) : null);
   const tangents = monotoneTangents(pts);
-  const YS = -92 / (VMAX - VMIN);              /* 値 1 単位あたりの画面 y(%) */
-  const XS = 100 / (TIME_END - TIME_START);     /* 1 秒あたりの画面 x(%) */
-  const segs = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i], p1 = pts[i+1];
-    const x0 = t2p(p0.t), y0 = v2p(p0.v);
-    const x1 = t2p(p1.t), y1 = v2p(p1.v);
-    const dx = x1 - x0;
-    const k0 = (YS * tangents[i]) / XS;        /* 画面座標での傾き */
-    const k1 = (YS * tangents[i+1]) / XS;
-    segs.push({
-      p0, p1,
-      c1x: x0 + dx / 3, c1y: y0 + k0 * dx / 3,
-      c2x: x1 - dx / 3, c2y: y1 - k1 * dx / 3,
-    });
-  }
-  const curve = segs.map((g, i) => {
-    const end = `${t2p(g.p1.t).toFixed(2)},${v2p(g.p1.v).toFixed(2)}`;
-    if (i === 0) {
-      /* 最初の点は keyframe そのものから始める */
-      return `M${t2p(g.p0.t).toFixed(2)},${v2p(g.p0.v).toFixed(2)} `
-           + `C${g.c1x.toFixed(2)},${g.c1y.toFixed(2)} ${g.c2x.toFixed(2)},${g.c2y.toFixed(2)} ${end}`;
-    }
-    return `C${g.c1x.toFixed(2)},${g.c1y.toFixed(2)} ${g.c2x.toFixed(2)},${g.c2y.toFixed(2)} ${end}`;
-  }).join(' ');
 
-  /* 値目盛のラベルは左の gutter(ルーラーの corner 幅と同じ)に置く。
-     目盛の線は plot の左端から右へ伸ばす。 */
-  const valueTicks = [40,60,80,100,120,140].map(v =>
-    `<div class="g-val-tick" style="top:${v2p(v)}%"><span>${v}</span></div>`).join('');
+  /* 値→y(%)と時刻→x(%)の写像。value / speed で縦軸の意味だけが変わる。 */
+  const valueAt = (t) => {
+    if (t <= pts[0].t) return pts[0].v;
+    if (t >= pts[pts.length - 1].t) return pts[pts.length - 1].v;
+    let i = 0;
+    while (i < pts.length - 2 && pts[i+1].t < t) i++;
+    const m = modes[i];
+    if (m === 'hold') return pts[i].v;
+    if (m === 'linear') {
+      const u = (t - pts[i].t) / (pts[i+1].t - pts[i].t);
+      return pts[i].v + u * (pts[i+1].v - pts[i].v);
+    }
+    return splineAt(pts, t, tangents);
+  };
+  const speedAt = (t) => {
+    const e = 0.02;
+    const a = Math.max(pts[0].t, t - e), b = Math.min(pts[pts.length - 1].t, t + e);
+    return Math.abs(valueAt(b) - valueAt(a)) / Math.max(b - a, 1e-6);
+  };
+
+  /* speed graph の縦軸は実測最大 speed に合わせる */
+  let VMIN = prop.vmin, VMAX = prop.vmax;
+  if (gmode === 'speed') {
+    let smax = 0;
+    for (let i = 0; i <= 120; i++) {
+      const t = pts[0].t + (pts[pts.length-1].t - pts[0].t) * i / 120;
+      smax = Math.max(smax, speedAt(t));
+    }
+    VMIN = 0; VMAX = Math.max(smax * 1.2, 1);
+  }
+  const valOf = (t) => gmode === 'speed' ? speedAt(t) : valueAt(t);
+  const v2p = (v) => 96 - ((v - VMIN) / (VMAX - VMIN)) * 92;
+
+  /* 曲線は keyframe 間の補間方式ごとに描き分ける。
+     bezier は単調 3 次の接線から control point を求め、
+     linear は直線、hold は水平→垂直の階段になる。 */
+  const YS = -92 / (VMAX - VMIN);
+  const XS = 100 / (TIME_END - TIME_START);
+  const segs = [];
+  let curve = '';
+  if (gmode === 'value') {
+    pts.forEach((p, i) => {
+      const x = t2p(p.t).toFixed(2), y = v2p(p.v).toFixed(2);
+      if (i === 0) { curve = `M${x},${y}`; return; }
+      const p0 = pts[i-1], m = modes[i-1];
+      const x0 = t2p(p0.t), y0 = v2p(p0.v);
+      const x1 = t2p(p.t), y1 = v2p(p.v);
+      if (m === 'linear') { curve += ` L${x},${y}`; return; }
+      if (m === 'hold') { curve += ` L${x1.toFixed(2)},${y0.toFixed(2)} L${x},${y}`; return; }
+      const dx = x1 - x0;
+      const k0 = (YS * tangents[i-1]) / XS;
+      const k1 = (YS * tangents[i]) / XS;
+      segs.push({ p0, p1: p, c2x: x1 - dx / 3, c2y: y1 - k1 * dx / 3,
+        sel: i - 1 === selIdx });
+      curve += ` C${(x0 + dx / 3).toFixed(2)},${(y0 + k0 * dx / 3).toFixed(2)} `
+             + `${(x1 - dx / 3).toFixed(2)},${(y1 - k1 * dx / 3).toFixed(2)} ${x},${y}`;
+    });
+  } else {
+    /* speed graph は補間に関わらず速度の実測値を polyline で結ぶ */
+    const N = 120;
+    let first = true;
+    for (let i = 0; i <= N; i++) {
+      const t = pts[0].t + (pts[pts.length-1].t - pts[0].t) * i / N;
+      const x = t2p(t).toFixed(2), y = v2p(speedAt(t)).toFixed(2);
+      curve += (first ? 'M' : 'L') + `${x},${y}`;
+      first = false;
+    }
+  }
+
+  /* 目盛は値域から等間隔の "良い" 刻みを選ぶ */
+  const niceStep = (raw) => {
+    const p = 10 ** Math.floor(Math.log10(raw));
+    const m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  };
+  const step = niceStep((VMAX - VMIN) / 5);
+  const valueTicks = [];
+  for (let v = Math.ceil(VMIN / step) * step; v <= VMAX + step / 2; v += step)
+    valueTicks.push(`<div class="g-val-tick" style="top:${v2p(v)}%"><span>${Math.round(v * 10) / 10}</span></div>`);
   const timeTicks = [0,1,2,3,4].map(s =>
     `<div class="g-time-tick" style="left:${t2p(s)}%"><span>${s}s</span></div>`).join('');
 
-  /* readout の値は共有 spline から取る(Effect Controls と同じ値になる) */
-  const READOUT_V = scaleAtPlayhead();
+  const READOUT_V = valOf(PLAYHEAD_T);
+  const readoutLabel = gmode === 'speed' ? `Speed` : prop.name;
+  const readoutUnit = gmode === 'speed' ? `${UNIT}/s` : UNIT;
+  const readoutVal = gmode === 'speed' ? READOUT_V.toFixed(1) : Math.round(READOUT_V);
 
-  /* handle は実際の control point に置く(補間の向きと速さを示す) */
-  const handles = segs.map((g, i) => {
-    const sel = i === 1 ? ' sel' : '';
-    return `<div class="ghandle${sel}" style="left:${g.c2x.toFixed(2)}%;top:${g.c2y.toFixed(2)}%"></div>`;
+  /* handle は bezier segment の実際の control point にだけ置く */
+  const handles = segs.map(g =>
+    `<div class="ghandle${g.sel ? ' sel' : ''}" style="left:${g.c2x.toFixed(2)}%;top:${g.c2y.toFixed(2)}%"></div>`).join('');
+
+  /* keyframe marker の形はその keyframe の外向き補間を表す */
+  const shapeOf = (i) => {
+    const m = modes[i] ?? modes[i - 1] ?? prop.def;
+    return m === 'bezier' ? ' bezier' : m === 'hold' ? ' hold' : '';
+  };
+  const points = pts.map((p, i) => {
+    /* speed graph では marker をその時刻の speed に置く */
+    const v = gmode === 'speed' ? speedAt(p.t) : p.v;
+    const sel = i === selIdx ? ' sel' : '';
+    return `<div class="gpt${shapeOf(i)}${sel}" style="left:${t2p(p.t).toFixed(2)}%;top:${v2p(v).toFixed(2)}%"
+      title="${prop.name} ${Math.round(p.v)}${UNIT} @ ${tc(p.t)} · ${modes[i] ?? ''}"></div>`;
   }).join('');
 
-  const points = pts.map((p,i) => {
-    const sel = i === 1 ? ' sel' : '';
-    return `<div class="gpt${sel}" style="left:${t2p(p.t).toFixed(2)}%;top:${v2p(p.v).toFixed(2)}%"
-      title="${PROP} ${p.v}${UNIT} @ ${tc(p.t)}"></div>`;
-  }).join('');
-
-  /* 値軸ラベルと軸タイトルが重ならないよう、plot の外側に軸の gutter を置く。
-     値目盛は左の gutter に、時刻目盛は下の gutter に描く。 */
-  /* graph の time 軸はルーラーの time 軸と同一の origin を持つ。
-     left: var(--head-w) により、graph の x とルーラーの x が同じ時刻を指す。 */
   return `
   <div class="graph" style="flex:1;position:relative">
     <div class="g-plot">
       <div class="grid-l"></div>
-      ${valueTicks}
+      ${valueTicks.join('')}
       ${timeTicks}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
         <path d="${curve}" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
@@ -657,10 +759,10 @@ const graphEditor = () => {
       ${points}
       <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
       <div class="g-readout" style="left:${t2p(PLAYHEAD_T)}%">
-        <span class="num">${tc(PLAYHEAD_T)}</span><span class="num">${PROP} ${READOUT_V}${UNIT}</span>
+        <span class="num">${tc(PLAYHEAD_T)}</span><span class="num">${readoutLabel} ${readoutVal}${readoutUnit}</span>
       </div>
     </div>
-    <div class="g-axis-label g-axis-y">${PROP} <span>(${UNIT})</span></div>
+    <div class="g-axis-label g-axis-y">${gmode === 'speed' ? 'Speed' : prop.name} <span>(${readoutUnit})</span></div>
     <div class="g-axis-label g-axis-x">time (s)</div>
   </div>`;
 };
@@ -774,6 +876,166 @@ document.querySelectorAll('.tl-body').forEach(body => {
   }
 });
 
+/* graph editor の対象・表示方式・補間は URL param で持つ。
+   mockup は状態を URL に畳むことで、各状態を再現可能な URL として残す。 */
+const nav = (params) => {
+  const u = new URLSearchParams(location.search);
+  for (const [k, v] of Object.entries(params)) u.set(k, v);
+  location.search = u.toString();
+};
+document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
+document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
+document.querySelectorAll('[data-gmode]').forEach(b =>
+  b.addEventListener('click', () => nav({ gmode: b.dataset.gmode })));
+
+/* ---------- context menu ----------
+   対象ごとの右クリックメニュー。docs/concept/product-definition.md
+   「コンテキストメニュー」の表に対応する。項目は 1 段、実際に行える
+   操作だけを並べる。 */
+const cmi = (label, o = {}) =>
+  `<div class="cmi${o.dis ? ' disabled' : ''}"><span class="ck">${o.on ? svgIcon('i-check', 11) : ''}</span>`
+  + `<span class="cl">${label}</span>${o.kbd ? `<span class="ckbd">${o.kbd}</span>` : ''}</div>`;
+const MENUS = {
+  layer: [
+    cmi('Hide Layer', { kbd:'Ctrl+H' }), '|',
+    cmi('Solo', { kbd:'Ctrl+M' }), cmi('Lock Layer'), cmi('Shy'), '|',
+    cmi('Duplicate', { kbd:'⌘D' }), cmi('Split Layer', { kbd:'⌘K', dis:true }), '|',
+    cmi('Pre-compose…', { dis:true }), cmi('Rename Layer…'), '|',
+    cmi('Track Matte', { dis:true }), cmi('Set Parent…', { dis:true }),
+  ].join(''),
+  group: [
+    cmi('Collapse Group'), cmi('Ungroup', { dis:true }), '|',
+    cmi('Show in Graph Editor'),
+  ].join(''),
+  prop: [
+    cmi('Keyframe Stopwatch', { kbd:'⇧⌘K' }), '|',
+    cmi('Delete All Keyframes', { kbd:'⌥⌘K', dis:true }), '|',
+    cmi('Show in Graph Editor'), '|',
+    '<div class="csec">INTERPOLATION</div>',
+    cmi('Linear'), cmi('Auto Bezier', { on:true }), cmi('Hold'),
+  ].join(''),
+  kf: [
+    cmi('Delete Keyframe', { kbd:'⌫' }), '|',
+    '<div class="csec">INTERPOLATION</div>',
+    cmi('Linear'), cmi('Auto Bezier', { on:true }), cmi('Hold'), '|',
+    cmi('Linearize Temporal Interpolation'), cmi('Easy Ease', { kbd:'F9' }),
+  ].join(''),
+  viewer: [
+    cmi('Free Transform', { kbd:'⌘T' }), cmi('Align'), '|',
+    cmi('Show Guides', { on:true }), cmi('Show Snapshot'), '|',
+    '<div class="csec">RESOLUTION</div>',
+    cmi('Full', { on:true }), cmi('Half'), cmi('Quarter'), '|',
+    cmi('Reset View'),
+  ].join(''),
+};
+/* join 内の '|' を separator に展開するため一度 parse する */
+for (const k of Object.keys(MENUS))
+  MENUS[k] = MENUS[k].split('|').map(s => s.trim()).join('<div class="csep"></div>');
+
+let ctxEl = null;
+const closeMenu = () => { ctxEl?.remove(); ctxEl = null; };
+const openMenu = (kind, x, y) => {
+  closeMenu();
+  const html = MENUS[kind];
+  if (!html) return;
+  ctxEl = document.createElement('div');
+  ctxEl.className = 'ctxmenu';
+  ctxEl.innerHTML = html;
+  document.body.appendChild(ctxEl);
+  const r = ctxEl.getBoundingClientRect();
+  ctxEl.style.left = Math.min(x, innerWidth - r.width - 8) + 'px';
+  ctxEl.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+};
+document.addEventListener('contextmenu', e => {
+  const t = e.target.closest('[data-ctx]');
+  if (!t) return;
+  e.preventDefault();
+  openMenu(t.dataset.ctx, e.clientX, e.clientY);
+});
+document.addEventListener('pointerdown', e => {
+  if (ctxEl && !ctxEl.contains(e.target)) closeMenu();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+/* 撮影・共有用に menu を開いた状態を URL で再現できるようにする */
+const QCTX = Q.get('ctx');
+if (QCTX && MENUS[QCTX]) {
+  const anchor = document.querySelector(`[data-ctx="${QCTX}"]`);
+  const r = anchor?.getBoundingClientRect();
+  openMenu(QCTX, r ? r.x + 40 : 400, r ? r.y + 20 : 300);
+}
+
+/* ---------- viewer direct manipulation ----------
+   選択 layer の bounding box をドラッグで動かす・拡縮する・回転する。
+   移動量は comp 座標(px)に換算して Effect Controls の Position に反映する。 */
+(() => {
+  const box = document.getElementById('vsel');
+  const frame = document.querySelector('.viewer .frame');
+  if (!box || !frame) return;
+  const posReadout = [...document.querySelectorAll('.prop')].find(p =>
+    p.querySelector('.p-label')?.textContent === 'Position')?.querySelector('.p-value');
+
+  let mode = null, start = null, orig = null, moved = false;
+  const pct = (e) => {
+    const r = frame.getBoundingClientRect();
+    return { x:(e.clientX - r.left)/r.width*100, y:(e.clientY - r.top)/r.height*100 };
+  };
+  const apply = () => {
+    box.style.left = orig.l + '%'; box.style.top = orig.t + '%';
+    box.style.width = orig.w + '%'; box.style.height = orig.h + '%';
+    box.style.transform = `rotate(${orig.rot}deg)`;
+    box.dataset.rot = orig.rot;
+  };
+  const down = (e, m) => {
+    const r = box.getBoundingClientRect();
+    orig = { l:+box.style.left.replace('%',''), t:+box.style.top.replace('%',''),
+             w:+box.style.width.replace('%',''), h:+box.style.height.replace('%',''),
+             rot: +(box.dataset.rot || 0),
+             cx:r.left + r.width/2, cy:r.top + r.height/2 };
+    start = { ...pct(e), ang:Math.atan2(e.clientY-orig.cy, e.clientX-orig.cx) };
+    mode = m; moved = false;
+    e.preventDefault();
+    const move = ev => {
+      const p = pct(ev);
+      if (mode === 'move') {
+        moved = true;
+        orig.l += p.x - start.x; orig.t += p.y - start.y;
+        start.x = p.x; start.y = p.y;
+      } else if (mode === 'rot') {
+        const a = Math.atan2(ev.clientY-orig.cy, ev.clientX-orig.cx);
+        orig.rot += (a - start.ang) * 180/Math.PI;
+        start.ang = a;
+      } else {
+        const h = box.dataset.h || '';
+        const dx = p.x - start.x, dy = p.y - start.y;
+        if (h.includes('e')) orig.w += dx;
+        if (h.includes('s')) orig.h += dy;
+        if (h.includes('w')) { orig.w -= dx; orig.l += dx; }
+        if (h.includes('n')) { orig.h -= dy; orig.t += dy; }
+        start.x = p.x; start.y = p.y;
+      }
+      orig.w = Math.max(orig.w, 2); orig.h = Math.max(orig.h, 2);
+      orig.l = Math.min(Math.max(orig.l, 0), 100 - orig.w);
+      orig.t = Math.min(Math.max(orig.t, 0), 100 - orig.h);
+      apply();
+    };
+    const up = () => {
+      mode = null;
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      /* 移動ドラッグの結果だけを comp px に換算して Position に反映する */
+      if (posReadout && orig && moved) {
+        const dxPx = (orig.l - 5) / 100 * 1920, dyPx = (orig.t - 15) / 100 * 1080;
+        posReadout.textContent = `${Math.round(960 + dxPx)}, ${Math.round(540 + dyPx)}`;
+      }
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  };
+  box.querySelector('.vmove').addEventListener('pointerdown', e => down(e, 'move'));
+  box.querySelectorAll('.vh').forEach(h =>
+    h.addEventListener('pointerdown', e => { box.dataset.h = h.dataset.h; down(e, 'resize'); }));
+  box.querySelector('.vrot').addEventListener('pointerdown', e => down(e, 'rot'));
+})();
 </script>
 </body>
 </html>

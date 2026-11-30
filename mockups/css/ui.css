@@ -412,6 +412,18 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--ink-primary);
   border: 1px solid var(--bg-sunken); border-radius: 50%; transform: translate(-50%,-50%); cursor: ew-resize; }
 .graph .gpt.sel { background: var(--accent); }
+/* 補間の形。AE と同じ読み分け: bezier=菱形 / linear=丸 / hold=四角。
+   graph 上の keyframe が「この先どう繋がるか」を形だけで示す。 */
+.graph .gpt.bezier { border-radius: 1px; transform: translate(-50%,-50%) rotate(45deg); }
+.graph .gpt.hold { border-radius: 0; background: var(--bg-panel); }
+.graph .gpt.hold.sel { background: var(--accent); }
+/* graph 対象プロパティと補間の選択子。panel-head の中で tab/seg と同じ
+   高さ系に揃える。 */
+select.gsel { height: 22px; padding: 0 var(--space-2); font-size: var(--text-2xs);
+  color: var(--ink-primary); background: var(--bg-raised);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  font-family: inherit; max-width: 220px; }
+select.gsel:focus { outline: none; border-color: var(--accent); }
 .graph .ghandle { position: absolute; width: 6px; height: 6px; background: var(--ink-secondary);
   border: 1px solid var(--bg-sunken); transform: translate(-50%,-50%) rotate(45deg); }
 .graph .ghandle.sel { background: var(--accent); }
@@ -592,6 +604,49 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   background: var(--bg-panel); border-top: 1px solid var(--line-hairline);
   font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .statusbar .spacer { flex: 1; }
+
+/* ---------- context menu ----------
+   制作対象ごとの右クリックメニュー。1 段だけ。項目はその対象に
+   実際に行える操作で構成し、shortcut と check を右端に揃える。 */
+.ctxmenu { position: fixed; z-index: 100; min-width: 208px; padding: var(--space-1) 0;
+  background: var(--bg-overlay); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  font-size: var(--text-xs); color: var(--ink-primary); }
+.ctxmenu .cmi { display: flex; align-items: center; gap: var(--space-2);
+  height: 24px; padding: 0 var(--space-2) 0 10px; cursor: default;
+  white-space: nowrap; }
+.ctxmenu .cmi:hover { background: var(--bg-hover); }
+.ctxmenu .cmi .ck { width: 14px; flex: none; display: inline-flex; color: var(--accent); }
+.ctxmenu .cmi .ck svg { width: 11px; height: 11px; }
+.ctxmenu .cmi .cl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.ctxmenu .cmi .ckbd { margin-left: auto; padding-left: var(--space-3);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.ctxmenu .cmi.disabled { color: var(--ink-tertiary); }
+.ctxmenu .cmi.disabled:hover { background: none; }
+.ctxmenu .csep { height: 1px; margin: var(--space-1) 0; background: var(--line-hairline); }
+.ctxmenu .csec { padding: 3px var(--space-2) 2px 10px; font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .04em; }
+
+/* ---------- viewer direct manipulation ----------
+   選択レイヤーの bounding box。枠・8 つのハンドル・回転 stem を
+   comp 座標(%)で重ねる。実ドラッグは app.html の pointer 処理が担う。 */
+.vsel { position: absolute; border: 1px solid var(--accent); pointer-events: none; }
+.vsel .vh { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+  background: var(--accent); border: 1px solid var(--bg-panel); pointer-events: auto; }
+.vsel .vh[data-h="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.vsel .vh[data-h="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.vsel .vh[data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.vsel .vh[data-h="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.vsel .vh[data-h="n"]  { left: 50%; top: 0; cursor: ns-resize; }
+.vsel .vh[data-h="s"]  { left: 50%; top: 100%; cursor: ns-resize; }
+.vsel .vh[data-h="w"]  { left: 0; top: 50%; cursor: ew-resize; }
+.vsel .vh[data-h="e"]  { left: 100%; top: 50%; cursor: ew-resize; }
+.vsel .vrot { position: absolute; left: 50%; top: -28px; width: 10px; height: 10px;
+  margin-left: -5px; border-radius: 50%; background: var(--accent);
+  border: 1px solid var(--bg-panel); pointer-events: auto; cursor: grab; }
+.vsel .vrot::before { content: ""; position: absolute; left: 50%; top: 9px;
+  width: 1px; height: 17px; margin-left: -0.5px; background: var(--accent); }
+.vsel .vmove { position: absolute; inset: 0; pointer-events: auto; cursor: move; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
