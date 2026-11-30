@@ -370,17 +370,27 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   height: var(--tl-bar-h-graphic); background: var(--bg-raised);
   border: 1px solid var(--line-strong);
   border-radius: 2px; display: flex; align-items: center; overflow: hidden; }
-.layer-bar.graphic { background: linear-gradient(180deg, rgba(95,141,255,.22), rgba(95,141,255,.10)),
-  var(--bg-raised); }
-.layer-bar.video { background: linear-gradient(180deg, rgba(122,139,168,.30), rgba(122,139,168,.14)),
-  var(--bg-raised); }
-.layer-bar.audio { background: linear-gradient(180deg, rgba(110,138,114,.30), rgba(110,138,114,.14)),
-  var(--bg-raised); }
+/* layer bar の色は AE と同じく layer の label color に従う。
+   --lb は trackCell が --label-N から注入する。
+   未設定の標本(カタログ等)は kind ごとの fallback 色を使う。 */
+.layer-bar.graphic { background: linear-gradient(180deg,
+  color-mix(in srgb, var(--lb, #5f8dff) 24%, transparent),
+  color-mix(in srgb, var(--lb, #5f8dff) 11%, transparent)), var(--bg-raised); }
+.layer-bar.video { background: linear-gradient(180deg,
+  color-mix(in srgb, var(--lb, #7a8ba8) 32%, transparent),
+  color-mix(in srgb, var(--lb, #7a8ba8) 15%, transparent)), var(--bg-raised); }
+.layer-bar.audio { background: linear-gradient(180deg,
+  color-mix(in srgb, var(--lb, #6e8a72) 32%, transparent),
+  color-mix(in srgb, var(--lb, #6e8a72) 15%, transparent)), var(--bg-raised); }
 .layer-bar.video { height: var(--tl-bar-h-video); }
 .layer-bar.audio { height: var(--tl-bar-h-audio); }
 .layer-bar.graphic { height: var(--tl-bar-h-graphic); }
-/* selected は背景の hue を保ったまま accent の境界で持ち上げる */
-.layer-bar.selected { background: var(--accent-soft); border-color: var(--accent); }
+/* selected は label 色の tint を強め、境界を accent で持ち上げる。
+   AE と同じく選択で layer の色相は失わない。 */
+.layer-bar.selected { background: linear-gradient(180deg,
+  color-mix(in srgb, var(--lb, var(--accent)) 38%, transparent),
+  color-mix(in srgb, var(--lb, var(--accent)) 18%, transparent)), var(--bg-raised);
+  border-color: var(--accent); }
 .layer-bar .trim { position: absolute; top: 0; bottom: 0; width: 5px; cursor: ew-resize;
   background: var(--line-strong); }
 .layer-bar .trim.l { left: 0; border-radius: 2px 0 0 2px; }
@@ -416,13 +426,13 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
     linear-gradient(90deg, var(--line-hairline) 1px, transparent 1px);
   background-size: 100% 32px, 25% 100%; }
 .graph .curve { position: absolute; inset: 0; }
-.graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--ink-primary);
+.graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--gcol, var(--ink-primary));
   border: 1px solid var(--bg-sunken); border-radius: 50%; transform: translate(-50%,-50%); cursor: ew-resize; }
 .graph .gpt.sel { background: var(--accent); }
 /* 補間の形。AE と同じ読み分け: bezier=菱形 / linear=丸 / hold=四角。
    graph 上の keyframe が「この先どう繋がるか」を形だけで示す。 */
 .graph .gpt.bezier { border-radius: 1px; transform: translate(-50%,-50%) rotate(45deg); }
-.graph .gpt.hold { border-radius: 0; background: var(--bg-panel); }
+.graph .gpt.hold { border-radius: 0; }
 .graph .gpt.hold.sel { background: var(--accent); }
 /* graph 対象プロパティと補間の選択子。panel-head の中で tab/seg と同じ
    高さ系に揃える。 */
