@@ -12,6 +12,17 @@
   const compArt = (opts) => {
     const o = opts || {};
     const uid = o.uid || 'a';
+    /* xf: graph editor が編集している Text — Title の評価済み transform。
+       { s: scale(1=100%), o: opacity(1=100%), dx: position X のずれ
+       (px, comp 座標) }。
+       scale の中心は lockup 自身の視覚中心(≈530,540)に取る。
+       anchor point の値(960,540)は comp 中央で、そこを中心に拡縮すると
+       文字が canvas 外へ振り出される。text layer の anchor は内容中心に
+       あると読むのが妥当。
+       未指定の標本(catalog 等)は恒等変換で従来どおり静的。 */
+    const xf = o.xf || {};
+    const xs = xf.s ?? 1, xo = xf.o ?? 1, xd = xf.dx ?? 0;
+    const xform = `translate(${xd} 0) translate(530 540) scale(${xs}) translate(-530 -540)`;
     return `
 <svg viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
   <defs>
@@ -57,8 +68,11 @@
   <rect x="0" y="700" width="1920" height="120" fill="url(#mist-${uid})"/>
   <path fill="url(#ridge1-${uid})" d="M0,872 L220,818 L420,864 L640,806 L860,860 L1080,810 L1300,858 L1520,814 L1740,858 L1920,824 L1920,1080 L0,1080 Z"/>
 
-  <!-- 編集的なロックアップ -->
-  <g font-family="Inter, -apple-system, sans-serif">
+  <!-- 編集的なロックアップ。graph editor の対象 property
+       (Text — Title の Transform)の評価値をそのまま反映する。
+       値と絵が別モデルだと、graph が 126% でも絵が 100% のままに
+       見える(外部レビューで実測された矛盾)。 -->
+  <g font-family="Inter, -apple-system, sans-serif" opacity="${xo}" transform="${xform}">
     <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
     <text x="134" y="252" fill="#cfd6e2" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
     <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
