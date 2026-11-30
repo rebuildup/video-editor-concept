@@ -305,7 +305,7 @@
 
     <div class="spec">
       <div class="spec-label">list</div>
-      <div class="specimen" style="width:240px;padding:var(--space-2)">
+      <div class="specimen" style="width:300px;padding:var(--space-2)">
         <div class="list">
           <div class="li selected"><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
           <div class="li"><svg><use href="icons.svg#i-layer"/></svg>Compositions</div>
@@ -316,7 +316,7 @@
 
     <div class="spec">
       <div class="spec-label">tree</div>
-      <div class="specimen" style="width:240px;padding:var(--space-2)">
+      <div class="specimen" style="width:300px;padding:var(--space-2)">
         <div class="list">
           <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Project</div>
           <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>hero_001.mov</div>
@@ -442,8 +442,8 @@
     <div class="spec">
       <div class="spec-label">composition-viewer</div>
       <div class="specimen flush">
-        <div class="viewer" style="height:280px">
-          <div class="frame" style="width:320px;height:180px" id="cat-comp"></div>
+        <div class="viewer" style="height:300px">
+          <div class="frame" style="width:480px;height:270px" id="cat-comp"></div>
           <div class="res">1920×1080 · 1/2 · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
@@ -556,7 +556,7 @@
   <div class="cat-grid">
     <div class="spec">
       <div class="spec-label">effects & presets</div>
-      <div class="specimen" style="width:220px;padding:var(--space-2)">
+      <div class="specimen" style="width:260px;padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Effects & Presets</span></div>
           <div class="panel-body" style="padding:var(--space-2)">
@@ -575,7 +575,7 @@
 
     <div class="spec">
       <div class="spec-label">preview</div>
-      <div class="specimen" style="width:220px;padding:var(--space-2)">
+      <div class="specimen" style="width:260px;padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Preview</span></div>
           <div class="panel-body" style="padding:var(--space-2)">
@@ -595,7 +595,7 @@
 
     <div class="spec">
       <div class="spec-label">info</div>
-      <div class="specimen" style="width:220px;padding:var(--space-2)">
+      <div class="specimen" style="width:260px;padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Info</span></div>
           <div class="panel-body" style="padding:var(--space-2)">
@@ -611,7 +611,7 @@
 
     <div class="spec">
       <div class="spec-label">render queue</div>
-      <div class="specimen" style="width:240px;padding:var(--space-2)">
+      <div class="specimen" style="width:300px;padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Render Queue</span></div>
           <div class="panel-body">
@@ -627,24 +627,44 @@
       </div>
     </div>
 
+  </div>
+
+  <div class="cat-grid wide">
     <div class="spec">
-      <div class="spec-label">scopes</div>
-      <div class="specimen" style="width:260px;padding:var(--space-2)">
+      <div class="spec-label">scopes — vectorscope / waveform( app と同じ trace )</div>
+      <div class="specimen" style="width:100%;padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Scopes</span></div>
-          <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
-            <div style="flex:1;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
+          <!-- flex-direction を明示する。Panel body は既定で column になり、
+               横並びにした instrument が潰れてしまう。 -->
+          <div class="panel-body" style="display:flex;flex-direction:row;align-items:center;gap:var(--space-3);padding:var(--space-3)">
+            <div style="width:132px;height:132px;flex:none;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);position:relative">
               <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
                 <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
-                <path d="M50,50 L70,30 A28,28 0 0 1 75,55 Z" fill="var(--accent)" opacity=".4"/>
-                <circle cx="55" cy="45" r="3" fill="var(--danger)"/>
+                <circle cx="50" cy="50" r="30" fill="none" stroke="var(--line-hairline)"/>
+                <circle cx="50" cy="50" r="20" fill="none" stroke="var(--line-hairline)"/>
+                <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
+                <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
+                <g id="cat-vector"></g>
               </svg>
             </div>
-            <div style="flex:1;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
+            <div style="flex:1;height:132px;background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);position:relative">
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-                <polyline points="0,70 15,55 30,62 45,40 60,48 75,30 90,35 100,20" fill="none" stroke="var(--ok)" stroke-width="1.5"/>
-                <polyline points="0,80 20,75 40,70 60,60 80,65 100,55" fill="none" stroke="var(--accent)" stroke-width="1" opacity=".6"/>
+                <line x1="0" y1="0" x2="100" y2="0" stroke="var(--line-hairline)"/>
+                <line x1="0" y1="20" x2="100" y2="20" stroke="var(--line-hairline)"/>
+                <line x1="0" y1="40" x2="100" y2="40" stroke="var(--line-hairline)"/>
+                <line x1="0" y1="60" x2="100" y2="60" stroke="var(--line-hairline)"/>
+                <line x1="0" y1="80" x2="100" y2="80" stroke="var(--line-hairline)"/>
+                <line x1="0" y1="100" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                <line x1="0" y1="0" x2="0" y2="100" stroke="var(--line-hairline)"/>
+                <line x1="25" y1="0" x2="25" y2="100" stroke="var(--line-hairline)"/>
+                <line x1="50" y1="0" x2="50" y2="100" stroke="var(--line-hairline)"/>
+                <line x1="75" y1="0" x2="75" y2="100" stroke="var(--line-hairline)"/>
+                <line x1="100" y1="0" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                <g id="cat-wave-trace"></g>
               </svg>
+              <div class="scope-time"><span>0s</span><span>1s</span><span>2s</span><span>3s</span></div>
+              <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
             </div>
           </div>
         </div>
@@ -839,6 +859,9 @@
   document.getElementById('cat-comp').innerHTML = window.STRATA_COMP_ART({uid:'cat1'});
   document.getElementById('cat-comp-frame').innerHTML = window.STRATA_COMP_ART({uid:'cat2'});
   document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
+  /* scope の trace も app と同じ共有モジュールから引く */
+  document.getElementById('cat-vector').innerHTML = window.STRATA_VECTOR_TRACE();
+  document.getElementById('cat-wave-trace').innerHTML = window.STRATA_WAVEFORM_MARKUP();
 </script>
 </body>
 </html>

@@ -92,7 +92,9 @@ const scaleAtPlayhead = () => Math.round(splineAt(SCALE_PTS, PLAYHEAD_T, SCALE_T
 
 
 /* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
-const waveformSvg = () => window.STRATA_WAVEFORM();
+/* timeline の帯の中の波形は 40px の高さに圧縮されるため、
+   catalog / scope の波形より明るくする。 */
+const waveformSvg = () => window.STRATA_WAVEFORM().replace('<svg ', '<svg class="layer-wave" ');
 
 /* ルーラー: major は 1 秒ごと、minor は 0.5 秒ごとに等間隔で打つ */
 const rulerTicks = () => {
@@ -185,7 +187,7 @@ const projectPanel = `
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art">${thumbArt('forest')}</span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
     <div class="ti" style="margin-top:var(--space-2)"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
     <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
+    <div class="ti open" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
   </div>
@@ -242,7 +244,7 @@ const effectControls = `
     <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${scaleAtPlayhead()}, ${scaleAtPlayhead()}%</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${scaleAtPlayhead()}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
     </div>
@@ -279,33 +281,6 @@ const scopeWaveSvg = () => {
     <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
 };
 
-/* Vectorscope の trace。装飾的な扇形ではなく、測定値として
-   「どの色がどれだけ出ているか」を示す散布にする。
-   作品の 3 系統(青のアクセント、夕景の暖色、文字の無彩色)を
-   vectorscope 上の位置でクラスタに落とす。 */
-const scopeVectorTrace = () => {
-  /* [中心x, 中心y, 広がり, 色, 点数] */
-  const loci = [
-    [34, 46, 7, 'var(--accent)', 16],
-    [68, 40, 8, 'var(--warning)', 18],
-    [52, 54, 5, 'var(--ink-secondary)', 12],
-  ];
-  let out = '';
-  loci.forEach(([cx, cy, spread, color, count], li) => {
-    for (let i = 0; i < count; i++) {
-      /* 決定的な擬似乱数。描画のたびに trace が変わらないこと */
-      const a = (i * 2.399 + li * 1.7) % (Math.PI * 2);
-      const rr = ((i * 0.618) % 1);
-      const x = cx + Math.cos(a) * spread * rr;
-      const y = cy + Math.sin(a) * spread * rr * 0.72;
-      const s = (1.6 + (i % 3) * 0.9).toFixed(1);
-      out += `<rect x="${(x - s / 2).toFixed(2)}" y="${(y - s / 2).toFixed(2)}" width="${s}" height="${s}"
-        fill="${color}" opacity="${(0.34 + (i % 4) * 0.12).toFixed(2)}"/>`;
-    }
-  });
-  return out;
-};
-
 const scopesPanel = `
 <div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
 <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
@@ -319,7 +294,7 @@ const scopesPanel = `
         <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
         <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
         <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
-        ${scopeVectorTrace()}
+        ${window.STRATA_VECTOR_TRACE()}
       </svg>
 
 
@@ -380,7 +355,7 @@ const renderPanel = `
    上下に並べる。1 つの panel に 2 本の tab strip を置くと
    「どちらが有効なタブか」が読めなくなる。 */
 const previewPanel = `
-<div class="tabstrip"><div class="tab active">Preview</div></div>
+<div class="panel-head"><span class="title">Preview</span></div>
 <div class="panel-body" style="padding:var(--space-2);flex:none">
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">Full</span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value">Draft</span></div>
@@ -395,7 +370,7 @@ const previewPanel = `
 </div>`;
 
 const infoPanel = `
-<div class="tabstrip"><div class="tab active">Info</div></div>
+<div class="panel-head"><span class="title">Info</span></div>
 <div class="panel-body">
   <div class="prop-row-block">
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span><span class="p-value">Title_Sequence</span></div>
@@ -560,9 +535,7 @@ const timeline = (graph=false) => `
           <div class="tl-head">
             ${LAYERS.map(l => `
             <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="head" style="width:100%">
-              ${l.kind==='g'
-                ? `<svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg>`
-                : `<span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>`}
+              <span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>
               <span class="lname">${l.name}</span>
             </div></div>`).join('')}
           </div>
@@ -666,9 +639,7 @@ function stageReview(){
           <div class="tl-head">
             ${LAYERS.map(l => `
             <div class="tl-row ${ROW_CLASS[l.kind]}${l.cls?' '+l.cls:''}"><div class="head" style="width:100%">
-              ${l.kind==='g'
-                ? `<svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg>`
-                : `<span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>`}
+              <span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span>
               <span class="lname">${l.name}</span>
             </div></div>`).join('')}
           </div>

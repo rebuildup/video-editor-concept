@@ -77,14 +77,10 @@
     <text x="166" y="936" fill="#98a2b3" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
   </g>
 
-  <!-- コーナー slate。
-       作品の continent に属する情報(エピソード番号)だけを焼き込み、
-       timecode や解像度は viewer の chrome に任せる。
-       作品を 2 回情報表示しない(どちらが現在の状態か曖昧になる)。 -->
-  <g font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6">
-    <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
-    <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
-  </g>
+  <!-- 作品の右上に独立した slate は置かない。
+       独立した小文字は、字面と字面のグリッドに載っていないため
+       「後から残した overlay」に見える。
+       エピソード番号はサブタイトル(EPISODE 04)に含めてある。 -->
 
   <rect width="1920" height="1080" fill="url(#vig-${uid})"/>
   <rect width="1920" height="1080" filter="url(#grain-${uid})" opacity="0.55"/>
@@ -131,17 +127,51 @@
     return { peaks, rms };
   })();
 
-  const waveformSvg = () => {
+  /* 波形だけ(既存の svg の中に埋め込む用)。外枠の svg は呼び出し側で作る。 */
+  const waveformMarkup = () => {
     const n = WAVEFORM.peaks.length;
     const step = 100 / n;
     const pts = (arr, sign) => arr.map((v, i) =>
       `${(i * step + step / 2).toFixed(3)},${(50 - sign * v * 46).toFixed(2)}`).join(' ');
-    return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+    return `
     <polygon points="${pts(WAVEFORM.rms, 1)} ${pts(WAVEFORM.rms, -1).split(' ').reverse().join(' ')}"
       fill="var(--ink-tertiary)" opacity=".85"/>
     <polyline points="${pts(WAVEFORM.peaks, 1)}" fill="none" stroke="var(--ink-secondary)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
-    <polyline points="${pts(WAVEFORM.peaks, -1)}" fill="none" stroke="var(--ink-secondary)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts(WAVEFORM.peaks, -1)}" fill="none" stroke="var(--ink-secondary)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`;
+  };
+  const waveformSvg = () => {
+    return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+    ${waveformMarkup()}
   </svg>`;
   };
+  /* Vectorscope の trace。装飾的な扇形ではなく、測定値として
+     「どの色がどれだけ出ているか」を示す散布にする。
+     作品の 3 系統(青のアクセント、夕景の暖色、文字の無彩色)を
+     vectorscope 上の位置でクラスタに落とす。
+     app とカタログは同じ trace を使う。 */
+  const vectorTrace = () => {
+    const loci = [
+      [34, 46, 7, 'var(--accent)', 16],
+      [68, 40, 8, 'var(--warning)', 18],
+      [52, 54, 5, 'var(--ink-secondary)', 12],
+    ];
+    let out = '';
+    loci.forEach(([cx, cy, spread, color, count], li) => {
+      for (let i = 0; i < count; i++) {
+        /* 決定的な擬似乱数。描画のたびに trace が変わらないこと */
+        const a = (i * 2.399 + li * 1.7) % (Math.PI * 2);
+        const rr = ((i * 0.618) % 1);
+        const x = cx + Math.cos(a) * spread * rr;
+        const y = cy + Math.sin(a) * spread * rr * 0.72;
+        const s = (1.6 + (i % 3) * 0.9).toFixed(1);
+        out += `<rect x="${(x - s / 2).toFixed(2)}" y="${(y - s / 2).toFixed(2)}" width="${s}" height="${s}"
+        fill="${color}" opacity="${(0.34 + (i % 4) * 0.12).toFixed(2)}"/>`;
+      }
+    });
+    return out;
+  };
+  global.STRATA_VECTOR_TRACE = vectorTrace;
+
   global.STRATA_WAVEFORM = waveformSvg;
+  global.STRATA_WAVEFORM_MARKUP = waveformMarkup;
 })(typeof window !== 'undefined' ? window : globalThis);

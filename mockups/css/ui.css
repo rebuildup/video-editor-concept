@@ -182,6 +182,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .li.selected::before, .ti.selected::before, .tr.selected::before {
   content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--accent); }
 .li.disabled, .ti.disabled, .tr.disabled { color: var(--ink-tertiary); cursor: default; }
+/* 開いている comp は project panel でも示す。
+   comp tab と timeline は選択状態を表現しているので、
+   project 側だけが素のままだと 3 面が食い違う。 */
+.ti.open { color: var(--ink-primary); background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent); }
 .ti .twirl { display: inline-flex; color: var(--ink-tertiary); transition: transform var(--motion-fast); }
 .ti .twirl.open { transform: rotate(90deg); }
 .ti .indent { display: inline-block; }
@@ -361,6 +366,10 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .layer-bar.selected .bar-label { color: var(--ink-primary); }
 
 /* video レイヤーの bar は frame の連なりで中身を示す */
+/* timeline の帯の中の波形。40px の高さに圧縮されるので、
+   scope の波形より 1 段明るくする。 */
+.layer-bar .layer-wave polygon { fill: var(--ink-secondary); opacity: .5; }
+.layer-bar .layer-wave polyline { stroke: var(--ink-primary); opacity: .75; }
 .layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }
 .layer-bar .filmstrip span { flex: 1; min-width: 0; border-right: 1px solid rgba(0,0,0,.35); }
 
