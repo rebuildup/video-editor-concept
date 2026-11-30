@@ -448,7 +448,7 @@ const infoPanel = `
 </div>`;
 
 /* タイムラインの content model。
-   行は layer / group / property / keyframe row の段で構成する。
+   行は layer / group / property row の段で構成する。
    head 列と track 列は同じ行モデル(ROWS)から生成し、行高クラスを共有する。
    別々に行を組み立てると 1:1 対応が崩れる(実測された欠陥クラス)。
 
@@ -466,25 +466,42 @@ const LAYERS = [
     solo:1, parent:'Null — TitleRig',
     groups:[
       { name:'Transform', open:true, props:[
-        { name:'Anchor Point' },
-        { name:'Position', sw:1, kf:[0.6, 3.4] },
-        { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4] },
-        { name:'Rotation' },
-        { name:'Opacity', sw:1, kf:[0.6, 1.0] },
+        { name:'Anchor Point', v:'960, 540' },
+        { name:'Position', sw:1, kf:[0.6, 3.4], v:'1,120, 540' },
+        { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'100%' },
+        { name:'Rotation', v:'0°' },
+        { name:'Opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
       ]},
       { name:'Text', open:false, props:[
-        { name:'Source Text' }, { name:'Font' }, { name:'Size' }, { name:'Fill' },
+        { name:'Source Text', v:'FIELD NOTES' }, { name:'Font', v:'Archivo' },
+        { name:'Size', v:'42' }, { name:'Fill', v:'#E8E9EC' },
       ]},
     ]},
   { kind:'g', icon:'i-shape', name:'Shape — Lower Third',  in:0.4,  out:3.0,
-    parent:'Null — TitleRig', kf:[{p:0.4}] },
+    parent:'Null — TitleRig', kf:[{p:0.4}],
+    groups:[
+      { name:'Transform', open:false, props:[
+        { name:'Anchor Point', v:'960, 540' },
+        { name:'Position', sw:1, kf:[0.4, 1.6], v:'960, 810' },
+        { name:'Scale', v:'100%' }, { name:'Rotation', v:'0°' },
+        { name:'Opacity', v:'100%' },
+      ]},
+    ]},
   { kind:'g', icon:'i-shape', name:'Shape — Map Route',    in:0.8,  out:3.6,
     matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}] },
   { kind:'g', icon:'i-shape', name:'Shape — Mask_Path',    in:0.8,  out:3.6, vis:0 },
   { kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', in:0.2,  out:3.8,
     kf:[{p:0.2},{p:0.8}] },
   { kind:'v', icon:'i-frame', name:'Footage — hero_001',   in:0.2,  out:3.8,
-    kf:[{p:0.3,sel:true},{p:0.7}] },
+    kf:[{p:0.3,sel:true},{p:0.7}],
+    groups:[
+      { name:'Transform', open:true, props:[
+        { name:'Anchor Point', v:'960, 540' },
+        { name:'Position', sw:1, kf:[0.2, 2.2], v:'960, 540' },
+        { name:'Scale', v:'100%' }, { name:'Rotation', v:'0°' },
+        { name:'Opacity', sw:1, kf:[0.2, 1.0], v:'100%' },
+      ]},
+    ]},
   { kind:'v', icon:'i-frame', name:'Footage — broll_042',  in:1.0,  out:3.5, shy:1 },
   { kind:'g', icon:'i-grid',  name:'Solid — Warm Grade',   in:0,    out:4, lock:1,
     kf:[{p:0.5}] },
@@ -509,7 +526,9 @@ const layerOps = (l) => `<span class="ops">
 </span>`;
 
 /* ROWS: head 列と track 列が共有する唯一の行モデル。
-   layer 行の直下に、展開された group → property → keyframe row が続く。 */
+   layer 行の直下に、展開された group → property row が続く。
+   property row は名前・現在値・キーフレームを同一行に持ち、
+   独立した空白キーフレーム行は置かない(AE と同じ)。 */
 const ROWS = [];
 LAYERS.forEach(l => {
   ROWS.push({ type:'layer', l, cls:ROW_H[l.kind] });
@@ -518,7 +537,6 @@ LAYERS.forEach(l => {
     if (!g.open) return;
     g.props.forEach(p => {
       ROWS.push({ type:'prop', l, p, cls:'h-s' + (p.sel ? ' selected' : '') });
-      if (p.kf) ROWS.push({ type:'kf', l, p, cls:'h-s' });
     });
   });
 });
@@ -538,16 +556,14 @@ const headCell = (r) => {
   if (r.type === 'prop')
     return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
       <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
-      <span class="pname">${r.p.name}</span></div></div>`;
-  /* keyframe row: head は indent だけ。diamond は track 列が担う */
-  return `<div class="tl-row h-s" data-ctx="kf"><div class="head"><span style="width:46px"></span></div></div>`;
+      <span class="pname">${r.p.name}</span><span class="pval">${r.p.v || ''}</span></div></div>`;
 };
 
 const trackCell = (r) => {
   if (r.type === 'layer') {
     const l = r.l, dur = l.out - l.in;
     const barCls = `${l.cls ? ' ' + l.cls : ''}${l.kind === 'n' ? ' null' : ''}`;
-    /* 展開中の layer は keyframe を property / keyframe row に委ね、
+    /* 展開中の layer は keyframe を property row に委ね、
        bar 上の集約 diamond は出さない(AE と同じ) */
     const kf = (!l.groups && l.kf)
       ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
@@ -563,12 +579,13 @@ const trackCell = (r) => {
       </div>
     </div></div>`;
   }
-  if (r.type === 'kf') {
-    /* 選択 diamond は playhead に最も近い keyframe */
+  if (r.type === 'prop' && r.p.kf) {
+    /* property row がキーフレームを内包する。選択 diamond は playhead に
+       最も近い keyframe。diamond 自体が keyframe の context menu 対象 */
     const selI = r.p.kf.reduce((bi, t, i) =>
       Math.abs(t - PLAYHEAD_T) < Math.abs(r.p.kf[bi] - PLAYHEAD_T) ? i : bi, 0);
-    return `<div class="tl-row ${r.cls}" data-ctx="kf"><div class="track">${r.p.kf.map((t, i) =>
-      `<div class="kfd${i === selI ? ' sel' : ''}" style="left:${t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
+    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="track">${r.p.kf.map((t, i) =>
+      `<div class="kfd${i === selI ? ' sel' : ''}" data-ctx="kf" style="left:${t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
   }
   const ctx = r.type === 'group' ? 'group' : 'prop';
   return `<div class="tl-row ${r.cls}" data-ctx="${ctx}"><div class="track"></div></div>`;
