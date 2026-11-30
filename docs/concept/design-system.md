@@ -424,10 +424,20 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 タイムラインの 1 レイヤーの行。
 
 - `--layer-row-h`(20px)の高さ、展開時は `--layer-row-h-open`(24px)
-- 左端に layer type icon・visibility eye・lock・shy を持つ
+- 左端に layer type icon・操作列(visibility・solo・lock・shy・parent・matte)を持つ。操作列は種類を問わず同じ順序・同じ幅で置く
 - layer bar は `--track-h-*` の高さで、in/out・keyframe diamonds・waveform を含む
 - selected 時に `--accent-soft` の面と `--accent` の左端 2px
 - hover 時に `--bg-hover` を適用する
+
+タイムラインの行は 3 段で構成する。
+
+| 段 | 行 | 内容 |
+| --- | --- | --- |
+| layer | LayerRow | レイヤー 1 つ。操作列・layer bar を持つ |
+| property | PropertyRow | 展開したプロパティ 1 つ。ストップウォッチ・名前・キーフレーム有無を持つ。track 列は空または補助表示 |
+| keyframe | KeyframeRow | キーフレーム化されたプロパティの直下。diamond 列だけを持ち、プロパティ名は再掲しない |
+
+3 段の行は head 列と track 列で同一の行高・同一の並びを保つ。property / keyframe 行を head 列だけに描いて track 列とずらす構成は禁止(§5.4.4 と同じ契約)。
 
 #### LayerBar
 
