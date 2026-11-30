@@ -550,6 +550,9 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   font-family: var(--font-mono); letter-spacing: .02em; }
 .cat .spec { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .cat .spec .specimen { flex: 1; }
+/* specimen 内の比較軸ラベル。spec-label より一段弱く、行の意味だけを示す */
+.cat .cat-sub { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .02em; }
 /* カタログの並びは CSS multi-column を使う。
    grid だと行ごとに高さが揃うため、短い card が並ぶ行の直下に
    大きな空白が残る(Foundations の右下 quadrant が空く原因)。
@@ -557,6 +560,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .cat-grid { column-count: 4; column-gap: var(--space-4); }
 .cat-grid.wide { column-count: 1; }
 .cat-grid > * { break-inside: avoid; margin: 0 0 var(--space-4); display: inline-block; width: 100%; }
+/* multi-column 内で全段幅を使う標本(旧 grid の grid-column:1/-1 相当) */
+.cat-grid > .span-all { column-span: all; }
 @media (max-width: 1280px) { .cat-grid { column-count: 3; } }
 @media (max-width: 900px)  { .cat-grid { column-count: 2; } }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-3) var(--space-2); }
@@ -567,12 +572,17 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 /* 間隔の標本。bar の長さは実際の px(1:1)で描く。
    4px / 8px は裸のままだと長さが読めないため、
    同じ高さの track を敷いて「どこで終わるか」を比較できるようにする。 */
-.space-scale { display: flex; align-items: flex-end; gap: var(--space-4); padding: var(--space-2) 0; }
+.space-scale { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-3); padding: var(--space-2) 0; }
 .space-cell { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .space-track { height: 12px; width: 96px; display: flex; align-items: center;
   border-bottom: 1px solid var(--line-hairline); }
 .space-bar { height: 12px; background: var(--accent); border-radius: 1px; }
 .space-cell span { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* radius 標本。角丸が判別できる大きさ(72×44)で、面は raised・
+   輪郭は strong。値と token 名は JS が tokens.css から書き戻す。 */
+.radius-box { width: 72px; height: 44px; background: var(--bg-raised);
+  border: 1px solid var(--line-strong); }
+.radius-val { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .type-scale { display: flex; flex-direction: column; gap: var(--space-3); }
 .type-row { display: flex; flex-direction: column; gap: var(--space-1); }
 .type-row .type-tag { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }

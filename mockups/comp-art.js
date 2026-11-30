@@ -124,8 +124,10 @@
       v *= 0.82 + 0.36 * rnd(i, 2);
       const peak = Math.max(0.04, Math.min(1, v));
       peaks.push(peak);
-      /* RMS はピークより丸く小さい。peak を平滑した値に係数をかける */
-      const smooth = (peaks[Math.max(0, i - 2)] + peak + peaks[Math.min(n - 1, i + 2)]) / 3;
+      /* RMS はピークより丸く小さい。peak を平滑した値に係数をかける。
+         i+2 はまだ計算されていないので、無い区間は peak 自身で埋める
+         (undefined を混ぜると NaN になり polygon が壊れる)。 */
+      const smooth = (peaks[Math.max(0, i - 2)] + peak + (peaks[Math.min(n - 1, i + 2)] ?? peak)) / 3;
       rms.push(smooth * 0.46);
     }
     return { peaks, rms };
