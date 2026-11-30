@@ -229,7 +229,7 @@ const compArt = (uid, tcText) => window.STRATA_COMP_ART({ uid, timecode: tcText 
 const viewer = () => `
 <div class="viewer">
   <div class="frame" data-ctx="viewer">${compArt('app')}
-    <div class="vsel" id="vsel" style="left:5%;top:15%;width:38%;height:57%">
+    <div class="vsel" id="vsel" style="left:4%;top:14%;width:46%;height:60%">
       <div class="vmove"></div>
       <div class="vrot"></div>
       <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
@@ -272,7 +272,7 @@ const effectControls = `
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${scaleAtPlayhead()}, ${scaleAtPlayhead()}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value">Null — TitleRig</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value"><span>Null — TitleRig</span></span></div>
     </div>
   </div>
   <div class="section">
@@ -1024,7 +1024,7 @@ if (QCTX && MENUS[QCTX]) {
       document.removeEventListener('pointerup', up);
       /* 移動ドラッグの結果だけを comp px に換算して Position に反映する */
       if (posReadout && orig && moved) {
-        const dxPx = (orig.l - 5) / 100 * 1920, dyPx = (orig.t - 15) / 100 * 1080;
+        const dxPx = (orig.l - 4) / 100 * 1920, dyPx = (orig.t - 14) / 100 * 1080;
         posReadout.textContent = `${Math.round(960 + dxPx)}, ${Math.round(540 + dyPx)}`;
       }
     };
