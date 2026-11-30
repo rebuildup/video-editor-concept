@@ -22,7 +22,7 @@ STRATA は 1 つの application である。工程ごとに別ページを用意
 │          │                                               │  Render Queue     │
 │          │                                               │  Scopes           │
 ├──────────┴───────────────────────────────────────────────┴───────────────────┤
-│ F Timeline — layer/property/keyframe rows・graph editor・work area        │
+│ F Timeline — layer/property rows(keyframe 内包)・graph editor・work area        │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -44,7 +44,7 @@ E のタブは作業対象によって内容が変わる。レイヤーを選べ
 | --- | --- | --- |
 | Project | プロジェクトの素材とコンポジションの一覧 | bins・footage・compositions・assets。検索・label・thumbnail |
 | Composition | コンポジションの結果表示 | comp 表示・resolution 切替・guide/safe area・overlay(layer 名・mask・path) |
-| Timeline | 層構造と時間変化の表示・編集 | layer/property/keyframe の 3 段行・操作列・layer bars・work area・graph editor |
+| Timeline | 層構造と時間変化の表示・編集 | layer/property の行構造(プロパティ行はキーフレームを内包)・操作列・layer bars・work area・graph editor |
 | Effect Controls | 選択中レイヤー/エフェクトのパラメータ | transform・effects・mask・matte・audio の値編集 |
 | Effects & Presets | エフェクト・preset の一覧と検索 | category・検索・drag & drop |
 | Preview | プレビュー制御 | quality・resolution・frame rate・cache |
@@ -123,7 +123,7 @@ STRATA は 4 つの独立した状態を同時に持つ。
 | --- | --- |
 | レイヤー行・レイヤーバー | 表示切替・Solo・Lock・複製・分割・削除・Pre-compose・マット設定・親の指定・レイヤー名の変更 |
 | プロパティ行 | キーフレーム化の切替・すべてのキーフレームを削除・グラフエディターで表示・補間の一括変更 |
-| キーフレーム diamond | キーフレームを削除・補間の変更(linear / bezier / hold)・キーフレーム補助 |
+| プロパティ行のキーフレーム diamond | キーフレームを削除・補間の変更(linear / bezier / hold)・キーフレーム補助 |
 | コンポジションビューア | 選択レイヤーの変形・ガイドの表示切替・解像度の変更・ビューのリセット |
 
 ## 5. 情報の所在
@@ -217,12 +217,11 @@ STRATA は 4 つの独立した状態を同時に持つ。
 | Render Queue | Render Queue panel | Deliver page | Render queue |
 | Scopes | (なし、Lumetri 内) | Scopes panel | Scopes |
 
-STRATA の差分は「ドキュメンタリーの素材選別をコンポジション制作の前段として明示する」点と、「図版・地図・ラベルを同じ時間軸のレイヤーとして扱う」点にある。
+STRATA の差分は「素材選別をコンポジション制作の前段として明示する」点と、「図版・ラベル・タイポグラフィを同じ時間軸のレイヤーとして扱う」点にある。ドキュメンタリー仕上げはその一領域であり、CM・MV 等の表現主導の制作も同じモデルの上にある。
 
 ## 9. 未解決
 
 - audition の UI 形態(単一プレビューか、複数候補の同時表示か)【要確認】
-- 複数カメラの同期をどう扱うか【要確認】
 - 縦 version の編集モデル【要確認】
 - 音声ミキサーの要否【要確認】
 
