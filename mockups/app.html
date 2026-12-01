@@ -35,8 +35,12 @@ const tc = (sec) => {
   return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(f).padStart(2,'0')}`;
 };
 
-/* playhead の時刻。viewer・statusbar・graph・layer bar が同じ値を指す */
-const PLAYHEAD_T = 1.68;
+/* playhead の時刻。viewer・statusbar・graph・layer bar が同じ値を指す。
+   ?t= で再現可能。ドラッグ結果も nav({t}) で URL に畳む。 */
+const PLAYHEAD_T = Math.min(TIME_END, Math.max(TIME_START,
+  parseFloat(Q.get('t')) || 1.68));
+/* work area の in/out。ruler の帯と snap 対象が同じ値を使う */
+const WA_IN = 0.4, WA_OUT = 3.2;
 
 /* Graph Editor が対象とするプロパティのモデル。
    **Effect Controls の値表示と Graph の readout は同じ元から計算する。**
@@ -695,7 +699,7 @@ const tlCore = (graph = false) => `
     <div class="tl-ruler"><div class="tl-corner"></div>
       <div class="tl-ticks">
         ${rulerTicks()}
-        <div class="workarea" style="left:${t2p(0.4)}%;right:${100 - t2p(3.2)}%;top:0"></div>
+        <div class="workarea" style="left:${t2p(WA_IN)}%;right:${100 - t2p(WA_OUT)}%;top:0"></div>
         <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
       </div>
     </div>
@@ -1246,6 +1250,77 @@ if (QCTX && MENUS[QCTX]) {
   box.querySelectorAll('.vh').forEach(h =>
     h.addEventListener('pointerdown', e => { box.dataset.h = h.dataset.h; down(e, 'resize'); }));
   box.querySelector('.vrot').addEventListener('pointerdown', e => down(e, 'rot'));
+})();
+
+/* ---------- timeline playhead drag + snap ----------
+   ruler と track 領域のどこを掴んでも playhead を動かせる。
+   整数秒・work area 端・layer bar の in/out・graph 対象 property の
+   keyframe に近づくと橙の snap guide を出して吸着する(AE の snap line)。
+   離した時刻は ?t= に畳んで reload し、viewer・graph・statusbar が
+   同じ時刻を再評価する。 */
+(() => {
+  const SNAP_PX = 7;
+  const snapTargets = () => {
+    const t = [];
+    for (let s = TIME_START; s <= TIME_END + 1e-6; s++) t.push(s);
+    t.push(WA_IN, WA_OUT);
+    LAYERS.forEach(l => { t.push(l.in, l.out); });
+    GRAPH_PROPS[propKey].pts.forEach(p => t.push(p.t));
+    return t;
+  };
+  document.querySelectorAll('.tl').forEach(tl => {
+    const ticks = tl.querySelector('.tl-ticks');
+    const rowsWrap = tl.querySelector('.tl-rows-wrap');
+    if (!ticks) return;
+    /* ruler は全面、track 領域は layer bar / keyframe の上では掴まない
+       (それらは別の対象として扱う余地を残す) */
+    const zones = [
+      [ticks, () => true],
+      [rowsWrap, e => !e.target.closest('.layer-bar, .kfd, .waveform')],
+    ].filter(([z]) => z);
+    zones.forEach(([zone, ok]) => zone.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !ok(e)) return;
+      const tr = ticks.getBoundingClientRect();
+      const tlr = tl.getBoundingClientRect();
+      const toSec = x => (x - tr.left) / tr.width * (TIME_END - TIME_START) + TIME_START;
+      const toX = s => tr.left - tlr.left + (s - TIME_START) / (TIME_END - TIME_START) * tr.width;
+      const snapSec = SNAP_PX / tr.width * (TIME_END - TIME_START);
+      const targets = snapTargets();
+      const phs = [...tl.querySelectorAll('.playhead')];
+      const guide = document.createElement('div');
+      guide.className = 'snap-guide';
+      tl.appendChild(guide);
+      let moved = false, snapped = null, cur = PLAYHEAD_T;
+      const move = ev => {
+        const raw = Math.min(TIME_END, Math.max(TIME_START, toSec(ev.clientX)));
+        moved = true;
+        snapped = null;
+        let best = Infinity;
+        for (const c of targets) {
+          const d = Math.abs(c - raw);
+          if (d < best) { best = d; snapped = c; }
+        }
+        if (best > snapSec) snapped = null;
+        cur = snapped ?? raw;
+        const pct = t2p(cur);
+        phs.forEach(p => { p.style.left = pct + '%'; });
+        if (snapped !== null) {
+          guide.style.display = '';
+          guide.style.left = toX(snapped) + 'px';
+        } else guide.style.display = 'none';
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        guide.remove();
+        if (moved && Math.abs(cur - PLAYHEAD_T) > 0.005)
+          nav({ t: cur.toFixed(2) });
+        else phs.forEach(p => { p.style.left = t2p(PLAYHEAD_T) + '%'; });
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+    }));
+  });
 })();
 </script>
 </body>
