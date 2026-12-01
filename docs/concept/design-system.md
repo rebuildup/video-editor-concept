@@ -411,6 +411,7 @@ Tooltip は `--bg-overlay` の面に `--text-2xs` で表示し、対象要素の
 - header は `--panel-head-h` の高さで、twirl(折りたたみ)アイコンを持つ
 - body は `--space-2` の余白を持つ
 - collapsed 時は header のみ表示する
+- 折りたたみは header の click で toggle し、開閉状態は URL state に畳む(app の `?ec=`)。collapsed の section は body を描画しない
 
 ### 3.5 PropertyRow
 
@@ -603,7 +604,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 プロジェクトの素材とコンポジションの一覧。
 
 - `--bg-panel` を面に使う
-- 上部に SearchInput を持つ
+- 上部に SearchInput を持つ。検索は item 名の部分一致で一覧を filter し(app の `?q=`)、残った item がある group のみ表示する。0 件の時は no-match を示し、footer の件数は filter 後の値に連動する
 - bins・footage・compositions・assets を TreeView で表示する
 - footage は thumbnail・label 色・duration を持つ
 - label 色は行頭の縦棒または icon の縁で示す
@@ -746,6 +747,7 @@ tspacer   (残りを埋める elastic な余白)
 - toolbar の最右に置く workspace 切替は `SegmentedControl` を使い、toolgroup とは別の visual weight にする
 - toggle button が増えても stage seg を見切れさせない。toggle 群は横 scroll container(`.tscroll`)に収め、seg は scroll 対象外の右端に固定する
 - 頻度の低い viewer aid(Lock・Channel・ROI・Snapshot・Motion Path・Auto-Orient・Tangents)は個別 button にせず `Aids` dropdown に集約する。menu は Menu と同じ構造で、active な aid があれば button を active にし、各項目は check-slot で状態を示す。overlay・表示 mode の toggle(Guides・Grid・Markers・Unit・Res 等)は button のまま残す
+- tool palette は「同時に 1 つだけ active」な選択群で、click で選択 tool を切り替える(app の `?tool=`)。既定 tool への復帰は param を除去する。並びは pro tool の palette 順を維持する
 
 ### 5.4.6 Menu — 同一の項目構造を共有
 
