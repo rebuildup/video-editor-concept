@@ -61,6 +61,10 @@ const TNAV = ['1', 'true'].includes(Q.get('tnav') || '');
 const PITEM = Q.get('pitem') || 'hero_001.mov';
 /* timeline の layer switches。既定 on。?tlops=0 で layer 行の操作列を隠す。 */
 const TLOPS = !['0', 'false', 'off'].includes((Q.get('tlops') || '').toLowerCase());
+/* timeline の transfer controls / in-out-duration-stretch 列。既定 on。
+   ?tlxfer=0 / ?tliod=0 で layer head の該当列を隠す(AE の footer toggle に対応)。 */
+const TLXFER = !['0', 'false', 'off'].includes((Q.get('tlxfer') || '').toLowerCase());
+const TLIODS = !['0', 'false', 'off'].includes((Q.get('tliod') || '').toLowerCase());
 /* tool button の hidden-tools triangle。既定 on。?tools=0 で三角 cue を消す。 */
 const TOOLS = !['0', 'false', 'off'].includes((Q.get('tools') || '').toLowerCase());
 
@@ -643,12 +647,12 @@ const LAYERS = [
         { name:'Opacity', sw:1, kf:[0.2, 1.0], v:'100%' },
       ]},
     ]},
-  { kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1 },
+  { kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1, stretch:50 },
   { kind:'g', icon:'i-grid',  name:'Solid — Warm Grade', label:2,   in:0,    out:4, lock:1,
     kf:[{p:0.5}] },
   { kind:'a', icon:'i-audio', name:'Audio — VO_take3', label:3,     in:0.2,  out:3.7,
     kf:[{p:0.6}] },
-  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9 },
+  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9, stretch:75 },
 ];
 /* Solo は既定状態ではなく操作状態として再現する。通常の composite 画像は
    全層を映し、?solo=<layer name> の時だけ対象層へ solo を立てる。 */
@@ -672,6 +676,24 @@ const layerOps = (l) => `<span class="ops">
   ${opCol('i-parent', !!l.parent, l.parent ? `Parent: ${l.parent}` : 'No parent')}
   ${opCol('i-mask', !!l.matte, l.matte || 'No track matte')}
 </span>`;
+
+/* Transfer Controls / IODS は AE の timeline footer toggle に対応する列。
+   switch 系の ops とは別 group として head の右端に並べる。
+   IODS の時刻は head 幅に収まるよう、timecode 時は秒小数、他 unit は axisLabel を使う。 */
+const xferOps = () => `<span class="xops">
+  ${opCol('i-pos', true, 'Position')}
+  ${opCol('i-res', true, 'Scale')}
+  ${opCol('i-rot', true, 'Rotation')}
+  ${opCol('i-opacity', true, 'Opacity')}
+</span>`;
+const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec);
+const iodsCell = (l) => {
+  const stretch = l.stretch ?? 100;
+  return `<span class="iods" title="In ${iodT(l.in)}s · Out ${iodT(l.out)}s · Duration ${iodT(l.out - l.in)}s · Stretch ${stretch}%">
+    <span class="iod">${iodT(l.in)}</span><span class="iod">${iodT(l.out)}</span>
+    <span class="iod">${iodT(l.out - l.in)}</span><span class="iod">${stretch}</span>
+  </span>`;
+};
 
 /* ROWS: head 列と track 列が共有する唯一の行モデル。
    layer 行の直下に、展開された group → property row が続く。
@@ -726,7 +748,7 @@ const headCell = (r) => {
     return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}" data-ctx="layer"><div class="head" style="width:100%">
       <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
-      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}</div></div>`;
+      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}${xferOps()}${iodsCell(l)}</div></div>`;
   }
   if (r.type === 'group')
     return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
@@ -779,7 +801,7 @@ const trackCell = (r) => {
 const tlCore = (graph = false, collapsed = false) => {
   const rows = collapsed ? buildRows(true) : ROWS;
   return `
-  <div class="tl${TLOPS ? '' : ' tl-no-ops'}" style="flex:1;min-height:0">
+  <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${graph || (!TLXFER && !TLIODS) ? '' : ' tl-wide'}" style="flex:1;min-height:0">
     <div class="tl-ruler"><div class="tl-corner"></div>
       <div class="tl-ticks">
         ${rulerTicks()}
@@ -799,6 +821,8 @@ const tlCore = (graph = false, collapsed = false) => {
         </div>`}
     <div class="tl-foot">
       <button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
+      <button class="btn sm${TLXFER ? ' active' : ''}" data-tlxfer aria-pressed="${TLXFER}" title="Transfer controls"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
+      <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In/Out/Duration/Stretch"><svg><use href="icons.svg#i-time"/></svg>IODS</button>
       <span class="num">Frame Render Time: 13ms</span>
       <span class="num">Work Area ${axisLabel(WA_IN)}–${axisLabel(WA_OUT)}</span>
       <span class="spacer"></span>
@@ -1087,7 +1111,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1259,6 +1283,10 @@ document.querySelector('[data-markers]')?.addEventListener('click', () =>
   nav({ markers: MARKERS ? '' : '1' }));
 document.querySelectorAll('[data-tlops]').forEach(b =>
   b.addEventListener('click', () => nav({ tlops: TLOPS ? '0' : '' })));
+document.querySelectorAll('[data-tlxfer]').forEach(b =>
+  b.addEventListener('click', () => nav({ tlxfer: TLXFER ? '0' : '' })));
+document.querySelectorAll('[data-tliod]').forEach(b =>
+  b.addEventListener('click', () => nav({ tliod: TLIODS ? '0' : '' })));
 document.querySelector('[data-unit]')?.addEventListener('click', () =>
   nav({ unit: TIME_UNIT === 'frames' ? '' : 'frames' }));
 document.querySelector('[data-unit-count]')?.addEventListener('click', () =>

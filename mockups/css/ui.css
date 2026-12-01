@@ -404,6 +404,18 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row .head .ticon { width: 12px; height: 12px; color: var(--ink-tertiary); flex: none; }
 .tl-row .head .ops { display: flex; align-items: center; gap: 1px; margin-left: auto; flex: none; }
 .tl-no-ops .tl-row .head .ops { display: none; }
+/* Transfer Controls / IODS 列。?tlxfer=0 / ?tliod=0 で個別に隠す。
+   表示時は head を --head-w-cols 相当に広げ、name の取り分を残す。 */
+.tl-row .head .xops { display: flex; align-items: center; gap: 1px; flex: none; }
+.tl-no-xfer .tl-row .head .xops { display: none; }
+.tl-row .head .iods { display: flex; align-items: center; gap: 2px; flex: none;
+  margin-left: var(--space-1); padding-left: var(--space-1);
+  border-left: 1px solid var(--line-hairline); }
+.tl-no-iods .tl-row .head .iods { display: none; }
+.tl-row .head .iod { width: 24px; flex: none; text-align: right;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums; }
+.tl-wide { --head-w: 344px; }
 .tl-row .head .opcol { width: 13px; height: 14px; display: inline-flex; align-items: center;
   justify-content: center; color: var(--ink-tertiary); }
 .tl-row .head .opcol.on { color: var(--accent); }
