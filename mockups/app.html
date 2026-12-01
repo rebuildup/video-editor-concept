@@ -111,6 +111,10 @@ const TLIODS = !['0', 'false', 'off'].includes((Q.get('tliod') || '').toLowerCas
 const TOOLS = !['0', 'false', 'off'].includes((Q.get('tools') || '').toLowerCase());
 /* effect controls の連続量 slider。既定 off。?eslider=1 で数値行に mini slider を出す。 */
 const ESLIDER = ['1', 'true'].includes(Q.get('eslider') || '');
+/* Effect Controls の折りたたみ。?ec=st,tr,mk のように section key を
+   カンマ区切りで指定する。既定は全開。s-head click で toggle。 */
+const EC_ALL = ['st', 'tr', 'mk'];
+const EC_CLOSED = new Set((Q.get('ec') || '').split(',').map(s => s.trim()).filter(k => EC_ALL.includes(k)));
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -609,6 +613,16 @@ const viewer = (authoring = true) => `
    baseline の「slider と数値入力は同一行」が根拠。keyframe の有無とは別系統。 */
 const pslider = (pct) => ESLIDER ? `<span class="pslider"><i style="width:${pct}%"></i></span>` : '';
 
+/* Effect Controls の section。?ec= で閉じた key を指定し、s-head click で
+   toggle する。閉じた section は body を描画しない。 */
+const ecSection = (key, title, body) => {
+  const open = !EC_CLOSED.has(key);
+  return `<div class="section">
+    <div class="s-head" data-ec="${key}"><svg class="twirl${open ? ' open' : ''}" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">${title}</span></div>
+    ${open ? `<div class="s-body">${body}</div>` : ''}
+  </div>`;
+};
+
 const effectControls = `
 <div class="tabstrip">
   <div class="tab active">Effect Controls</div>
@@ -623,29 +637,19 @@ const effectControls = `
     <span class="spacer"></span>
     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-twirl"/></svg></span>
   </div>
-  <div class="section">
-    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Source Text</span></div>
-    <div class="s-body">
+  ${ecSection('st', 'Source Text', `
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">96 px</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px;background:#e8e9ec"></span>#e8e9ec<svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>
-    </div>
-  </div>
-  <div class="section">
-    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
-    <div class="s-body">
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px;background:#e8e9ec"></span>#e8e9ec<svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>`)}
+  ${ecSection('tr', 'Transform', `
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}</span></div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span><span class="p-value keyed">${Math.round(propValueAt('opacity', PLAYHEAD_T))}%</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value"><span>Null — TitleRig</span></span></div>
-    </div>
-  </div>
-  <div class="section">
-    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span></div>
-    <div class="s-body">
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value"><span>Null — TitleRig</span></span></div>`)}
+  ${ecSection('mk', 'Masks', `
       <div class="effect-head" style="padding:0">
         <input type="checkbox" checked><span class="ename">Mask 1</span>
         <span class="spacer"></span>
@@ -653,9 +657,7 @@ const effectControls = `
       </div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Path</span><span class="p-value">Rectangle</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span><span class="p-value">${pslider(100)}100%</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span><span class="p-value">${pslider(0)}0 px</span></div>
-    </div>
-  </div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span><span class="p-value">${pslider(0)}0 px</span></div>`)}
   <div class="effect-head">
     <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
     <span class="spacer"></span>
@@ -1324,7 +1326,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>${FPS} fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1593,6 +1595,12 @@ document.querySelectorAll('[data-pitem]').forEach(el =>
   el.addEventListener('click', () => nav({ pitem: el.dataset.pitem })));
 document.querySelector('[data-psearch]')?.addEventListener('change', e =>
   nav({ q: e.target.value.trim() }));
+document.querySelectorAll('[data-ec]').forEach(h =>
+  h.addEventListener('click', () => {
+    const next = new Set(EC_CLOSED);
+    if (next.has(h.dataset.ec)) next.delete(h.dataset.ec); else next.add(h.dataset.ec);
+    nav({ ec: [...next].join(',') });
+  }));
 /* graph の keyframe 選択。marker click と prev/next button は同じ
    ?sel= param に畳み込む。 */
 document.querySelectorAll('.gpt[data-si]').forEach(el =>
