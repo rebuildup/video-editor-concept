@@ -1274,7 +1274,7 @@ const graphEditor = () => {
       <button class="btn sm${GZOOM ? ' active' : ''}" data-gazoom aria-pressed="${GZOOM}" title="Auto-zoom graph height">Auto-Z</button>
     </div>
     ${GPROPS ? `<div class="g-props">${Object.entries(GRAPH_PROPS).map(([k, p]) =>
-      `<span class="gp${k === propKey ? ' sel' : ''}" title="${p.layer} · ${p.group} · ${p.name}"><span class="gp-name">${p.name}</span><span class="gp-val">${Math.round(propValueAt(k, PLAYHEAD_T))}${p.unit}</span></span>`).join('')}</div>` : ''}
+      `<span class="gp${k === propKey ? ' sel' : ''}" data-gp="${k}" title="${p.layer} · ${p.group} · ${p.name}"><span class="gp-name">${p.name}</span><span class="gp-val">${Math.round(propValueAt(k, PLAYHEAD_T))}${p.unit}</span></span>`).join('')}</div>` : ''}
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
       ${GWAVE ? `<div class="g-wave">${waveformSvg()}</div>` : ''}
@@ -1562,6 +1562,8 @@ document.querySelector('[data-gazoom]')?.addEventListener('click', () =>
 document.querySelector('[data-gease]')?.addEventListener('click', () =>
   nav({ interp: graphInterp() === 'ease' ? '' : 'ease' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
+document.querySelectorAll('[data-gp]').forEach(el =>
+  el.addEventListener('click', () => nav({ prop: el.dataset.gp })));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
   b.addEventListener('click', () => nav({ gmode: b.dataset.gmode })));
