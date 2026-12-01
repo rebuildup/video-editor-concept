@@ -261,6 +261,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .toolgroup .icon-btn { width: var(--control-h-sm); height: var(--control-h-sm); }
 .tsep { width: 1px; height: 20px; background: var(--line-hairline); margin: 0 var(--space-1); }
 .tspacer { flex: 1; }
+/* toggle button 群は横 scroll container にまとめ、stage seg を
+   常に viewport 内へ保つ。収まる幅では scroll は発生しない。 */
+.tscroll { display: flex; align-items: center; gap: var(--space-1); flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; }
+.tscroll::-webkit-scrollbar { display: none; }
 
 /* ---------- section / property ---------- */
 .section { border-bottom: 1px solid var(--line-hairline); }
