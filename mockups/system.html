@@ -184,7 +184,7 @@
   <!-- ============ PRIMITIVES ============ -->
   <h2>汎用プリミティブ</h2>
 
-  <div class="cat-grid">
+  <div class="cat-grid even">
     <div class="spec">
       <div class="spec-label">button — variant / size / state</div>
       <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-3)">
@@ -293,6 +293,83 @@
       </div>
     </div>
 
+    <div class="spec">
+      <div class="spec-label">list</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="list">
+          <div class="li selected"><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
+          <div class="li"><svg><use href="icons.svg#i-layer"/></svg>Compositions</div>
+          <div class="li disabled"><svg><use href="icons.svg#i-bin"/></svg>Trash</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">tree</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="list">
+          <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Project</div>
+          <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>hero_001.mov</div>
+          <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>broll_042.mov</div>
+          <div class="ti"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Assets</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">table</div>
+      <div class="specimen" style="padding:0">
+        <div class="th"><span style="flex:1">Name</span><span class="num" style="width:76px;text-align:right">Duration</span></div>
+        <div class="tr"><span style="flex:1">hero_001.mov</span><span class="num" style="width:76px;text-align:right">00:02:14:08</span></div>
+        <div class="tr selected"><span style="flex:1">broll_042.mov</span><span class="num" style="width:76px;text-align:right">00:00:58:12</span></div>
+        <div class="tr"><span style="flex:1">ambient_loop.mp3</span><span class="num" style="width:76px;text-align:right">00:10:00:00</span></div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">overlay — tooltip / popover</div>
+      <div class="specimen" style="display:flex;gap:var(--space-4);align-items:flex-start">
+        <span class="tooltip">Render queued — ETA 04:32</span>
+        <div class="popover"><div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">1920×1080</span></div></div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">dialog</div>
+      <div class="specimen">
+        <div class="dialog" style="width:260px;min-width:0">
+          <div class="d-head">Delete layer?</div>
+          <div class="d-body muted">This action cannot be undone.</div>
+          <div class="d-foot"><button class="btn">Cancel</button><button class="btn danger">Delete</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">feedback — progress / spinner / status / kbd / chip</div>
+      <div class="specimen">
+        <div class="col">
+          <div class="progress"><i style="width:65%"></i></div>
+          <div class="progress"><i style="width:100%;background:var(--ok)"></i></div>
+          <div class="row"><div class="spinner"></div>
+            <span class="status-dot ok"></span><span class="status-dot warning"></span><span class="status-dot danger"></span><span class="status-dot info"></span><span class="status-dot idle"></span>
+            <span class="kbd">⌘Z</span><span class="kbd">Space</span><span class="kbd">K</span>
+            <div class="swatch" style="background:var(--label-1)"></div><div class="swatch" style="background:var(--label-2)"></div><div class="swatch" style="background:var(--label-3)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">empty state</div>
+      <div class="specimen">
+        <div class="empty" style="padding:var(--space-4)">
+          <svg><use href="icons.svg#i-folder"/></svg>
+          <div class="small">No compositions yet</div>
+          <button class="btn sm primary">New Composition</button>
+        </div>
+      </div>
+    </div>
     <!-- menu 系の標本は 1 つの specimen に集約する。menubar dropdown と
          context menu を別 specimen に分けると、列グリッドの中で
          連続した空白帯ができて rhythm を壊す(レビュー指摘) -->
@@ -377,96 +454,7 @@
       </div>
     </div>
 
-    <div class="spec">
-      <div class="spec-label">list</div>
-      <div class="specimen" style="padding:var(--space-2)">
-        <div class="list">
-          <div class="li selected"><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-          <div class="li"><svg><use href="icons.svg#i-layer"/></svg>Compositions</div>
-          <div class="li disabled"><svg><use href="icons.svg#i-bin"/></svg>Trash</div>
-        </div>
-      </div>
-    </div>
 
-    <div class="spec">
-      <div class="spec-label">tree</div>
-      <div class="specimen" style="padding:var(--space-2)">
-        <div class="list">
-          <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Project</div>
-          <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>hero_001.mov</div>
-          <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>broll_042.mov</div>
-          <div class="ti"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Assets</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">table</div>
-      <div class="specimen" style="padding:0">
-        <div class="th"><span style="flex:1">Name</span><span class="num" style="width:76px;text-align:right">Duration</span></div>
-        <div class="tr"><span style="flex:1">hero_001.mov</span><span class="num" style="width:76px;text-align:right">00:02:14:08</span></div>
-        <div class="tr selected"><span style="flex:1">broll_042.mov</span><span class="num" style="width:76px;text-align:right">00:00:58:12</span></div>
-        <div class="tr"><span style="flex:1">ambient_loop.mp3</span><span class="num" style="width:76px;text-align:right">00:10:00:00</span></div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">tooltip</div>
-      <div class="specimen">
-        <span class="tooltip">Render queued — ETA 04:32</span>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">popover</div>
-      <div class="specimen">
-        <div class="popover"><div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">1920×1080</span></div></div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">dialog</div>
-      <div class="specimen">
-        <div class="dialog" style="width:260px;min-width:0">
-          <div class="d-head">Delete layer?</div>
-          <div class="d-body muted">This action cannot be undone.</div>
-          <div class="d-foot"><button class="btn">Cancel</button><button class="btn danger">Delete</button></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">progress / spinner</div>
-      <div class="specimen">
-        <div class="col">
-          <div class="progress"><i style="width:65%"></i></div>
-          <div class="progress"><i style="width:100%;background:var(--ok)"></i></div>
-          <div class="row"><div class="spinner"></div></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">status-dot / kbd / color chip</div>
-      <div class="specimen">
-        <div class="col">
-          <div class="row"><span class="status-dot ok"></span><span class="status-dot warning"></span><span class="status-dot danger"></span><span class="status-dot info"></span><span class="status-dot idle"></span></div>
-          <div class="row"><span class="kbd">⌘Z</span><span class="kbd">Space</span><span class="kbd">K</span></div>
-          <div class="row"><div class="swatch" style="background:var(--label-1)"></div><div class="swatch" style="background:var(--label-2)"></div><div class="swatch" style="background:var(--label-3)"></div></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">empty state</div>
-      <div class="specimen">
-        <div class="empty" style="padding:var(--space-4)">
-          <svg><use href="icons.svg#i-folder"/></svg>
-          <div class="small">No compositions yet</div>
-          <button class="btn sm primary">New Composition</button>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- ============ COMPOSITES ============ -->
