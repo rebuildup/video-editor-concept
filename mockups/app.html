@@ -36,6 +36,8 @@ const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase()
 const MARKERS = ['1', 'true'].includes(Q.get('markers') || '');
 /* 時間目盛の単位。既定は timecode。?unit=frames で frame 数表示に切り替える。 */
 const TIME_UNIT = Q.get('unit') === 'frames' ? 'frames' : 'timecode';
+/* graph の layer in/out marker。既定 off で、?ginout=1 のときだけ対象 layer の範囲を出す。 */
+const GINOUT = ['1', 'true'].includes(Q.get('ginout') || '');
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -768,6 +770,7 @@ const timeline = (graph = false, collapsed = false) => `
 const graphEditor = () => {
   const prop = GRAPH_PROPS[propKey];
   const UNIT = prop.unit;
+  const owner = LAYERS.find(l => l.name === prop.layer);
   const selIdx = graphSelIdx();
   const interp = graphInterp();
   /* 表示用の点列。選択 keyframe の外向き補間だけ URL 指定で差し替える。 */
@@ -875,6 +878,13 @@ const graphEditor = () => {
   const timeTicks = [0,1,2,3,4].map(s =>
     `<div class="g-time-tick" style="left:${t2p(s)}%"><span${s === 4 ? ' style="left:auto;right:0"' : ''}>${graphTimeLabel(s)}</span></div>`).join('');
 
+  /* layer in/out は graph の time 軸にだけ出す境界線。curve・keyframe とは
+     別系統で、対象 layer が有効な範囲を示す。 */
+  const bounds = GINOUT && owner
+    ? `<div class="g-bound in" style="left:${t2p(owner.in)}%" title="${owner.name} in"></div>`
+      + `<div class="g-bound out" style="left:${t2p(owner.out)}%" title="${owner.name} out"></div>`
+    : '';
+
   const READOUT_V = valOf(PLAYHEAD_T);
   const readoutLabel = gmode === 'speed' ? `Speed` : prop.name;
   const readoutUnit = gmode === 'speed' ? `${UNIT}/s` : UNIT;
@@ -929,12 +939,14 @@ const graphEditor = () => {
     <div class="g-nav">
       <button class="btn sm icon" data-ksel="-1" title="Previous keyframe"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
       <button class="btn sm icon" data-ksel="1" title="Next keyframe"><svg><use href="icons.svg#i-chev-r"/></svg></button>
+      <button class="btn sm icon${GINOUT ? ' active' : ''}" data-ginout aria-pressed="${GINOUT}" title="Show layer in/out"><svg><use href="icons.svg#i-layer"/></svg></button>
     </div>
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
       ${minorTicks.join('')}
       ${valueTicks.join('')}
       ${timeTicks}
+      ${bounds}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
         <path d="${curve}" fill="none" stroke="var(--gcol, var(--accent))" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         ${tanLines.map(t =>
@@ -965,7 +977,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1129,6 +1141,8 @@ document.querySelector('[data-markers]')?.addEventListener('click', () =>
   nav({ markers: MARKERS ? '' : '1' }));
 document.querySelector('[data-unit]')?.addEventListener('click', () =>
   nav({ unit: TIME_UNIT === 'frames' ? '' : 'frames' }));
+document.querySelector('[data-ginout]')?.addEventListener('click', () =>
+  nav({ ginout: GINOUT ? '' : '1' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>

@@ -551,6 +551,10 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .graph .g-time-tick span { position: absolute; bottom: -13px; left: 3px; z-index: 3; padding: 0 3px;
   background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+/* layer in/out marker は graph の time 軸に引く境界線。curve や keyframe とは
+   別系統で、対象 layer の有効範囲だけを示す。 */
+.graph .g-bound { position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1px dashed var(--ink-secondary); opacity: .7; pointer-events: none; }
 .graph .g-readout { position: absolute; top: var(--space-1); z-index: 3; display: flex; gap: var(--space-2);
   padding: 2px var(--space-2); transform: translateX(-50%);
   background: var(--bg-overlay); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
