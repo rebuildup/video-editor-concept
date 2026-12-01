@@ -307,8 +307,9 @@ const viewer = (authoring = true) => `
       <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
       <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
       <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
-    </div>` : '<div class="vstate">OUTPUT PREVIEW</div>'}
+    </div>` : ''}
   </div>
+  ${authoring ? '' : '<div class="vstate">OUTPUT PREVIEW</div>'}
   <div class="res">1920×1080 · Fit · 29.97</div>
   <div class="tc">${tc(PLAYHEAD_T)}</div>
 </div>`;
@@ -770,12 +771,14 @@ const graphEditor = () => {
     VMIN = 0; VMAX = Math.max(smax * 1.2, 1);
   }
   const valOf = (t) => gmode === 'speed' ? speedAt(t) : valueAt(t);
-  const v2p = (v) => 96 - ((v - VMIN) / (VMAX - VMIN)) * 92;
+  /* 値域は plot の上 84% に収める。下端 12% は時刻目盛ラベルの帯で、
+     speed=0 の keyframe がラベルに重なるのを構造的に防ぐ。 */
+  const v2p = (v) => 88 - ((v - VMIN) / (VMAX - VMIN)) * 84;
 
   /* 曲線は keyframe 間の補間方式ごとに描き分ける。
      bezier は単調 3 次の接線から control point を求め、
      linear は直線、hold は水平→垂直の階段になる。 */
-  const YS = -92 / (VMAX - VMIN);
+  const YS = -84 / (VMAX - VMIN);
   const XS = 100 / (TIME_END - TIME_START);
   const segs = [];
   const tanLines = []; // 選択 keyframe とその bezier handle を結ぶ接線
@@ -1025,6 +1028,16 @@ document.querySelectorAll('.tl-body').forEach(body => {
   }
 });
 
+/* scroll 可能な panel-body は下端を fade させ、続きがあることを示す。
+   半分に切れた行が timeline の divider に接するのを「崩れ」ではなく
+   scroll 状態として読めるようにする(外部レビューで繰り返し指摘)。 */
+document.querySelectorAll('.panel-body').forEach(body => {
+  const update = () => body.classList.toggle('scroll-fade',
+    body.scrollHeight - body.clientHeight - body.scrollTop > 4);
+  update();
+  body.addEventListener('scroll', update);
+});
+
 /* graph editor の対象・表示方式・補間は URL param で持つ。
    mockup は状態を URL に畳むことで、各状態を再現可能な URL として残す。 */
 const nav = (params) => {
@@ -1111,11 +1124,15 @@ const openMenu = (kind, x, y) => {
   ctxEl.innerHTML = html;
   document.body.appendChild(ctxEl);
   const r = ctxEl.getBoundingClientRect();
-  /* statusbar の裏に潜らないよう、下端は statusbar の上で止める */
+  /* menu は pointer の位置に出す。下に入らないときは対象の上へ
+     フリップする(AE と同じ)。 clamp だけだと対象から大きく離れた
+     場所に出て、何への menu か読めなくなる。 */
   const sb = document.querySelector('.statusbar');
   const bottom = sb ? sb.getBoundingClientRect().top : innerHeight;
+  let top = y;
+  if (top + r.height > bottom - 8) top = Math.max(8, y - r.height);
   ctxEl.style.left = Math.min(x, innerWidth - r.width - 8) + 'px';
-  ctxEl.style.top = Math.min(y, bottom - r.height - 8) + 'px';
+  ctxEl.style.top = Math.min(top, bottom - r.height - 8) + 'px';
 };
 document.addEventListener('contextmenu', e => {
   const t = e.target.closest('[data-ctx]');
@@ -1140,7 +1157,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu();
 /* 撮影・共有用に menu を開いた状態を URL で再現できるようにする */
 const QCTX = Q.get('ctx');
 if (QCTX && MENUS[QCTX]) {
-  const anchor = document.querySelector(`[data-ctx="${QCTX}"]`);
+  /* menu は実際の右クリックと同じく「選択されている対象」のそばに出す。
+     最初の data-ctx 要素に出すと、選択・Effect Controls・statusbar が
+     示す対象と menu の見た目の対象がずれる(外部レビューで指摘)。 */
+  const anchor = document.querySelector(`.tl-row.selected[data-ctx="${QCTX}"]`)
+    || document.querySelector(`[data-ctx="${QCTX}"]`);
   const r = anchor?.getBoundingClientRect();
   openMenu(QCTX, r ? r.x + 40 : 400, r ? r.y + 20 : 300);
 }

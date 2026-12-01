@@ -1,0 +1,22 @@
+{
+  "image": "app-composite.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Effect Controls value column",
+      "finding": "The value cells are about 100 px wide, exceeding the 88 px width specified in §5.4.3.",
+      "evidence": "The Source Text, Transform, and Masks value cells share visible edges at approximately x=1492 and x=1592."
+    },
+    {
+      "severity": "minor",
+      "area": "Timeline layer stack",
+      "finding": "The visible stack omits the required variety of shape, footage, and audio tracks.",
+      "evidence": "The visible layer headers are Grade, Vignette, TitleRig, and Title, followed by expanded Transform properties. No distinct shape track, footage strip, or audio waveform is visible."
+    }
+  ],
+  "suggestions": [
+    "needs-verification — At the bottom of Effect Controls, the last row reads “Blurriness” with a value of “12.0”. The timeline divider interrupts the value field outline. Verify that the full control can be brought into view."
+  ],
+  "summary": "Composite shows the required three-panel layout, full-width timeline, and finished title card, with two visible departures in the inspector and layer stack."
+}

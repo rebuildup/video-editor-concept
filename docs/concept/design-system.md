@@ -660,13 +660,13 @@ panel-foot  (任意, hairline 上境界)
 
 ```
 affix (--prop-affix-w = 16px 固定 | keyframe / stopwatch)
-label (minmax(72px, 1fr) | 10px secondary | ellipsis)
-value (--prop-value-w = 88px 固定 | mono 10px | 右揃え | sunken 面)
+label (minmax(96px, 1fr) | 10px secondary | ellipsis)
+value (--prop-value-w = 100px 固定 | mono 10px | 右揃え | sunken 面)
 ```
 
 - **keyframe affordance はラベルの左**に置く。After Effects の Effect Controls と Cavalry の Attribute Editor が共通して採る配置で、「どの行がアニメーション対象か」を左端の記号で一意に読める。Figma には keyframe が無いため、この位置を Figma に寄せない
-- **全行が同じ 3 列幅を持つ**。value 列は例外なく `--prop-value-w`(=88px)で、可変長だから値列を広げない。After Effects と同じ考え方であり、値を右揃えに揃える以上、列幅が一定でないと数値が縦に並ばない
-- 長い値(テキスト全文・フォント名)は **88px の中で ellipsis** にする。値列を広げる variant は作らない。値的整体を横に見たい場合は Info パネル等の KeyValue 表示へ移す
+- **全行が同じ 3 列幅を持つ**。value 列は例外なく `--prop-value-w`(=100px)で、可変長だから値列を広げない。After Effects と同じ考え方であり、値を右揃えに揃える以上、列幅が一定でないと数値が縦に並ばない。100px は comp/layer 名のような識別子が主要な編集面で途中省略されないための下限
+- 長い値(テキスト全文・フォント名)は **100px の中で ellipsis** にする。値列を広げる variant は作らない。値的整体を横に見たい場合は Info パネル等の KeyValue 表示へ移す
 - label が長くなっても value は動かない。affix 列は常幅 16px で、stopwatch がない行はその余地が空く
 - value の hover で `border-strong`、keyed は `accent-line` 枠 + `accent` 文字
 - 値・単位・比率・timecode は必ず mono。単位を含む値(`96 px`)も mono の中で完結させる。単位は常に値の近傍に置く(AE は suffix、Cavalry は prefix。どちらでもよいが混在させない)
