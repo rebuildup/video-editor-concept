@@ -2,7 +2,7 @@
 
 STRATA の画面は、プロのデスクトップアプリケーションとしての規律の上に組まれる。装飾的なテーマやメタファーを持たず、情報の階層と操作の状態を、色・境界・寸法・書体の体系で表現する。
 
-この文書は `mockups/css/tokens.css` に実装される token の正本であり、`mockups/css/ui.css` に実装されるコンポーネント規約の正本でもある。文書を先に決め、実装が追従する。
+この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は全 variant が共有する baseline 契約を実装し、選定方向 `precision` の差分は `mockups/css/variants/precision.css` が実装する。文書を先に決め、実装が追従する。
 
 ## 0. 設計原則
 
@@ -243,6 +243,41 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 | warning | `--warning` の輪郭または文字 | 注意状態 |
 
 状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。
+
+### 1.10 採用方向 — precision
+
+Issue #193 の比較で、baseline(r21)・editorial・precision・workbench の 4 案を同一の制作データと代表状態で評価し、`precision` を採用した。比較の根拠と WebP は `docs/verification/2026-12-02-design-variants/DESIGN-VARIANTS.md` に記録する。
+
+precision は「計測器としての静けさ」を軸にする。面と線を低明度の寒色へ寄せ、accent をシアン系へ限定し、時間・座標・プロパティ名を読む列を mono uppercase に揃える。装飾的なテーマやメタファーは足さず、密度と整列で差を作る。
+
+既定の render は `precision` である。`mockups/app.html`・`mockups/system.html`・`mockups/index.html` は `?variant=` を省略すると precision を適用し、`?variant=baseline|editorial|workbench` で比較案を再現する。`tokens.css`/`ui.css` の値は baseline 契約として残し、precision の差分だけを `css/variants/precision.css` に閉じ込める。
+
+#### 採用 token の差分
+
+| 群 | token | 値 |
+| --- | --- | --- |
+| surface | `--bg-app` / `--bg-panel` / `--bg-raised` / `--bg-hover` / `--bg-sunken` / `--bg-overlay` | `#0a0c0f` / `#101318` / `#171c23` / `#1e242e` / `#06080b` / `#151b22` |
+| line | `--line-hairline` / `--line-strong` | `rgba(178,220,255,.08)` / `rgba(178,220,255,.17)` |
+| ink | `--ink-primary` / `--ink-secondary` / `--ink-tertiary` | `#dce8f5` / `#8fa3b8` / `#66788d` |
+| accent | `--accent` / `--accent-soft` / `--accent-line` | `#5fd0ff` / `rgba(95,208,255,.14)` / `rgba(95,208,255,.42)` |
+| semantic | `--ok` / `--warning` / `--danger` | `#58d68d` / `#f0b95a` / `#ff7a70` |
+| label | `--label-1` … `--label-8` | `#7f9cc4` `#8f8a68` `#74a583` `#9c6f88` `#6f95a8` `#a68a58` `#7a7fa3` `#9a6f68` |
+| density | `--tl-row-h-sub/graphic/audio/video` | `18px` / `34px` / `46px` / `62px` |
+| density | `--tl-bar-h-graphic/audio/video` | `30px` / `38px` / `54px` |
+| density | `--head-w` / `--ruler-h` | `236px` / `24px` |
+| radius | `--radius-sm/md/lg` | `2px` / `4px` / `6px` |
+
+panel/head/tabstrip/control/row の高さと `--panel-pad`/`--panel-head-pad` は baseline と同じ値を使う。timeline 行だけを一段薄くし、同じ 320px の高さで読める層を増やす。
+
+#### 部品規約の差分
+
+- panel title・section title・effect name・property label は mono の uppercase に揃え、値・timecode・tick と同じ「計測面」として読む。
+- `.prop .p-value` は `--radius-sm`(2px)の sunken 面 + hairline border。keyed は accent border。
+- layer bar は 1px radius と一段冷たい border。keyframe diamond と graph point は 7px。
+- viewer の timecode/resolution/state は 1px hairline の暗い translucent 面に載せ、comp 作品面から分離する。
+- button/input/select/seg は 2px radius、toolgroup は sunken + 2px、menu/popover/dialog は 4px radius に揃える。
+
+これらは §2–§5 の状態・格子・契約を置き換えない。geometry-check が保証する head/track 行対応・PropertyRow 3 列・tab 一意性・playhead 一致は variant 間で同一に保つ。
 
 ## 2. 汎用プリミティブ
 

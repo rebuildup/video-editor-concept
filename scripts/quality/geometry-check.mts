@@ -24,6 +24,7 @@ const opt = (name: string, fallback: string) => {
 
 const PORT = opt("port", "8471");
 const ROOT = opt("root", "mockups");
+const VARIANT = opt("variant", "");
 const BASE = `http://localhost:${PORT}`;
 
 type Failure = { stage: string; rule: string; detail: string };
@@ -37,7 +38,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 
 for (const stage of ["composite", "animate", "finish", "review"]) {
-  await page.goto(`${BASE}/app.html?stage=${stage}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, { waitUntil: "load" });
   await page.waitForTimeout(300);
 
   const m = await page.evaluate(() => {
