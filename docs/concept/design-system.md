@@ -441,6 +441,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - `--bg-sunken` を面に使い、aspect ratio を維持する
 - 透過部分は checkerboard パターンで表示する
 - guide・safe area・ruler・overlay(layer 名・mask・path)を重ねて表示できる
+- motion path overlay は layer label 色の軌跡と keyframe dot で示し、現在時刻の位置だけ accent marker にする(authoring viewer のみ。review / output preview には出さない)
 - resolution を half/full/quarter に切り替えられる
 - 現在時間を示す timecode を右下に表示する
 
