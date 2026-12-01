@@ -1,6 +1,7 @@
 # r21 verification — release-0-1-0 @ 7b3a741
 
-対象 SHA: `7b3a741`(PR #129 merge 後の release HEAD)
+対象 SHA: 初回撮影 `7b3a741`(PR #129 merge 後)。以降のレビュー対応で都度再撮影しており、
+現行の画像は最新 release HEAD + 本ブランチの修正を含む。
 撮影: `scripts/mockups/capture.sh` + playwright 追加 shot(deviceScaleFactor 1、可逆 WebP q100)。最新統合候補からの再現可能な撮影。
 
 ## r20 からの差分
@@ -28,6 +29,13 @@
     `--space-4` に修正、direct-manipulation viewer の vsel を app の評価モデル
     (4%/14%/46%/60%)に整合、timeline/graph 標本の選択 keyframe 位置を一致、
     Effect Controls 標本の Blurriness 行の余分な wrapper を除去し prop 行を整列
+- **第 3 回レビュー対応(同ブランチ続き)**:
+  - playhead を frame 単位に量子化(1.68s→1:20 表示と位置の 5px ずれを解消)
+  - snap drag の確定時刻も frame 量子化
+  - catalog: Color Correction の展開 chevron 修正、ctx-menu 標本を menu 幅に
+    引き締め、menubar dropdown stage を 480px に、button 標本の group 間隔を拡大、
+    statusbar 標本の caption と Cache 表記を統一、wand icon を pen と区別できる
+    杖+四芒星に再設計
 
 ## 検証(同 SHA で実施)
 
@@ -51,8 +59,8 @@
 
 ## 未実施の検証(明記)
 
-- **r21 修正後画像の再レビューは codex quota 制限で一部未実施**。
-  第 1 回レビュー(全 17 枚)と第 2 回(枠組み修正後・quota 切れで 12 枚 unverified)
-  の JSON は `reviews/` に記録。quota 回復後に残りを再実行する。
+- 第 3 回レビュー(全 17 枚)実施済み。approve 12 / request-changes 5
+  (app-composite は scroll crop artifact として棄却済み、他 4 件は本ブランチで修正)
+- **第 3 回修正後の再レビューは未実施**(quota 状況次第で追実行)
 - 人間受入は未実施
 - `release-0-1-0` → `main` の merge・正式リリースは明示承認待ち
