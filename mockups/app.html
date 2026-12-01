@@ -47,6 +47,8 @@ const GWAVE = ['1', 'true'].includes(Q.get('gwave') || '');
 /* timeline の time navigator。既定 off で、?tnav=1 のとき ruler と time graph の間に
    work area / playhead のミニマップを出す。 */
 const TNAV = ['1', 'true'].includes(Q.get('tnav') || '');
+/* project panel の選択 item。既定は hero_001.mov。?pitem= で footage / audio / comp を選ぶ。 */
+const PITEM = Q.get('pitem') || 'hero_001.mov';
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -263,6 +265,18 @@ const toolbar = `
 
 /* footage のサムネイルと filmstrip のシーン art は comp-art.js の
    STRATA_THUMB_ART / STRATA_SCENE_INNER が正本(app と catalog で共有)。 */
+const PROJECT_ITEMS = [
+  { name:'hero_001.mov', kind:'footage', thumb:'ridge', type:'QuickTime', size:'1.8 GB', duration:'00:02:14' },
+  { name:'interview_a.mov', kind:'footage', thumb:'studio', type:'QuickTime', size:'4.2 GB', duration:'00:18:42' },
+  { name:'broll_042.mov', kind:'footage', thumb:'forest', type:'ProRes', size:'620 MB', duration:'00:00:58' },
+  { name:'ambient_loop.mp3', kind:'audio', type:'MP3', size:'9.6 MB', duration:'10:00' },
+  { name:'Title_Sequence', kind:'comp', type:'Comp', size:'—', duration:'0:00:04:00' },
+  { name:'Lower_Third', kind:'comp', type:'Comp', size:'—', duration:'0:00:03:00' },
+  { name:'Social_Cut', kind:'comp', type:'Comp', size:'—', duration:'0:00:06:00' },
+];
+const PSEL = PROJECT_ITEMS.find(i => i.name === PITEM) || PROJECT_ITEMS[0];
+const psel = (name) => name === PSEL.name ? ' selected' : '';
+
 const projectPanel = `
 <div class="panel project-panel" style="width:280px;flex:none">
   <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
@@ -270,15 +284,19 @@ const projectPanel = `
     <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search"></div>
   </div>
   <div class="panel-body">
+    <div class="pselect">
+      <span class="thumb${PSEL.kind === 'footage' ? ' art' : ''}" style="width:64px;height:36px">${PSEL.kind === 'footage' ? STRATA_THUMB_ART(PSEL.thumb) : `<svg style="width:18px;height:18px;color:var(--ink-tertiary)"><use href="icons.svg#${PSEL.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span>
+      <span class="meta"><span class="pname">${PSEL.name}</span><span class="pmeta">${PSEL.type} · ${PSEL.size} · ${PSEL.duration}</span></span>
+    </div>
     <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art">${STRATA_THUMB_ART('ridge')}</span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art">${STRATA_THUMB_ART('studio')}</span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art">${STRATA_THUMB_ART('forest')}</span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
+    <div class="footage${psel('hero_001.mov')}" data-pitem="hero_001.mov" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art">${STRATA_THUMB_ART('ridge')}</span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
+    <div class="footage${psel('interview_a.mov')}" data-pitem="interview_a.mov" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art">${STRATA_THUMB_ART('studio')}</span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
+    <div class="footage${psel('broll_042.mov')}" data-pitem="broll_042.mov" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art">${STRATA_THUMB_ART('forest')}</span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
     <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
-    <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
-    <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
+    <div class="footage${psel('ambient_loop.mp3')}" data-pitem="ambient_loop.mp3" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
+    <div class="ti${psel('Title_Sequence')}" data-pitem="Title_Sequence" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
+    <div class="ti${psel('Lower_Third')}" data-pitem="Lower_Third"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
+    <div class="ti${psel('Social_Cut')}" data-pitem="Social_Cut"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
   </div>
   <div class="panel-foot">
     <span class="num">3 comps</span><span class="num">4 items</span>
@@ -1007,7 +1025,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1185,6 +1203,8 @@ document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop:
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
   b.addEventListener('click', () => nav({ gmode: b.dataset.gmode })));
+document.querySelectorAll('[data-pitem]').forEach(el =>
+  el.addEventListener('click', () => nav({ pitem: el.dataset.pitem })));
 /* graph の keyframe 選択。marker click と prev/next button は同じ
    ?sel= param に畳み込む。 */
 document.querySelectorAll('.gpt[data-si]').forEach(el =>
