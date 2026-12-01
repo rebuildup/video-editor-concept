@@ -384,6 +384,11 @@ const PROJECT_ITEMS = [
   { name:'Social_Cut', kind:'comp', type:'Comp', size:'—', duration:'0:00:06:00', lc:'label-7' },
 ];
 const PGROUPS = [['Footage', 'footage'], ['Audio', 'audio'], ['Comps', 'comp']];
+/* project panel の検索。?q=<text> で item 名を部分一致(大小無視)で絞る。
+   group は残った item があるものだけ表示し、0 件なら no-match 行を出す。 */
+const PQRAW = Q.get('q') || '';
+const PQ = PQRAW.trim().toLowerCase();
+const PITEMS_VIS = PQ ? PROJECT_ITEMS.filter(i => i.name.toLowerCase().includes(PQ)) : PROJECT_ITEMS;
 const PCOLS = [['name', 'Name', 'fname'], ['type', 'Type', 'ftype'], ['size', 'Size', 'fsize'], ['duration', 'Duration', 'fdur']];
 const PCOLS_VIS = PCOLS.filter(([k]) => PCOLSET.includes(k));
 /* comp tab の選択。既定 Title_Sequence。?ctab= で active tab を切り替える。 */
@@ -424,7 +429,7 @@ const projectPanel = `
 <div class="panel project-panel" style="width:280px;flex:none">
   <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
     <button class="icon-btn sm"><svg><use href="icons.svg#i-plus"/></svg></button>
-    <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search"></div>
+    <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" data-psearch placeholder="Search" value="${PQRAW}"></div>
   </div>
   <div class="panel-body">
     <div class="pselect">
@@ -432,11 +437,15 @@ const projectPanel = `
       <span class="meta"><span class="pname">${PSEL.name}</span><span class="pmeta">${PSEL.type} · ${PSEL.size} · ${PSEL.duration}</span></span>
     </div>
     <div class="footage pcols" style="padding-left:22px"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span>${PCOLS_VIS.map(([k, label, cls]) => `<button class="pcol ${cls}${PSORT === k ? ' active' : ''}" data-psort="${k}" aria-pressed="${PSORT === k}">${label}${PSORT === k ? `<i class="pdir">${PDIR === 'desc' ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div>
-    ${PGROUPS.map(([label, kind], gi) => `<div class="ti"${gi ? ' style="margin-top:var(--space-2)"' : ''}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>${label}</div>
-    ${psortItems(PROJECT_ITEMS.filter(i => i.kind === kind)).map(pRow).join('')}`).join('')}
+    ${PGROUPS.map(([label, kind], gi) => {
+      const items = psortItems(PITEMS_VIS.filter(i => i.kind === kind));
+      if (!items.length) return '';
+      return `<div class="ti"${gi ? ' style="margin-top:var(--space-2)"' : ''}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>${label}</div>
+    ${items.map(pRow).join('')}`;
+    }).join('')}${PQ && !PITEMS_VIS.length ? `<div class="footage" style="padding-left:22px"><span class="fname" style="color:var(--ink-tertiary)">No items match “${PQ}”</span></div>` : ''}
   </div>
   <div class="panel-foot">
-    <span class="num">3 comps</span><span class="num">4 items</span>
+    <span class="num">3 comps</span><span class="num">${PITEMS_VIS.length} items</span>
     <span class="spacer"></span>
     <span class="num">Preview: Fit</span><span class="num">8 bpc</span>
     <button class="icon-btn sm" title="Flowchart" aria-label="Flowchart"><svg><use href="icons.svg#i-flow"/></svg></button>
@@ -1315,7 +1324,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>${FPS} fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1582,6 +1591,8 @@ document.querySelectorAll('[data-gmode]').forEach(b =>
   b.addEventListener('click', () => nav({ gmode: b.dataset.gmode })));
 document.querySelectorAll('[data-pitem]').forEach(el =>
   el.addEventListener('click', () => nav({ pitem: el.dataset.pitem })));
+document.querySelector('[data-psearch]')?.addEventListener('change', e =>
+  nav({ q: e.target.value.trim() }));
 /* graph の keyframe 選択。marker click と prev/next button は同じ
    ?sel= param に畳み込む。 */
 document.querySelectorAll('.gpt[data-si]').forEach(el =>
