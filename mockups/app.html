@@ -44,6 +44,8 @@ const GFIT = ['1', 'true'].includes(Q.get('gfit') || '');
 const GREF = ['1', 'true'].includes(Q.get('gref') || '');
 /* graph の audio waveform。既定 off で、?gwave=1 のとき graph 背後に共有波形を敷く。 */
 const GWAVE = ['1', 'true'].includes(Q.get('gwave') || '');
+/* graph の Fit All。既定 off で、?gfitall=1 のとき graph の横軸を keyframe 範囲へ寄せる。 */
+const GFITALL = ['1', 'true'].includes(Q.get('gfitall') || '');
 /* timeline の time navigator。既定 off で、?tnav=1 のとき ruler と time graph の間に
    work area / playhead のミニマップを出す。 */
 const TNAV = ['1', 'true'].includes(Q.get('tnav') || '');
@@ -817,6 +819,13 @@ const graphEditor = () => {
   const modes = pts.map((p, i) => i < pts.length - 1 ? (p.out ?? prop.def) : null);
   const tangents = monotoneTangents(pts);
 
+  /* Fit All は graph の横軸だけを keyframe 範囲へ寄せる。
+     timeline の t2p は変えず、graph 内で同名の写像を shadow する。 */
+  const gt = pts.map(p => p.t);
+  const GT0 = GFITALL ? Math.max(TIME_START, Math.min(...gt) - 0.25) : TIME_START;
+  const GT1 = GFITALL ? Math.min(TIME_END, Math.max(...gt) + 0.25) : TIME_END;
+  const t2p = (sec) => ((sec - GT0) / (GT1 - GT0)) * 100;
+
   /* 値の評価は propValueAt に一本化する。ここで別式を書くと
      readout と inspector/timeline の値がずれる(実測された欠陥)。 */
   const valueAt = (t) => propValueAt(propKey, t);
@@ -852,7 +861,7 @@ const graphEditor = () => {
      bezier は単調 3 次の接線から control point を求め、
      linear は直線、hold は水平→垂直の階段になる。 */
   const YS = -84 / (VMAX - VMIN);
-  const XS = 100 / (TIME_END - TIME_START);
+  const XS = 100 / (GT1 - GT0);
   const segs = [];
   const tanLines = []; // 選択 keyframe とその bezier handle を結ぶ接線
   let curve = '';
@@ -927,8 +936,10 @@ const graphEditor = () => {
     valueTicks.push(`<div class="g-val-tick" style="top:${v2p(v)}%"><span>${Math.round(v * 10) / 10}</span></div>`);
   /* 末尾の時刻ラベルは右揃え。左寄せのままだと plot 右端を越えて
      overflow:hidden に切られる(カタログレビューで実測)。 */
-  const timeTicks = [0,1,2,3,4].map(s =>
-    `<div class="g-time-tick" style="left:${t2p(s)}%"><span${s === 4 ? ' style="left:auto;right:0"' : ''}>${graphTimeLabel(s)}</span></div>`).join('');
+  const timeTicks = [0,1,2,3,4].map(i => {
+    const s = GT0 + (GT1 - GT0) * i / 4;
+    return `<div class="g-time-tick" style="left:${t2p(s)}%"><span${i === 4 ? ' style="left:auto;right:0"' : ''}>${graphTimeLabel(s)}</span></div>`;
+  }).join('');
 
   /* layer in/out は graph の time 軸にだけ出す境界線。curve・keyframe とは
      別系統で、対象 layer が有効な範囲を示す。 */
@@ -993,6 +1004,7 @@ const graphEditor = () => {
       <button class="btn sm icon" data-ksel="1" title="Next keyframe"><svg><use href="icons.svg#i-chev-r"/></svg></button>
       <button class="btn sm icon${GINOUT ? ' active' : ''}" data-ginout aria-pressed="${GINOUT}" title="Show layer in/out"><svg><use href="icons.svg#i-layer"/></svg></button>
       <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
+      <button class="btn sm icon${GFITALL ? ' active' : ''}" data-gfitall aria-pressed="${GFITALL}" title="Fit all keyframes"><svg><use href="icons.svg#i-res"/></svg></button>
       <button class="btn sm icon${GREF ? ' active' : ''}" data-gref aria-pressed="${GREF}" title="Show reference curve"><svg><use href="icons.svg#i-ref"/></svg></button>
       <button class="btn sm icon${GWAVE ? ' active' : ''}" data-gwave aria-pressed="${GWAVE}" title="Show audio waveform"><svg><use href="icons.svg#i-audio"/></svg></button>
       <button class="btn sm icon${graphInterp() === 'ease' ? ' active' : ''}" data-gease aria-pressed="${graphInterp() === 'ease'}" title="Easy Ease selected keyframe"><svg><use href="icons.svg#i-ease"/></svg></button>
@@ -1035,7 +1047,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1205,6 +1217,8 @@ document.querySelector('[data-ginout]')?.addEventListener('click', () =>
   nav({ ginout: GINOUT ? '' : '1' }));
 document.querySelector('[data-gfit]')?.addEventListener('click', () =>
   nav({ gfit: GFIT ? '' : '1' }));
+document.querySelector('[data-gfitall]')?.addEventListener('click', () =>
+  nav({ gfitall: GFITALL ? '' : '1' }));
 document.querySelector('[data-gref]')?.addEventListener('click', () =>
   nav({ gref: GREF ? '' : '1' }));
 document.querySelector('[data-gwave]')?.addEventListener('click', () =>
