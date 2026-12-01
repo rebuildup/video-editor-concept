@@ -90,6 +90,8 @@ const TLXFER = !['0', 'false', 'off'].includes((Q.get('tlxfer') || '').toLowerCa
 const TLIODS = !['0', 'false', 'off'].includes((Q.get('tliod') || '').toLowerCase());
 /* tool button の hidden-tools triangle。既定 on。?tools=0 で三角 cue を消す。 */
 const TOOLS = !['0', 'false', 'off'].includes((Q.get('tools') || '').toLowerCase());
+/* effect controls の連続量 slider。既定 off。?eslider=1 で数値行に mini slider を出す。 */
+const ESLIDER = ['1', 'true'].includes(Q.get('eslider') || '');
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -488,6 +490,10 @@ const viewer = (authoring = true) => `
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
 </div>`;
 
+/* ?eslider=1 のとき連続量の値セルに mini slider を添える。
+   baseline の「slider と数値入力は同一行」が根拠。keyframe の有無とは別系統。 */
+const pslider = (pct) => ESLIDER ? `<span class="pslider"><i style="width:${pct}%"></i></span>` : '';
+
 const effectControls = `
 <div class="tabstrip">
   <div class="tab active">Effect Controls</div>
@@ -508,7 +514,7 @@ const effectControls = `
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">96 px</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px;background:#e8e9ec"></span>#e8e9ec</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px;background:#e8e9ec"></span>#e8e9ec<svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>
     </div>
   </div>
   <div class="section">
@@ -531,8 +537,8 @@ const effectControls = `
         <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-mask"/></svg></span>
       </div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Path</span><span class="p-value">Rectangle</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span><span class="p-value">100%</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span><span class="p-value">0 px</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span><span class="p-value">${pslider(100)}100%</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span><span class="p-value">${pslider(0)}0 px</span></div>
     </div>
   </div>
   <div class="effect-head">
@@ -542,7 +548,7 @@ const effectControls = `
     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
   </div>
   <div class="prop-row-block">
-    <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value keyed">12.0</span></div>
+    <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value keyed">${pslider(24)}12.0</span></div>
   </div>
 </div>`;
 
@@ -1201,7 +1207,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
