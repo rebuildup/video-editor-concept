@@ -300,7 +300,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   margin: 0; accent-color: var(--accent); }
 
 /* ---------- timeline pieces ---------- */
-.tl { display: flex; flex-direction: column; background: var(--bg-panel); }
+.tl { display: flex; flex-direction: column; background: var(--bg-panel); position: relative; }
+/* snap guide: playhead ドラッグ中に吸着先を示す縦線。AE の snap line と
+   同じ役割 — 「今どこに吸い付いているか」を色で断定する */
+.snap-guide { position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1px solid var(--warning); opacity: .85; pointer-events: none; z-index: 6; }
 .tl-ruler { display: flex; height: var(--ruler-h); border-bottom: 1px solid var(--line-hairline);
   background: var(--bg-sunken); position: relative; }
 .tl-corner { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline); }
