@@ -120,8 +120,10 @@ const ESLIDER = ['1', 'true'].includes(Q.get('eslider') || '');
 const TIME_START = 0;
 const TIME_END = 4;
 const t2p = (sec) => ((sec - TIME_START) / (TIME_END - TIME_START)) * 100;
-/* timecode は After Effects と同じ h:mm:ss:ff 形式(30fps)で読む */
-const FPS = 30;
+/* timecode は After Effects と同じ h:mm:ss:ff 形式で読む。
+   frame 部は comp の frame rate(FPS_OPTS / ?fps=)に従う */
+const FPS_OPTS = ['23.976', '24', '25', '29.97', '30', '59.94', '60'];
+const FPS = FPS_OPTS.includes(Q.get('fps')) ? parseFloat(Q.get('fps')) : 30;
 const tc = (sec) => {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
@@ -588,7 +590,7 @@ const viewer = (authoring = true) => `
     return `<div class="viewer-scroll${n > 1 ? ` multi v${n}` : ''}">${frames}</div>`;
   })()}
   ${authoring ? '' : '<div class="vstate">OUTPUT PREVIEW</div>'}
-  <div class="res">1920×1080 · Fit · 29.97</div>
+  <div class="res">1920×1080 · Fit · ${FPS}</div>
   <div class="tc">${axisLabel(PLAYHEAD_T)}</div>
   <button class="mag" data-vzoom title="Magnification">${VZOOM ? `${VZOOM}%` : 'Fit'}</button>
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
@@ -761,7 +763,7 @@ const previewPanel = `
 <div class="panel-body" style="padding:var(--panel-pad);flex:none">
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value editable" data-vres-panel>${VRES === 'full' ? 'Full' : VRES === 'half' ? 'Half' : 'Quarter'}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value editable" data-vq-panel>${VQ === 'draft' ? 'Draft' : 'Best'}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value editable">29.97<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value editable" data-fps-panel>${FPS}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span><span class="p-value" style="color:var(--ok)">Ready</span></div>
   <div class="row" style="margin-top:var(--space-2)">
     <button class="btn sm"><svg><use href="icons.svg#i-step-back"/></svg></button>
@@ -778,7 +780,7 @@ const infoPanel = `
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span><span class="p-value">Title_Sequence</span></div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span><span class="p-value">0:00:04:00</span></div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value">29.97</span></div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value">${FPS}</span></div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span><span class="p-value">13</span></div>
   </div>
 </div>`;
@@ -1312,7 +1314,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 
 const statusbar = `
 <div class="statusbar">
-  <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>
+  <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>${FPS} fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>
   ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
@@ -1525,6 +1527,10 @@ document.querySelector('[data-vres-panel]')?.addEventListener('click', () => {
 });
 document.querySelector('[data-vq-panel]')?.addEventListener('click', () =>
   nav({ vq: VQ === 'draft' ? '' : 'draft' }));
+document.querySelector('[data-fps-panel]')?.addEventListener('click', () => {
+  const next = FPS_OPTS[(FPS_OPTS.indexOf(String(FPS)) + 1) % FPS_OPTS.length];
+  nav({ fps: next === '30' ? '' : next });
+});
 document.querySelector('[data-vlayout]')?.addEventListener('click', () => {
   const order = ['', '2', '4'];
   nav({ vlayout: order[(order.indexOf(VLAYOUT) + 1) % order.length] });
