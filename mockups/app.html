@@ -45,6 +45,9 @@ const VSNAP = ['1', 'true'].includes(Q.get('vsnap') || '');
 /* viewer の motion path。既定 off。?vpath=1 で authoring viewer に
    対象 layer の Position X/Y keyframe 軌跡を comp 座標で重ねる。 */
 const VPATH = ['1', 'true'].includes(Q.get('vpath') || '');
+/* path 上の速度 tangent。既定 off。?vtan=1 で keyframe ごとの
+   進行方向・速さを線分で示す(path overlay も同時に出す)。 */
+const VTAN = ['1', 'true'].includes(Q.get('vtan') || '');
 /* auto-orient along path。既定 off。?aorient=1 で layer を
    position の進行方向へ回転させる(AE の auto-orient に相当)。 */
 const AORIENT = ['1', 'true'].includes(Q.get('aorient') || '');
@@ -343,6 +346,7 @@ const toolbar = `
   <button class="btn sm${VSNAP ? ' active' : ''}" data-vsnap aria-pressed="${VSNAP}"><svg><use href="icons.svg#i-camera"/></svg>Snapshot</button>
   <button class="btn sm${VPATH ? ' active' : ''}" data-vpath aria-pressed="${VPATH}"><svg><use href="icons.svg#i-path"/></svg>Path</button>
   <button class="btn sm${AORIENT ? ' active' : ''}" data-aorient aria-pressed="${AORIENT}"><svg><use href="icons.svg#i-rot"/></svg>Orient</button>
+  <button class="btn sm${VTAN ? ' active' : ''}" data-vtan aria-pressed="${VTAN}"><svg><use href="icons.svg#i-path"/></svg>Tangents</button>
   <button class="btn sm${VLAYOUT ? ' active' : ''}" data-vlayout aria-pressed="${!!VLAYOUT}"><svg><use href="icons.svg#i-views"/></svg>${VLAYOUT === '4' ? '4 Views' : VLAYOUT === '2' ? '2 Views' : 'Layout'}</button>
   <span class="tspacer"></span>
   <div class="seg">
@@ -444,10 +448,15 @@ const compArt = (uid, xf) => window.STRATA_COMP_ART({ uid, xf });
 /* auto-orient の角度は position / positiony の数値微分から求める。
    comp 座標は y 下向きなので atan2(dy, dx) がそのまま SVG の
    時計回り正の角度になる。速度がほぼ 0 の区間(hold)では 0。 */
-const motionAngle = (t) => {
+const motionVec = (t) => {
   const e = 0.02;
-  const dx = (propValueAt('position', t + e) - propValueAt('position', t - e)) / (2 * e);
-  const dy = (propValueAt('positiony', t + e) - propValueAt('positiony', t - e)) / (2 * e);
+  return [
+    (propValueAt('position', t + e) - propValueAt('position', t - e)) / (2 * e),
+    (propValueAt('positiony', t + e) - propValueAt('positiony', t - e)) / (2 * e),
+  ];
+};
+const motionAngle = (t) => {
+  const [dx, dy] = motionVec(t);
   return Math.hypot(dx, dy) < 1e-3 ? 0 : Math.atan2(dy, dx) * 180 / Math.PI;
 };
 const viewerXf = () => ({
@@ -528,7 +537,19 @@ const vpathOverlay = () => {
     `<circle class="vpath-k" cx="${px(t).toFixed(1)}" cy="${py(t).toFixed(1)}" r="6"/>`).join('');
   const cur = PLAYHEAD_T >= t0 && PLAYHEAD_T <= t1
     ? `<circle class="vpath-cur" cx="${px(PLAYHEAD_T).toFixed(1)}" cy="${py(PLAYHEAD_T).toFixed(1)}" r="8"/>` : '';
-  return `<svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="${d.join(' ')}"/>${dots}${cur}</svg>`;
+  /* tangent は keyframe の速度ベクトル方向に引く線分。長さは速度に
+     比例させ、hold(速度≈0)の keyframe には出さない。axis 別 graph が
+     時間方向の変化を示すのに対し、こちらは path 上の運動を直接読む。 */
+  const tans = VTAN ? keys.map(t => {
+    const [vx, vy] = motionVec(t);
+    const sp = Math.hypot(vx, vy);
+    if (sp < 1e-3) return '';
+    const len = Math.min(120, sp * 0.4);
+    const ux = vx / sp * len / 2, uy = vy / sp * len / 2;
+    const cx = px(t), cy = py(t);
+    return `<line class="vpath-tan" x1="${(cx - ux).toFixed(1)}" y1="${(cy - uy).toFixed(1)}" x2="${(cx + ux).toFixed(1)}" y2="${(cy + uy).toFixed(1)}"/>`;
+  }).join('') : '';
+  return `<svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="${d.join(' ')}"/>${dots}${tans}${cur}</svg>`;
 };
 
 const viewer = (authoring = true) => `
@@ -546,7 +567,7 @@ const viewer = (authoring = true) => `
     const frames = Array.from({ length: n }, (_, i) => `<div class="frame"${n === 1 && VZOOM ? ` style="height:${(88 * VZOOM / 100).toFixed(1)}cqh"` : ''}${(n === 1 || i === 0) && authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
       ${i === 0 && authoring && GUIDES ? guidesOverlay() : ''}
       ${i === 0 && authoring && VROI ? '<div class="roi"><span class="roi-tag">ROI</span></div>' : ''}
-      ${i === 0 && authoring && VPATH ? vpathOverlay() : ''}
+      ${i === 0 && authoring && (VPATH || VTAN) ? vpathOverlay() : ''}
       ${i === 0 ? vselOverlay(authoring) : ''}
       ${n > 1 ? `<span class="vtag">${labels[i]}</span>` : ''}
     </div>`).join('');
@@ -1278,7 +1299,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1478,6 +1499,8 @@ document.querySelector('[data-vpath]')?.addEventListener('click', () =>
   nav({ vpath: VPATH ? '' : '1' }));
 document.querySelector('[data-aorient]')?.addEventListener('click', () =>
   nav({ aorient: AORIENT ? '' : '1' }));
+document.querySelector('[data-vtan]')?.addEventListener('click', () =>
+  nav({ vtan: VTAN ? '' : '1' }));
 document.querySelector('[data-vlayout]')?.addEventListener('click', () => {
   const order = ['', '2', '4'];
   nav({ vlayout: order[(order.indexOf(VLAYOUT) + 1) % order.length] });
