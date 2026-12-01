@@ -759,8 +759,8 @@ const renderPanel = `
 const previewPanel = `
 <div class="tabstrip"><div class="tab active">Preview</div></div>
 <div class="panel-body" style="padding:var(--panel-pad);flex:none">
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value editable">Full<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value editable">Draft<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value editable" data-vres-panel>${VRES === 'full' ? 'Full' : VRES === 'half' ? 'Half' : 'Quarter'}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value editable" data-vq-panel>${VQ === 'draft' ? 'Draft' : 'Best'}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value editable">29.97<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span><span class="p-value" style="color:var(--ok)">Ready</span></div>
   <div class="row" style="margin-top:var(--space-2)">
@@ -1518,6 +1518,13 @@ document.querySelectorAll('[data-aid]').forEach(b =>
     const cur = { vlock: VLOCK, vroi: VROI, vsnap: VSNAP, vpath: VPATH, aorient: AORIENT, vtan: VTAN }[k];
     nav({ [k]: cur ? '' : '1' });
   }));
+document.querySelector('[data-vres-panel]')?.addEventListener('click', () => {
+  const order = ['full', 'half', 'quarter'];
+  const next = order[(order.indexOf(VRES) + 1) % order.length];
+  nav({ vres: next === 'full' ? '' : next });
+});
+document.querySelector('[data-vq-panel]')?.addEventListener('click', () =>
+  nav({ vq: VQ === 'draft' ? '' : 'draft' }));
 document.querySelector('[data-vlayout]')?.addEventListener('click', () => {
   const order = ['', '2', '4'];
   nav({ vlayout: order[(order.indexOf(VLAYOUT) + 1) % order.length] });
