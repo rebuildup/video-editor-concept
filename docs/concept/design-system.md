@@ -462,6 +462,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - `--layer-row-h`(20px)の高さ、展開時は `--layer-row-h-open`(24px)
 - 左端に layer type icon・操作列(visibility・solo・lock・shy・parent・matte)を持つ。操作列は種類を問わず同じ順序・同じ幅で置く
 - layer bar は `--track-h-*` の高さで、in/out・keyframe diamonds・waveform を含む
+- layer marker は keyframe diamond より一段小さい面持ちの diamond で、bar 上の注釈として置く(comp marker は ruler 上の別系統)
 - selected 時に `--accent-soft` の面と `--accent` の左端 2px
 - hover 時に `--bg-hover` を適用する
 
