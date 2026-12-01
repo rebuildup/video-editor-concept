@@ -465,10 +465,10 @@ const scopesPanel = `
 const renderPanel = `
 <div class="tabstrip"><div class="tab active">Render Queue</div><div class="tab">Info</div></div>
 <div class="panel-body" style="display:flex;flex-direction:column">
-  <div class="li"><span class="status-dot ok"></span><span class="fname">Title_Sequence</span><span class="fdur">H.264</span></div>
-  <div class="li"><span class="status-dot warning"></span><span class="fname">Lower_Third</span><span class="fdur">ProRes</span></div>
+  <div class="li"><span class="status-dot ok"></span><span class="fname">Title_Sequence</span><span class="fstate">Done</span><span class="fdur">H.264</span></div>
+  <div class="li"><span class="status-dot warning"></span><span class="fname">Lower_Third</span><span class="fstate">Queued</span><span class="fdur">ProRes</span></div>
   <div class="li" style="flex-direction:column;align-items:stretch;height:auto;padding:var(--space-2)">
-    <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut</span><span class="fdur">Rendering · 65%</span></div>
+    <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut</span><span class="fstate">Rendering</span><span class="fdur">65%</span></div>
     <div class="progress" style="margin-top:var(--space-1)"><i style="width:65%"></i></div>
   </div>
   <div class="row" style="margin-top:var(--space-2);padding:0 var(--space-2)">
@@ -1160,8 +1160,16 @@ document.addEventListener('contextmenu', e => {
     row.classList.add('selected');
   }
   /* menu は pointer の位置に出し、viewport と statusbar の内側に clamp する。
-     対象から切り離れた場所には出さない。 */
-  openMenu(t.dataset.ctx, e.clientX, e.clientY);
+     対象から切り離れた場所には出さない。head 列(layer/property の
+     label)の上で開くときは head の右端に逃がし、選択行の label が
+     menu に隠れないようにする。 */
+  let mx = e.clientX;
+  const head = t.closest('.tl-head');
+  if (head) {
+    const hr = head.getBoundingClientRect();
+    if (mx < hr.right + 8) mx = hr.right + 4;
+  }
+  openMenu(t.dataset.ctx, mx, e.clientY);
 });
 document.addEventListener('pointerdown', e => {
   if (ctxEl && !ctxEl.contains(e.target)) closeMenu();
@@ -1176,7 +1184,11 @@ if (QCTX && MENUS[QCTX]) {
   const anchor = document.querySelector(`.tl-row.selected[data-ctx="${QCTX}"]`)
     || document.querySelector(`[data-ctx="${QCTX}"]`);
   const r = anchor?.getBoundingClientRect();
-  openMenu(QCTX, r ? r.x + 40 : 400, r ? r.y + 20 : 300);
+  let qx = r ? r.x + 40 : 400;
+  const qhead = anchor?.closest('.tl-head');
+  if (qhead && qx < qhead.getBoundingClientRect().right + 8)
+    qx = qhead.getBoundingClientRect().right + 4;
+  openMenu(QCTX, qx, r ? r.y + 20 : 300);
 }
 
 /* ---------- viewer direct manipulation ----------
