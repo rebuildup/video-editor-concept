@@ -171,6 +171,26 @@
       <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
   };
 
+  /* RGB パレード。waveform と同じ時間軸で R/G/B を重ねる。 */
+  const scopeParadeSvg = () => {
+    const n = 64;
+    const channels = [
+      ['var(--danger)', 0.0], ['var(--ok)', 0.33], ['var(--accent)', 0.66],
+    ];
+    return channels.map(([color, phase]) => {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const p = i / n;
+        const env = Math.sin(p * Math.PI) * 0.55 + 0.4;
+        const wob = 0.6 + 0.4 * Math.sin(p * 23.1 + phase * 9) * Math.sin(p * 5.7 + phase * 4);
+        const v = Math.max(0.08, Math.min(0.95, env * wob));
+        pts.push(`${(p * 100).toFixed(2)},${(92 - v * 68).toFixed(2)}`);
+      }
+      return `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}"
+        stroke-width="0.8" opacity=".85" vector-effect="non-scaling-stroke"/>`;
+    }).join('');
+  };
+
   const scopeVectorTrace = () => {
     const loci = [
       [34, 46, 7, 'var(--accent)', 16],
@@ -233,6 +253,7 @@ const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYM
   global.STRATA_THUMB_ART = thumbArt;
 
   global.STRATA_SCOPE_WAVE = scopeWaveSvg;
+  global.STRATA_SCOPE_PARADE = scopeParadeSvg;
   global.STRATA_SCOPE_VECTOR = scopeVectorTrace;
 
   const waveformSvg = () => {

@@ -1,16 +1,37 @@
 {
-  "image": "app-composite.png",
-  "verdict": "request-changes",
-  "defects": [
-    {
-      "severity": "minor",
-      "area": "Timeline layer stack",
-      "finding": "The visible stack omits footage and audio tracks required by the Composite preset.",
-      "evidence": "The visible rows are Grade, Vignette, TitleRig, and Title, followed by Title’s expanded Transform properties. Footage and audio are visible in the Project panel, while the timeline shows neither a footage strip nor an audio waveform."
-    }
-  ],
-  "suggestions": [
-    "needs-verification — At the bottom of Effect Controls, the row below Gaussian Blur appears to read “Blurriness” with a value of “12.0.” Verify that scrolling reveals the full row."
-  ],
-  "summary": "The Composite layout and finished title card meet the visible structural expectations, while the timeline omits the required footage and audio tracks from the captured view."
+ "image": "app-composite",
+ "verdict": "request-changes",
+ "defects": [
+  {
+   "severity": "major",
+   "area": "[confirmed] Timeline panel",
+   "finding": "[confirmed] Timeline panel (bottom, layer stack and track area): Only four layers are visible (Grade, Vignette, TitleRig, and Title), because Title's expanded Transform properties (Anchor Point, Position, Scale, Rotation, Opacity) fill the entire remaining height down to the status bar. No shape layer, no footage layer (e.g. hero_001.mov), and no audio layer (e.g. ambient_loop.mp3) with a visible waveform are present, and no scrollbar is shown. This violates the app-composite Content realism requirement ('Timeline shows a realistic motion-graphics layer stack (adjustment, text, shape, footage, audio)') and the Visual craft requirement ('audio shows a waveform with visible peaks and troughs').",
+   "evidence": "[confirmed] Timeline panel (bottom, layer stack and track area): Only four layers are visible (Grade, Vignette, TitleRig, and Title), because Title's expanded Transform properties (Anchor Point, Position, Scale, Rotation, Opacity) fill the entire remaining height down to the status bar. No shape layer, no footage layer (e.g. hero_001.mov), and no audio layer (e.g. ambient_loop.mp3) with a visible waveform are present, and no scrollbar is shown. This violates the app-composite Content realism requirement ('Timeline shows a realistic motion-graphics layer stack (adjustment, text, shape, footage, audio)') and the Visual craft requirement ('audio shows a waveform with visible peaks and troughs')."
+  },
+  {
+   "severity": "major",
+   "area": "[confirmed] Effect Controls panel",
+   "finding": "[confirmed] Effect Controls panel (right column, bottom edge under Gaussian Blur): The Blurriness property row — including its blue keyframe icon, the 'Blurriness' label, and the '12.0' value box — is sliced horizontally in half by the bottom border of the panel directly above the Timeline header (Snap), with no scrollbar. This violates the Layout contract ('All content within 1600x900 viewport; no unintended clipping or overflow').",
+   "evidence": "[confirmed] Effect Controls panel (right column, bottom edge under Gaussian Blur): The Blurriness property row — including its blue keyframe icon, the 'Blurriness' label, and the '12.0' value box — is sliced horizontally in half by the bottom border of the panel directly above the Timeline header (Snap), with no scrollbar. This violates the Layout contract ('All content within 1600x900 viewport; no unintended clipping or overflow')."
+  },
+  {
+   "severity": "minor",
+   "area": "[confirmed] Timeline panel",
+   "finding": "[confirmed] Timeline panel (row 3, TitleRig): While Grade, Vignette, and Title each display a duration bar in the track column, the track row aligned with TitleRig is completely empty with no layer bar or duration span.",
+   "evidence": "[confirmed] Timeline panel (row 3, TitleRig): While Grade, Vignette, and Title each display a duration bar in the track column, the track row aligned with TitleRig is completely empty with no layer bar or duration span."
+  },
+  {
+   "severity": "minor",
+   "area": "[needs-verification] Timeline panel",
+   "finding": "[needs-verification] Timeline panel (track bars for Grade, Vignette, and Title): At 1600x900 1x density, layer bars appear to have only thin 1-2px borders without clearly legible trim-handle grips, and keyframe diamonds are shown only on the expanded Transform property rows rather than on the layer bar itself. Verify whether distinct trim handles are rendered at higher zoom.",
+   "evidence": "[needs-verification] Timeline panel (track bars for Grade, Vignette, and Title): At 1600x900 1x density, layer bars appear to have only thin 1-2px borders without clearly legible trim-handle grips, and keyframe diamonds are shown only on the expanded Transform property rows rather than on the layer bar itself. Verify whether distinct trim handles are rendered at higher zoom."
+  }
+ ],
+ "suggestions": [
+  "[suggestion] Project panel (left column, Audio folder): ambient_loop.mp3 displays a two-part duration ('10:00') whereas footage items display three-part timecodes ('00:02:14', '00:18:42', '00:00:58'). Using one consistent timecode format across media items would improve polish.",
+  "[suggestion] Toolbar (top-left) vs Comp viewer: The Hand (pan) tool is highlighted active while the Title layer's transform bounding box and rotation handle are active in the viewer; highlighting the Selection (arrow) tool would better match the active transform gizmo. Also, Scale reads '110%, 110%' in Effect Controls vs '110%' in the Timeline, which could be unified for cross-panel parity."
+ ],
+ "summary": "Composite preset (00-app-composite.webp) meets nearly all critical layout and structural contracts: full-width timeline, crisp 1px panel hairlines, evenly spaced ruler seconds (0:00:00:00 to 0:00:03:00), a single continuous playhead accurately aligned with 0:00:01:20 across ruler, tracks, viewer HUD, and status bar, matched timeline row heights, fixed-width right-aligned property values with clean ellipsis ('Null — TitleR...') and left-side keyframe affordances, single-line tabs, no checkerboard behind the opaque finished 'FIELD NOTES' title card, realistic Project panel thumbnails, and legible icons including the magnet on Snap. Two confirmed defects require changes: (1) the Blurriness row under Gaussian Blur is clipped horizontally in half at the bottom of Effect Controls, and (2) the Timeline omits shape, footage, and audio (waveform) layers because Title's expanded Transform properties fill the entire timeline height (plus TitleRig has no layer bar).",
+ "reviewer": "agy(local)/Gemini",
+ "agyRun": "4bc37990-a976-4b33-9f1c-05731adad709"
 }

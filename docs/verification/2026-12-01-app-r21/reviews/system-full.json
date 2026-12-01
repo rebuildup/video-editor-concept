@@ -1,23 +1,31 @@
 {
-  "image": "system-full.png",
-  "verdict": "request-changes",
-  "defects": [
-    {
-      "severity": "minor",
-      "area": "Video production components / Timeline / Audio layer",
-      "finding": "The waveform crosses the clip name and reduces its legibility.",
-      "evidence": "The waveform passes behind the latter part of “ambient_loop” inside the audio bar. The same name is clearly readable in the layer list to its left."
-    },
-    {
-      "severity": "minor",
-      "area": "Video production components / Project panel and Workspace / Project panel",
-      "finding": "The footage thumbnails look like placeholders.",
-      "evidence": "The footage rows repeat the same centered rectangle on tinted backgrounds. The colors vary, but the thumbnails show no distinguishable scenes or subjects."
-    }
-  ],
-  "suggestions": [
-    "Add labeled hover and keyboard-focus examples to the button state specimen so readers can compare them with the default, disabled, and active states in the catalog.",
-    "Use a narrower frame for the graph interpolation examples. All three diagrams occupy the left side of a full-width specimen, leaving most of the frame empty."
-  ],
-  "summary": "The catalog is easy to scan and consistently aligned, with two minor craft defects in the audio timeline and footage thumbnails."
+ "image": "system-full",
+ "verdict": "approve",
+ "defects": [
+  {
+   "severity": "minor",
+   "area": "Defect",
+   "finding": "Defect (inconsistent styling / timeline contract): In both the `04 timeline` specimen and the `05 appframe` timeline, the `hero_001` layer row and track bar are roughly twice as tall as sibling rows (`Title`, `Grade`, `ambient_loop`), leaving empty vertical slack around single-line content and breaking vertical rhythm.",
+   "evidence": "Defect (inconsistent styling / timeline contract): In both the `04 timeline` specimen and the `05 appframe` timeline, the `hero_001` layer row and track bar are roughly twice as tall as sibling rows (`Title`, `Grade`, `ambient_loop`), leaving empty vertical slack around single-line content and breaking vertical rhythm."
+  },
+  {
+   "severity": "minor",
+   "area": "Defect",
+   "finding": "Defect (structural contract mismatch): In `05 appframe`, the `Effect Controls` panel renders `Transform` with an effect-style checkbox (`[✓] Transform`) rather than the uppercase collapsible section header (`v TRANSFORM`) defined in `03 section / property-row`. The embedded `appframe` timeline also diverges from `04 timeline` by using `00:00` ruler labels instead of SMPTE `0:00:00:00` and omitting layer switches and footage label bars.",
+   "evidence": "Defect (structural contract mismatch): In `05 appframe`, the `Effect Controls` panel renders `Transform` with an effect-style checkbox (`[✓] Transform`) rather than the uppercase collapsible section header (`v TRANSFORM`) defined in `03 section / property-row`. The embedded `appframe` timeline also diverges from `04 timeline` by using `00:00` ruler labels instead of SMPTE `0:00:00:00` and omitting layer switches and footage label bars."
+  },
+  {
+   "severity": "minor",
+   "area": "Defect",
+   "finding": "Defect (cramped / unlabeled sub-groups): In `02 checkbox / radio / switch / slider`, the radio group (`Draft`, `Final`, `Archived`), toggle switch, and slider are placed inline on a single row without sub-headings or clear separation, making the switch and slider harder to identify as distinct specimens. In `01 radius / line`, the `border / focus` captions (`hairline 1px`, `strong 1px`, `focus 2px accent`) are also packed very tightly horizontally.",
+   "evidence": "Defect (cramped / unlabeled sub-groups): In `02 checkbox / radio / switch / slider`, the radio group (`Draft`, `Final`, `Archived`), toggle switch, and slider are placed inline on a single row without sub-headings or clear separation, making the switch and slider harder to identify as distinct specimens. In `01 radius / line`, the `border / focus` captions (`hairline 1px`, `strong 1px`, `focus 2px accent`) are also packed very tightly horizontally."
+  }
+ ],
+ "suggestions": [
+  "Suggestion (catalog grid balance and specimen proportions): Empty trailing columns appear in `03 複合コンポーネント` and the second panel row (`scopes` / `project panel`) of `04`, and `type scale` / `radius / line` leave vertical voids in `01 Foundations`. Switching 2-card rows to 2-column spans, increasing the height of `02 panel / tabstrip / splitter` so the `Main_Comp` pane is less vertically squished, and widening or pairing `Vectorscope` inside `04 scopes` would improve density and edge balance.",
+  "Suggestion (shared-edge alignment and spec labeling): Top-aligning the Property context menu specimen (`Position 960, 540`) with the File and Layer menus inside `02 menus`, and adding sub-labels to the mixed `spinner / status / dot / chip` row in `02 feedback`, would further tighten scannability."
+ ],
+ "summary": "The STRATA component catalog meets the dark pro-tool craft bar with strong 4px rhythm, consistent typography, crisp 16px stroke icons, distinct interaction states, and realistic video-tool specimens across all five sections. No critical or major defects were found; only minor structural inconsistencies between standalone specimens and the composite `appframe`, an oversized `hero_001` timeline row, and a few cramped or unbalanced grid cards need polish.",
+ "reviewer": "agy(local)/Gemini",
+ "agyRun": "843d78e2-2ef7-44c1-9b59-69f82293e067"
 }
