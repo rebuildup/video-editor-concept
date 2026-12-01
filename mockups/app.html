@@ -36,6 +36,10 @@ const VGRID = ['1', 'true'].includes(Q.get('vgrid') || '');
 const VZOOM = Math.min(400, Math.max(0, Math.round(parseFloat(Q.get('vzoom')) || 0)));
 /* viewer lock。既定 off。?vlock=1 で authoring viewer の直接編集 handle を隠す。 */
 const VLOCK = ['1', 'true'].includes(Q.get('vlock') || '');
+/* viewer の channel 表示。既定 off。?vchan=r/g/b/a で comp art の該当 channel だけを残す。 */
+const VCHAN = ['r', 'g', 'b', 'a'].includes(Q.get('vchan')) ? Q.get('vchan') : '';
+/* viewer の ROI。既定 off。?vroi=1 で authoring viewer の frame 内に範囲 overlay を出す。 */
+const VROI = ['1', 'true'].includes(Q.get('vroi') || '');
 /* snapping は既定 on。?snap=0 で off にし、Snap control と実際の吸着を一致させる。 */
 const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
 /* comp markers は ruler 上の注釈。既定 off で、?markers=1 のときだけ出す。 */
@@ -290,6 +294,8 @@ const toolbar = `
   <button class="btn sm${TIME_UNIT === 'feet' ? ' active' : ''}" data-unit-feet aria-pressed="${TIME_UNIT === 'feet'}"><svg><use href="icons.svg#i-feet"/></svg>Feet</button>
   <button class="btn sm${TNAV ? ' active' : ''}" data-tnav aria-pressed="${TNAV}"><svg><use href="icons.svg#i-nav"/></svg>Navigator</button>
   <button class="btn sm${VLOCK ? ' active' : ''}" data-vlock aria-pressed="${VLOCK}"><svg><use href="icons.svg#i-lock"/></svg>Lock</button>
+  <button class="btn sm${VCHAN ? ' active' : ''}" data-vchan aria-pressed="${!!VCHAN}"><svg><use href="icons.svg#i-scope"/></svg>${VCHAN ? 'Chan ' + VCHAN.toUpperCase() : 'Channel'}</button>
+  <button class="btn sm${VROI ? ' active' : ''}" data-vroi aria-pressed="${VROI}"><svg><use href="icons.svg#i-res"/></svg>ROI</button>
   <span class="tspacer"></span>
   <div class="seg">
     <button class="${stage==='composite'?'active':''}">Composite</button>
@@ -393,10 +399,17 @@ const guidesOverlay = () => `
     <i class="gline x"></i><i class="gline y"></i></div>`;
 
 const viewer = (authoring = true) => `
-<div class="viewer${authoring ? '' : ' review'}${VLOCK ? ' locked' : ''}">
+<div class="viewer${authoring ? '' : ' review'}${VLOCK ? ' locked' : ''}${VCHAN ? ' chan-' + VCHAN : ''}">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <filter id="vchan-r" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0"/></filter>
+    <filter id="vchan-g" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/></filter>
+    <filter id="vchan-b" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 1 0 0  0 0 1 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
+    <filter id="vchan-a" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0"/></filter>
+  </defs></svg>
   ${authoring && VGRID ? '<div class="checker"></div>' : ''}
   <div class="viewer-scroll"><div class="frame"${VZOOM ? ` style="height:${(88 * VZOOM / 100).toFixed(1)}cqh"` : ''}${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
     ${authoring && GUIDES ? guidesOverlay() : ''}
+    ${authoring && VROI ? '<div class="roi"><span class="roi-tag">ROI</span></div>' : ''}
     ${authoring ? `<div class="vsel" id="vsel" style="${vselBox()}">
       <div class="vmove"></div>
       <div class="vrot"></div>
@@ -1119,7 +1132,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1305,6 +1318,12 @@ document.querySelector('[data-tnav]')?.addEventListener('click', () =>
   nav({ tnav: TNAV ? '' : '1' }));
 document.querySelector('[data-vlock]')?.addEventListener('click', () =>
   nav({ vlock: VLOCK ? '' : '1' }));
+document.querySelector('[data-vchan]')?.addEventListener('click', () => {
+  const order = ['', 'r', 'g', 'b', 'a'];
+  nav({ vchan: order[(order.indexOf(VCHAN) + 1) % order.length] });
+});
+document.querySelector('[data-vroi]')?.addEventListener('click', () =>
+  nav({ vroi: VROI ? '' : '1' }));
 document.querySelector('[data-ginout]')?.addEventListener('click', () =>
   nav({ ginout: GINOUT ? '' : '1' }));
 document.querySelector('[data-gfit]')?.addEventListener('click', () =>

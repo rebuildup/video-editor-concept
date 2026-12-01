@@ -810,6 +810,17 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm);
   border: 1px solid transparent; cursor: pointer; }
 .viewer .mag:hover { color: var(--ink-primary); border-color: var(--line-strong); }
+/* channel shading は comp art の svg にだけ掛ける。overlay(guides/vsel/roi)は
+   channel 分離の対象外なので .frame 直下の svg だけを選ぶ。 */
+.viewer.chan-r .frame > svg { filter: url(#vchan-r); }
+.viewer.chan-g .frame > svg { filter: url(#vchan-g); }
+.viewer.chan-b .frame > svg { filter: url(#vchan-b); }
+.viewer.chan-a .frame > svg { filter: url(#vchan-a); }
+.viewer .roi { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%;
+  border: 1px solid var(--line-strong); pointer-events: none; }
+.viewer .roi .roi-tag { position: absolute; top: -1px; left: -1px; transform: translateY(-100%);
+  font-size: var(--text-2xs); color: var(--ink-secondary); background: var(--bg-panel);
+  padding: 0 var(--space-1); }
 /* guides は comp frame に対する割合で引く基準枠。safe は hairline より
    一段強い line-strong、center cross は同系の細線に留める。 */
 .viewer .guides { position: absolute; inset: 0; pointer-events: none; }
