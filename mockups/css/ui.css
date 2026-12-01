@@ -874,6 +874,13 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .viewer .guides .gline { position: absolute; background: var(--line-strong); }
 .viewer .guides .gline.x { left: 0; right: 0; top: 50%; height: 1px; }
 .viewer .guides .gline.y { top: 0; bottom: 0; left: 50%; width: 1px; }
+/* motion path: comp 座標の SVG overlay。軌跡は layer label 色、
+   keyframe dot も同色、現在時刻だけ accent で区別する。 */
+.viewer .vpath { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.viewer .vpath polyline { fill: none; stroke: var(--label-1); stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke; opacity: .85; }
+.viewer .vpath .vpath-k { fill: var(--label-1); }
+.viewer .vpath .vpath-cur { fill: var(--accent); stroke: var(--bg-panel); stroke-width: 2px; }
 .statusbar { display: flex; align-items: center; gap: var(--space-3); height: 22px; padding: 0 var(--space-2);
   background: var(--bg-panel); border-top: 1px solid var(--line-hairline);
   font-size: var(--text-2xs); color: var(--ink-secondary); }

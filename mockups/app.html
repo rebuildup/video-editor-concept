@@ -42,6 +42,9 @@ const VCHAN = ['r', 'g', 'b', 'a'].includes(Q.get('vchan')) ? Q.get('vchan') : '
 const VROI = ['1', 'true'].includes(Q.get('vroi') || '');
 /* viewer の camera snapshot。既定 off。?vsnap=1 で authoring viewer に SNAPSHOT badge を出す。 */
 const VSNAP = ['1', 'true'].includes(Q.get('vsnap') || '');
+/* viewer の motion path。既定 off。?vpath=1 で authoring viewer に
+   対象 layer の Position X/Y keyframe 軌跡を comp 座標で重ねる。 */
+const VPATH = ['1', 'true'].includes(Q.get('vpath') || '');
 /* viewer の view-layout。既定 1 view。?vlayout=2|4 で comp を 1x2 / 2x2 に並べる。 */
 const VLAYOUT = ['2', '4'].includes(Q.get('vlayout')) ? Q.get('vlayout') : '';
 /* snapping は既定 on。?snap=0 で off にし、Snap control と実際の吸着を一致させる。 */
@@ -196,6 +199,9 @@ const GRAPH_PROPS = {
   position: { layer:'Text — Title', group:'Transform', name:'Position X', unit:'px', label:1,
     vmin:880, vmax:1180, def:'linear',
     pts:[{t:0.6,v:960},{t:1.8,v:960},{t:2.6,v:1120},{t:3.4,v:1120}] },
+  positiony: { layer:'Text — Title', group:'Transform', name:'Position Y', unit:'px', label:1,
+    vmin:340, vmax:640, def:'linear',
+    pts:[{t:0.6,v:540},{t:1.8,v:540},{t:2.6,v:430},{t:3.4,v:430}] },
   opacity: { layer:'Text — Title', group:'Transform', name:'Opacity', unit:'%', label:1,
     vmin:0, vmax:120, def:'linear',
     pts:[{t:0.6,v:0},{t:1.0,v:100}] },
@@ -321,6 +327,7 @@ const toolbar = `
   <button class="btn sm${VCHAN ? ' active' : ''}" data-vchan aria-pressed="${!!VCHAN}"><svg><use href="icons.svg#i-scope"/></svg>${VCHAN ? 'Chan ' + VCHAN.toUpperCase() : 'Channel'}</button>
   <button class="btn sm${VROI ? ' active' : ''}" data-vroi aria-pressed="${VROI}"><svg><use href="icons.svg#i-res"/></svg>ROI</button>
   <button class="btn sm${VSNAP ? ' active' : ''}" data-vsnap aria-pressed="${VSNAP}"><svg><use href="icons.svg#i-camera"/></svg>Snapshot</button>
+  <button class="btn sm${VPATH ? ' active' : ''}" data-vpath aria-pressed="${VPATH}"><svg><use href="icons.svg#i-path"/></svg>Path</button>
   <button class="btn sm${VLAYOUT ? ' active' : ''}" data-vlayout aria-pressed="${!!VLAYOUT}"><svg><use href="icons.svg#i-views"/></svg>${VLAYOUT === '4' ? '4 Views' : VLAYOUT === '2' ? '2 Views' : 'Layout'}</button>
   <span class="tspacer"></span>
   <div class="seg">
@@ -423,6 +430,7 @@ const viewerXf = () => ({
   s: propValueAt('scale', PLAYHEAD_T) / 100,
   o: propValueAt('opacity', PLAYHEAD_T) / 100,
   dx: propValueAt('position', PLAYHEAD_T) - 960,
+  dy: propValueAt('positiony', PLAYHEAD_T) - 540,
   /* solo が 1 つでも立っていれば、作品はその層だけを映す。
      背景と他の層は消え、viewer は comp の地だけを見せる。 */
   solo: LAYERS.some(l => l.solo),
@@ -439,9 +447,9 @@ const viewerXf = () => ({
    126% の枠が残る(外部レビューで実測された矛盾)。 */
 const vselBox = () => {
   const xf = viewerXf();
-  const xs = xf.s, xd = xf.dx;
+  const xs = xf.s, xd = xf.dx, yd = xf.dy;
   const X = v => xd + 530 + (v - 530) * xs;
-  const Y = v => 540 + (v - 540) * xs;
+  const Y = v => yd + 540 + (v - 540) * xs;
   const x0 = X(76.8), y0 = Y(151.2), x1 = X(960), y1 = Y(799.2);
   return `left:${(x0 / 1920 * 100).toFixed(2)}%;top:${(y0 / 1080 * 100).toFixed(2)}%;`
        + `width:${((x1 - x0) / 1920 * 100).toFixed(2)}%;height:${((y1 - y0) / 1080 * 100).toFixed(2)}%`;
@@ -463,6 +471,31 @@ const guidesOverlay = () => `
   <div class="guides"><i class="safe action"></i><i class="safe title"></i>
     <i class="gline x"></i><i class="gline y"></i></div>`;
 
+/* motion path は comp 座標(1920×1080)の SVG として frame に重ねる。
+   comp art と同じ viewBox なので表示 scale にそのまま追従する。
+   軌跡は Position X/Y の keyframe 時刻の和集合を 0.05s 刻みで評価し、
+   keyframe 位置は label 色の dot、現在時刻は accent の marker で示す。
+   scale は別次元なので path には含めない(AE の position path と同じ)。 */
+const vpathOverlay = () => {
+  const tx = GRAPH_PROPS.position.pts.map(p => p.t);
+  const ty = GRAPH_PROPS.positiony.pts.map(p => p.t);
+  const t0 = Math.min(...tx, ...ty), t1 = Math.max(...tx, ...ty);
+  const px = t => 530 + (propValueAt('position', t) - 960);
+  const py = t => 540 + (propValueAt('positiony', t) - 540);
+  const n = Math.max(2, Math.round((t1 - t0) / 0.05));
+  const d = [];
+  for (let i = 0; i <= n; i++) {
+    const t = t0 + (t1 - t0) * i / n;
+    d.push(`${px(t).toFixed(1)} ${py(t).toFixed(1)}`);
+  }
+  const keys = [...new Set([...tx, ...ty])].sort((a, b) => a - b);
+  const dots = keys.map(t =>
+    `<circle class="vpath-k" cx="${px(t).toFixed(1)}" cy="${py(t).toFixed(1)}" r="6"/>`).join('');
+  const cur = PLAYHEAD_T >= t0 && PLAYHEAD_T <= t1
+    ? `<circle class="vpath-cur" cx="${px(PLAYHEAD_T).toFixed(1)}" cy="${py(PLAYHEAD_T).toFixed(1)}" r="8"/>` : '';
+  return `<svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="${d.join(' ')}"/>${dots}${cur}</svg>`;
+};
+
 const viewer = (authoring = true) => `
 <div class="viewer${authoring ? '' : ' review'}${VLOCK ? ' locked' : ''}${VCHAN ? ' chan-' + VCHAN : ''}">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -478,6 +511,7 @@ const viewer = (authoring = true) => `
     const frames = Array.from({ length: n }, (_, i) => `<div class="frame"${n === 1 && VZOOM ? ` style="height:${(88 * VZOOM / 100).toFixed(1)}cqh"` : ''}${(n === 1 || i === 0) && authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
       ${i === 0 && authoring && GUIDES ? guidesOverlay() : ''}
       ${i === 0 && authoring && VROI ? '<div class="roi"><span class="roi-tag">ROI</span></div>' : ''}
+      ${i === 0 && authoring && VPATH ? vpathOverlay() : ''}
       ${i === 0 ? vselOverlay(authoring) : ''}
       ${n > 1 ? `<span class="vtag">${labels[i]}</span>` : ''}
     </div>`).join('');
@@ -521,7 +555,7 @@ const effectControls = `
     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
     <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">${Math.round(propValueAt('position', PLAYHEAD_T))}, 540</span></div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}</span></div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%</span></div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span><span class="p-value keyed">${Math.round(propValueAt('opacity', PLAYHEAD_T))}%</span></div>
@@ -817,7 +851,7 @@ const tlPropValue = (l, p) => {
   const key = TL_PROP_KEYS[l.name]?.[p.name];
   if (!key) return p.v || '';
   const v = propValueAt(key, PLAYHEAD_T);
-  return key === 'position' ? `${Math.round(v)}, 540` : `${Math.round(v)}%`;
+  return key === 'position' ? `${Math.round(v)}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}` : `${Math.round(v)}%`;
 };
 
 /* timeline の表示名。種別は ticon が担うので "Type — " 接頭辞は
@@ -1207,7 +1241,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1401,6 +1435,8 @@ document.querySelector('[data-vroi]')?.addEventListener('click', () =>
   nav({ vroi: VROI ? '' : '1' }));
 document.querySelector('[data-vsnap]')?.addEventListener('click', () =>
   nav({ vsnap: VSNAP ? '' : '1' }));
+document.querySelector('[data-vpath]')?.addEventListener('click', () =>
+  nav({ vpath: VPATH ? '' : '1' }));
 document.querySelector('[data-vlayout]')?.addEventListener('click', () => {
   const order = ['', '2', '4'];
   nav({ vlayout: order[(order.indexOf(VLAYOUT) + 1) % order.length] });
