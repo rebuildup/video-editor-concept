@@ -272,3 +272,33 @@ cat-workspace / system-full)を codex で再レビュー。全て request-change
 - Composite workspace sample の tab 構成: catalog appframe は
   panel specimen であり、app の preset tab 定義(compTabs)とは
   役割が異なる
+
+## ラウンド 13(codex 再レビュー、parade 修正後)
+
+parade 修正を確認するため system-full / cat-video-specific /
+app-finish を codex で再レビュー。parade 由来の指摘は解消したが、
+新たに以下が確認された。
+
+### 修正済み(PR #174)
+
+- catalog workspace 標本の右 column tab が composite preset
+  (Effect Controls / Text / Effects / Preview / Info)と不一致
+  → tabstrip を app の effectControls と同じ 5 tab に修正
+- Project panel に timeline で使う ambient_loop がない
+  → Audio section と asset row を追加
+- appframe timeline が footage+audio の 2 row のみ
+  → text / shape / adjustment の 3 layer row を追加
+- catalog の video bar に filmstrip がない(design-system 5.4.4)
+  → STRATA_FILMSTRIP を comp-art.js に共有化し、app の
+  filmstrip() もそれを使う構成に統一。timeline 標本と
+  appframe 標本の両方に適用。gradient id の衝突も
+  呼び出しごとの prefix で解消
+- Render Queue の active 行が format 列を欠く
+  → fdur を H.264 に修正(percent は fstate と progress で表示)
+
+### 据置(理由)
+
+- cat-video-specific の Project panel 下部の余白:
+  grid stretch で card 下端を揃える設計の内側(ラウンド 11 と同じ)
+- 補間チャート標本の軸ラベルが小さい: specimen は実 editor より
+  縮小表示が前提。判読性は catalog のスコープ内

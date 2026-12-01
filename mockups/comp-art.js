@@ -274,8 +274,28 @@ const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYM
   style="position:absolute;inset:0;width:100%;height:100%">${sceneInner(kind, kind)}</svg>`;
 
 
+  /* footage bar の filmstrip。app.html の filmstrip() と同じ構成を
+     catalog からも使えるよう共有化する。frame 数と panorama 窓は
+     呼び出し側が指定する。 */
+  let fsSeq = 0;
+  const filmstripArt = (kind, count = 8) => {
+    /* gradient id は document 内で一意である必要がある。
+       呼び出しごとに prefix を変えて別 kind の bar が混ざっても
+       先に定義された gradient を参照しないようにする。 */
+    const uid = 'fs' + (fsSeq++) + '-';
+    const W = 112;
+    let out = '<div class="filmstrip">';
+    for (let i = 0; i < count; i++) {
+      const x0 = count > 1 ? (i / (count - 1)) * (W - 64) : 0;
+      out += `<span><svg viewBox="${x0.toFixed(1)} 0 64 36" preserveAspectRatio="xMidYMid slice"
+        style="width:100%;height:100%;display:block">${sceneInner(kind, uid + i, W)}</svg></span>`;
+    }
+    return out + '</div>';
+  };
+
   global.STRATA_SCENE_INNER = sceneInner;
   global.STRATA_THUMB_ART = thumbArt;
+  global.STRATA_FILMSTRIP = filmstripArt;
 
   global.STRATA_SCOPE_WAVE = scopeWaveSvg;
   global.STRATA_SCOPE_PARADE = scopeParadeSvg;
