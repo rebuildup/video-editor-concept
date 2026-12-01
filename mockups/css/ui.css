@@ -303,6 +303,15 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    値だけの行と押せる行を見た目で区別する。 */
 .prop .p-value.editable { cursor: default; }
 .prop .p-value.editable svg { flex: none; color: var(--ink-tertiary); }
+/* 連続量の値セルに添える mini slider。数値は右に残し、track は accent で fill する */
+.prop .p-value .pslider { flex: none; width: 26px; height: 3px; border-radius: 2px;
+  background: var(--line-hairline); position: relative; margin-right: var(--space-1); }
+.prop .p-value .pslider i { position: absolute; left: 0; top: 0; bottom: 0;
+  border-radius: 2px; background: var(--accent); }
+/* 色値の eyedropper。swatch が主、picker 起動の affordance が従 */
+.prop .p-value .eyedrop { flex: none; width: 11px; height: 11px;
+  color: var(--ink-tertiary); cursor: pointer; }
+.prop .p-value .eyedrop:hover { color: var(--ink-primary); }
 .prop .p-stopwatch { width: var(--prop-affix-w); height: var(--prop-affix-w); color: var(--ink-tertiary);
   cursor: default; justify-self: center; }
 .prop .p-stopwatch.on { color: var(--accent); }
