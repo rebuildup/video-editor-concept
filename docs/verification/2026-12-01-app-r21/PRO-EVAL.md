@@ -1,6 +1,6 @@
 # r21 プロツール比較評価 — STRATA vs 実制作環境 baseline(更新版)
 
-対象: `docs/verification/2026-12-01-app-r21/`(release-0-1-0 @ `d720f73` 時点の mockups から撮影。評価本文は `5dc50b7` 時点の画像に基づく)
+対象: `docs/verification/2026-12-01-app-r21/`(release-0-1-0 @ `b644e14` 時点の mockups から再撮影。評価本文は `5dc50b7` 時点の画像に基づく)
 比較基準: `docs/research/pro-tool-ui-baseline.md`(AE / Figma / Blender / Cavalry)
 前版: `docs/verification/2026-11-30-app-r12/EVALUATION.md`(@ r12 時点)
 
@@ -41,5 +41,8 @@ r12 で「操作の深さ」「状態の豊かさ」に集中していた残差�
 handle・ease・layer 色対応・ops tooltip の実装により解消した。baseline の
 構造ルールへの適合は全項目で維持されており、残る差はモーションパス系の
 概念拡張(範囲外判断)のみ。造形品質については r21 の codex レビュー
-4 ラウンド + suggestion 級一括対応まで収束しており、最終確認レビューを
-`reviews/` に記録する。
+4 ラウンド + suggestion 級一括対応に加え、agy/MiniMax による第9–10
+ラウンド(PR #165)で DOM 検証済みの指摘を修正した。自動レビューアーは
+収束せず新規の主観的指摘を生成し続けたため、測定可能な不具合の解消を
+もって反復を打ち切り、最終判定と棄却理由を `REVIEW.md` に記録した。
+人間受入と codex 再レビュー(quota 回復後)は未実施。

@@ -288,6 +288,10 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* 可変長の値でも列幅は変えない。100px の中で ellipsis にする。 */
 .prop .p-value { text-overflow: ellipsis; min-width: 0; }
 .prop .p-value > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* dropdown を持つ値は chevron で「開ける」ことを示す。
+   値だけの行と押せる行を見た目で区別する。 */
+.prop .p-value.editable { cursor: default; }
+.prop .p-value.editable svg { flex: none; color: var(--ink-tertiary); }
 .prop .p-stopwatch { width: var(--prop-affix-w); height: var(--prop-affix-w); color: var(--ink-tertiary);
   cursor: default; justify-self: center; }
 .prop .p-stopwatch.on { color: var(--accent); }
@@ -436,6 +440,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
     color-mix(in srgb, var(--bg-panel) 90%, transparent) 86%, transparent 100%);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .layer-bar.selected .bar-label { color: var(--ink-primary); }
+/* audio bar は waveform の明るい stroke が下を走るため、label の下地を
+   一段厚くしてコントラストを確保する。 */
+.layer-bar.audio .bar-label { background: linear-gradient(90deg,
+  color-mix(in srgb, var(--bg-panel) 94%, transparent) 0%,
+  color-mix(in srgb, var(--bg-panel) 94%, transparent) 78%, transparent 100%); }
 
 /* video レイヤーの bar は frame の連なりで中身を示す */
 .layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }
