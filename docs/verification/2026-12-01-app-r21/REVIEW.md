@@ -302,3 +302,25 @@ app-finish を codex で再レビュー。parade 由来の指摘は解消した�
   grid stretch で card 下端を揃える設計の内側(ラウンド 11 と同じ)
 - 補間チャート標本の軸ラベルが小さい: specimen は実 editor より
   縮小表示が前提。判読性は catalog のスコープ内
+
+## ラウンド 14(appframe crop の agy レビュー)
+
+system-full 全体は 6498px で MiniMax reviewer が処理しきれず、
+appframe specimen 単体を切り出して agy レビュー。request-changes
+だったが指摘は全て catalog 標本の app との構造差で、以下を修正
+(PR #180)。
+
+### 修正済み
+
+- timeline head を catalog timeline 標本と同じ ticon/lname/ops 構造へ
+- layer 名の "Type — Name" prefix を除去(tooltip の title 属性に保持)
+- Effect Controls を app の effectControls と同じ密度へ
+  (effect-head で選択 layer hero_001 を明示、Transform 6 prop、
+  Gaussian Blur に reset/close)
+- viewer readout を app と同じ "1920×1080 · Fit · 29.97" へ
+- statusbar を app と同じ "Selection: hero_001" 表記へ
+
+### 据置
+
+- workarea 帯と timecode chip の見え方: app と同一構造であり
+  specimen 固有の欠陥ではない
