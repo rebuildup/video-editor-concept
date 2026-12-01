@@ -430,6 +430,13 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   background-image: linear-gradient(var(--line-hairline) 1px, transparent 1px),
     linear-gradient(90deg, var(--line-hairline) 1px, transparent 1px);
   background-size: 100% 32px, 25% 100%; }
+/* app graph は水平線を値目盛から生成する(.g-val-tick/.g-min-tick)。
+   固定 px の水平格子と併用すると目盛の脇に無関係な線が並ぶため、
+   時刻方向の縦線だけを残す */
+.graph .grid-l-v { background-image: linear-gradient(90deg, var(--line-hairline) 1px, transparent 1px);
+  background-size: 25% 100%; }
+.graph .g-min-tick { position: absolute; left: 0; right: 0; height: 1px;
+  background: var(--line-hairline); opacity: .55; pointer-events: none; }
 .graph .curve { position: absolute; inset: 0; }
 .graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--gcol, var(--ink-primary));
   border: 1px solid var(--bg-sunken); border-radius: 50%; transform: translate(-50%,-50%); cursor: ew-resize; }
@@ -636,16 +643,19 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .app .right { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; }
 .app .bottom { height: 280px; flex: none; display: flex; flex-direction: column; min-height: 0; }
 .viewer { flex: 1; background: var(--bg-sunken); display: flex; align-items: center; justify-content: center;
-  position: relative; overflow: hidden; }
+  position: relative; overflow: hidden; container-type: size; }
 .viewer .checker { position: absolute; inset: 0;
   background-image: conic-gradient(var(--line-hairline) 25%, transparent 0 50%, var(--line-hairline) 0 75%, transparent 0);
   background-size: 16px 16px; opacity: .4; }
 /* comp frame: 作品の外側に 1px の枠と僅かな影で「画面之上的画面」を示す。
    16:9 の枠を viewer の領域に「収まるだけ」大きくする
    (高さを固定すると、広い領域の中で 小さく描かれて余白が残る)。 */
+/* 高さを 88% に固定して幅を aspect-ratio に任せると、幅が max-width に
+   clamp された時に高さだけ残って 16:9 が崩れる(実測 898x517)。
+   収まる最大の 16:9 を container query 単位で直接計算する。 */
 .viewer .frame { position: relative; overflow: hidden; background: #0b0d12;
   box-shadow: 0 0 0 1px var(--line-strong), 0 18px 48px rgba(0,0,0,.55);
-  aspect-ratio: 16 / 9; height: 88%; width: auto; max-width: 88%; }
+  aspect-ratio: 16 / 9; height: min(88cqh, calc(88cqw * 9 / 16)); width: auto; }
 .viewer .tc { position: absolute; right: var(--space-2); bottom: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-md); color: var(--ink-primary);
   background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }
