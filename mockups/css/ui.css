@@ -562,6 +562,16 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 /* g-plot は origin をルーラーと揃える(左が --head-w)。
    overflow は visible のままにすることで、gutter に出る目盛ラベルと
    下の時刻目盛が clipped されないようにする。 */
+/* graph editor の Show Properties 一覧。g-nav の下に property 名と
+   現在値を並べ、選択中の propKey だけ accent で示す。 */
+.g-props { display: flex; gap: var(--space-2); padding: 2px var(--space-2);
+  border-bottom: 1px solid var(--line-hairline); font-size: var(--text-2xs); }
+.g-props .gp { display: inline-flex; align-items: baseline; gap: 4px;
+  color: var(--ink-tertiary); white-space: nowrap; }
+.g-props .gp.sel { color: var(--ink-primary); }
+.g-props .gp-name { color: var(--ink-secondary); }
+.g-props .gp.sel .gp-name { color: var(--accent); }
+.g-props .gp-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .graph .g-plot { position: absolute; top: 34px; bottom: 18px; left: var(--head-w); right: 0; overflow: visible; }
 /* graph の playhead は ruler の playhead に連続して見えるよう、
    plot の上下 padding 領域まで伸ばす。ruler 側に既に triangle が
