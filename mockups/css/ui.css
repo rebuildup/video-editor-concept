@@ -572,11 +572,11 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
    見出し(what)・軸の単位(IRE / channel)・目盛・graticule を必ず描く。 */
 .scope { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .scope-cap { font-size: var(--text-2xs); color: var(--ink-secondary); letter-spacing: .04em; }
-.scope-plot { position: relative; height: 120px; background: var(--bg-sunken);
+.scope-plot { position: relative; flex: 1; min-height: 120px; background: var(--bg-sunken);
   border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
 /* Vectorscope は円なので、plot 自体も正方形に换来、
    graticule が面を埋めて読めるようにする。 */
-.scope-plot.square { width: 120px; flex: none; }
+.scope-plot.square { width: 120px; height: 120px; flex: none; }
 /* Vectorscope は円なので、instrument の footprint も正方形にそろえる。
    pane を flex で広げると、plot の右側に余白だけが残って
    「2 つの instrument を並べた帯」に見えない。 */
