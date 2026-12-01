@@ -46,6 +46,16 @@
     focus-ring 確認経路がなかった)
   - statusbar の二次テキストを `--ink-secondary` に引き上げ可読性を改善
   - graph 補間標本の mini graph を 230px に拡大し全幅 specimen の余白を緩和
+- **第 6 回レビュー対応(PR #142、suggestion 級の残件を一括処理)**:
+  - graph の値/時刻目盛・軸ラベルと timeline ruler の目盛を `ink-secondary` へ
+  - catalog の spec-label(カード見出し)と swatch hex を `ink-secondary` へ
+  - index 左ナビの link を `ink-primary`、chevron を `ink-secondary` にし、
+    右 sidebar の destination links と階層を揃えた
+  - Render Queue の status dot に Done / Queued / Rendering の状態語を併記
+  - `i-type` を正しい T 字(横棒+縦棒)に、`i-key` を輪+軸+歯の key 形状に再設計
+    (旧 key は小サイズで「斜めの印」にしか見えなかった)
+  - ctx menu を `.tl-head` 内での右クリック時に head 列の右へ逃がし、
+    選択行の label が menu に隠れないようにした(`?ctx=` 再現経路も同じ規則)
 
 ## 検証(同 SHA で実施)
 
@@ -73,7 +83,10 @@
   (app-composite は scroll crop artifact として棄却済み、他 4 件は修正済み)
 - 第 4 回レビュー(修正 6 枚): app-review/system approve、cat-primitives/
   cat-video-specific/cat-workspace/system-full は更に軽微な指摘 → PR #137 で対応
-- 第 5 回レビュー指摘(focus 標本・statusbar・graph 標本幅)→ PR #139 で対応済み。
-  対応画像の codex 再レビューは quota 枯渇のため未実施
+- 第 5 回レビュー指摘(focus 標本・statusbar・graph 標本幅)→ PR #139 で対応済み
+- 第 6 回レビュー指摘(コントラスト・Render Queue 状態語・icon 判読性・
+  ctx menu の label 遮蔽)→ PR #142 で対応済み。全 17 画像を再撮影
+- **PR #139 / #142 後の codex 再レビューは未実施**(quota 枯渇、
+  reset は 15:48 JST 頃。再開時は変更のあった全 17 枚を対象にする)
 - 人間受入は未実施
 - `release-0-1-0` → `main` の merge・正式リリースは明示承認待ち
