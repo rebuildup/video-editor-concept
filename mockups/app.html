@@ -46,6 +46,8 @@ const GREF = ['1', 'true'].includes(Q.get('gref') || '');
 const GWAVE = ['1', 'true'].includes(Q.get('gwave') || '');
 /* graph の Fit All。既定 off で、?gfitall=1 のとき graph の横軸を keyframe 範囲へ寄せる。 */
 const GFITALL = ['1', 'true'].includes(Q.get('gfitall') || '');
+/* graph の Fit Selection。既定 off で、?gfitsel=1 のとき graph の横軸を選択 keyframe 周辺へ寄せる。 */
+const GFITSEL = ['1', 'true'].includes(Q.get('gfitsel') || '');
 /* timeline の time navigator。既定 off で、?tnav=1 のとき ruler と time graph の間に
    work area / playhead のミニマップを出す。 */
 const TNAV = ['1', 'true'].includes(Q.get('tnav') || '');
@@ -822,8 +824,16 @@ const graphEditor = () => {
   /* Fit All は graph の横軸だけを keyframe 範囲へ寄せる。
      timeline の t2p は変えず、graph 内で同名の写像を shadow する。 */
   const gt = pts.map(p => p.t);
-  const GT0 = GFITALL ? Math.max(TIME_START, Math.min(...gt) - 0.25) : TIME_START;
-  const GT1 = GFITALL ? Math.min(TIME_END, Math.max(...gt) + 0.25) : TIME_END;
+  let GT0 = TIME_START, GT1 = TIME_END;
+  if (GFITALL) {
+    GT0 = Math.max(TIME_START, Math.min(...gt) - 0.25);
+    GT1 = Math.min(TIME_END, Math.max(...gt) + 0.25);
+  } else if (GFITSEL) {
+    const a = pts[Math.max(0, selIdx - 1)].t;
+    const b = pts[Math.min(pts.length - 1, selIdx + 1)].t;
+    GT0 = Math.max(TIME_START, Math.min(a, b) - 0.15);
+    GT1 = Math.min(TIME_END, Math.max(a, b) + 0.15);
+  }
   const t2p = (sec) => ((sec - GT0) / (GT1 - GT0)) * 100;
 
   /* 値の評価は propValueAt に一本化する。ここで別式を書くと
@@ -1005,6 +1015,7 @@ const graphEditor = () => {
       <button class="btn sm icon${GINOUT ? ' active' : ''}" data-ginout aria-pressed="${GINOUT}" title="Show layer in/out"><svg><use href="icons.svg#i-layer"/></svg></button>
       <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
       <button class="btn sm icon${GFITALL ? ' active' : ''}" data-gfitall aria-pressed="${GFITALL}" title="Fit all keyframes"><svg><use href="icons.svg#i-res"/></svg></button>
+      <button class="btn sm icon${GFITSEL ? ' active' : ''}" data-gfitsel aria-pressed="${GFITSEL}" title="Fit selection"><svg><use href="icons.svg#i-key"/></svg></button>
       <button class="btn sm icon${GREF ? ' active' : ''}" data-gref aria-pressed="${GREF}" title="Show reference curve"><svg><use href="icons.svg#i-ref"/></svg></button>
       <button class="btn sm icon${GWAVE ? ' active' : ''}" data-gwave aria-pressed="${GWAVE}" title="Show audio waveform"><svg><use href="icons.svg#i-audio"/></svg></button>
       <button class="btn sm icon${graphInterp() === 'ease' ? ' active' : ''}" data-gease aria-pressed="${graphInterp() === 'ease'}" title="Easy Ease selected keyframe"><svg><use href="icons.svg#i-ease"/></svg></button>
@@ -1047,7 +1058,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1219,6 +1230,8 @@ document.querySelector('[data-gfit]')?.addEventListener('click', () =>
   nav({ gfit: GFIT ? '' : '1' }));
 document.querySelector('[data-gfitall]')?.addEventListener('click', () =>
   nav({ gfitall: GFITALL ? '' : '1' }));
+document.querySelector('[data-gfitsel]')?.addEventListener('click', () =>
+  nav({ gfitsel: GFITSEL ? '' : '1' }));
 document.querySelector('[data-gref]')?.addEventListener('click', () =>
   nav({ gref: GREF ? '' : '1' }));
 document.querySelector('[data-gwave]')?.addEventListener('click', () =>
