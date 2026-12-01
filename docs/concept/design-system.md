@@ -744,6 +744,8 @@ tspacer   (残りを埋める elastic な余白)
 - group は「同時に 1 つだけ有効になる」一群にのみ付ける。選択.singleton でない操作(undo/redo)は group 内に置かない
 - separator は group 間の区切りにのみ置き、group 内の要素の間には置かない
 - toolbar の最右に置く workspace 切替は `SegmentedControl` を使い、toolgroup とは別の visual weight にする
+- toggle button が増えても stage seg を見切れさせない。toggle 群は横 scroll container(`.tscroll`)に収め、seg は scroll 対象外の右端に固定する
+- 頻度の低い viewer aid(Lock・Channel・ROI・Snapshot・Motion Path・Auto-Orient・Tangents)は個別 button にせず `Aids` dropdown に集約する。menu は Menu と同じ構造で、active な aid があれば button を active にし、各項目は check-slot で状態を示す。overlay・表示 mode の toggle(Guides・Grid・Markers・Unit・Res 等)は button のまま残す
 
 ### 5.4.6 Menu — 同一の項目構造を共有
 
