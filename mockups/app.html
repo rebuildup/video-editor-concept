@@ -40,6 +40,8 @@ const TIME_UNIT = Q.get('unit') === 'frames' ? 'frames' : 'timecode';
 const GINOUT = ['1', 'true'].includes(Q.get('ginout') || '');
 /* graph の fit view。既定 off で、?gfit=1 のとき value graph の縦軸を keyframe 値域へ寄せる。 */
 const GFIT = ['1', 'true'].includes(Q.get('gfit') || '');
+/* graph の reference curve。既定 off で、?gref=1 のとき value graph に linear 参照を重ねる。 */
+const GREF = ['1', 'true'].includes(Q.get('gref') || '');
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -864,6 +866,13 @@ const graphEditor = () => {
     }
   }
 
+  /* reference は keyframe を直線で結ぶ比較線。value mode のときだけ描き、
+     実際の補間 curve の下に敷く。 */
+  let refCurve = '';
+  if (gmode === 'value' && GREF)
+    refCurve = pts.map((p, i) =>
+      `${i === 0 ? 'M' : 'L'}${t2p(p.t).toFixed(2)},${v2p(p.v).toFixed(2)}`).join(' ');
+
   /* 目盛は値域から等間隔の "良い" 刻みを選ぶ */
   const niceStep = (raw) => {
     const p = 10 ** Math.floor(Math.log10(raw));
@@ -950,6 +959,7 @@ const graphEditor = () => {
       <button class="btn sm icon" data-ksel="1" title="Next keyframe"><svg><use href="icons.svg#i-chev-r"/></svg></button>
       <button class="btn sm icon${GINOUT ? ' active' : ''}" data-ginout aria-pressed="${GINOUT}" title="Show layer in/out"><svg><use href="icons.svg#i-layer"/></svg></button>
       <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
+      <button class="btn sm icon${GREF ? ' active' : ''}" data-gref aria-pressed="${GREF}" title="Show reference curve"><svg><use href="icons.svg#i-ref"/></svg></button>
     </div>
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
@@ -958,6 +968,7 @@ const graphEditor = () => {
       ${timeTicks}
       ${bounds}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        ${refCurve ? `<path class="g-ref" d="${refCurve}"/>` : ''}
         <path d="${curve}" fill="none" stroke="var(--gcol, var(--accent))" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         ${tanLines.map(t =>
           `<line x1="${t[0].toFixed(2)}" y1="${t[1].toFixed(2)}" x2="${t[2].toFixed(2)}" y2="${t[3].toFixed(2)}" stroke="var(--gcol, var(--accent))" stroke-width="1" opacity="0.55"/>`).join('')}
@@ -987,7 +998,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1155,6 +1166,8 @@ document.querySelector('[data-ginout]')?.addEventListener('click', () =>
   nav({ ginout: GINOUT ? '' : '1' }));
 document.querySelector('[data-gfit]')?.addEventListener('click', () =>
   nav({ gfit: GFIT ? '' : '1' }));
+document.querySelector('[data-gref]')?.addEventListener('click', () =>
+  nav({ gref: GREF ? '' : '1' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
