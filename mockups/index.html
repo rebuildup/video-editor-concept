@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/variants/editorial.css">
 <link rel="stylesheet" href="css/variants/precision.css">
 <link rel="stylesheet" href="css/variants/workbench.css">
+<link rel="stylesheet" href="css/variants/signal.css">
 <style>
   /* インデックスは「共通.Web のカード一覧」ではなく、app.html と同じ
      3 分割(ナビ rail / 作業面 / 検査 rail)の骨格を借りた index。
@@ -114,7 +115,7 @@
 <body>
 <script>
 /* app.html / system.html と同じく既定は選定方向の precision。 */
-const IDX_VARIANT = ['baseline', 'editorial', 'precision', 'workbench']
+const IDX_VARIANT = ['baseline', 'editorial', 'precision', 'workbench', 'signal']
   .includes(new URLSearchParams(location.search).get('variant'))
   ? new URLSearchParams(location.search).get('variant') : 'precision';
 document.body.classList.add(`variant-${IDX_VARIANT}`);

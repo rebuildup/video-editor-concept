@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/variants/editorial.css">
 <link rel="stylesheet" href="css/variants/precision.css">
 <link rel="stylesheet" href="css/variants/workbench.css">
+<link rel="stylesheet" href="css/variants/signal.css">
 <script src="comp-art.js"></script>
 <style>
   body { overflow: auto; }
@@ -22,7 +23,7 @@
 <script>
 /* app.html と同じく既定は選定方向の precision。比較用に
    ?variant=baseline|editorial|workbench を受け付ける。 */
-const CAT_VARIANT = ['baseline', 'editorial', 'precision', 'workbench']
+const CAT_VARIANT = ['baseline', 'editorial', 'precision', 'workbench', 'signal']
   .includes(new URLSearchParams(location.search).get('variant'))
   ? new URLSearchParams(location.search).get('variant') : 'precision';
 document.body.classList.add(`variant-${CAT_VARIANT}`);
