@@ -845,6 +845,17 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     </div>
 
     <div class="spec">
+      <div class="spec-label">viewer — draft preview (finishing なし)</div>
+      <div class="specimen flush">
+        <div class="viewer" style="height:200px">
+          <div class="frame" id="cat-vw-draft"></div>
+          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="tc">0:00:01:20</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
       <div class="spec-label">viewer — review state (authoring との対比)</div>
       <div class="specimen flush">
         <div class="viewer review" style="height:200px">
@@ -1319,6 +1330,10 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      auto-orient は comp art の xf.rot で進行方向へ回転させる。 */
   document.getElementById('cat-vw-tan').insertAdjacentHTML('afterbegin',
     window.STRATA_COMP_ART({uid:'vwt', xf:{rot:-34.5}}));
+  /* draft preview 標本は app の ?vq=draft と同じ xf.fin=false で
+     finishing(grain・vignette)を省いた作品を表示する。 */
+  document.getElementById('cat-vw-draft').innerHTML =
+    window.STRATA_COMP_ART({uid:'vqd', xf:{fin:false}});
   document.getElementById('cat-vw-review').innerHTML = window.STRATA_COMP_ART({uid:'vwr'});
   document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
   document.getElementById('cat-wave-app').innerHTML = window.STRATA_WAVEFORM();
