@@ -359,6 +359,14 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 2px; }
 .tl-nav-play { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--accent); }
 .tl-body { display: flex; flex: 1; min-height: 0; }
+/* timeline footer は pro tool の time graph 下端にある情報列。
+   render time・work area・duration を mono で揃え、time graph の
+   高さを footer 分だけ削っても行モデルを崩さない。 */
+.tl-foot { display: flex; align-items: center; gap: var(--space-3); height: 22px; flex: none;
+  padding: 0 var(--space-2); border-top: 1px solid var(--line-hairline); background: var(--bg-sunken); }
+.tl-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums; }
+.tl-foot .spacer { flex: 1; }
 .tl-head { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline);
   overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
 /* head 列は column flex container。overflow 時に行が content 高まで
