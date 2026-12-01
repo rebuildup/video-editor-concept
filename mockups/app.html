@@ -34,6 +34,8 @@ const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
 const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
 /* comp markers は ruler 上の注釈。既定 off で、?markers=1 のときだけ出す。 */
 const MARKERS = ['1', 'true'].includes(Q.get('markers') || '');
+/* 時間目盛の単位。既定は timecode。?unit=frames で frame 数表示に切り替える。 */
+const TIME_UNIT = Q.get('unit') === 'frames' ? 'frames' : 'timecode';
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -52,6 +54,10 @@ const tc = (sec) => {
   const f = Math.round((sec % 1) * FPS);
   return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(f).padStart(2,'0')}`;
 };
+
+/* ruler / graph の時間目盛。unit=frames のときは frame 数、それ以外は timecode。 */
+const axisLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f` : tc(sec);
+const graphTimeLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f` : `${sec}s`;
 
 /* playhead の時刻。viewer・statusbar・graph・layer bar が同じ値を指す。
    ?t= で再現可能。ドラッグ結果も nav({t}) で URL に畳む。 */
@@ -191,7 +197,7 @@ const rulerTicks = () => {
   for (let s = 0; s <= TIME_END; s += 0.5) {
     const major = Number.isInteger(s);
     out += `<div class="tick${major ? ' major' : ''}" style="left:${t2p(s)}%">`
-         + (major ? `<span${s === TIME_END ? ' style="left:auto;right:0"' : ''}>${tc(s)}</span>` : '') + `</div>`;
+         + (major ? `<span${s === TIME_END ? ' style="left:auto;right:0"' : ''}>${axisLabel(s)}</span>` : '') + `</div>`;
   }
   return out;
 };
@@ -233,6 +239,7 @@ const toolbar = `
   <span class="tsep"></span>
   <button class="btn sm${GUIDES ? ' active' : ''}" data-guides aria-pressed="${GUIDES}"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
   <button class="btn sm${MARKERS ? ' active' : ''}" data-markers aria-pressed="${MARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Markers</button>
+  <button class="btn sm${TIME_UNIT === 'frames' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT === 'frames'}"><svg><use href="icons.svg#i-time"/></svg>Frames</button>
   <span class="tspacer"></span>
   <div class="seg">
     <button class="${stage==='composite'?'active':''}">Composite</button>
@@ -866,7 +873,7 @@ const graphEditor = () => {
   /* 末尾の時刻ラベルは右揃え。左寄せのままだと plot 右端を越えて
      overflow:hidden に切られる(カタログレビューで実測)。 */
   const timeTicks = [0,1,2,3,4].map(s =>
-    `<div class="g-time-tick" style="left:${t2p(s)}%"><span${s === 4 ? ' style="left:auto;right:0"' : ''}>${s}s</span></div>`).join('');
+    `<div class="g-time-tick" style="left:${t2p(s)}%"><span${s === 4 ? ' style="left:auto;right:0"' : ''}>${graphTimeLabel(s)}</span></div>`).join('');
 
   const READOUT_V = valOf(PLAYHEAD_T);
   const readoutLabel = gmode === 'speed' ? `Speed` : prop.name;
@@ -958,7 +965,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1120,6 +1127,8 @@ document.querySelector('[data-snap]')?.addEventListener('click', () =>
   nav({ snap: SNAP ? '0' : '' }));
 document.querySelector('[data-markers]')?.addEventListener('click', () =>
   nav({ markers: MARKERS ? '' : '1' }));
+document.querySelector('[data-unit]')?.addEventListener('click', () =>
+  nav({ unit: TIME_UNIT === 'frames' ? '' : 'frames' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
