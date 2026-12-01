@@ -30,6 +30,8 @@ document.documentElement.dataset.variant = VARIANT;
 /* viewer guides は制作中の基準枠で、通常の合成状態とは別の操作状態。
    review / output preview には出さない。 */
 const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
+/* snapping は既定 on。?snap=0 で off にし、Snap control と実際の吸着を一致させる。 */
+const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -733,7 +735,7 @@ const timeline = (graph = false, collapsed = false) => `
     <select class="gsel" id="sel-interp" title="Selected keyframe interpolation">
       ${INTERPS.map(i => `<option value="${i}"${i === graphInterp() ? ' selected' : ''}>${i === 'bezier' ? 'Auto Bezier' : i === 'ease' ? 'Ease Ease' : i[0].toUpperCase() + i.slice(1)}</option>`).join('')}
     </select>` : ''}
-    <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
+    <button class="btn sm${SNAP ? ' active' : ''}" data-snap aria-pressed="${SNAP}"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
   </div>
   ${tlCore(graph, collapsed)}
 </div>`;
@@ -1098,6 +1100,8 @@ const nav = (params) => {
 };
 document.querySelector('[data-guides]')?.addEventListener('click', () =>
   nav({ guides: GUIDES ? '' : '1' }));
+document.querySelector('[data-snap]')?.addEventListener('click', () =>
+  nav({ snap: SNAP ? '0' : '' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
@@ -1337,7 +1341,7 @@ if (QCTX && MENUS[QCTX]) {
       const toSec = x => (x - tr.left) / tr.width * (TIME_END - TIME_START) + TIME_START;
       const toX = s => tr.left - tlr.left + (s - TIME_START) / (TIME_END - TIME_START) * tr.width;
       const snapSec = SNAP_PX / tr.width * (TIME_END - TIME_START);
-      const targets = snapTargets();
+      const targets = SNAP ? snapTargets() : [];
       const phs = [...tl.querySelectorAll('.playhead')];
       const guide = document.createElement('div');
       guide.className = 'snap-guide';
