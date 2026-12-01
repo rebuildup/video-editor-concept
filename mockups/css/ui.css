@@ -340,6 +340,13 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-ticks .tick span { position: absolute; top: 3px; left: 3px; font-family: var(--font-mono);
   font-size: var(--text-2xs); color: var(--ink-secondary);
   background: var(--bg-sunken); padding: 0 2px; }
+/* comp markers は ruler 上の注釈。work area / playhead とは別系統で、
+   時刻位置に diamond + mono label を置く。 */
+.tl-ticks .marker { position: absolute; top: 0; bottom: 0; width: 0; z-index: 1; pointer-events: none; }
+.tl-ticks .marker::before { content: ""; position: absolute; left: -4px; top: 4px; width: 7px; height: 7px;
+  background: var(--accent); transform: rotate(45deg); }
+.tl-ticks .marker span { position: absolute; top: 1px; left: 6px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-secondary); background: var(--bg-sunken); padding: 0 2px; white-space: nowrap; }
 /* workarea の帯は目盛りの下に敷く。全面に敷くと両端の border が
    時刻ラベルの文字を貫いて可読性を損なう。 */
 .tl-ticks .tick { z-index: 1; }

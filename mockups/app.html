@@ -32,6 +32,8 @@ document.documentElement.dataset.variant = VARIANT;
 const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
 /* snapping は既定 on。?snap=0 で off にし、Snap control と実際の吸着を一致させる。 */
 const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
+/* comp markers は ruler 上の注釈。既定 off で、?markers=1 のときだけ出す。 */
+const MARKERS = ['1', 'true'].includes(Q.get('markers') || '');
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -57,6 +59,12 @@ const PLAYHEAD_T = Math.round(Math.min(TIME_END, Math.max(TIME_START,
   parseFloat(Q.get('t')) || 1.68)) * FPS) / FPS;
 /* work area の in/out。ruler の帯と snap 対象が同じ値を使う */
 const WA_IN = 0.4, WA_OUT = 3.2;
+/* comp markers は作品の注釈。frame 量子化に合わせて 0.1s 刻みで置く。 */
+const COMP_MARKERS = [
+  { t:0.8, label:'HOOK' },
+  { t:1.9, label:'BEAT' },
+  { t:3.1, label:'OUT' },
+];
 
 /* Graph Editor が対象とするプロパティのモデル。
    **Effect Controls の値表示と Graph の readout は同じ元から計算する。**
@@ -188,6 +196,11 @@ const rulerTicks = () => {
   return out;
 };
 
+/* comp markers は ruler の時刻位置に diamond + label で出す注釈。
+   playhead・work area・snap とは別系統で、時刻だけを共有する。 */
+const compMarkers = () => COMP_MARKERS.map(m =>
+  `<div class="marker" style="left:${t2p(m.t)}%" title="${m.label}"><span>${m.label}</span></div>`).join('');
+
 const menubar = `
 <div class="menubar">
   <span class="mi">STRATA</span><span class="mi">File</span><span class="mi">Edit</span>
@@ -219,6 +232,7 @@ const toolbar = `
   </div>
   <span class="tsep"></span>
   <button class="btn sm${GUIDES ? ' active' : ''}" data-guides aria-pressed="${GUIDES}"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
+  <button class="btn sm${MARKERS ? ' active' : ''}" data-markers aria-pressed="${MARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Markers</button>
   <span class="tspacer"></span>
   <div class="seg">
     <button class="${stage==='composite'?'active':''}">Composite</button>
@@ -698,6 +712,7 @@ const tlCore = (graph = false, collapsed = false) => {
       <div class="tl-ticks">
         ${rulerTicks()}
         <div class="workarea" style="left:${t2p(WA_IN)}%;right:${100 - t2p(WA_OUT)}%;top:0"></div>
+        ${MARKERS ? compMarkers() : ''}
         <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
       </div>
     </div>
@@ -1102,6 +1117,8 @@ document.querySelector('[data-guides]')?.addEventListener('click', () =>
   nav({ guides: GUIDES ? '' : '1' }));
 document.querySelector('[data-snap]')?.addEventListener('click', () =>
   nav({ snap: SNAP ? '0' : '' }));
+document.querySelector('[data-markers]')?.addEventListener('click', () =>
+  nav({ markers: MARKERS ? '' : '1' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
