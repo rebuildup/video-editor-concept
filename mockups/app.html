@@ -42,6 +42,8 @@ const GINOUT = ['1', 'true'].includes(Q.get('ginout') || '');
 const GFIT = ['1', 'true'].includes(Q.get('gfit') || '');
 /* graph の reference curve。既定 off で、?gref=1 のとき value graph に linear 参照を重ねる。 */
 const GREF = ['1', 'true'].includes(Q.get('gref') || '');
+/* graph の audio waveform。既定 off で、?gwave=1 のとき graph 背後に共有波形を敷く。 */
+const GWAVE = ['1', 'true'].includes(Q.get('gwave') || '');
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -960,9 +962,11 @@ const graphEditor = () => {
       <button class="btn sm icon${GINOUT ? ' active' : ''}" data-ginout aria-pressed="${GINOUT}" title="Show layer in/out"><svg><use href="icons.svg#i-layer"/></svg></button>
       <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
       <button class="btn sm icon${GREF ? ' active' : ''}" data-gref aria-pressed="${GREF}" title="Show reference curve"><svg><use href="icons.svg#i-ref"/></svg></button>
+      <button class="btn sm icon${GWAVE ? ' active' : ''}" data-gwave aria-pressed="${GWAVE}" title="Show audio waveform"><svg><use href="icons.svg#i-audio"/></svg></button>
     </div>
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
+      ${GWAVE ? `<div class="g-wave">${waveformSvg()}</div>` : ''}
       ${minorTicks.join('')}
       ${valueTicks.join('')}
       ${timeTicks}
@@ -998,7 +1002,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1168,6 +1172,8 @@ document.querySelector('[data-gfit]')?.addEventListener('click', () =>
   nav({ gfit: GFIT ? '' : '1' }));
 document.querySelector('[data-gref]')?.addEventListener('click', () =>
   nav({ gref: GREF ? '' : '1' }));
+document.querySelector('[data-gwave]')?.addEventListener('click', () =>
+  nav({ gwave: GWAVE ? '' : '1' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
