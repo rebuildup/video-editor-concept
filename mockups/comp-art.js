@@ -27,6 +27,9 @@
        背景・ロワーサード・slate は全て非 solo 層なので、
        solo 中は地だけが残る。vig・grain は仕上げなので残す。 */
     const bgOp = xf.solo ? 0 : 1, fgOp = xf.solo ? 0 : 1;
+    /* fin: preview quality。draft では仕上げの grain・vignette を
+       省き、status bar の Quality 表記と実際の描画を一致させる。 */
+    const fin = xf.fin ?? true;
     const xform = `translate(${xd} ${yd}) translate(530 540) rotate(${rot}) scale(${xs}) translate(-530 -540)`;
     return `
 <svg viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
@@ -107,8 +110,8 @@
     <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
   </g>
 
-  <rect width="1920" height="1080" fill="url(#vig-${uid})"/>
-  <rect width="1920" height="1080" filter="url(#grain-${uid})" opacity="0.55"/>
+  ${fin ? `<rect width="1920" height="1080" fill="url(#vig-${uid})"/>
+  <rect width="1920" height="1080" filter="url(#grain-${uid})" opacity="0.55"/>` : ''}
 </svg>`;
   };
   global.STRATA_COMP_ART = compArt;
