@@ -37,8 +37,8 @@ const tc = (sec) => {
 
 /* playhead の時刻。viewer・statusbar・graph・layer bar が同じ値を指す。
    ?t= で再現可能。ドラッグ結果も nav({t}) で URL に畳む。 */
-const PLAYHEAD_T = Math.min(TIME_END, Math.max(TIME_START,
-  parseFloat(Q.get('t')) || 1.68));
+const PLAYHEAD_T = Math.round(Math.min(TIME_END, Math.max(TIME_START,
+  parseFloat(Q.get('t')) || 1.68)) * FPS) / FPS;
 /* work area の in/out。ruler の帯と snap 対象が同じ値を使う */
 const WA_IN = 0.4, WA_OUT = 3.2;
 
@@ -1314,7 +1314,7 @@ if (QCTX && MENUS[QCTX]) {
         document.removeEventListener('pointerup', up);
         guide.remove();
         if (moved && Math.abs(cur - PLAYHEAD_T) > 0.005)
-          nav({ t: cur.toFixed(2) });
+          nav({ t: (Math.round(cur * FPS) / FPS).toFixed(4) });
         else phs.forEach(p => { p.style.left = t2p(PLAYHEAD_T) + '%'; });
       };
       document.addEventListener('pointermove', move);
