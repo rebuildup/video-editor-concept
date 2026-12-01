@@ -191,6 +191,25 @@
     }).join('');
   };
 
+  /* luma histogram。0-100 IRE を 40 bin に集計した棒グラフ。
+     波形と違って「時間」を持たないので、横軸は IRE 目盛になる。 */
+  const scopeHistoSvg = () => {
+    const bins = 40;
+    const out = [];
+    for (let i = 0; i < bins; i++) {
+      const t = i / (bins - 1);
+      /* 山なりの分布 + わずかなむら。実測っぽい裾を持たせる */
+      const env = Math.exp(-Math.pow((t - 0.52) * 4.4, 2)) * 0.9 + 0.06;
+      const wob = 0.85 + 0.3 * Math.sin(i * 2.7) * Math.sin(i * 0.9 + 1.3);
+      const h = Math.min(0.96, env * wob);
+      const x = (i / bins) * 100;
+      const w = 100 / bins - 0.4;
+      out.push(`<rect x="${x.toFixed(2)}" y="${(100 - h * 100).toFixed(2)}" width="${w.toFixed(2)}"
+        height="${(h * 100).toFixed(2)}" fill="var(--ink-secondary)" opacity="0.75"/>`);
+    }
+    return out.join('');
+  };
+
   const scopeVectorTrace = () => {
     const loci = [
       [34, 46, 7, 'var(--accent)', 16],
@@ -254,6 +273,7 @@ const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYM
 
   global.STRATA_SCOPE_WAVE = scopeWaveSvg;
   global.STRATA_SCOPE_PARADE = scopeParadeSvg;
+  global.STRATA_SCOPE_HISTO = scopeHistoSvg;
   global.STRATA_SCOPE_VECTOR = scopeVectorTrace;
 
   const waveformSvg = () => {
