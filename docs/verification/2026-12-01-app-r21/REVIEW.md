@@ -211,3 +211,25 @@ app-composite / cat-primitives / cat-video-specific は依然 request-changes。
 好みに関する反復になる。自動レビューアーによる approve 取得は Goal の
 代替条件ではないため、本ラウンドをもって反復を打ち切る。残件は
 人間受入と codex 再レビュー(quota 回復後)に委ねる。
+
+## ラウンド 11(histogram 追加後の確認)
+
+app-finish は approve。cat-video-specific は新規指摘で request-changes
+だったが、DOM/markup 検証の結果は以下の通り。
+
+### 修正済み(PR #170)
+
+- Histogram の IRE 目盛が棒グラフに重なる → svg の下端を 14px 上げ、
+  `.scope-time` の専用帯へ分離
+- workarea 帯の alpha .07 がほぼ視認不能 → .12 へ
+
+### 据置(理由)
+
+- hero_001 行が他行より高い: video/audio 行を高くするのは AE と同じ
+  行高設計(`--tl-row-h-video/-audio`)であり構造契約違反ではない
+- vectorscope の正方形 footprint と左右の余白: 円形 instrument を
+  正方形に収める必然。-waveform/parade/histogram が可変幅を担う
+- project panel の余白: grid stretch で card 下端を揃える設計の内側。
+  内容追加は別途の情報設計判断が要る
+- RGB Parade の重ね描画: parade scope の定義そのもの(R/G/B を同一
+  横軸に重ねる)。分離描画は waveform scope の役割
