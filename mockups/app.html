@@ -32,6 +32,8 @@ document.documentElement.dataset.variant = VARIANT;
 const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
 /* transparency grid は authoring viewer の表示切替。既定 off で、?vgrid=1 のときだけ出す。 */
 const VGRID = ['1', 'true'].includes(Q.get('vgrid') || '');
+/* viewer の拡大率。0 は Fit。?vzoom=50/150/200 で frame を fit 基準の百分率で拡縮する。 */
+const VZOOM = Math.min(400, Math.max(0, Math.round(parseFloat(Q.get('vzoom')) || 0)));
 /* snapping は既定 on。?snap=0 で off にし、Snap control と実際の吸着を一致させる。 */
 const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
 /* comp markers は ruler 上の注釈。既定 off で、?markers=1 のときだけ出す。 */
@@ -371,7 +373,7 @@ const guidesOverlay = () => `
 const viewer = (authoring = true) => `
 <div class="viewer${authoring ? '' : ' review'}">
   ${authoring && VGRID ? '<div class="checker"></div>' : ''}
-  <div class="frame"${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
+  <div class="viewer-scroll"><div class="frame"${VZOOM ? ` style="height:${(88 * VZOOM / 100).toFixed(1)}cqh"` : ''}${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
     ${authoring && GUIDES ? guidesOverlay() : ''}
     ${authoring ? `<div class="vsel" id="vsel" style="${vselBox()}">
       <div class="vmove"></div>
@@ -380,10 +382,11 @@ const viewer = (authoring = true) => `
       <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
       <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
     </div>` : ''}
-  </div>
+  </div></div>
   ${authoring ? '' : '<div class="vstate">OUTPUT PREVIEW</div>'}
   <div class="res">1920×1080 · Fit · 29.97</div>
   <div class="tc">${axisLabel(PLAYHEAD_T)}</div>
+  <button class="mag" data-vzoom title="Magnification">${VZOOM ? `${VZOOM}%` : 'Fit'}</button>
 </div>`;
 
 const effectControls = `
@@ -1070,7 +1073,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1230,6 +1233,12 @@ document.querySelector('[data-guides]')?.addEventListener('click', () =>
   nav({ guides: GUIDES ? '' : '1' }));
 document.querySelector('[data-vgrid]')?.addEventListener('click', () =>
   nav({ vgrid: VGRID ? '' : '1' }));
+document.querySelectorAll('[data-vzoom]').forEach(b =>
+  b.addEventListener('click', () => {
+    const z = [0, 50, 150, 200];
+    const next = z[(z.indexOf(VZOOM) + 1) % z.length];
+    nav({ vzoom: next === 0 ? '' : String(next) });
+  }));
 document.querySelector('[data-snap]')?.addEventListener('click', () =>
   nav({ snap: SNAP ? '0' : '' }));
 document.querySelector('[data-markers]')?.addEventListener('click', () =>
