@@ -339,8 +339,8 @@ const toolbar = `
   <div class="toolgroup">
     <button class="icon-btn"><svg><use href="icons.svg#i-play"/></svg></button>
     <button class="icon-btn"><svg><use href="icons.svg#i-pause"/></svg></button>
-    <button class="icon-btn"><svg><use href="icons.svg#i-step-back"/></svg></button>
-    <button class="icon-btn"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
+    <button class="icon-btn" data-step="-1" title="Step Back"><svg><use href="icons.svg#i-step-back"/></svg></button>
+    <button class="icon-btn" data-step="1" title="Step Forward"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
   </div>
   <span class="tsep"></span>
   <div class="tscroll">
@@ -1600,6 +1600,11 @@ document.querySelectorAll('[data-ec]').forEach(h =>
   }));
 document.querySelectorAll('[data-tool]').forEach(b =>
   b.addEventListener('click', () => nav({ tool: b.dataset.tool === 'hand' ? '' : b.dataset.tool })));
+document.querySelectorAll('[data-step]').forEach(b =>
+  b.addEventListener('click', () => {
+    const next = Math.min(TIME_END, Math.max(TIME_START, PLAYHEAD_T + parseFloat(b.dataset.step) / FPS));
+    nav({ t: String(Math.round(next * FPS) / FPS) });
+  }));
 /* graph の keyframe 選択。marker click と prev/next button は同じ
    ?sel= param に畳み込む。 */
 document.querySelectorAll('.gpt[data-si]').forEach(el =>
