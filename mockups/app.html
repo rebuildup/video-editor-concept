@@ -1899,13 +1899,43 @@ if (PLAYING) {
     document.querySelectorAll('.playhead, .tl-nav-play').forEach(el => {
       el.style.left = t2p(pt) + '%';
     });
-    /* 作品も同じ時刻で評価し直す。frame ごとの svg を差し替え、
+    /* 作品 svg だけを同じ時刻で評価し直して差し替える。vpath 等の
+       overlay svg を巻き込まないよう comp-art.js の .cart class で限定し、
        選択枠は同じ transform モデルで追従させる。 */
-    document.querySelectorAll('.frame > svg').forEach(el => {
+    document.querySelectorAll('.frame > svg.cart').forEach(el => {
       el.outerHTML = compArt('app', viewerXf(pt));
     });
     const vs = document.getElementById('vsel');
     if (vs) vs.style.cssText = vselBox(pt);
+    /* motion path の現在地 cursor は path 範囲内の時刻だけに出す。
+       初期時刻が範囲外だと要素自体が無いため、tick 側で出し入れする。
+       Effect Controls の keyed 値も同じ時刻で更新し、propValueAt に
+       一本化して表示だけ別式にしない。 */
+    const pathSvg = document.querySelector('.vpath');
+    if (pathSvg) {
+      const ts = GRAPH_PROPS.position.pts.map(p => p.t)
+        .concat(GRAPH_PROPS.positiony.pts.map(p => p.t));
+      const inRange = pt >= Math.min(...ts) && pt <= Math.max(...ts);
+      let cur = document.querySelector('.vpath-cur');
+      if (inRange) {
+        if (!cur) {
+          cur = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          cur.setAttribute('class', 'vpath-cur');
+          cur.setAttribute('r', '8');
+          pathSvg.appendChild(cur);
+        }
+        cur.setAttribute('cx', (530 + propValueAt('position', pt) - 960).toFixed(1));
+        cur.setAttribute('cy', (540 + propValueAt('positiony', pt) - 540).toFixed(1));
+      } else if (cur) cur.remove();
+    }
+    document.querySelectorAll('.prop').forEach(row => {
+      const val = row.querySelector('.p-value.keyed');
+      if (!val) return;
+      const lbl = row.querySelector('.p-label')?.textContent;
+      if (lbl === 'Position') val.textContent = `${Math.round(propValueAt('position', pt))}, ${Math.round(propValueAt('positiony', pt))}`;
+      else if (lbl === 'Scale') val.textContent = `${Math.round(propValueAt('scale', pt))}%, ${Math.round(propValueAt('scale', pt))}%`;
+      else if (lbl === 'Opacity') val.textContent = `${Math.round(propValueAt('opacity', pt))}%`;
+    });
     const label = axisLabel(pt);
     if (statusTc) statusTc.textContent = label;
     if (viewerTc) viewerTc.textContent = label;

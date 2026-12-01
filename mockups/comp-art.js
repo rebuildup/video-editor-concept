@@ -32,7 +32,7 @@
     const fin = xf.fin ?? true;
     const xform = `translate(${xd} ${yd}) translate(530 540) rotate(${rot}) scale(${xs}) translate(-530 -540)`;
     return `
-<svg viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
+<svg class="cart" viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
   <defs>
     <linearGradient id="sky-${uid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#101a2b"/>
