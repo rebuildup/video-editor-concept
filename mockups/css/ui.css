@@ -601,10 +601,12 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   color: inherit; cursor: pointer; text-align: left; }
 /* graph editor の Show Properties 一覧。g-nav の下に property 名と
    現在値を並べ、選択中の propKey だけ accent で示す。 */
-.g-props { display: flex; gap: var(--space-2); padding: 2px var(--space-2);
+.g-props { position: relative; z-index: 5; display: flex; gap: var(--space-2);
+  padding: 2px var(--space-2); background: var(--bg-sunken);
   border-bottom: 1px solid var(--line-hairline); font-size: var(--text-2xs); }
 .g-props .gp { display: inline-flex; align-items: baseline; gap: 4px;
-  color: var(--ink-tertiary); white-space: nowrap; }
+  color: var(--ink-tertiary); white-space: nowrap; cursor: pointer; }
+.g-props .gp:hover { color: var(--ink-secondary); }
 .g-props .gp.sel { color: var(--ink-primary); }
 .g-props .gp-name { color: var(--ink-secondary); }
 .g-props .gp.sel .gp-name { color: var(--accent); }
