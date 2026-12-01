@@ -54,6 +54,11 @@ const AORIENT = ['1', 'true'].includes(Q.get('aorient') || '');
 /* preview quality。既定 best。?vq=draft で finishing 系の表現
    (grain・vignette)を省いた軽い描画にし、status bar の表記と一致させる。 */
 const VQ = Q.get('vq') === 'draft' ? 'draft' : 'best';
+/* preview resolution。design-system §4.1 の half/full/quarter 規則。
+   mockup では実ラスタライズの代わりに authoring viewer の comp art へ
+   blur を掛けて低解像度 preview の見え方を近似する。review / output
+   preview は常に full を維持する。 */
+const VRES = ['half', 'quarter'].includes(Q.get('vres')) ? Q.get('vres') : 'full';
 /* viewer の view-layout。既定 1 view。?vlayout=2|4 で comp を 1x2 / 2x2 に並べる。 */
 const VLAYOUT = ['2', '4'].includes(Q.get('vlayout')) ? Q.get('vlayout') : '';
 /* snapping は既定 on。?snap=0 で off にし、Snap control と実際の吸着を一致させる。 */
@@ -340,6 +345,7 @@ const toolbar = `
   <button class="btn sm${MARKERS ? ' active' : ''}" data-markers aria-pressed="${MARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Markers</button>
   <button class="btn sm${LMARKERS ? ' active' : ''}" data-lmarkers aria-pressed="${LMARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Layer Marks</button>
   <button class="btn sm${TIME_UNIT !== 'timecode' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT !== 'timecode'}"><svg><use href="icons.svg#i-time"/></svg>${TIME_UNIT === 'frames' ? 'Frames' : TIME_UNIT === 'count' ? 'Count' : TIME_UNIT === 'feet' ? 'Feet' : 'Unit'}</button>
+  <button class="btn sm${VRES !== 'full' ? ' active' : ''}" data-vres aria-pressed="${VRES !== 'full'}"><svg><use href="icons.svg#i-res"/></svg>${VRES === 'full' ? 'Res' : VRES === 'half' ? 'Half' : 'Quarter'}</button>
   <button class="btn sm${TNAV ? ' active' : ''}" data-tnav aria-pressed="${TNAV}"><svg><use href="icons.svg#i-nav"/></svg>Navigator</button>
   <button class="btn sm${VLOCK ? ' active' : ''}" data-vlock aria-pressed="${VLOCK}"><svg><use href="icons.svg#i-lock"/></svg>Lock</button>
   <button class="btn sm${VCHAN ? ' active' : ''}" data-vchan aria-pressed="${!!VCHAN}"><svg><use href="icons.svg#i-scope"/></svg>${VCHAN ? 'Chan ' + VCHAN.toUpperCase() : 'Channel'}</button>
@@ -555,7 +561,7 @@ const vpathOverlay = () => {
 };
 
 const viewer = (authoring = true) => `
-<div class="viewer${authoring ? '' : ' review'}${VLOCK ? ' locked' : ''}${VCHAN ? ' chan-' + VCHAN : ''}">
+<div class="viewer${authoring ? '' : ' review'}${VLOCK ? ' locked' : ''}${VCHAN ? ' chan-' + VCHAN : ''}${authoring && VRES !== 'full' ? ' vres-' + VRES : ''}">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <filter id="vchan-r" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0"/></filter>
     <filter id="vchan-g" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/></filter>
@@ -1301,7 +1307,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1483,6 +1489,11 @@ document.querySelector('[data-unit]')?.addEventListener('click', () => {
   const order = ['timecode', 'frames', 'count', 'feet'];
   const next = order[(order.indexOf(TIME_UNIT) + 1) % order.length];
   nav({ unit: next === 'timecode' ? '' : next });
+});
+document.querySelector('[data-vres]')?.addEventListener('click', () => {
+  const order = ['full', 'half', 'quarter'];
+  const next = order[(order.indexOf(VRES) + 1) % order.length];
+  nav({ vres: next === 'full' ? '' : next });
 });
 document.querySelector('[data-tnav]')?.addEventListener('click', () =>
   nav({ tnav: TNAV ? '' : '1' }));
