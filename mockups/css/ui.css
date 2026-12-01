@@ -312,7 +312,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-ticks .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); }
 .tl-ticks .tick.major { border-left-color: var(--line-strong); }
 .tl-ticks .tick span { position: absolute; top: 3px; left: 3px; font-family: var(--font-mono);
-  font-size: var(--text-2xs); color: var(--ink-tertiary); }
+  font-size: var(--text-2xs); color: var(--ink-secondary); }
 .tl-body { display: flex; flex: 1; min-height: 0; }
 .tl-head { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline);
   overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
@@ -480,7 +480,7 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .graph .g-plot .playhead::before { display: none; }
 .graph .g-time-tick span { bottom: -13px; }
 .graph .g-axis-label { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-tertiary); letter-spacing: .04em; pointer-events: none; }
+  color: var(--ink-secondary); letter-spacing: .04em; pointer-events: none; }
 .graph .g-axis-label span { color: var(--ink-secondary); }
 /* 値軸のタイトルは、その軸のラベル(値目盛)の真上に置く。
    左端の空き列に孤立して置くと、どの軸の説明か分からなくなる。 */
@@ -493,14 +493,14 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   background: var(--line-hairline); pointer-events: none; }
 .graph .g-val-tick span { position: absolute; right: calc(100% + var(--space-2)); top: -7px;
   font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
 /* 時刻目盛: 線は plot の高さを Filling 目盛ラベルは plot の内側の下に置く。
    ルーラーの 1 秒 major と一致する位置(0/25/50/75%)に打つ。 */
 .graph .g-time-tick { position: absolute; top: 0; bottom: 14px; width: 1px;
   background: var(--line-hairline); pointer-events: none; }
 .graph .g-time-tick span { position: absolute; bottom: -13px; left: 3px; z-index: 3; padding: 0 3px;
   background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
 .graph .g-readout { position: absolute; top: var(--space-1); z-index: 3; display: flex; gap: var(--space-2);
   padding: 2px var(--space-2); transform: translateX(-50%);
   background: var(--bg-overlay); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
@@ -563,6 +563,10 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .li .fdur, .footage .fdur { margin-left: var(--space-3); flex: none;
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* Render Queue の状態は dot だけに頼らず短い語で併記する。
+   dot の色だけでは queued/done の区別が読み取りにくい。 */
+.li .fstate { flex: none; margin-left: var(--space-3); font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-secondary); }
 .footage .fdur { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .label-bar { width: 3px; height: 14px; border-radius: 1px; flex: none; }
 
@@ -582,7 +586,7 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   padding: var(--space-3); }
 .cat .specimen.dark { background: var(--bg-panel); }
 .cat .specimen.flush { padding: 0; overflow: hidden; }
-.cat .spec-label { font-size: var(--text-2xs); color: var(--ink-tertiary); margin-bottom: var(--space-1);
+.cat .spec-label { font-size: var(--text-2xs); color: var(--ink-secondary); margin-bottom: var(--space-1);
   font-family: var(--font-mono); letter-spacing: .02em; }
 /* 同種の操作子を 1 つのまとまりとして折り返し対象にする。
    radio 群が行をまたいで分断されないようにする。 */
@@ -612,7 +616,7 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .swatch-cell { display: flex; flex-direction: column; gap: var(--space-1); align-items: stretch; }
 .swatch-cell .swatch { width: 100%; height: 40px; border-color: var(--line-strong); }
 .swatch-cell .swatch-name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
-.swatch-cell .swatch-hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.swatch-cell .swatch-hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
 /* 間隔の標本。bar の長さは実際の px(1:1)で描く。
    4px / 8px は裸のままだと長さが読めないため、
    同じ高さの track を敷いて「どこで終わるか」を比較できるようにする。 */
