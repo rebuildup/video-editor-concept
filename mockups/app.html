@@ -1621,9 +1621,9 @@ const MENUS = {
   ].join(''),
   viewer: [
     cmi('Free Transform', { kbd:'⌘T' }), cmi('Align'), '|',
-    cmi('Show Guides', { on: GUIDES }), cmi('Show Snapshot'), '|',
+    cmi('Show Guides', { on: GUIDES }), cmi('Show Snapshot', { on: VSNAP }), '|',
     '<div class="csec">RESOLUTION</div>',
-    cmi('Full', { on:true }), cmi('Half'), cmi('Quarter'), '|',
+    cmi('Full', { on: VRES === 'full' }), cmi('Half', { on: VRES === 'half' }), cmi('Quarter', { on: VRES === 'quarter' }), '|',
     cmi('Reset View'),
   ].join(''),
 };
