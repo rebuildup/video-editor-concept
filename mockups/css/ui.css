@@ -351,6 +351,13 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    時刻ラベルの文字を貫いて可読性を損なう。 */
 .tl-ticks .tick { z-index: 1; }
 .tl-ticks .workarea { z-index: 0; }
+/* time navigator は ruler と time graph の間に置く comp 全体のミニマップ。
+   work area と playhead を time graph と同じ時刻モデルで示す。 */
+.tl-nav { position: relative; height: 14px; border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-sunken); }
+.tl-nav-work { position: absolute; top: 3px; bottom: 3px; background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 2px; }
+.tl-nav-play { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--accent); }
 .tl-body { display: flex; flex: 1; min-height: 0; }
 .tl-head { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline);
   overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
