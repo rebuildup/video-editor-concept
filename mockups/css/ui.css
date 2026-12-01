@@ -295,6 +295,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .prop .p-stopwatch { width: var(--prop-affix-w); height: var(--prop-affix-w); color: var(--ink-tertiary);
   cursor: default; justify-self: center; }
 .prop .p-stopwatch.on { color: var(--accent); }
+/* 連続する prop 行は value の border 同士が接しないよう 1px 空ける */
+.prop + .prop { margin-top: 1px; }
 /* Section の外側にある単独のプロパティ行。Section body と同じ余白を持つ */
 .prop-row-block { padding: 0 var(--panel-pad) var(--space-2); }
 /* EffectHeader: enable checkbox → 名前 → (右) reset / close。
@@ -442,9 +444,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .layer-bar.selected .bar-label { color: var(--ink-primary); }
 /* audio bar は waveform の明るい stroke が下を走るため、label の下地を
    一段厚くしてコントラストを確保する。 */
-.layer-bar.audio .bar-label { background: linear-gradient(90deg,
-  color-mix(in srgb, var(--bg-panel) 94%, transparent) 0%,
-  color-mix(in srgb, var(--bg-panel) 94%, transparent) 78%, transparent 100%); }
+.layer-bar.audio .bar-label { top: var(--space-1); bottom: var(--space-1); width: max-content;
+  max-width: 70%; background: var(--bg-panel); border-radius: var(--radius-sm); }
 
 /* video レイヤーの bar は frame の連なりで中身を示す */
 .layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }

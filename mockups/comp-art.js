@@ -171,24 +171,30 @@
       <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
   };
 
-  /* RGB パレード。waveform と同じ時間軸で R/G/B を重ねる。 */
+  /* RGB パレード。waveform と同じ時間軸で R/G/B を縦 3 レーンに並べる。
+     各レーンが独立した 0-100 IRE スケールを持つ。 */
   const scopeParadeSvg = () => {
     const n = 64;
-    const channels = [
-      ['var(--danger)', 0.0], ['var(--ok)', 0.33], ['var(--accent)', 0.66],
+    const lanes = [
+      ['var(--danger)', 0, 1], ['var(--ok)', 33.34, 2], ['var(--accent)', 66.67, 3],
     ];
-    return channels.map(([color, phase]) => {
+    let out = '';
+    lanes.forEach(([color, top, li]) => {
+      const mid = top + 16.665;
       const pts = [];
       for (let i = 0; i < n; i++) {
         const p = i / n;
         const env = Math.sin(p * Math.PI) * 0.55 + 0.4;
-        const wob = 0.6 + 0.4 * Math.sin(p * 23.1 + phase * 9) * Math.sin(p * 5.7 + phase * 4);
+        const wob = 0.6 + 0.4 * Math.sin(p * 23.1 + li * 2.1) * Math.sin(p * 5.7 + li * 1.3);
         const v = Math.max(0.08, Math.min(0.95, env * wob));
-        pts.push(`${(p * 100).toFixed(2)},${(92 - v * 68).toFixed(2)}`);
+        pts.push(`${(p * 100).toFixed(2)},${(mid - (v - 0.5) * 26).toFixed(2)}`);
       }
-      return `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}"
-        stroke-width="0.8" opacity=".85" vector-effect="non-scaling-stroke"/>`;
-    }).join('');
+      out += `<line x1="0" y1="${top.toFixed(2)}" x2="100" y2="${top.toFixed(2)}"
+        stroke="var(--line-hairline)" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`;
+      out += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}"
+        stroke-width="0.9" opacity=".9" vector-effect="non-scaling-stroke"/>`;
+    });
+    return out;
   };
 
   /* luma histogram。0-100 IRE を 40 bin に集計した棒グラフ。
