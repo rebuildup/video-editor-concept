@@ -992,6 +992,7 @@ const graphEditor = () => {
       <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
       <button class="btn sm icon${GREF ? ' active' : ''}" data-gref aria-pressed="${GREF}" title="Show reference curve"><svg><use href="icons.svg#i-ref"/></svg></button>
       <button class="btn sm icon${GWAVE ? ' active' : ''}" data-gwave aria-pressed="${GWAVE}" title="Show audio waveform"><svg><use href="icons.svg#i-audio"/></svg></button>
+      <button class="btn sm icon${graphInterp() === 'ease' ? ' active' : ''}" data-gease aria-pressed="${graphInterp() === 'ease'}" title="Easy Ease selected keyframe"><svg><use href="icons.svg#i-ease"/></svg></button>
     </div>
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
@@ -1031,7 +1032,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1205,6 +1206,8 @@ document.querySelector('[data-gref]')?.addEventListener('click', () =>
   nav({ gref: GREF ? '' : '1' }));
 document.querySelector('[data-gwave]')?.addEventListener('click', () =>
   nav({ gwave: GWAVE ? '' : '1' }));
+document.querySelector('[data-gease]')?.addEventListener('click', () =>
+  nav({ interp: graphInterp() === 'ease' ? '' : 'ease' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
