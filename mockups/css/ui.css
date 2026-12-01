@@ -192,8 +192,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .li, .ti, .tr { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h);
   padding: 0 var(--space-2); cursor: default; position: relative; color: var(--ink-primary); }
 .li:hover, .ti:hover, .tr:hover { background: var(--bg-hover); }
-.li.selected, .ti.selected, .tr.selected { background: var(--accent-soft); }
-.li.selected::before, .ti.selected::before, .tr.selected::before {
+.li.selected, .ti.selected, .tr.selected, .footage.selected { background: var(--accent-soft); }
+.li.selected::before, .ti.selected::before, .tr.selected::before, .footage.selected::before {
   content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--accent); }
 .li.disabled, .ti.disabled, .tr.disabled { color: var(--ink-tertiary); cursor: default; }
 .ti .twirl { display: inline-flex; color: var(--ink-tertiary); transition: transform var(--motion-fast); }
@@ -648,6 +648,17 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   font-size: var(--text-2xs); color: var(--ink-secondary); }
 .footage .fdur { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .label-bar { width: 3px; height: 14px; border-radius: 1px; flex: none; }
+/* project panel の選択 item preview。AE の Project panel 上部にある
+   thumbnail + info area に相当し、一覧の選択状態を情報として固定する。 */
+.pselect { display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2); border-bottom: 1px solid var(--line-hairline); }
+.pselect .thumb { display: flex; align-items: center; justify-content: center;
+  background: var(--bg-sunken); border: 1px solid var(--line-hairline); }
+.pselect .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pselect .pname { font-size: var(--text-xs); font-weight: 600; color: var(--ink-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pselect .pmeta { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- catalog-specific ---------- */
 .cat { padding: var(--space-6) var(--space-8); display: flex; flex-direction: column; gap: var(--space-6); }
