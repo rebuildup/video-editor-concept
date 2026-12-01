@@ -1,7 +1,8 @@
-# r21 verification — release-0-1-0 @ 5dc50b7
+# r21 verification — release-0-1-0
 
-対象 SHA: 現行の画像は release HEAD `5dc50b7` 時点の mockups から撮影
-(`a590125` 以降 mockups に変更なし。初回撮影は `7b3a741`、PR #129 merge 後)。
+対象 SHA: 画像は release-0-1-0 の最新 mockups から継続的に再撮影しており、
+現行の webp は `bcc0955`(PR #161)時点の mockups に対応する。
+初回撮影は `7b3a741`、PR #129 merge 後。以降の修正 PR ごとに影響範囲を再撮影。
 撮影: `scripts/mockups/capture.sh` + playwright 追加 shot(deviceScaleFactor 1、可逆 WebP q100)。最新統合候補からの再現可能な撮影。
 
 ## r20 からの差分
