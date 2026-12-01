@@ -662,6 +662,7 @@
                 <div class="track">
                   <div class="layer-bar video" style="left:10%;width:70%;--lb:var(--label-1)">
                     <div class="trim l"></div><div class="trim r"></div>
+                    <div class="filmstrip" id="cat-fs-tl"></div>
                     <div class="kfd" style="left:35%"></div><div class="kfd sel" style="left:60%"></div>
                     <span class="bar-label">hero_001</span>
                   </div>
@@ -1061,6 +1062,8 @@
                   <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
                   <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art cat-th" data-kind="ridge"></span><span class="fname">hero_001.mov</span></div>
                   <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art cat-th" data-kind="studio"></span><span class="fname">interview_a.mov</span></div>
+                  <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
+                  <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span><span class="fname">ambient_loop.mp3</span></div>
                   <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Main_Comp</div>
                 </div>
               </div>
@@ -1081,8 +1084,10 @@
               <div class="right">
                 <div class="tabstrip">
                   <div class="tab active">Effect Controls</div>
+                  <div class="tab">Text</div>
+                  <div class="tab">Effects</div>
                   <div class="tab">Preview</div>
-                  <div class="tab">Render Queue</div>
+                  <div class="tab">Info</div>
                 </div>
                 <div class="panel-body" style="padding:var(--space-2)">
                   <div class="section">
@@ -1119,13 +1124,26 @@
                 </div>
                 <div class="tl-body">
                   <div class="tl-head">
+                    <div class="tl-row h-g"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Title — Title</span></div></div>
+                    <div class="tl-row h-g"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Shape — Logo</span></div></div>
+                    <div class="tl-row h-g"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">Grade</span></div></div>
                     <div class="tl-row h-v selected"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">hero_001</span></div></div>
                     <div class="tl-row h-a"><div class="head" style="width:100%"><span class="toggle"><svg><use href="icons.svg#i-eye"/></svg></span><svg class="twirl" style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg><span class="lname">ambient_loop</span></div></div>
                   </div>
                   <div class="tl-rows">
+                    <div class="tl-row h-g"><div class="track">
+                      <div class="layer-bar graphic" style="left:25%;width:50%;--lb:var(--label-2)"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Title — Title</span></div>
+                    </div></div>
+                    <div class="tl-row h-g"><div class="track">
+                      <div class="layer-bar graphic" style="left:30%;width:40%;--lb:var(--label-6)"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Shape — Logo</span></div>
+                    </div></div>
+                    <div class="tl-row h-g"><div class="track">
+                      <div class="layer-bar graphic" style="left:15%;width:70%;--lb:var(--label-4)"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Grade</span></div>
+                    </div></div>
                     <div class="tl-row h-v selected"><div class="track">
                       <div class="layer-bar video selected" style="left:10%;width:70%;--lb:var(--label-1)">
                         <div class="trim l"></div><div class="trim r"></div>
+                        <div class="filmstrip" id="cat-fs-app"></div>
                         <div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:55%"></div><div class="kfd" style="left:75%"></div>
                         <span class="bar-label">hero_001</span>
                       </div>
@@ -1175,6 +1193,8 @@
   document.getElementById('cat-vw-review').innerHTML = window.STRATA_COMP_ART({uid:'vwr'});
   document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
   document.getElementById('cat-wave-app').innerHTML = window.STRATA_WAVEFORM();
+  document.getElementById('cat-fs-tl').innerHTML = window.STRATA_FILMSTRIP('ridge', 8);
+  document.getElementById('cat-fs-app').innerHTML = window.STRATA_FILMSTRIP('ridge', 8);
 
   /* footage サムネイルと scopes trace は app と同じ生成器を使う。
      markup に scene の色や波形の点列を手書きすると app 側とずれる。 */
