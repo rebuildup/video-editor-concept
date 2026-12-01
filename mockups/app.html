@@ -1883,6 +1883,27 @@ if (QCTX && MENUS[QCTX]) {
     }));
   });
 })();
+
+/* ?play=1 のとき playhead を実時間で進める。frame 量子化して
+   playhead・navigator・statusbar・viewer の時刻を同じ値に揃える。
+   TIME_END で先頭へループ。作品の値変化は mockup の範囲外。
+   graph の g-readout は値が時刻に依存するため初期位置に留める。 */
+if (PLAYING) {
+  const statusTc = document.querySelector('.statusbar .num');
+  const viewerTc = document.querySelector('.tc');
+  let pt = PLAYHEAD_T;
+  setInterval(() => {
+    pt += 1 / FPS;
+    if (pt > TIME_END) pt = TIME_START;
+    pt = Math.round(pt * FPS) / FPS;
+    document.querySelectorAll('.playhead, .tl-nav-play').forEach(el => {
+      el.style.left = t2p(pt) + '%';
+    });
+    const label = axisLabel(pt);
+    if (statusTc) statusTc.textContent = label;
+    if (viewerTc) viewerTc.textContent = label;
+  }, Math.max(16, 1000 / FPS));
+}
 </script>
 </body>
 </html>
