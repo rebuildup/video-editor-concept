@@ -56,6 +56,9 @@
     (旧 key は小サイズで「斜めの印」にしか見えなかった)
   - ctx menu を `.tl-head` 内での右クリック時に head 列の右へ逃がし、
     選択行の label が menu に隠れないようにした(`?ctx=` 再現経路も同じ規則)
+- **第 8 回対応(PR #149)**: bg-overlay 上の ink-tertiary テキスト
+  (コントラスト 3.71:1)を ink-secondary(5.41:1)へ。menu shortcut/sub、
+  ctxmenu key hint/section header が対象。disabled 項目は tertiary 維持
 - **第 7 回レビュー対応(PR #144/#145)**:
   - video layer bar の filmstrip を抽象グラデーションから、Project の
     footage サムネイルと同じシーン定義(`SCENE_ART`/`sceneInner`)の
@@ -92,7 +95,8 @@
 - 第 6 回レビュー指摘(コントラスト・Render Queue 状態語・icon 判読性・
   ctx menu の label 遮蔽)→ PR #142 で対応済み
 - filmstrip の placeholder 感 → PR #144/#145 でシーン由来の frame 列に変更
-- **PR #139〜#145 後の codex 再レビューは未実施**(quota 枯渇、
+- 第 8 回対応(PR #149)も同様に未レビュー
+- **PR #139〜#149 後の codex 再レビューは未実施**(quota 枯渇、
   reset は 15:48 JST 頃。再開時は全 17 枚を対象にする)
 - 人間受入は未実施
 - `release-0-1-0` → `main` の merge・正式リリースは明示承認待ち
