@@ -1,48 +1,17 @@
 {
- "image": "cat-video-specific",
- "verdict": "request-changes",
- "defects": [
-  {
-   "severity": "major",
-   "area": "Defect",
-   "finding": "Defect (keyframe 補間 — graph editor の shape 編集): In all three mini-graph cards (bezier, linear, hold), the 'Scale (%)' label is stranded ~30% in from the left edge instead of aligning to an axis or card edge, while 'time (s)' sits in the far bottom-right corner. Because there are no axis lines, ticks, or grid framing, each curve floats in the middle third of a large empty black box with awkward horizontal dead space.",
-   "evidence": "Defect (keyframe 補間 — graph editor の shape 編集): In all three mini-graph cards (bezier, linear, hold), the 'Scale (%)' label is stranded ~30% in from the left edge instead of aligning to an axis or card edge, while 'time (s)' sits in the far bottom-right corner. Because there are no axis lines, ticks, or grid framing, each curve floats in the middle third of a large empty black box with awkward horizontal dead space."
-  },
-  {
-   "severity": "major",
-   "area": "Defect",
-   "finding": "Defect (graph-editor): The Y-axis labels (140–40) and 'Scale (%)' title are inset ~15% from the left edge of the panel with an unexplained empty dark void to their left (no property header column or divider). In addition, the X-axis tick labels (0s, 1s, 2s, 3s, 4s) sit above the bottom 40 gridline rather than below it, causing '0s' to crowd right against the '40' Y-axis label while 'time (s)' sits separately beneath the axis line.",
-   "evidence": "Defect (graph-editor): The Y-axis labels (140–40) and 'Scale (%)' title are inset ~15% from the left edge of the panel with an unexplained empty dark void to their left (no property header column or divider). In addition, the X-axis tick labels (0s, 1s, 2s, 3s, 4s) sit above the bottom 40 gridline rather than below it, causing '0s' to crowd right against the '40' Y-axis label while 'time (s)' sits separately beneath the axis line."
-  },
-  {
-   "severity": "minor",
-   "area": "Defect",
-   "finding": "Defect (bottom panel grid): Specimen cards within the same horizontal grid row do not share aligned bottom edges. In the first panel row, 'effects & presets' extends lower than 'preview', 'info', and 'render queue'; in the second row, 'scopes' extends noticeably lower than 'project panel'. Stretching cards to uniform row height (or standardizing specimen heights) is needed to satisfy shared-edge catalog alignment.",
-   "evidence": "Defect (bottom panel grid): Specimen cards within the same horizontal grid row do not share aligned bottom edges. In the first panel row, 'effects & presets' extends lower than 'preview', 'info', and 'render queue'; in the second row, 'scopes' extends noticeably lower than 'project panel'. Stretching cards to uniform row height (or standardizing specimen heights) is needed to satisfy shared-edge catalog alignment."
-  },
-  {
-   "severity": "minor",
-   "area": "Defect",
-   "finding": "Defect (scopes panel): The 'Vectorscope' plot renders as a very small square tucked into the upper-left corner, leaving roughly 75% of the row width as empty dead space. Below it, the 'Waveform (Luma · IRE)' graph has almost zero bottom padding, with its '0' baseline and lowest curve troughs pressing directly against the card's bottom border.",
-   "evidence": "Defect (scopes panel): The 'Vectorscope' plot renders as a very small square tucked into the upper-left corner, leaving roughly 75% of the row width as empty dead space. Below it, the 'Waveform (Luma · IRE)' graph has almost zero bottom padding, with its '0' baseline and lowest curve troughs pressing directly against the card's bottom border."
-  },
-  {
-   "severity": "minor",
-   "area": "Defect",
-   "finding": "Defect (preview & info panels): Configurable settings in PREVIEW (Resolution, Quality, Frame Rate) use the exact same plain dark inset value boxes—with no select chevrons or interactive cues—as read-only status/metadata fields (Cache: Ready and all rows in INFO), making interactive controls visually indistinguishable from static readouts.",
-   "evidence": "Defect (preview & info panels): Configurable settings in PREVIEW (Resolution, Quality, Frame Rate) use the exact same plain dark inset value boxes—with no select chevrons or interactive cues—as read-only status/metadata fields (Cache: Ready and all rows in INFO), making interactive controls visually indistinguishable from static readouts."
-  },
-  {
-   "severity": "minor",
-   "area": "Defect",
-   "finding": "Defect (timeline): Inside the 'ambient_loop' audio layer bar, the 'ambient_loop' text label overlaps the beginning of the waveform envelope, reducing legibility. Additionally, 'Anchor Point' omits the stopwatch icon present on 'Position', 'Scale', and 'Opacity' (even in an inactive state), creating a slight inconsistency in the property-row control column.",
-   "evidence": "Defect (timeline): Inside the 'ambient_loop' audio layer bar, the 'ambient_loop' text label overlaps the beginning of the waveform envelope, reducing legibility. Additionally, 'Anchor Point' omits the stopwatch icon present on 'Position', 'Scale', and 'Opacity' (even in an inactive state), creating a slight inconsistency in the property-row control column."
-  }
- ],
- "suggestions": [
-  "Suggestion (consistency & polish): Add a space before the parenthesis in the specimen heading 'viewer — review state(authoring との対比)'; unify search-bar placement between EFFECTS & PRESETS (full-width below header) and PROJECT (tightly packed inline in header); align timecode formatting across panels (e.g., INFO mixes '00:02:14:08' for Duration with '00:00-00:08' for In/Out); and consider pairing the two compact viewer state specimens (overlay and review state) side-by-side to reduce excess horizontal letterboxing."
- ],
- "summary": "Strong dark pro-tool aesthetic and authentic video-production specimens (composition viewer, timeline hierarchy/playhead, render queue, project panel), but changes are needed to fix graph-editor axis crowding and left-side dead space, unframed/misaligned keyframe interpolation mini-graphs, mismatched card heights across the bottom panel grid, scopes panel spacing/bottom-edge crowding, and read-only vs interactive value styling in Preview/Info.",
- "reviewer": "agy(local)/Gemini",
- "agyRun": "685b63be-aed4-42e7-b2bd-907558ef9e1a"
+  "image": "cat-video-specific.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Scopes panel, RGB Parade specimen",
+      "finding": "The RGB Parade uses an overlaid waveform layout, obscuring the expected side-by-side channel comparison.",
+      "evidence": "The red, green, and blue traces span the same plot width and cross one another repeatedly."
+    }
+  ],
+  "suggestions": [
+    "Place the authoring and review viewer specimens side by side at this width so the selection overlay can be compared at a glance.",
+    "Size the Project panel specimen closer to its file list. A large empty area extends below Main_Comp alongside the remaining scope plots."
+  ],
+  "summary": "The catalog has clear grouping and consistent alignment, while the RGB Parade specimen needs a layout that separates the channels."
 }

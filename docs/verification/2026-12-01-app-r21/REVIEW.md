@@ -231,5 +231,44 @@ app-finish は approve。cat-video-specific は新規指摘で request-changes
   正方形に収める必然。-waveform/parade/histogram が可変幅を担う
 - project panel の余白: grid stretch で card 下端を揃える設計の内側。
   内容追加は別途の情報設計判断が要る
-- RGB Parade の重ね描画: parade scope の定義そのもの(R/G/B を同一
-  横軸に重ねる)。分離描画は waveform scope の役割
+- RGB Parade の重ね描画: 当時は「parade の定義そのもの」と判断したが、
+  ラウンド 12 の codex レビュー(Adobe 公式 scope リファレンス引用)で
+  誤りと判明。parade は R/G/B を縦に並べた 3 レーンが正しく、
+  PR #171 で修正した
+
+## ラウンド 12(codex スポットレビュー、quota 回復後)
+
+6 枚(app-composite / app-finish / cat-primitives / cat-video-specific /
+cat-workspace / system-full)を codex で再レビュー。全て request-changes
+だったが、指摘の検証結果は以下の通り。
+
+### 修正済み(PR #171)
+
+- RGB Parade が 3ch を同一軸に重ねていた(agy・codex 双方が指摘。
+  ラウンド 11 の据置判断は誤り)→ comp-art.js の scopeParadeSvg を
+  縦 3 レーン構成へ修正。app / catalog 双方に反映
+- catalog appframe の keyed Position に keyframe affordance がない
+  → p-stopwatch on + key icon を付与
+- prop 行の value border が接して窮屈 → `.prop + .prop` に 1px gap
+- audio bar の label が waveform stroke に重なる → solid chip 化
+  (bar 内に inset した角丸 panel 色の下地)
+
+### 据置(理由)
+
+- app-composite の timeline に footage filmstrip / audio waveform が
+  見えない: composite preset は collapsed rows で 13 layer 全行を
+  表示するが、320px の panel 高では scroll が必要。全行可視は
+  情報密度と物理高のトレードオフであり、scrollbar は常時表示済み
+- Render Queue の button 高 20px vs spec 24px: `.btn.sm` は panel 内
+  compact button の既定サイズで、queue row の密度設計と整合。
+  トークン契約の変更は影響範囲が広いため据置
+- cat-primitives の empty-state specimen が行を占有:
+  grid の正常な充填結果であり、catalog の構造契約内
+- tooltip の 3 行 wrap: 内容("Render queued — ETA 04:32")が
+  specimen 幅を超えるだけで、折返し自体は仕様内
+- system-full の catalog timeline bar に filmstrip がない:
+  catalog specimen は構造説明用の簡易 bar であり、app 側の
+  filmstrip 実装(STRATA_THUMB_ART)は app.html が担う
+- Composite workspace sample の tab 構成: catalog appframe は
+  panel specimen であり、app の preset tab 定義(compTabs)とは
+  役割が異なる
