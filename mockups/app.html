@@ -53,6 +53,8 @@ const GFITSEL = ['1', 'true'].includes(Q.get('gfitsel') || '');
 const TNAV = ['1', 'true'].includes(Q.get('tnav') || '');
 /* project panel の選択 item。既定は hero_001.mov。?pitem= で footage / audio / comp を選ぶ。 */
 const PITEM = Q.get('pitem') || 'hero_001.mov';
+/* timeline の layer switches。既定 on。?tlops=0 で layer 行の操作列を隠す。 */
+const TLOPS = !['0', 'false', 'off'].includes((Q.get('tlops') || '').toLowerCase());
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -753,7 +755,7 @@ const trackCell = (r) => {
 const tlCore = (graph = false, collapsed = false) => {
   const rows = collapsed ? buildRows(true) : ROWS;
   return `
-  <div class="tl" style="flex:1;min-height:0">
+  <div class="tl${TLOPS ? '' : ' tl-no-ops'}" style="flex:1;min-height:0">
     <div class="tl-ruler"><div class="tl-corner"></div>
       <div class="tl-ticks">
         ${rulerTicks()}
@@ -772,6 +774,7 @@ const tlCore = (graph = false, collapsed = false) => {
           </div>
         </div>`}
     <div class="tl-foot">
+      <button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
       <span class="num">Frame Render Time: 13ms</span>
       <span class="num">Work Area ${axisLabel(WA_IN)}–${axisLabel(WA_OUT)}</span>
       <span class="spacer"></span>
@@ -1060,7 +1063,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1222,6 +1225,8 @@ document.querySelector('[data-snap]')?.addEventListener('click', () =>
   nav({ snap: SNAP ? '0' : '' }));
 document.querySelector('[data-markers]')?.addEventListener('click', () =>
   nav({ markers: MARKERS ? '' : '1' }));
+document.querySelectorAll('[data-tlops]').forEach(b =>
+  b.addEventListener('click', () => nav({ tlops: TLOPS ? '0' : '' })));
 document.querySelector('[data-unit]')?.addEventListener('click', () =>
   nav({ unit: TIME_UNIT === 'frames' ? '' : 'frames' }));
 document.querySelector('[data-tnav]')?.addEventListener('click', () =>
