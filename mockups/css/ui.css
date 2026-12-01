@@ -266,6 +266,14 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tscroll { display: flex; align-items: center; gap: var(--space-1); flex: 1; min-width: 0;
   overflow-x: auto; scrollbar-width: none; }
 .tscroll::-webkit-scrollbar { display: none; }
+/* toolbar の Aids dropdown。graph Options と同じ menu 構造を
+   toolbar 内へ置き、開いている aid があれば button を active にする。 */
+.tmenu { position: relative; display: inline-flex; }
+.tmenu .taids-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60;
+  display: none; }
+.tmenu.open .taids-menu { display: block; }
+.taids-menu .mitem { width: 100%; background: none; border: none; font: inherit;
+  color: inherit; cursor: pointer; text-align: left; }
 
 /* ---------- section / property ---------- */
 .section { border-bottom: 1px solid var(--line-hairline); }

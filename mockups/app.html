@@ -348,13 +348,18 @@ const toolbar = `
   <button class="btn sm${TIME_UNIT !== 'timecode' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT !== 'timecode'}"><svg><use href="icons.svg#i-time"/></svg>${TIME_UNIT === 'frames' ? 'Frames' : TIME_UNIT === 'count' ? 'Count' : TIME_UNIT === 'feet' ? 'Feet' : 'Unit'}</button>
   <button class="btn sm${VRES !== 'full' ? ' active' : ''}" data-vres aria-pressed="${VRES !== 'full'}"><svg><use href="icons.svg#i-res"/></svg>${VRES === 'full' ? 'Res' : VRES === 'half' ? 'Half' : 'Quarter'}</button>
   <button class="btn sm${TNAV ? ' active' : ''}" data-tnav aria-pressed="${TNAV}"><svg><use href="icons.svg#i-nav"/></svg>Navigator</button>
-  <button class="btn sm${VLOCK ? ' active' : ''}" data-vlock aria-pressed="${VLOCK}"><svg><use href="icons.svg#i-lock"/></svg>Lock</button>
-  <button class="btn sm${VCHAN ? ' active' : ''}" data-vchan aria-pressed="${!!VCHAN}"><svg><use href="icons.svg#i-scope"/></svg>${VCHAN ? 'Chan ' + VCHAN.toUpperCase() : 'Channel'}</button>
-  <button class="btn sm${VROI ? ' active' : ''}" data-vroi aria-pressed="${VROI}"><svg><use href="icons.svg#i-res"/></svg>ROI</button>
-  <button class="btn sm${VSNAP ? ' active' : ''}" data-vsnap aria-pressed="${VSNAP}"><svg><use href="icons.svg#i-camera"/></svg>Snapshot</button>
-  <button class="btn sm${VPATH ? ' active' : ''}" data-vpath aria-pressed="${VPATH}"><svg><use href="icons.svg#i-path"/></svg>Path</button>
-  <button class="btn sm${AORIENT ? ' active' : ''}" data-aorient aria-pressed="${AORIENT}"><svg><use href="icons.svg#i-rot"/></svg>Orient</button>
-  <button class="btn sm${VTAN ? ' active' : ''}" data-vtan aria-pressed="${VTAN}"><svg><use href="icons.svg#i-path"/></svg>Tangents</button>
+  <span class="tmenu">
+    <button class="btn sm${VLOCK || VCHAN || VROI || VSNAP || VPATH || AORIENT || VTAN ? ' active' : ''}" data-taids aria-pressed="${VLOCK || VCHAN || VROI || VSNAP || VPATH || AORIENT || VTAN}"><svg><use href="icons.svg#i-menu"/></svg>Aids</button>
+    <span class="menu taids-menu">
+      <button class="mitem" data-aid="vlock"><span class="check-slot">${VLOCK ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Lock Viewer</span></button>
+      <button class="mitem" data-aid="vchan"><span class="check-slot">${VCHAN ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Channel${VCHAN ? ': ' + VCHAN.toUpperCase() : ''}</span></button>
+      <button class="mitem" data-aid="vroi"><span class="check-slot">${VROI ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Region of Interest</span></button>
+      <button class="mitem" data-aid="vsnap"><span class="check-slot">${VSNAP ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Snapshot</span></button>
+      <button class="mitem" data-aid="vpath"><span class="check-slot">${VPATH ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Motion Path</span></button>
+      <button class="mitem" data-aid="aorient"><span class="check-slot">${AORIENT ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Auto-Orient</span></button>
+      <button class="mitem" data-aid="vtan"><span class="check-slot">${VTAN ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Velocity Tangents</span></button>
+    </span>
+  </span>
   <button class="btn sm${VLAYOUT ? ' active' : ''}" data-vlayout aria-pressed="${!!VLAYOUT}"><svg><use href="icons.svg#i-views"/></svg>${VLAYOUT === '4' ? '4 Views' : VLAYOUT === '2' ? '2 Views' : 'Layout'}</button>
   </div>
   <div class="seg">
@@ -1498,22 +1503,21 @@ document.querySelector('[data-vres]')?.addEventListener('click', () => {
 });
 document.querySelector('[data-tnav]')?.addEventListener('click', () =>
   nav({ tnav: TNAV ? '' : '1' }));
-document.querySelector('[data-vlock]')?.addEventListener('click', () =>
-  nav({ vlock: VLOCK ? '' : '1' }));
-document.querySelector('[data-vchan]')?.addEventListener('click', () => {
-  const order = ['', 'r', 'g', 'b', 'a'];
-  nav({ vchan: order[(order.indexOf(VCHAN) + 1) % order.length] });
+document.querySelector('[data-taids]')?.addEventListener('click', e => {
+  e.stopPropagation();
+  document.querySelector('.tmenu')?.classList.toggle('open');
 });
-document.querySelector('[data-vroi]')?.addEventListener('click', () =>
-  nav({ vroi: VROI ? '' : '1' }));
-document.querySelector('[data-vsnap]')?.addEventListener('click', () =>
-  nav({ vsnap: VSNAP ? '' : '1' }));
-document.querySelector('[data-vpath]')?.addEventListener('click', () =>
-  nav({ vpath: VPATH ? '' : '1' }));
-document.querySelector('[data-aorient]')?.addEventListener('click', () =>
-  nav({ aorient: AORIENT ? '' : '1' }));
-document.querySelector('[data-vtan]')?.addEventListener('click', () =>
-  nav({ vtan: VTAN ? '' : '1' }));
+document.querySelectorAll('[data-aid]').forEach(b =>
+  b.addEventListener('click', () => {
+    const k = b.dataset.aid;
+    if (k === 'vchan') {
+      const order = ['', 'r', 'g', 'b', 'a'];
+      nav({ vchan: order[(order.indexOf(VCHAN) + 1) % order.length] });
+      return;
+    }
+    const cur = { vlock: VLOCK, vroi: VROI, vsnap: VSNAP, vpath: VPATH, aorient: AORIENT, vtan: VTAN }[k];
+    nav({ [k]: cur ? '' : '1' });
+  }));
 document.querySelector('[data-vlayout]')?.addEventListener('click', () => {
   const order = ['', '2', '4'];
   nav({ vlayout: order[(order.indexOf(VLAYOUT) + 1) % order.length] });
@@ -1542,8 +1546,8 @@ document.querySelectorAll('[data-gopt]').forEach(b =>
     nav({ [k]: cur ? '' : '1' });
   }));
 document.addEventListener('click', e => {
-  if (!e.target.closest('.g-menu'))
-    document.querySelectorAll('.g-menu.open').forEach(m => m.classList.remove('open'));
+  if (!e.target.closest('.g-menu, .tmenu'))
+    document.querySelectorAll('.g-menu.open, .tmenu.open').forEach(m => m.classList.remove('open'));
 });
 document.querySelector('[data-gfit]')?.addEventListener('click', () =>
   nav({ gfit: GFIT ? '' : '1' }));
