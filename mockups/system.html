@@ -819,6 +819,19 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     </div>
 
     <div class="spec">
+      <div class="spec-label">viewer — motion path overlay</div>
+      <div class="specimen flush">
+        <div class="viewer" style="height:200px">
+          <div class="frame" id="cat-vw-path">
+            <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
+          </div>
+          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="tc">0:00:02:06</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
       <div class="spec-label">viewer — review state (authoring との対比)</div>
       <div class="specimen flush">
         <div class="viewer review" style="height:200px">
@@ -1282,6 +1295,10 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      authoring 側は vsel overlay を残すため先頭に差し込む。 */
   document.getElementById('cat-vw-author').insertAdjacentHTML('afterbegin',
     window.STRATA_COMP_ART({uid:'vwa'}));
+  /* motion path 標本も同じ作品を下敷きにし、path overlay は app の
+     ?vpath=1 と同じ class/viewBox 構造を静的に再現する。 */
+  document.getElementById('cat-vw-path').insertAdjacentHTML('afterbegin',
+    window.STRATA_COMP_ART({uid:'vwp'}));
   document.getElementById('cat-vw-review').innerHTML = window.STRATA_COMP_ART({uid:'vwr'});
   document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
   document.getElementById('cat-wave-app').innerHTML = window.STRATA_WAVEFORM();
