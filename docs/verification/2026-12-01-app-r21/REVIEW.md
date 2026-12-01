@@ -36,6 +36,11 @@
     引き締め、menubar dropdown stage を 480px に、button 標本の group 間隔を拡大、
     statusbar 標本の caption と Cache 表記を統一、wand icon を pen と区別できる
     杖+四芒星に再設計
+- **第 4 回レビュー対応**:
+  - menu 系標本(menubar dropdown + layer/property ctx menu)を 1 つの
+    span-all specimen に集約し、連続する空白帯を解消
+  - audio layer bar の label 下地を強化し waveform 越しの可読性を確保
+  - slider track を bg-raised に、scopes 標本の padding を project 標本と統一
 
 ## 検証(同 SHA で実施)
 
@@ -60,7 +65,10 @@
 ## 未実施の検証(明記)
 
 - 第 3 回レビュー(全 17 枚)実施済み。approve 12 / request-changes 5
-  (app-composite は scroll crop artifact として棄却済み、他 4 件は本ブランチで修正)
-- **第 3 回修正後の再レビューは未実施**(quota 状況次第で追実行)
+  (app-composite は scroll crop artifact として棄却済み、他 4 件は修正済み)
+- 第 4 回レビュー(修正 6 枚): app-review/system approve、cat-primitives/
+  cat-video-specific/cat-workspace/system-full は更に軽微な指摘 → 本ブランチで対応
+- **第 4 回修正後の再レビューは未実施**(収束傾向。残件は thumbnail の
+  placeholder 感・focus 状態標本など suggestion 級)
 - 人間受入は未実施
 - `release-0-1-0` → `main` の merge・正式リリースは明示承認待ち

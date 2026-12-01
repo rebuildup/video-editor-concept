@@ -284,15 +284,18 @@
       </div>
     </div>
 
+    <!-- menu 系の標本は 1 つの specimen に集約する。menubar dropdown と
+         context menu を別 specimen に分けると、列グリッドの中で
+         連続した空白帯ができて rhythm を壊す(レビュー指摘) -->
     <div class="spec span-all">
-      <div class="spec-label">menubar / menu — open state</div>
+      <div class="spec-label">menus — menubar ▸ File / layer ctx / property ctx</div>
       <div class="specimen flush">
         <div class="menubar">
           <span class="mi open">File</span><span class="mi">Edit</span><span class="mi">Composition</span>
           <span class="mi">Layer</span><span class="mi">Effect</span><span class="mi">View</span>
           <span class="mi">Window</span><span class="mi">Help</span>
         </div>
-        <div style="position:relative;height:168px;width:480px;padding:var(--space-3)">
+        <div style="position:relative;height:368px">
           <div class="menu" style="position:absolute;left:8px;top:8px">
             <div class="mitem"><span class="label">New Project</span><span class="shortcut">⌘N</span></div>
             <div class="mitem"><span class="label">Open Project…</span><span class="shortcut">⌘O</span></div>
@@ -302,45 +305,33 @@
             <div class="sep"></div>
             <div class="mitem"><span class="label">Close Project</span><span class="shortcut">⌘W</span></div>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">context-menu — 対象別・1 段</div>
-      <div class="specimen" style="width:max-content">
-        <div class="ctxmenu" style="min-width:220px">
-          <div class="cmi"><span class="ck"></span><span class="cl">Hide Layer</span><span class="ckbd">⇧⌘H</span></div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Solo</span><span class="ckbd">⌃M</span></div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Lock Layer</span></div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Shy</span></div>
-          <div class="csep"></div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Duplicate</span><span class="ckbd">⌘D</span></div>
-          <div class="cmi disabled"><span class="ck"></span><span class="cl">Split Layer</span><span class="ckbd">⌘K</span></div>
-          <div class="csep"></div>
-          <div class="cmi disabled"><span class="ck"></span><span class="cl">Pre-compose…</span></div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Rename Layer…</span></div>
-          <div class="csep"></div>
-          <div class="cmi disabled"><span class="ck"></span><span class="cl">Track Matte</span></div>
-          <div class="cmi disabled"><span class="ck"></span><span class="cl">Set Parent…</span></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">context-menu — property / interpolation</div>
-      <div class="specimen" style="width:max-content">
-        <div class="ctxmenu" style="min-width:220px">
-          <div class="cmi"><span class="ck"><svg style="width:11px;height:11px"><use href="icons.svg#i-key"/></svg></span><span class="cl">Keyframe Stopwatch</span><span class="ckbd">⇧⌘K</span></div>
-          <div class="csep"></div>
-          <div class="cmi disabled"><span class="ck"></span><span class="cl">Delete All Keyframes</span><span class="ckbd">⌥⌘K</span></div>
-          <div class="csep"></div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Show in Graph Editor</span></div>
-          <div class="csep"></div>
-          <div class="csec">INTERPOLATION</div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Linear</span></div>
-          <div class="cmi"><span class="ck"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="cl">Auto Bezier</span></div>
-          <div class="cmi"><span class="ck"></span><span class="cl">Hold</span></div>
+          <div class="ctxmenu" style="position:absolute;left:280px;top:8px;min-width:220px">
+            <div class="cmi"><span class="ck"></span><span class="cl">Hide Layer</span><span class="ckbd">⇧⌘H</span></div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Solo</span><span class="ckbd">⌃M</span></div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Lock Layer</span></div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Shy</span></div>
+            <div class="csep"></div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Duplicate</span><span class="ckbd">⌘D</span></div>
+            <div class="cmi disabled"><span class="ck"></span><span class="cl">Split Layer</span><span class="ckbd">⌘K</span></div>
+            <div class="csep"></div>
+            <div class="cmi disabled"><span class="ck"></span><span class="cl">Pre-compose…</span></div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Rename Layer…</span></div>
+            <div class="csep"></div>
+            <div class="cmi disabled"><span class="ck"></span><span class="cl">Track Matte</span></div>
+            <div class="cmi disabled"><span class="ck"></span><span class="cl">Set Parent…</span></div>
+          </div>
+          <div class="ctxmenu" style="position:absolute;left:540px;top:8px;min-width:220px">
+            <div class="cmi"><span class="ck"><svg style="width:11px;height:11px"><use href="icons.svg#i-key"/></svg></span><span class="cl">Keyframe Stopwatch</span><span class="ckbd">⇧⌘K</span></div>
+            <div class="csep"></div>
+            <div class="cmi disabled"><span class="ck"></span><span class="cl">Delete All Keyframes</span><span class="ckbd">⌥⌘K</span></div>
+            <div class="csep"></div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Show in Graph Editor</span></div>
+            <div class="csep"></div>
+            <div class="csec">INTERPOLATION</div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Linear</span></div>
+            <div class="cmi"><span class="ck"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="cl">Auto Bezier</span></div>
+            <div class="cmi"><span class="ck"></span><span class="cl">Hold</span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -846,7 +837,7 @@
 
     <div class="spec">
       <div class="spec-label">scopes</div>
-      <div class="specimen" style="width:260px;padding:var(--space-2)">
+      <div class="specimen" style="width:260px;padding:0">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Scopes</span></div>
           <div class="panel-body" style="display:flex;flex-direction:row;gap:var(--space-2);padding:var(--space-2)">
