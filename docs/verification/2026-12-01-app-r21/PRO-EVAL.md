@@ -1,6 +1,6 @@
 # r21 プロツール比較評価 — STRATA vs 実制作環境 baseline(更新版)
 
-対象: `docs/verification/2026-12-01-app-r21/`(release-0-1-0 @ `29d796d` 時点の mockups から再撮影。評価本文は `5dc50b7` 時点の画像に基づく。r21 中盤以降の scopes 追加・parade 3 レーン化・catalog 標本整合は REVIEW.md ラウンド 10-13 を参照)
+対象: `docs/verification/2026-12-01-app-r21/`(release-0-1-0 @ `0177bf0` 時点の mockups から再撮影。評価本文は `5dc50b7` 時点の画像に基づく。r21 中盤以降の scopes 追加・parade 3 レーン化・catalog 標本整合は REVIEW.md ラウンド 10-14 を参照)
 比較基準: `docs/research/pro-tool-ui-baseline.md`(AE / Figma / Blender / Cavalry)
 前版: `docs/verification/2026-11-30-app-r12/EVALUATION.md`(@ r12 時点)
 
