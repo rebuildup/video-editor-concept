@@ -38,6 +38,8 @@ const MARKERS = ['1', 'true'].includes(Q.get('markers') || '');
 const TIME_UNIT = Q.get('unit') === 'frames' ? 'frames' : 'timecode';
 /* graph の layer in/out marker。既定 off で、?ginout=1 のときだけ対象 layer の範囲を出す。 */
 const GINOUT = ['1', 'true'].includes(Q.get('ginout') || '');
+/* graph の fit view。既定 off で、?gfit=1 のとき value graph の縦軸を keyframe 値域へ寄せる。 */
+const GFIT = ['1', 'true'].includes(Q.get('gfit') || '');
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -798,6 +800,13 @@ const graphEditor = () => {
     }
     VMIN = 0; VMAX = Math.max(smax * 1.2, 1);
   }
+  /* fit は value graph の縦軸を keyframe 値域へ寄せる。speed は実測 scale を維持。 */
+  if (gmode === 'value' && GFIT) {
+    const vs = pts.map(p => p.v);
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    const pad = Math.max((hi - lo) * 0.15, 1);
+    VMIN = lo - pad; VMAX = hi + pad;
+  }
   const valOf = (t) => gmode === 'speed' ? speedAt(t) : valueAt(t);
   /* 値域は plot の上 84% に収める。下端 12% は時刻目盛ラベルの帯で、
      speed=0 の keyframe がラベルに重なるのを構造的に防ぐ。 */
@@ -940,6 +949,7 @@ const graphEditor = () => {
       <button class="btn sm icon" data-ksel="-1" title="Previous keyframe"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
       <button class="btn sm icon" data-ksel="1" title="Next keyframe"><svg><use href="icons.svg#i-chev-r"/></svg></button>
       <button class="btn sm icon${GINOUT ? ' active' : ''}" data-ginout aria-pressed="${GINOUT}" title="Show layer in/out"><svg><use href="icons.svg#i-layer"/></svg></button>
+      <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
     </div>
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
@@ -977,7 +987,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1143,6 +1153,8 @@ document.querySelector('[data-unit]')?.addEventListener('click', () =>
   nav({ unit: TIME_UNIT === 'frames' ? '' : 'frames' }));
 document.querySelector('[data-ginout]')?.addEventListener('click', () =>
   nav({ ginout: GINOUT ? '' : '1' }));
+document.querySelector('[data-gfit]')?.addEventListener('click', () =>
+  nav({ gfit: GFIT ? '' : '1' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
