@@ -958,6 +958,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${tc(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
