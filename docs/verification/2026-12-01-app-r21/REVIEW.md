@@ -324,3 +324,10 @@ appframe specimen 単体を切り出して agy レビュー。request-changes
 
 - workarea 帯と timecode chip の見え方: app と同一構造であり
   specimen 固有の欠陥ではない
+
+### 補足(ラウンド 14 検証状況)
+
+appframe 修正後の再レビューは MiniMax reviewer が応答せず打ち切り
+(48 分無出力)。修正内容は DOM 実測で確認済み(head/track 5/5 行・
+行高一致・prop 7 行・type icon 5 種・pageerror 0)。codex quota は
+2026-12-07 まで枯渇のため、外部再レビューは回復後に持ち越す。
