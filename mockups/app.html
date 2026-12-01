@@ -75,6 +75,13 @@ const PITEM = Q.get('pitem') || 'hero_001.mov';
    folder group 内だけを並べ替え、既定は folder 順を維持する。 */
 const PSORT = ['name', 'type', 'size', 'duration'].includes(Q.get('psort')) ? Q.get('psort') : '';
 const PDIR = Q.get('pdir') === 'desc' ? 'desc' : 'asc';
+/* project panel の Columns 表示。?pcols=name,size のように部分集合を指定する。
+   既定と不正値は全列(name,type,size,duration)を維持する。 */
+const PCOLALL = ['name', 'type', 'size', 'duration'];
+const PCOLSET = (() => {
+  const v = (Q.get('pcols') || '').split(',').map(s => s.trim()).filter(c => PCOLALL.includes(c));
+  return v.length ? v : PCOLALL;
+})();
 /* timeline の layer switches。既定 on。?tlops=0 で layer 行の操作列を隠す。 */
 const TLOPS = !['0', 'false', 'off'].includes((Q.get('tlops') || '').toLowerCase());
 /* timeline の transfer controls / in-out-duration-stretch 列。既定 on。
@@ -335,6 +342,7 @@ const PROJECT_ITEMS = [
 ];
 const PGROUPS = [['Footage', 'footage'], ['Audio', 'audio'], ['Comps', 'comp']];
 const PCOLS = [['name', 'Name', 'fname'], ['type', 'Type', 'ftype'], ['size', 'Size', 'fsize'], ['duration', 'Duration', 'fdur']];
+const PCOLS_VIS = PCOLS.filter(([k]) => PCOLSET.includes(k));
 /* comp tab の選択。既定 Title_Sequence。?ctab= で active tab を切り替える。 */
 const CTABS = ['Title_Sequence', 'Lower_Third', 'Social_Cut'];
 const CTAB = CTABS.includes(Q.get('ctab')) ? Q.get('ctab') : 'Title_Sequence';
@@ -367,7 +375,7 @@ const psortItems = (items) => {
   const dir = PDIR === 'desc' ? -1 : 1;
   return [...items].sort((a, b) => dir * c(a, b));
 };
-const pRow = (it) => `<div class="footage${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.thumb ? ' art' : ''}"${it.thumb ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.thumb ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fname">${it.name}</span><span class="ftype">${it.type}</span><span class="fsize">${it.size}</span><span class="fdur">${it.duration}</span></div>`;
+const pRow = (it) => `<div class="footage${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.thumb ? ' art' : ''}"${it.thumb ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.thumb ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fname">${it.name}</span>${PCOLSET.includes('type') ? `<span class="ftype">${it.type}</span>` : ''}${PCOLSET.includes('size') ? `<span class="fsize">${it.size}</span>` : ''}${PCOLSET.includes('duration') ? `<span class="fdur">${it.duration}</span>` : ''}</div>`;
 
 const projectPanel = `
 <div class="panel project-panel" style="width:280px;flex:none">
@@ -380,7 +388,7 @@ const projectPanel = `
       <span class="thumb${PSEL.kind === 'footage' ? ' art' : ''}" style="width:64px;height:36px">${PSEL.kind === 'footage' ? STRATA_THUMB_ART(PSEL.thumb) : `<svg style="width:18px;height:18px;color:var(--ink-tertiary)"><use href="icons.svg#${PSEL.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span>
       <span class="meta"><span class="pname">${PSEL.name}</span><span class="pmeta">${PSEL.type} · ${PSEL.size} · ${PSEL.duration}</span></span>
     </div>
-    <div class="footage pcols" style="padding-left:22px"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span>${PCOLS.map(([k, label, cls]) => `<button class="pcol ${cls}${PSORT === k ? ' active' : ''}" data-psort="${k}" aria-pressed="${PSORT === k}">${label}${PSORT === k ? `<i class="pdir">${PDIR === 'desc' ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div>
+    <div class="footage pcols" style="padding-left:22px"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span>${PCOLS_VIS.map(([k, label, cls]) => `<button class="pcol ${cls}${PSORT === k ? ' active' : ''}" data-psort="${k}" aria-pressed="${PSORT === k}">${label}${PSORT === k ? `<i class="pdir">${PDIR === 'desc' ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div>
     ${PGROUPS.map(([label, kind], gi) => `<div class="ti"${gi ? ' style="margin-top:var(--space-2)"' : ''}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>${label}</div>
     ${psortItems(PROJECT_ITEMS.filter(i => i.kind === kind)).map(pRow).join('')}`).join('')}
   </div>
@@ -1193,7 +1201,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
