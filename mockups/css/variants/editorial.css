@@ -1,0 +1,181 @@
+/* Editorial variant — 長時間の集中作業を前提に、面の明度差と角丸で
+   静かな階層を作る。密度は baseline より下げ、値の箱ではなく罫線で
+   property を読ませる。 */
+body.variant-editorial {
+  --bg-app: #1a1c21;
+  --bg-panel: #21242b;
+  --bg-raised: #292d36;
+  --bg-hover: #333845;
+  --bg-sunken: #14161b;
+  --bg-overlay: #2c303a;
+  --line-hairline: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink-primary: #eef0f4;
+  --ink-secondary: #b6bac4;
+  --ink-tertiary: #7f8590;
+  --accent: #7fd8c9;
+  --accent-soft: rgba(127, 216, 201, 0.14);
+  --accent-line: rgba(127, 216, 201, 0.42);
+  --ok: #5fcf8e;
+  --warning: #e0a458;
+  --danger: #ef7a6d;
+  --panel-pad: 12px;
+  --panel-head-pad: 12px;
+  --menubar-h: 30px;
+  --toolbar-h: 44px;
+  --panel-head-h: 34px;
+  --tabstrip-h: 30px;
+  --control-h-sm: 22px;
+  --control-h: 26px;
+  --row-h: 26px;
+  --tl-row-h-sub: 22px;
+  --tl-row-h-graphic: 40px;
+  --tl-row-h-audio: 52px;
+  --tl-row-h-video: 72px;
+  --tl-bar-h-graphic: 36px;
+  --tl-bar-h-audio: 44px;
+  --tl-bar-h-video: 64px;
+  --ruler-h: 26px;
+  --head-w: 244px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --text-2xs-lh: 14px;
+  --text-xs: 12px;
+  --text-xs-lh: 18px;
+  --text-sm: 13px;
+  --text-sm-lh: 20px;
+  --text-md: 14px;
+  --text-md-lh: 22px;
+  --text-lg: 17px;
+  --text-lg-lh: 26px;
+  --text-xl: 22px;
+  --text-xl-lh: 30px;
+}
+
+body.variant-editorial .panel-head .title,
+body.variant-editorial .section > .s-head .title,
+body.variant-editorial .effect-head .ename {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-primary);
+}
+
+body.variant-editorial .tabstrip {
+  background: var(--bg-panel);
+}
+
+body.variant-editorial .tab {
+  border-right: none;
+  border-bottom: 2px solid transparent;
+  padding: 0 var(--space-3);
+}
+
+body.variant-editorial .tab.active {
+  background: var(--bg-panel);
+  box-shadow: none;
+  border-bottom-color: var(--accent);
+}
+
+body.variant-editorial .btn,
+body.variant-editorial .input,
+body.variant-editorial .select,
+body.variant-editorial .icon-btn {
+  border-radius: var(--radius-sm);
+}
+
+body.variant-editorial .icon-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+body.variant-editorial .toolgroup {
+  border-radius: 8px;
+  padding: 2px;
+}
+
+body.variant-editorial .seg {
+  border-radius: 8px;
+}
+
+body.variant-editorial .prop .p-value {
+  height: 24px;
+  padding: 0 var(--space-1);
+  background: var(--bg-app);
+  border: 1px solid transparent;
+  border-bottom-color: var(--line-hairline);
+  border-radius: 0;
+}
+
+body.variant-editorial .prop .p-value:hover {
+  background: var(--bg-hover);
+}
+
+body.variant-editorial .prop .p-value.keyed {
+  color: var(--accent);
+  border-color: transparent;
+  box-shadow: inset 0 -1px 0 var(--accent-line);
+}
+
+body.variant-editorial .footage {
+  height: 34px;
+}
+
+body.variant-editorial .footage .thumb {
+  width: 56px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+
+body.variant-editorial .layer-bar {
+  border-color: transparent;
+  border-radius: 5px;
+}
+
+body.variant-editorial .layer-bar.selected {
+  border-color: var(--accent);
+}
+
+body.variant-editorial .layer-bar .bar-label {
+  background: var(--bg-panel);
+  border-radius: 4px;
+  padding: 0 var(--space-1);
+  margin-left: 0;
+}
+
+body.variant-editorial .kfd {
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+body.variant-editorial .kfd.sel {
+  background: var(--accent);
+}
+
+body.variant-editorial .viewer .frame {
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+
+body.variant-editorial .viewer .tc,
+body.variant-editorial .viewer .res,
+body.variant-editorial .viewer .vstate {
+  border-radius: 999px;
+  background: rgba(20, 22, 27, 0.78);
+}
+
+body.variant-editorial .menu,
+body.variant-editorial .ctxmenu,
+body.variant-editorial .popover {
+  border-radius: var(--radius-md);
+}
+
+body.variant-editorial .dialog {
+  border-radius: var(--radius-lg);
+}
+
+body.variant-editorial .statusbar {
+  height: 24px;
+  padding: 0 var(--panel-head-pad);
+}

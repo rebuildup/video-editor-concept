@@ -5,6 +5,9 @@
 <title>STRATA — Component Catalog</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/variants/editorial.css">
+<link rel="stylesheet" href="css/variants/precision.css">
+<link rel="stylesheet" href="css/variants/workbench.css">
 <script src="comp-art.js"></script>
 <style>
   body { overflow: auto; }
@@ -16,6 +19,15 @@
 </style>
 </head>
 <body>
+<script>
+/* app.html と同じく既定は選定方向の precision。比較用に
+   ?variant=baseline|editorial|workbench を受け付ける。 */
+const CAT_VARIANT = ['baseline', 'editorial', 'precision', 'workbench']
+  .includes(new URLSearchParams(location.search).get('variant'))
+  ? new URLSearchParams(location.search).get('variant') : 'precision';
+document.body.classList.add(`variant-${CAT_VARIANT}`);
+document.documentElement.dataset.variant = CAT_VARIANT;
+</script>
 <svg style="display:none"><use href="icons.svg#i-play"/></svg>
 <object data="icons.svg" type="image/svg+xml" style="display:none"></object>
 <div class="cat">

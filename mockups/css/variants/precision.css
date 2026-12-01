@@ -1,0 +1,123 @@
+/* Precision variant — instrument密度を上げ、数値と時間をmonoへ寄せる。
+   baseline の行モデルは保ち、token と部品の視覚重量だけを変える。 */
+body.variant-precision {
+  --bg-app: #0a0c0f;
+  --bg-panel: #101318;
+  --bg-raised: #171c23;
+  --bg-hover: #1e242e;
+  --bg-sunken: #06080b;
+  --bg-overlay: #151b22;
+  --line-hairline: rgba(178, 220, 255, 0.08);
+  --line-strong: rgba(178, 220, 255, 0.17);
+  --ink-primary: #dce8f5;
+  --ink-secondary: #8fa3b8;
+  --ink-tertiary: #66788d;
+  --accent: #5fd0ff;
+  --accent-soft: rgba(95, 208, 255, 0.14);
+  --accent-line: rgba(95, 208, 255, 0.42);
+  --ok: #58d68d;
+  --warning: #f0b95a;
+  --danger: #ff7a70;
+  --label-1: #7f9cc4;
+  --label-2: #8f8a68;
+  --label-3: #74a583;
+  --label-4: #9c6f88;
+  --label-5: #6f95a8;
+  --label-6: #a68a58;
+  --label-7: #7a7fa3;
+  --label-8: #9a6f68;
+  --panel-pad: 8px;
+  --panel-head-pad: 8px;
+  --menubar-h: 28px;
+  --toolbar-h: 40px;
+  --panel-head-h: 32px;
+  --tabstrip-h: 28px;
+  --control-h-sm: 20px;
+  --control-h: 24px;
+  --row-h: 24px;
+  --tl-row-h-sub: 18px;
+  --tl-row-h-graphic: 34px;
+  --tl-row-h-audio: 46px;
+  --tl-row-h-video: 62px;
+  --tl-bar-h-graphic: 30px;
+  --tl-bar-h-audio: 38px;
+  --tl-bar-h-video: 54px;
+  --ruler-h: 24px;
+  --head-w: 236px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+}
+
+body.variant-precision .panel-head .title,
+body.variant-precision .section > .s-head .title,
+body.variant-precision .effect-head .ename {
+  font-family: var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+body.variant-precision .prop .p-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body.variant-precision .prop .p-value {
+  border-radius: 2px;
+  background: var(--bg-sunken);
+  border-color: var(--line-hairline);
+}
+
+body.variant-precision .prop .p-value.keyed {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+body.variant-precision .layer-bar {
+  border-radius: 1px;
+  border-color: rgba(178, 220, 255, 0.16);
+}
+
+body.variant-precision .kfd {
+  width: 7px;
+  height: 7px;
+}
+
+body.variant-precision .graph .gpt {
+  width: 7px;
+  height: 7px;
+}
+
+body.variant-precision .tl-ticks .tick span,
+body.variant-precision .viewer .tc,
+body.variant-precision .viewer .res {
+  font-size: var(--text-2xs);
+}
+
+body.variant-precision .viewer .tc,
+body.variant-precision .viewer .res,
+body.variant-precision .viewer .vstate {
+  border: 1px solid var(--line-hairline);
+  background: rgba(6, 8, 11, 0.86);
+}
+
+body.variant-precision .btn,
+body.variant-precision .input,
+body.variant-precision .select,
+body.variant-precision .seg button {
+  border-radius: 2px;
+}
+
+body.variant-precision .toolgroup {
+  border-radius: 2px;
+  background: var(--bg-sunken);
+}
+
+body.variant-precision .menu,
+body.variant-precision .ctxmenu,
+body.variant-precision .popover,
+body.variant-precision .dialog {
+  border-radius: var(--radius-md);
+}

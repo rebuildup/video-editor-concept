@@ -5,6 +5,9 @@
 <title>STRATA — Main_Comp</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/variants/editorial.css">
+<link rel="stylesheet" href="css/variants/precision.css">
+<link rel="stylesheet" href="css/variants/workbench.css">
 <style>
   body { overflow: hidden; }
   .graphmini { position: absolute; inset: 0; }
@@ -16,6 +19,14 @@
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const Q = new URLSearchParams(location.search);
+/* 視覚設計案の比較用 variant。既定は選定方向の precision で、
+   baseline は r21 の構造・見た目を ?variant=baseline で再現する。
+   variant ごとの差は CSS token/部品規約と、workbench のような
+   panel 配置の違いに限定し、timeline/head-track/prop の行モデルは共有する。 */
+const VARIANT_NAMES = new Set(['baseline', 'editorial', 'precision', 'workbench']);
+const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'precision';
+document.body.classList.add(`variant-${VARIANT}`);
+document.documentElement.dataset.variant = VARIANT;
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -215,7 +226,7 @@ const toolbar = `
 /* footage のサムネイルと filmstrip のシーン art は comp-art.js の
    STRATA_THUMB_ART / STRATA_SCENE_INNER が正本(app と catalog で共有)。 */
 const projectPanel = `
-<div class="panel" style="width:280px;flex:none">
+<div class="panel project-panel" style="width:280px;flex:none">
   <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
     <button class="icon-btn sm"><svg><use href="icons.svg#i-plus"/></svg></button>
     <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search"></div>
@@ -453,7 +464,7 @@ const renderPanel = `
    「どちらが有効なタブか」が読めなくなる。 */
 const previewPanel = `
 <div class="tabstrip"><div class="tab active">Preview</div></div>
-<div class="panel-body" style="padding:var(--space-2);flex:none">
+<div class="panel-body" style="padding:var(--panel-pad);flex:none">
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value editable">Full<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value editable">Draft<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value editable">29.97<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
@@ -494,7 +505,7 @@ const LAYERS = [
   { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0 },
   { kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4 },
   { kind:'g', icon:'i-type',  name:'Text — Title', label:1,         cls:'selected', in:0.6, out:3.4,
-    solo:1, parent:'Null — TitleRig',
+    parent:'Null — TitleRig',
     groups:[
       { name:'Transform', open:true, props:[
         { name:'Anchor Point', v:'960, 540' },
@@ -540,6 +551,13 @@ const LAYERS = [
     kf:[{p:0.6}] },
   { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9 },
 ];
+/* Solo は既定状態ではなく操作状態として再現する。通常の composite 画像は
+   全層を映し、?solo=<layer name> の時だけ対象層へ solo を立てる。 */
+const SOLO_NAME = Q.get('solo') || '';
+if (SOLO_NAME) {
+  const soloLayer = LAYERS.find(l => l.name === SOLO_NAME);
+  if (soloLayer) soloLayer.solo = 1;
+}
 const ROW_H = { g:'h-g', n:'h-g', v:'h-v', a:'h-a' };
 const BAR_T = { g:'graphic', n:'null', v:'video', a:'audio' };
 
@@ -980,8 +998,55 @@ function stageReview(){
   </div>${statusbar}`;
 }
 
-const stages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};
-document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage]||stageComposite)();
+/* workbench variant は素材 rail を全高に保ち、viewer と時間軸を center
+   column に閉じ込める。素材一覧と編集面を分け、右カラムは inspector に
+   専念させる。行モデル・時刻モデル・操作列は baseline と共有する。 */
+const wbCenter = (top, bottom) => `
+<div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+  ${top}
+  ${bottom ? `<div class="splitter v"></div>${bottom}` : ''}
+</div>`;
+const wbShell = (center, right) => `
+<div class="dock"><div class="main">
+  ${projectPanel}
+  <div class="splitter h"></div>
+  ${center}
+  <div class="splitter h"></div>
+  ${right}
+</div></div>${statusbar}`;
+
+function stageWorkbenchComposite(){
+  return wbShell(
+    wbCenter(`${compTabs}${viewer()}`, timeline(false, true)),
+    `<div class="right panel" style="width:320px;flex:none">${effectControls}</div>`);
+}
+function stageWorkbenchAnimate(){
+  return wbShell(
+    wbCenter(`${compTabs}${viewer()}`, timeline(true)),
+    `<div class="right panel" style="width:320px;flex:none">${effectControls}</div>`);
+}
+function stageWorkbenchFinish(){
+  return wbShell(
+    wbCenter(`${compTabs}${viewer(false)}`,
+      `<div style="height:196px;flex:none">${scopesPanel}</div>`),
+    `<div class="right panel" style="width:300px;flex:none">${renderPanel}</div>`);
+}
+function stageWorkbenchReview(){
+  return wbShell(
+    wbCenter(`${compTabs}${viewer(false)}`,
+      `<div class="panel" style="height:320px;flex:none">
+        <div class="panel-head"><span class="title">Timeline — review</span></div>
+        ${tlCore(false)}
+      </div>`),
+    `<div class="right panel" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>`);
+}
+
+const baseStages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};
+const wbStages = {composite:stageWorkbenchComposite, animate:stageWorkbenchAnimate,
+  finish:stageWorkbenchFinish, review:stageWorkbenchReview};
+const stages = VARIANT === 'workbench' ? wbStages : baseStages;
+const fallback = VARIANT === 'workbench' ? stageWorkbenchComposite : stageComposite;
+document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage] || fallback)();
 
 /* head 列と track 列は別々の scroll container。行高が一致していても
    scroll がずれると対応が崩れるため、scrollTop を同期する。
