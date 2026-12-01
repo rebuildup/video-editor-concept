@@ -30,6 +30,8 @@ document.documentElement.dataset.variant = VARIANT;
 /* viewer guides は制作中の基準枠で、通常の合成状態とは別の操作状態。
    review / output preview には出さない。 */
 const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
+/* transparency grid は authoring viewer の表示切替。既定 off で、?vgrid=1 のときだけ出す。 */
+const VGRID = ['1', 'true'].includes(Q.get('vgrid') || '');
 /* snapping は既定 on。?snap=0 で off にし、Snap control と実際の吸着を一致させる。 */
 const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
 /* comp markers は ruler 上の注釈。既定 off で、?markers=1 のときだけ出す。 */
@@ -259,6 +261,7 @@ const toolbar = `
   </div>
   <span class="tsep"></span>
   <button class="btn sm${GUIDES ? ' active' : ''}" data-guides aria-pressed="${GUIDES}"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
+  <button class="btn sm${VGRID ? ' active' : ''}" data-vgrid aria-pressed="${VGRID}"><svg><use href="icons.svg#i-grid"/></svg>Grid</button>
   <button class="btn sm${MARKERS ? ' active' : ''}" data-markers aria-pressed="${MARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Markers</button>
   <button class="btn sm${TIME_UNIT === 'frames' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT === 'frames'}"><svg><use href="icons.svg#i-time"/></svg>Frames</button>
   <button class="btn sm${TIME_UNIT === 'count' ? ' active' : ''}" data-unit-count aria-pressed="${TIME_UNIT === 'count'}"><svg><use href="icons.svg#i-frame"/></svg>Count</button>
@@ -367,6 +370,7 @@ const guidesOverlay = () => `
 
 const viewer = (authoring = true) => `
 <div class="viewer${authoring ? '' : ' review'}">
+  ${authoring && VGRID ? '<div class="checker"></div>' : ''}
   <div class="frame"${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
     ${authoring && GUIDES ? guidesOverlay() : ''}
     ${authoring ? `<div class="vsel" id="vsel" style="${vselBox()}">
@@ -1066,7 +1070,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1224,6 +1228,8 @@ const nav = (params) => {
 };
 document.querySelector('[data-guides]')?.addEventListener('click', () =>
   nav({ guides: GUIDES ? '' : '1' }));
+document.querySelector('[data-vgrid]')?.addEventListener('click', () =>
+  nav({ vgrid: VGRID ? '' : '1' }));
 document.querySelector('[data-snap]')?.addEventListener('click', () =>
   nav({ snap: SNAP ? '0' : '' }));
 document.querySelector('[data-markers]')?.addEventListener('click', () =>
