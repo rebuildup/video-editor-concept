@@ -14,19 +14,20 @@
     const uid = o.uid || 'a';
     /* xf: graph editor が編集している Text — Title の評価済み transform。
        { s: scale(1=100%), o: opacity(1=100%), dx/dy: position X/Y のずれ
-       (px, comp 座標) }。
+       (px, comp 座標), rot: auto-orient の角度(deg, comp 座標の時計回り正) }。
        scale の中心は lockup 自身の視覚中心(≈530,540)に取る。
        anchor point の値(960,540)は comp 中央で、そこを中心に拡縮すると
        文字が canvas 外へ振り出される。text layer の anchor は内容中心に
        あると読むのが妥当。
        未指定の標本(catalog 等)は恒等変換で従来どおり静的。 */
     const xf = o.xf || {};
-    const xs = xf.s ?? 1, xo = xf.o ?? 1, xd = xf.dx ?? 0, yd = xf.dy ?? 0;
+    const xs = xf.s ?? 1, xo = xf.o ?? 1, xd = xf.dx ?? 0, yd = xf.dy ?? 0,
+          rot = xf.rot ?? 0;
     /* solo: AE と同じく、solo された層以外は作品から消える。
        背景・ロワーサード・slate は全て非 solo 層なので、
        solo 中は地だけが残る。vig・grain は仕上げなので残す。 */
     const bgOp = xf.solo ? 0 : 1, fgOp = xf.solo ? 0 : 1;
-    const xform = `translate(${xd} ${yd}) translate(530 540) scale(${xs}) translate(-530 -540)`;
+    const xform = `translate(${xd} ${yd}) translate(530 540) rotate(${rot}) scale(${xs}) translate(-530 -540)`;
     return `
 <svg viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
   <defs>
