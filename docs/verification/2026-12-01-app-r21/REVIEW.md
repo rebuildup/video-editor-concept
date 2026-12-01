@@ -85,6 +85,26 @@
 
 17 枚: app 4 ステージ、ctx menu×2、graph×3、index、system viewport/full、cat 5 セクション。
 
+## 画像リンク(release-0-1-0 HEAD 時点)
+
+- [app-animate.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-animate.webp)
+- [app-composite.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-composite.webp)
+- [app-ctx-layer.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-ctx-layer.webp)
+- [app-ctx-prop.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-ctx-prop.webp)
+- [app-finish.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-finish.webp)
+- [app-graph-hold.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-graph-hold.webp)
+- [app-graph-position.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-graph-position.webp)
+- [app-graph-speed.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-graph-speed.webp)
+- [app-review.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/app-review.webp)
+- [cat-composites.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/cat-composites.webp)
+- [cat-foundations.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/cat-foundations.webp)
+- [cat-primitives.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/cat-primitives.webp)
+- [cat-video-specific.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/cat-video-specific.webp)
+- [cat-workspace.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/cat-workspace.webp)
+- [index.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/index.webp)
+- [system-full.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/system-full.webp)
+- [system.webp](https://github.com/rebuildup/video-editor-concept/blob/release-0-1-0/docs/verification/2026-12-01-app-r21/system.webp)
+
 ## 未実施の検証(明記)
 
 - 第 3 回レビュー(全 17 枚)実施済み。approve 12 / request-changes 5
