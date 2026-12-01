@@ -35,6 +35,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .btn.primary:hover { background: #6d9aff; }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
 .btn.ghost:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.btn.active:hover { background: var(--accent-soft); border-color: var(--accent-line); }
 .btn.danger { color: var(--danger); }
 .btn.danger:hover { background: rgba(224,101,95,.12); border-color: var(--danger); }
 .btn.sm { height: var(--control-h-sm); padding: 0 var(--space-1); font-size: var(--text-2xs); }
@@ -723,6 +725,15 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .viewer .res { position: absolute; left: var(--space-2); top: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
   background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }
+/* guides は comp frame に対する割合で引く基準枠。safe は hairline より
+   一段強い line-strong、center cross は同系の細線に留める。 */
+.viewer .guides { position: absolute; inset: 0; pointer-events: none; }
+.viewer .guides .safe { position: absolute; border: 1px solid var(--line-strong); }
+.viewer .guides .safe.action { left: 5%; top: 5%; width: 90%; height: 90%; }
+.viewer .guides .safe.title { left: 10%; top: 10%; width: 80%; height: 80%; }
+.viewer .guides .gline { position: absolute; background: var(--line-strong); }
+.viewer .guides .gline.x { left: 0; right: 0; top: 50%; height: 1px; }
+.viewer .guides .gline.y { top: 0; bottom: 0; left: 50%; width: 1px; }
 .statusbar { display: flex; align-items: center; gap: var(--space-3); height: 22px; padding: 0 var(--space-2);
   background: var(--bg-panel); border-top: 1px solid var(--line-hairline);
   font-size: var(--text-2xs); color: var(--ink-secondary); }

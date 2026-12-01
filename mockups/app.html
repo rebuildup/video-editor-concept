@@ -27,6 +27,9 @@ const VARIANT_NAMES = new Set(['baseline', 'editorial', 'precision', 'workbench'
 const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'precision';
 document.body.classList.add(`variant-${VARIANT}`);
 document.documentElement.dataset.variant = VARIANT;
+/* viewer guides は制作中の基準枠で、通常の合成状態とは別の操作状態。
+   review / output preview には出さない。 */
+const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -213,7 +216,7 @@ const toolbar = `
     <button class="icon-btn"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
   </div>
   <span class="tsep"></span>
-  <button class="btn sm"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
+  <button class="btn sm${GUIDES ? ' active' : ''}" data-guides aria-pressed="${GUIDES}"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
   <span class="tspacer"></span>
   <div class="seg">
     <button class="${stage==='composite'?'active':''}">Composite</button>
@@ -288,9 +291,17 @@ const vselBox = () => {
        + `width:${((x1 - x0) / 1920 * 100).toFixed(2)}%;height:${((y1 - y0) / 1080 * 100).toFixed(2)}%`;
 };
 
+/* guides は comp frame に対する割合で引く。action safe は 90%、
+   title safe は 80%、center cross は中央 1 本ずつ。選択枠や keyframe の
+   accent とは別系統にして、制作基準であることを形で分ける。 */
+const guidesOverlay = () => `
+  <div class="guides"><i class="safe action"></i><i class="safe title"></i>
+    <i class="gline x"></i><i class="gline y"></i></div>`;
+
 const viewer = (authoring = true) => `
 <div class="viewer${authoring ? '' : ' review'}">
   <div class="frame"${authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
+    ${authoring && GUIDES ? guidesOverlay() : ''}
     ${authoring ? `<div class="vsel" id="vsel" style="${vselBox()}">
       <div class="vmove"></div>
       <div class="vrot"></div>
@@ -1080,9 +1091,13 @@ document.querySelectorAll('.panel-body').forEach(body => {
    mockup は状態を URL に畳むことで、各状態を再現可能な URL として残す。 */
 const nav = (params) => {
   const u = new URLSearchParams(location.search);
-  for (const [k, v] of Object.entries(params)) u.set(k, v);
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null || v === undefined || v === '') u.delete(k); else u.set(k, v);
+  }
   location.search = u.toString();
 };
+document.querySelector('[data-guides]')?.addEventListener('click', () =>
+  nav({ guides: GUIDES ? '' : '1' }));
 document.getElementById('sel-prop')?.addEventListener('change', e => nav({ prop: e.target.value }));
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
@@ -1141,7 +1156,7 @@ const MENUS = {
   ].join(''),
   viewer: [
     cmi('Free Transform', { kbd:'⌘T' }), cmi('Align'), '|',
-    cmi('Show Guides', { on:true }), cmi('Show Snapshot'), '|',
+    cmi('Show Guides', { on: GUIDES }), cmi('Show Snapshot'), '|',
     '<div class="csec">RESOLUTION</div>',
     cmi('Full', { on:true }), cmi('Half'), cmi('Quarter'), '|',
     cmi('Reset View'),
