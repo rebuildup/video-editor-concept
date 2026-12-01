@@ -562,6 +562,14 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 /* g-plot は origin をルーラーと揃える(左が --head-w)。
    overflow は visible のままにすることで、gutter に出る目盛ラベルと
    下の時刻目盛が clipped されないようにする。 */
+/* graph editor の Graph Options dropdown。g-nav 内の .g-menu を anchor にし、
+   menu 自体は .menu の見た目をそのまま使う。 */
+.g-menu { position: relative; display: inline-flex; }
+.g-menu .gopts-menu { position: absolute; top: calc(100% + 2px); right: 0; z-index: 60;
+  display: none; }
+.g-menu.open .gopts-menu { display: block; }
+.gopts-menu .mitem { width: 100%; background: none; border: none; font: inherit;
+  color: inherit; cursor: pointer; text-align: left; }
 /* graph editor の Show Properties 一覧。g-nav の下に property 名と
    現在値を並べ、選択中の propKey だけ accent で示す。 */
 .g-props { display: flex; gap: var(--space-2); padding: 2px var(--space-2);
