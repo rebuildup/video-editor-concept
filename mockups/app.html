@@ -214,30 +214,40 @@ const toolbar = `
 
 /* footage のサムネイル。単色の塗りでは「画像」に読まれないため、
     Tiny 版 Baxer の構図(地平線・光源・被写体のシルエット)を描く。 */
-const thumbArt = (kind) => {
-  const art = {
-    ridge:  { sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220' },
-    studio:{ sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18' },
-    forest: { sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412' },
-  }[kind];
-  return `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">
-    <defs><linearGradient id="tg-${kind}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${art.sky[0]}"/>
-      <stop offset="55%" stop-color="${art.sky[1]}"/>
-      <stop offset="100%" stop-color="${art.sky[2]}"/></linearGradient>
-      <radialGradient id="ts-${kind}" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0%" stop-color="${art.sun}" stop-opacity="0.95"/>
-        <stop offset="100%" stop-color="${art.sun}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="64" height="36" fill="url(#tg-${kind})"/>
-    <circle cx="${kind==='studio'?20:44}" cy="${kind==='forest'?10:14}" r="11" fill="url(#ts-${kind})"/>
-    <circle cx="${kind==='studio'?20:44}" cy="${kind==='forest'?10:14}" r="3.2" fill="${art.sun}"/>
-    ${kind==='forest'
-      ? `<path d="M0,24 L10,18 L22,24 L34,17 L48,23 L64,16 L64,36 L0,36 Z" fill="${art.ground}"/>
-         <path d="M4,36 L11,19 L18,36 Z M24,36 L31,17 L38,36 Z M44,36 L51,21 L58,36 Z" fill="${art.sil}"/>`
-      : `<path d="M0,22 L14,15 L26,21 L40,14 L52,20 L64,16 L64,36 L0,36 Z" fill="${art.ground}"/>
-         <path d="M0,36 L0,26 L12,26 L17,36 Z M38,36 L38,22 L54,22 L58,36 Z" fill="${art.sil}"/>`}
-  </svg>`;
+/* シーンの内側(ground / sun / silhouette)を width 可変で生成する。
+   サムネイル(64 幅)と filmstrip のパノラマ(112 幅)で同じ構図を使い、
+   footage の「中身」が一覧とタイムラインで一致して見えるようにする。 */
+const SCENE_ART = {
+  ridge:  { sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220', sunX:.69, forest:0 },
+  studio:{ sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18', sunX:.31, forest:0 },
+  forest: { sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412', sunX:.44, forest:1 },
 };
+const sceneInner = (kind, uid, w = 64) => {
+  const a = SCENE_ART[kind] || SCENE_ART.ridge;
+  const X = v => (v * w / 64).toFixed(1);
+  const horizon = a.forest
+    ? [[0,24],[10,18],[22,24],[34,17],[48,23],[64,16]]
+    : [[0,22],[14,15],[26,21],[40,14],[52,20],[64,16]];
+  const poly = horizon.map(p => `${X(p[0])},${p[1]}`).join(' L');
+  const silhouettes = a.forest
+    ? `<path d="M${X(4)},36 L${X(11)},19 L${X(18)},36 Z M${X(24)},36 L${X(31)},17 L${X(38)},36 Z M${X(44)},36 L${X(51)},21 L${X(58)},36 Z" fill="${a.sil}"/>`
+    : `<path d="M${X(0)},36 L${X(0)},26 L${X(12)},26 L${X(17)},36 Z M${X(38)},36 L${X(38)},22 L${X(54)},22 L${X(58)},36 Z" fill="${a.sil}"/>`;
+  return `<defs><linearGradient id="tg-${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${a.sky[0]}"/>
+      <stop offset="55%" stop-color="${a.sky[1]}"/>
+      <stop offset="100%" stop-color="${a.sky[2]}"/></linearGradient>
+      <radialGradient id="ts-${uid}" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%" stop-color="${a.sun}" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="${a.sun}" stop-opacity="0"/></radialGradient></defs>
+    <rect width="${w}" height="36" fill="url(#tg-${uid})"/>
+    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="11" fill="url(#ts-${uid})"/>
+    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="3.2" fill="${a.sun}"/>
+    <path d="M${poly} L${w},36 L0,36 Z" fill="${a.ground}"/>
+    ${silhouettes}`;
+};
+
+const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYMid slice"
+  style="position:absolute;inset:0;width:100%;height:100%">${sceneInner(kind, kind)}</svg>`;
 
 const projectPanel = `
 <div class="panel" style="width:280px;flex:none">
@@ -670,7 +680,7 @@ const trackCell = (r) => {
            style="left:${t2p(l.in)}%;width:${t2p(dur)}%;--lb:var(--label-${l.label})">
         ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
         ${l.kind === 'a' ? waveformSvg()
-          : l.kind === 'v' ? filmstrip(dur)
+          : l.kind === 'v' ? filmstrip(dur, l.name.includes('broll') ? 'forest' : 'ridge')
           : ''}
         ${l.kind !== 'n' ? `<span class="bar-label">${lDisp(l)}</span>` : ''}
         ${kf}
@@ -933,18 +943,17 @@ const graphEditor = () => {
 };
 
 /* Video レイヤーの bar は AE と同じく frame の連なり(フィルムストリップ)で
-   中身を示す。抽象の塗りでは「何が入っているか」が読めない。 */
-const filmstrip = (dur) => {
+   中身を示す。Project の footage サムネイルと同じシーンを、
+   広いパノラマの window をずらした frame 列として描く。
+   抽象の塗りでは「何が入っているか」が読めない。 */
+const filmstrip = (dur, kind = 'ridge') => {
   const n = Math.max(6, Math.round(dur * 9));
+  const W = 112;
   let out = '<div class="filmstrip">';
   for (let i = 0; i < n; i++) {
-    const t = i / n;
-    /* 夕景の稜線を段階的にずらした抽象的な frame 表現 */
-    const hue = 208 + Math.sin(t * 6.1) * 26;
-    const sky = 16 + Math.round(t * 10);
-    out += `<span style="background:linear-gradient(180deg,
-      hsl(${hue} 34% ${sky}%) 0%, hsl(${hue - 12} 30% ${sky + 5}%) 52%,
-      hsl(${hue - 26} 26% ${sky + 2}%) 53%, hsl(${hue - 40} 22% ${sky - 3}%) 100%)"></span>`;
+    const x0 = n > 1 ? (i / (n - 1)) * (W - 64) : 0;
+    out += `<span><svg viewBox="${x0.toFixed(1)} 0 64 36" preserveAspectRatio="xMidYMid slice"
+      style="width:100%;height:100%;display:block">${sceneInner(kind, 'fs' + i, W)}</svg></span>`;
   }
   return out + '</div>';
 };
