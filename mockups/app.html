@@ -59,6 +59,8 @@ const TNAV = ['1', 'true'].includes(Q.get('tnav') || '');
 const PITEM = Q.get('pitem') || 'hero_001.mov';
 /* timeline の layer switches。既定 on。?tlops=0 で layer 行の操作列を隠す。 */
 const TLOPS = !['0', 'false', 'off'].includes((Q.get('tlops') || '').toLowerCase());
+/* tool button の hidden-tools triangle。既定 on。?tools=0 で三角 cue を消す。 */
+const TOOLS = !['0', 'false', 'off'].includes((Q.get('tools') || '').toLowerCase());
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -255,12 +257,12 @@ const toolbar = `
   <button class="icon-btn sm"><svg><use href="icons.svg#i-redo"/></svg></button>
   <span class="tsep"></span>
   <div class="toolgroup">
-    <button class="icon-btn"><svg><use href="icons.svg#i-select"/></svg></button>
-    <button class="icon-btn active"><svg><use href="icons.svg#i-hand"/></svg></button>
-    <button class="icon-btn"><svg><use href="icons.svg#i-zoom"/></svg></button>
-    <button class="icon-btn"><svg><use href="icons.svg#i-pen"/></svg></button>
-    <button class="icon-btn"><svg><use href="icons.svg#i-type"/></svg></button>
-    <button class="icon-btn"><svg><use href="icons.svg#i-shape"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-select"/></svg></button>
+    <button class="icon-btn active${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-hand"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-zoom"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-pen"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-type"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-shape"/></svg></button>
   </div>
   <span class="tsep"></span>
   <div class="toolgroup">
@@ -1082,7 +1084,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>

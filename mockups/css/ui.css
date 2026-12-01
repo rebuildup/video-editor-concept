@@ -47,11 +47,17 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .btn.icon { width: var(--control-h); padding: 0; justify-content: center; }
 
 .icon-btn {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   width: var(--control-h); height: var(--control-h);
   background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm);
   color: var(--ink-secondary); cursor: pointer;
 }
+/* hidden tools を持つ tool button の右下三角。AE の tool button と同じ cue で、
+   押すと別 tool が展開することを示す。 */
+.icon-btn.has-tools::after { content: ""; position: absolute; right: 2px; bottom: 2px;
+  width: 0; height: 0; border-left: 3px solid transparent; border-right: 3px solid transparent;
+  border-top: 3px solid var(--ink-tertiary); }
 .icon-btn:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
 .icon-btn:disabled { color: var(--ink-tertiary); cursor: default; background: transparent; }
