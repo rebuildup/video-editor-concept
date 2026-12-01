@@ -699,6 +699,14 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .footage .fdur { width: 64px; text-align: right; margin-left: 0; }
 .pcols { color: var(--ink-tertiary); }
 .pcols .fname { font-size: var(--text-2xs); font-weight: 600; color: var(--ink-secondary); }
+/* project panel の列 header は sort control。行の列幅(flex / 固定幅)を
+   そのまま引き継ぎ、button の既定 chrome だけを消す。 */
+.pcols .pcol { appearance: none; background: none; border: 0; padding: 0;
+  font-family: var(--font-mono); font-size: var(--text-2xs); cursor: pointer; }
+.pcols .pcol.ftype, .pcols .pcol.fsize, .pcols .pcol.fdur { color: var(--ink-tertiary); }
+.pcols .pcol:hover { color: var(--ink-primary); }
+.pcols .pcol.active { color: var(--ink-primary); font-weight: 600; }
+.pcols .pcol .pdir { font-style: normal; margin-left: 2px; }
 .label-bar { width: 3px; height: 14px; border-radius: 1px; flex: none; }
 /* project panel の選択 item preview。AE の Project panel 上部にある
    thumbnail + info area に相当し、一覧の選択状態を情報として固定する。 */
