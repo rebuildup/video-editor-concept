@@ -71,6 +71,10 @@ const GZOOM = ['1', 'true'].includes(Q.get('gazoom') || '');
 const TNAV = ['1', 'true'].includes(Q.get('tnav') || '');
 /* project panel の選択 item。既定は hero_001.mov。?pitem= で footage / audio / comp を選ぶ。 */
 const PITEM = Q.get('pitem') || 'hero_001.mov';
+/* project panel の列 sort。?psort=name|type|size|duration と ?pdir=asc|desc。
+   folder group 内だけを並べ替え、既定は folder 順を維持する。 */
+const PSORT = ['name', 'type', 'size', 'duration'].includes(Q.get('psort')) ? Q.get('psort') : '';
+const PDIR = Q.get('pdir') === 'desc' ? 'desc' : 'asc';
 /* timeline の layer switches。既定 on。?tlops=0 で layer 行の操作列を隠す。 */
 const TLOPS = !['0', 'false', 'off'].includes((Q.get('tlops') || '').toLowerCase());
 /* timeline の transfer controls / in-out-duration-stretch 列。既定 on。
@@ -314,16 +318,46 @@ const toolbar = `
 /* footage のサムネイルと filmstrip のシーン art は comp-art.js の
    STRATA_THUMB_ART / STRATA_SCENE_INNER が正本(app と catalog で共有)。 */
 const PROJECT_ITEMS = [
-  { name:'hero_001.mov', kind:'footage', thumb:'ridge', type:'QuickTime', size:'1.8 GB', duration:'00:02:14' },
-  { name:'interview_a.mov', kind:'footage', thumb:'studio', type:'QuickTime', size:'4.2 GB', duration:'00:18:42' },
-  { name:'broll_042.mov', kind:'footage', thumb:'forest', type:'ProRes', size:'620 MB', duration:'00:00:58' },
-  { name:'ambient_loop.mp3', kind:'audio', type:'MP3', size:'9.6 MB', duration:'10:00' },
-  { name:'Title_Sequence', kind:'comp', type:'Comp', size:'—', duration:'0:00:04:00' },
-  { name:'Lower_Third', kind:'comp', type:'Comp', size:'—', duration:'0:00:03:00' },
-  { name:'Social_Cut', kind:'comp', type:'Comp', size:'—', duration:'0:00:06:00' },
+  { name:'hero_001.mov', kind:'footage', thumb:'ridge', type:'QuickTime', size:'1.8 GB', duration:'00:02:14', lc:'label-1' },
+  { name:'interview_a.mov', kind:'footage', thumb:'studio', type:'QuickTime', size:'4.2 GB', duration:'00:18:42', lc:'label-4' },
+  { name:'broll_042.mov', kind:'footage', thumb:'forest', type:'ProRes', size:'620 MB', duration:'00:00:58', lc:'label-6' },
+  { name:'ambient_loop.mp3', kind:'audio', type:'MP3', size:'9.6 MB', duration:'10:00', lc:'label-3' },
+  { name:'Title_Sequence', kind:'comp', type:'Comp', size:'—', duration:'0:00:04:00', lc:'label-2' },
+  { name:'Lower_Third', kind:'comp', type:'Comp', size:'—', duration:'0:00:03:00', lc:'label-5' },
+  { name:'Social_Cut', kind:'comp', type:'Comp', size:'—', duration:'0:00:06:00', lc:'label-7' },
 ];
+const PGROUPS = [['Footage', 'footage'], ['Audio', 'audio'], ['Comps', 'comp']];
+const PCOLS = [['name', 'Name', 'fname'], ['type', 'Type', 'ftype'], ['size', 'Size', 'fsize'], ['duration', 'Duration', 'fdur']];
 const PSEL = PROJECT_ITEMS.find(i => i.name === PITEM) || PROJECT_ITEMS[0];
 const psel = (name) => name === PSEL.name ? ' selected' : '';
+
+/* project panel の行と列 sort。size / duration は表記を数値に畳んで比較する。
+   duration は mm:ss / h:mm:ss / h:mm:ss:ff の混在を許容する簡易 parse。 */
+const sizeNum = (s) => {
+  const m = String(s).match(/([\d.]+)\s*(GB|MB|KB)/);
+  return m ? parseFloat(m[1]) * ({ GB: 1048576, MB: 1024, KB: 1 }[m[2]]) : -1;
+};
+const durNum = (s) => {
+  const p = String(s).split(':').map(Number);
+  if (p.some(Number.isNaN)) return -1;
+  if (p.length === 4) return p[0] * 3600 + p[1] * 60 + p[2] + p[3] / 30;
+  if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+  if (p.length === 2) return p[0] * 60 + p[1];
+  return p[0] || 0;
+};
+const PSCMP = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  type: (a, b) => a.type.localeCompare(b.type),
+  size: (a, b) => sizeNum(a.size) - sizeNum(b.size),
+  duration: (a, b) => durNum(a.duration) - durNum(b.duration),
+};
+const psortItems = (items) => {
+  if (!PSORT) return items;
+  const c = PSCMP[PSORT];
+  const dir = PDIR === 'desc' ? -1 : 1;
+  return [...items].sort((a, b) => dir * c(a, b));
+};
+const pRow = (it) => `<div class="footage${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.thumb ? ' art' : ''}"${it.thumb ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.thumb ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fname">${it.name}</span><span class="ftype">${it.type}</span><span class="fsize">${it.size}</span><span class="fdur">${it.duration}</span></div>`;
 
 const projectPanel = `
 <div class="panel project-panel" style="width:280px;flex:none">
@@ -336,17 +370,9 @@ const projectPanel = `
       <span class="thumb${PSEL.kind === 'footage' ? ' art' : ''}" style="width:64px;height:36px">${PSEL.kind === 'footage' ? STRATA_THUMB_ART(PSEL.thumb) : `<svg style="width:18px;height:18px;color:var(--ink-tertiary)"><use href="icons.svg#${PSEL.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span>
       <span class="meta"><span class="pname">${PSEL.name}</span><span class="pmeta">${PSEL.type} · ${PSEL.size} · ${PSEL.duration}</span></span>
     </div>
-    <div class="footage pcols" style="padding-left:22px;pointer-events:none"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span><span class="fname">Name</span><span class="ftype">Type</span><span class="fsize">Size</span><span class="fdur">Duration</span></div>
-    <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-    <div class="footage${psel('hero_001.mov')}" data-pitem="hero_001.mov" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art">${STRATA_THUMB_ART('ridge')}</span><span class="fname">hero_001.mov</span><span class="ftype">QuickTime</span><span class="fsize">1.8 GB</span><span class="fdur">00:02:14</span></div>
-    <div class="footage${psel('interview_a.mov')}" data-pitem="interview_a.mov" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art">${STRATA_THUMB_ART('studio')}</span><span class="fname">interview_a.mov</span><span class="ftype">QuickTime</span><span class="fsize">4.2 GB</span><span class="fdur">00:18:42</span></div>
-    <div class="footage${psel('broll_042.mov')}" data-pitem="broll_042.mov" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art">${STRATA_THUMB_ART('forest')}</span><span class="fname">broll_042.mov</span><span class="ftype">ProRes</span><span class="fsize">620 MB</span><span class="fdur">00:00:58</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
-    <div class="footage${psel('ambient_loop.mp3')}" data-pitem="ambient_loop.mp3" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span><span class="fname">ambient_loop.mp3</span><span class="ftype">MP3</span><span class="fsize">9.6 MB</span><span class="fdur">10:00</span></div>
-    <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Comps</div>
-    <div class="footage${psel('Title_Sequence')}" data-pitem="Title_Sequence" style="padding-left:22px"><span class="label-bar" style="background:var(--label-2)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-layer"/></svg></span><span class="fname">Title_Sequence</span><span class="ftype">Comp</span><span class="fsize">—</span><span class="fdur">0:00:04:00</span></div>
-    <div class="footage${psel('Lower_Third')}" data-pitem="Lower_Third" style="padding-left:22px"><span class="label-bar" style="background:var(--label-5)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-layer"/></svg></span><span class="fname">Lower_Third</span><span class="ftype">Comp</span><span class="fsize">—</span><span class="fdur">0:00:03:00</span></div>
-    <div class="footage${psel('Social_Cut')}" data-pitem="Social_Cut" style="padding-left:22px"><span class="label-bar" style="background:var(--label-7)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-layer"/></svg></span><span class="fname">Social_Cut</span><span class="ftype">Comp</span><span class="fsize">—</span><span class="fdur">0:00:06:00</span></div>
+    <div class="footage pcols" style="padding-left:22px"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span>${PCOLS.map(([k, label, cls]) => `<button class="pcol ${cls}${PSORT === k ? ' active' : ''}" data-psort="${k}" aria-pressed="${PSORT === k}">${label}${PSORT === k ? `<i class="pdir">${PDIR === 'desc' ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div>
+    ${PGROUPS.map(([label, kind], gi) => `<div class="ti"${gi ? ' style="margin-top:var(--space-2)"' : ''}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>${label}</div>
+    ${psortItems(PROJECT_ITEMS.filter(i => i.kind === kind)).map(pRow).join('')}`).join('')}
   </div>
   <div class="panel-foot">
     <span class="num">3 comps</span><span class="num">4 items</span>
@@ -1153,7 +1179,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1351,6 +1377,13 @@ document.querySelector('[data-vlayout]')?.addEventListener('click', () => {
   const order = ['', '2', '4'];
   nav({ vlayout: order[(order.indexOf(VLAYOUT) + 1) % order.length] });
 });
+document.querySelectorAll('[data-psort]').forEach(b =>
+  b.addEventListener('click', () => {
+    const col = b.dataset.psort;
+    if (PSORT !== col) nav({ psort: col, pdir: 'asc' });
+    else if (PDIR === 'asc') nav({ psort: col, pdir: 'desc' });
+    else nav({ psort: '', pdir: '' });
+  }));
 document.querySelectorAll('[data-gopts]').forEach(b =>
   b.addEventListener('click', e => {
     e.stopPropagation();
