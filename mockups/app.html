@@ -1082,12 +1082,17 @@ const graphEditor = () => {
     <div class="g-nav">
       <button class="btn sm icon" data-ksel="-1" title="Previous keyframe"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
       <button class="btn sm icon" data-ksel="1" title="Next keyframe"><svg><use href="icons.svg#i-chev-r"/></svg></button>
-      <button class="btn sm icon${GINOUT ? ' active' : ''}" data-ginout aria-pressed="${GINOUT}" title="Show layer in/out"><svg><use href="icons.svg#i-layer"/></svg></button>
       <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
       <button class="btn sm icon${GFITALL ? ' active' : ''}" data-gfitall aria-pressed="${GFITALL}" title="Fit all keyframes"><svg><use href="icons.svg#i-res"/></svg></button>
       <button class="btn sm icon${GFITSEL ? ' active' : ''}" data-gfitsel aria-pressed="${GFITSEL}" title="Fit selection"><svg><use href="icons.svg#i-key"/></svg></button>
-      <button class="btn sm icon${GREF ? ' active' : ''}" data-gref aria-pressed="${GREF}" title="Show reference curve"><svg><use href="icons.svg#i-ref"/></svg></button>
-      <button class="btn sm icon${GWAVE ? ' active' : ''}" data-gwave aria-pressed="${GWAVE}" title="Show audio waveform"><svg><use href="icons.svg#i-audio"/></svg></button>
+      <span class="g-menu">
+        <button class="btn sm${GREF || GWAVE || GINOUT ? ' active' : ''}" data-gopts aria-pressed="${GREF || GWAVE || GINOUT}" title="Graph options">Options</button>
+        <span class="menu gopts-menu">
+          <button class="mitem" data-gopt="ginout"><span class="check-slot">${GINOUT ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Show Layer In/Out Points</span></button>
+          <button class="mitem" data-gopt="gref"><span class="check-slot">${GREF ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Show Reference Graph</span></button>
+          <button class="mitem" data-gopt="gwave"><span class="check-slot">${GWAVE ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Show Audio Waveforms</span></button>
+        </span>
+      </span>
       <button class="btn sm icon${graphInterp() === 'ease' ? ' active' : ''}" data-gease aria-pressed="${graphInterp() === 'ease'}" title="Easy Ease selected keyframe"><svg><use href="icons.svg#i-ease"/></svg></button>
       <button class="btn sm${GPROPS ? ' active' : ''}" data-gprops aria-pressed="${GPROPS}" title="Show properties">Props</button>
       <button class="btn sm${GZOOM ? ' active' : ''}" data-gazoom aria-pressed="${GZOOM}" title="Auto-zoom graph height">Auto-Z</button>
@@ -1324,18 +1329,27 @@ document.querySelector('[data-vchan]')?.addEventListener('click', () => {
 });
 document.querySelector('[data-vroi]')?.addEventListener('click', () =>
   nav({ vroi: VROI ? '' : '1' }));
-document.querySelector('[data-ginout]')?.addEventListener('click', () =>
-  nav({ ginout: GINOUT ? '' : '1' }));
+document.querySelectorAll('[data-gopts]').forEach(b =>
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    b.closest('.g-menu')?.classList.toggle('open');
+  }));
+document.querySelectorAll('[data-gopt]').forEach(b =>
+  b.addEventListener('click', () => {
+    const k = b.dataset.gopt;
+    const cur = { ginout: GINOUT, gref: GREF, gwave: GWAVE }[k];
+    nav({ [k]: cur ? '' : '1' });
+  }));
+document.addEventListener('click', e => {
+  if (!e.target.closest('.g-menu'))
+    document.querySelectorAll('.g-menu.open').forEach(m => m.classList.remove('open'));
+});
 document.querySelector('[data-gfit]')?.addEventListener('click', () =>
   nav({ gfit: GFIT ? '' : '1' }));
 document.querySelector('[data-gfitall]')?.addEventListener('click', () =>
   nav({ gfitall: GFITALL ? '' : '1' }));
 document.querySelector('[data-gfitsel]')?.addEventListener('click', () =>
   nav({ gfitsel: GFITSEL ? '' : '1' }));
-document.querySelector('[data-gref]')?.addEventListener('click', () =>
-  nav({ gref: GREF ? '' : '1' }));
-document.querySelector('[data-gwave]')?.addEventListener('click', () =>
-  nav({ gwave: GWAVE ? '' : '1' }));
 document.querySelector('[data-gprops]')?.addEventListener('click', () =>
   nav({ gprops: GPROPS ? '' : '1' }));
 document.querySelector('[data-gazoom]')?.addEventListener('click', () =>
