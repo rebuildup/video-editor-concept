@@ -34,8 +34,8 @@ const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
 const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
 /* comp markers は ruler 上の注釈。既定 off で、?markers=1 のときだけ出す。 */
 const MARKERS = ['1', 'true'].includes(Q.get('markers') || '');
-/* 時間目盛の単位。既定は timecode。?unit=frames で frame 数表示に切り替える。 */
-const TIME_UNIT = Q.get('unit') === 'frames' ? 'frames' : 'timecode';
+/* 時間目盛の単位。既定は timecode。?unit=frames / count で frame 数・frame count 表示に切り替える。 */
+const TIME_UNIT = ['frames', 'count'].includes(Q.get('unit')) ? Q.get('unit') : 'timecode';
 /* graph の layer in/out marker。既定 off で、?ginout=1 のときだけ対象 layer の範囲を出す。 */
 const GINOUT = ['1', 'true'].includes(Q.get('ginout') || '');
 /* graph の fit view。既定 off で、?gfit=1 のとき value graph の縦軸を keyframe 値域へ寄せる。 */
@@ -75,8 +75,10 @@ const tc = (sec) => {
 };
 
 /* ruler / graph の時間目盛。unit=frames のときは frame 数、それ以外は timecode。 */
-const axisLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f` : tc(sec);
-const graphTimeLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f` : `${sec}s`;
+const axisLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
+  : TIME_UNIT === 'count' ? String(Math.round(sec * FPS)).padStart(5, '0') : tc(sec);
+const graphTimeLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
+  : TIME_UNIT === 'count' ? String(Math.round(sec * FPS)).padStart(5, '0') : `${sec}s`;
 
 /* playhead の時刻。viewer・statusbar・graph・layer bar が同じ値を指す。
    ?t= で再現可能。ドラッグ結果も nav({t}) で URL に畳む。 */
@@ -259,6 +261,7 @@ const toolbar = `
   <button class="btn sm${GUIDES ? ' active' : ''}" data-guides aria-pressed="${GUIDES}"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
   <button class="btn sm${MARKERS ? ' active' : ''}" data-markers aria-pressed="${MARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Markers</button>
   <button class="btn sm${TIME_UNIT === 'frames' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT === 'frames'}"><svg><use href="icons.svg#i-time"/></svg>Frames</button>
+  <button class="btn sm${TIME_UNIT === 'count' ? ' active' : ''}" data-unit-count aria-pressed="${TIME_UNIT === 'count'}"><svg><use href="icons.svg#i-frame"/></svg>Count</button>
   <button class="btn sm${TNAV ? ' active' : ''}" data-tnav aria-pressed="${TNAV}"><svg><use href="icons.svg#i-nav"/></svg>Navigator</button>
   <span class="tspacer"></span>
   <div class="seg">
@@ -1063,7 +1066,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1229,6 +1232,8 @@ document.querySelectorAll('[data-tlops]').forEach(b =>
   b.addEventListener('click', () => nav({ tlops: TLOPS ? '0' : '' })));
 document.querySelector('[data-unit]')?.addEventListener('click', () =>
   nav({ unit: TIME_UNIT === 'frames' ? '' : 'frames' }));
+document.querySelector('[data-unit-count]')?.addEventListener('click', () =>
+  nav({ unit: TIME_UNIT === 'count' ? '' : 'count' }));
 document.querySelector('[data-tnav]')?.addEventListener('click', () =>
   nav({ tnav: TNAV ? '' : '1' }));
 document.querySelector('[data-ginout]')?.addEventListener('click', () =>
