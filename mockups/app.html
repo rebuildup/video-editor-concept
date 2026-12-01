@@ -339,9 +339,7 @@ const toolbar = `
   <button class="btn sm${VGRID ? ' active' : ''}" data-vgrid aria-pressed="${VGRID}"><svg><use href="icons.svg#i-grid"/></svg>Grid</button>
   <button class="btn sm${MARKERS ? ' active' : ''}" data-markers aria-pressed="${MARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Markers</button>
   <button class="btn sm${LMARKERS ? ' active' : ''}" data-lmarkers aria-pressed="${LMARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Layer Marks</button>
-  <button class="btn sm${TIME_UNIT === 'frames' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT === 'frames'}"><svg><use href="icons.svg#i-time"/></svg>Frames</button>
-  <button class="btn sm${TIME_UNIT === 'count' ? ' active' : ''}" data-unit-count aria-pressed="${TIME_UNIT === 'count'}"><svg><use href="icons.svg#i-frame"/></svg>Count</button>
-  <button class="btn sm${TIME_UNIT === 'feet' ? ' active' : ''}" data-unit-feet aria-pressed="${TIME_UNIT === 'feet'}"><svg><use href="icons.svg#i-feet"/></svg>Feet</button>
+  <button class="btn sm${TIME_UNIT !== 'timecode' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT !== 'timecode'}"><svg><use href="icons.svg#i-time"/></svg>${TIME_UNIT === 'frames' ? 'Frames' : TIME_UNIT === 'count' ? 'Count' : TIME_UNIT === 'feet' ? 'Feet' : 'Unit'}</button>
   <button class="btn sm${TNAV ? ' active' : ''}" data-tnav aria-pressed="${TNAV}"><svg><use href="icons.svg#i-nav"/></svg>Navigator</button>
   <button class="btn sm${VLOCK ? ' active' : ''}" data-vlock aria-pressed="${VLOCK}"><svg><use href="icons.svg#i-lock"/></svg>Lock</button>
   <button class="btn sm${VCHAN ? ' active' : ''}" data-vchan aria-pressed="${!!VCHAN}"><svg><use href="icons.svg#i-scope"/></svg>${VCHAN ? 'Chan ' + VCHAN.toUpperCase() : 'Channel'}</button>
@@ -1481,12 +1479,11 @@ document.querySelectorAll('[data-tlxfer]').forEach(b =>
   b.addEventListener('click', () => nav({ tlxfer: TLXFER ? '0' : '' })));
 document.querySelectorAll('[data-tliod]').forEach(b =>
   b.addEventListener('click', () => nav({ tliod: TLIODS ? '0' : '' })));
-document.querySelector('[data-unit]')?.addEventListener('click', () =>
-  nav({ unit: TIME_UNIT === 'frames' ? '' : 'frames' }));
-document.querySelector('[data-unit-count]')?.addEventListener('click', () =>
-  nav({ unit: TIME_UNIT === 'count' ? '' : 'count' }));
-document.querySelector('[data-unit-feet]')?.addEventListener('click', () =>
-  nav({ unit: TIME_UNIT === 'feet' ? '' : 'feet' }));
+document.querySelector('[data-unit]')?.addEventListener('click', () => {
+  const order = ['timecode', 'frames', 'count', 'feet'];
+  const next = order[(order.indexOf(TIME_UNIT) + 1) % order.length];
+  nav({ unit: next === 'timecode' ? '' : next });
+});
 document.querySelector('[data-tnav]')?.addEventListener('click', () =>
   nav({ tnav: TNAV ? '' : '1' }));
 document.querySelector('[data-vlock]')?.addEventListener('click', () =>
