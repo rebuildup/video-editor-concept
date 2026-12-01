@@ -55,8 +55,15 @@
   .idx-art { display: flex; align-items: center; gap: var(--space-6);
     width: 100%; flex: 1 1 auto; min-height: 320px;
     background: var(--bg-sunken); padding: var(--space-6);
-    border-bottom: 1px solid var(--line-hairline); }
-  .idx-artwork { position: relative; flex: none; width: 60%; aspect-ratio: 16 / 9;
+    border-bottom: 1px solid var(--line-hairline);
+    container-type: size; }
+  /* artwork は帯に収まる最大の 16:9 にする。幅 60% 固定だと縦に長い
+     viewport で上下に大きな空白が残り「dead canvas」に見える(レビュー指摘)。
+     container query 単位で 幅・高さ両方の制約を同時に満たす。 */
+  /* 幅上限は min(帯幅の62%, 内容高×16/9)。内容高 = 100cqh - padding(space-6×2) */
+  .idx-artwork { position: relative; flex: none;
+    width: min(62%, calc((100cqh - 48px) * 16 / 9));
+    aspect-ratio: 16 / 9; max-width: 100%;
     overflow: hidden; box-shadow: inset 0 0 0 1px var(--line-hairline); }
   .idx-artwork svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .idx-lede { flex: 1; min-width: 0; }
