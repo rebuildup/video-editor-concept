@@ -487,12 +487,12 @@ const motionAngle = (t) => {
   const [dx, dy] = motionVec(t);
   return Math.hypot(dx, dy) < 1e-3 ? 0 : Math.atan2(dy, dx) * 180 / Math.PI;
 };
-const viewerXf = () => ({
-  s: propValueAt('scale', PLAYHEAD_T) / 100,
-  o: propValueAt('opacity', PLAYHEAD_T) / 100,
-  dx: propValueAt('position', PLAYHEAD_T) - 960,
-  dy: propValueAt('positiony', PLAYHEAD_T) - 540,
-  rot: AORIENT ? motionAngle(PLAYHEAD_T) : 0,
+const viewerXf = (t = PLAYHEAD_T) => ({
+  s: propValueAt('scale', t) / 100,
+  o: propValueAt('opacity', t) / 100,
+  dx: propValueAt('position', t) - 960,
+  dy: propValueAt('positiony', t) - 540,
+  rot: AORIENT ? motionAngle(t) : 0,
   fin: VQ !== 'draft',
   /* solo が 1 つでも立っていれば、作品はその層だけを映す。
      背景と他の層は消え、viewer は comp の地だけを見せる。 */
@@ -508,8 +508,8 @@ const viewerXf = () => ({
    comp 座標(1920x1080)で基準 box を定義し、translate(dx)+scale(530,540)
    を適用してから % に戻す。値と枠が別モデルだと、scale 109% の作品に
    126% の枠が残る(外部レビューで実測された矛盾)。 */
-const vselBox = () => {
-  const xf = viewerXf();
+const vselBox = (t = PLAYHEAD_T) => {
+  const xf = viewerXf(t);
   const xs = xf.s, xd = xf.dx, yd = xf.dy;
   /* auto-orient で layer が回転するため、選択枠は 4 隅を transform に
      通した bbox にする。回転 0 のときは従来の軸平行 box と一致する。 */
@@ -1899,6 +1899,13 @@ if (PLAYING) {
     document.querySelectorAll('.playhead, .tl-nav-play').forEach(el => {
       el.style.left = t2p(pt) + '%';
     });
+    /* 作品も同じ時刻で評価し直す。frame ごとの svg を差し替え、
+       選択枠は同じ transform モデルで追従させる。 */
+    document.querySelectorAll('.frame > svg').forEach(el => {
+      el.outerHTML = compArt('app', viewerXf(pt));
+    });
+    const vs = document.getElementById('vsel');
+    if (vs) vs.style.cssText = vselBox(pt);
     const label = axisLabel(pt);
     if (statusTc) statusTc.textContent = label;
     if (viewerTc) viewerTc.textContent = label;
