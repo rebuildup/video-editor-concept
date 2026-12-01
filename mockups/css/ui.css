@@ -775,6 +775,13 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .viewer .res { position: absolute; left: var(--space-2); top: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
   background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }
+.viewer-scroll { position: absolute; inset: 0; display: flex; overflow: auto; }
+.viewer-scroll .frame { margin: auto; }
+.viewer .mag { position: absolute; left: var(--space-2); bottom: var(--space-2);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
+  background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm);
+  border: 1px solid transparent; cursor: pointer; }
+.viewer .mag:hover { color: var(--ink-primary); border-color: var(--line-strong); }
 /* guides は comp frame に対する割合で引く基準枠。safe は hairline より
    一段強い line-strong、center cross は同系の細線に留める。 */
 .viewer .guides { position: absolute; inset: 0; pointer-events: none; }
