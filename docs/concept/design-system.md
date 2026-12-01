@@ -444,7 +444,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - motion path overlay は layer label 色の軌跡と keyframe dot で示し、現在時刻の位置だけ accent marker にする(authoring viewer のみ。review / output preview には出さない)
 - 速度 tangent は path 上の keyframe に引く label-1 の線分で、長さは速度に比例させ、hold(速度≈0)の区間には出さない
 - auto-orient along path は layer を進行方向へ回転させる。選択枠は回転を含む外接矩形で示し、軸平行の枠を残さない
-- resolution を half/full/quarter に切り替えられる
+- preview quality は draft で finishing(grain・vignette)を省き、status bar の Quality 表記と実際の描画を一致させる。resolution は half/full/quarter を切り替えられる(低解像度側は comp art のみに適用し、overlay は sharp に保つ)
 - 現在時間を示す timecode を右下に表示する
 
 ### 4.2 Timeline
