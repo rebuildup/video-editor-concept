@@ -278,13 +278,20 @@ const toolbar = `
   <button class="icon-btn sm"><svg><use href="icons.svg#i-undo"/></svg></button>
   <button class="icon-btn sm"><svg><use href="icons.svg#i-redo"/></svg></button>
   <span class="tsep"></span>
+  <!-- tool の並びは pro tool の tool palette 順に揃える:
+       Selection → Hand → Zoom → Rotation → Camera → Anchor Point → Mask →
+       Pen → Type → Shape。title は tool 名を tooltip として出す。 -->
   <div class="toolgroup">
-    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-select"/></svg></button>
-    <button class="icon-btn active${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-hand"/></svg></button>
-    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-zoom"/></svg></button>
-    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-pen"/></svg></button>
-    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-type"/></svg></button>
-    <button class="icon-btn${TOOLS ? ' has-tools' : ''}"><svg><use href="icons.svg#i-shape"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Selection Tool"><svg><use href="icons.svg#i-select"/></svg></button>
+    <button class="icon-btn active${TOOLS ? ' has-tools' : ''}" title="Hand Tool"><svg><use href="icons.svg#i-hand"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Zoom Tool"><svg><use href="icons.svg#i-zoom"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Rotation Tool"><svg><use href="icons.svg#i-rot"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Camera Tool"><svg><use href="icons.svg#i-camera"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Anchor Point Tool"><svg><use href="icons.svg#i-anchor"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Mask Tool"><svg><use href="icons.svg#i-mask"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Pen Tool"><svg><use href="icons.svg#i-pen"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Type Tool"><svg><use href="icons.svg#i-type"/></svg></button>
+    <button class="icon-btn${TOOLS ? ' has-tools' : ''}" title="Shape Tool"><svg><use href="icons.svg#i-shape"/></svg></button>
   </div>
   <span class="tsep"></span>
   <div class="toolgroup">
