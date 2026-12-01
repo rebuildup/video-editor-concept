@@ -556,7 +556,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .footage { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h); padding-right: var(--space-2); }
 .footage .thumb { width: 44px; height: 26px; flex: none; border-radius: 2px; overflow: hidden;
   background: var(--bg-sunken); border: 1px solid var(--line-hairline); position: relative; }
-.footage .thumb::after { content: ""; position: absolute; inset: 30% 20%; background: var(--line-strong); border-radius: 2px; }
+/* .thumb.art は comp-art.js のシーン art を敷く。かつて全面に敷いていた
+   プレースホルダーグリフ(::after)は実画像の上に灰色矩形として残るため廃止。 */
 /* 一覧行の「名前」と「右端の値」は最低 1 つの余白で離す。
    隣接して書くと 1 つの語のように読めてしまい、項目の境界が読めない。 */
 .li .fname, .footage .fname { flex: 1; min-width: 0; font-size: var(--text-xs);

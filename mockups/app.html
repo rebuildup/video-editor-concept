@@ -212,43 +212,8 @@ const toolbar = `
   </div>
 </div>`;
 
-/* footage のサムネイル。単色の塗りでは「画像」に読まれないため、
-    Tiny 版 Baxer の構図(地平線・光源・被写体のシルエット)を描く。 */
-/* シーンの内側(ground / sun / silhouette)を width 可変で生成する。
-   サムネイル(64 幅)と filmstrip のパノラマ(112 幅)で同じ構図を使い、
-   footage の「中身」が一覧とタイムラインで一致して見えるようにする。 */
-const SCENE_ART = {
-  ridge:  { sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220', sunX:.69, forest:0 },
-  studio:{ sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18', sunX:.31, forest:0 },
-  forest: { sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412', sunX:.44, forest:1 },
-};
-const sceneInner = (kind, uid, w = 64) => {
-  const a = SCENE_ART[kind] || SCENE_ART.ridge;
-  const X = v => (v * w / 64).toFixed(1);
-  const horizon = a.forest
-    ? [[0,24],[10,18],[22,24],[34,17],[48,23],[64,16]]
-    : [[0,22],[14,15],[26,21],[40,14],[52,20],[64,16]];
-  const poly = horizon.map(p => `${X(p[0])},${p[1]}`).join(' L');
-  const silhouettes = a.forest
-    ? `<path d="M${X(4)},36 L${X(11)},19 L${X(18)},36 Z M${X(24)},36 L${X(31)},17 L${X(38)},36 Z M${X(44)},36 L${X(51)},21 L${X(58)},36 Z" fill="${a.sil}"/>`
-    : `<path d="M${X(0)},36 L${X(0)},26 L${X(12)},26 L${X(17)},36 Z M${X(38)},36 L${X(38)},22 L${X(54)},22 L${X(58)},36 Z" fill="${a.sil}"/>`;
-  return `<defs><linearGradient id="tg-${uid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${a.sky[0]}"/>
-      <stop offset="55%" stop-color="${a.sky[1]}"/>
-      <stop offset="100%" stop-color="${a.sky[2]}"/></linearGradient>
-      <radialGradient id="ts-${uid}" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0%" stop-color="${a.sun}" stop-opacity="0.95"/>
-        <stop offset="100%" stop-color="${a.sun}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="${w}" height="36" fill="url(#tg-${uid})"/>
-    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="11" fill="url(#ts-${uid})"/>
-    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="3.2" fill="${a.sun}"/>
-    <path d="M${poly} L${w},36 L0,36 Z" fill="${a.ground}"/>
-    ${silhouettes}`;
-};
-
-const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYMid slice"
-  style="position:absolute;inset:0;width:100%;height:100%">${sceneInner(kind, kind)}</svg>`;
-
+/* footage のサムネイルと filmstrip のシーン art は comp-art.js の
+   STRATA_THUMB_ART / STRATA_SCENE_INNER が正本(app と catalog で共有)。 */
 const projectPanel = `
 <div class="panel" style="width:280px;flex:none">
   <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
@@ -257,11 +222,11 @@ const projectPanel = `
   </div>
   <div class="panel-body">
     <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art">${thumbArt('ridge')}</span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art">${thumbArt('studio')}</span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art">${thumbArt('forest')}</span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art">${STRATA_THUMB_ART('ridge')}</span><span class="fname">hero_001.mov</span><span class="fdur">00:02:14</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art">${STRATA_THUMB_ART('studio')}</span><span class="fname">interview_a.mov</span><span class="fdur">00:18:42</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art">${STRATA_THUMB_ART('forest')}</span><span class="fname">broll_042.mov</span><span class="fdur">00:00:58</span></div>
     <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
-    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
+    <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span><span class="fname">ambient_loop.mp3</span><span class="fdur">10:00</span></div>
     <div class="ti" style="margin-top:var(--space-2)"><svg><use href="icons.svg#i-layer"/></svg>Title_Sequence</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Lower_Third</div>
     <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
@@ -389,51 +354,6 @@ const effectControls = `
 /* Scopes: 軸・単位・目盛・graticule を持つ。素の円や素の曲線は
    「何を計った_traceなのか」が読めず Measurements にならない。
    waveform は IRE 目盛、vectorscope は target box を持つ。 */
-/* Waveform scope の trace。平坦な 2 本の勾配ではなく、
-   ピークと谷を持つ luma の波形を描く。 */
-const scopeWaveSvg = () => {
-  const n = 64;
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const p = i / n;
-    const env = Math.sin(p * Math.PI) * 0.62 + 0.38;
-    const wob = 0.55 + 0.45 * Math.sin(p * 19.7) * Math.sin(p * 7.3 + 0.9);
-    const v = Math.max(0.06, Math.min(0.97, env * wob));
-    pts.push([+(p * 100).toFixed(2), +(88 - v * 74).toFixed(2)]);
-  }
-  const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
-  const lower = pts.map(([x, y]) => `${x},${(100 - (88 - y) * 0.42).toFixed(2)}`).join(' ');
-  return `<polyline points="${line}" fill="none" stroke="var(--ok)" stroke-width="1" vector-effect="non-scaling-stroke"/>
-    <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
-};
-
-/* Vectorscope の trace。装飾的な扇形ではなく、測定値として
-   「どの色がどれだけ出ているか」を示す散布にする。
-   作品の 3 系統(青のアクセント、夕景の暖色、文字の無彩色)を
-   vectorscope 上の位置でクラスタに落とす。 */
-const scopeVectorTrace = () => {
-  /* [中心x, 中心y, 広がり, 色, 点数] */
-  const loci = [
-    [34, 46, 7, 'var(--accent)', 16],
-    [68, 40, 8, 'var(--warning)', 18],
-    [52, 54, 5, 'var(--ink-secondary)', 12],
-  ];
-  let out = '';
-  loci.forEach(([cx, cy, spread, color, count], li) => {
-    for (let i = 0; i < count; i++) {
-      /* 決定的な擬似乱数。描画のたびに trace が変わらないこと */
-      const a = (i * 2.399 + li * 1.7) % (Math.PI * 2);
-      const rr = ((i * 0.618) % 1);
-      const x = cx + Math.cos(a) * spread * rr;
-      const y = cy + Math.sin(a) * spread * rr * 0.72;
-      const s = (1.6 + (i % 3) * 0.9).toFixed(1);
-      out += `<rect x="${(x - s / 2).toFixed(2)}" y="${(y - s / 2).toFixed(2)}" width="${s}" height="${s}"
-        fill="${color}" opacity="${(0.34 + (i % 4) * 0.12).toFixed(2)}"/>`;
-    }
-  });
-  return out;
-};
-
 const scopesPanel = `
 <div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
 <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
@@ -447,7 +367,7 @@ const scopesPanel = `
         <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
         <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
         <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
-        ${scopeVectorTrace()}
+        ${STRATA_SCOPE_VECTOR()}
       </svg>
 
 
@@ -462,7 +382,7 @@ const scopesPanel = `
         ${[0,25,50,75,100].map(x =>
           `<line x1="${x}" y1="0" x2="${x}" y2="100" stroke="var(--line-hairline)"/>`).join('')}
         <!-- 振幅の trace。平坦な勾配ではなく、ピークと谷を持つ波形にする -->
-        ${scopeWaveSvg()}
+        ${STRATA_SCOPE_WAVE()}
       </svg>
       <!-- waveform scope の横軸は時刻ではなく画面内の水平位置。
            時間目盛を出すと「区間の波形」と誤読されるため置かない -->
@@ -953,7 +873,7 @@ const filmstrip = (dur, kind = 'ridge') => {
   for (let i = 0; i < n; i++) {
     const x0 = n > 1 ? (i / (n - 1)) * (W - 64) : 0;
     out += `<span><svg viewBox="${x0.toFixed(1)} 0 64 36" preserveAspectRatio="xMidYMid slice"
-      style="width:100%;height:100%;display:block">${sceneInner(kind, 'fs' + i, W)}</svg></span>`;
+      style="width:100%;height:100%;display:block">${STRATA_SCENE_INNER(kind, 'fs' + i, W)}</svg></span>`;
   }
   return out + '</div>';
 };
