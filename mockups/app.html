@@ -51,6 +51,8 @@ const VLAYOUT = ['2', '4'].includes(Q.get('vlayout')) ? Q.get('vlayout') : '';
 const SNAP = !['0', 'false', 'off'].includes((Q.get('snap') || '').toLowerCase());
 /* comp markers は ruler 上の注釈。既定 off で、?markers=1 のときだけ出す。 */
 const MARKERS = ['1', 'true'].includes(Q.get('markers') || '');
+/* layer markers は layer bar 上の注釈。既定 off で、?lmarkers=1 のときだけ出す。 */
+const LMARKERS = ['1', 'true'].includes(Q.get('lmarkers') || '');
 /* 時間目盛の単位。既定は timecode。?unit=frames / count / feet で frame 数・frame count・feet+frames 表示に切り替える。 */
 const TIME_UNIT = ['frames', 'count', 'feet'].includes(Q.get('unit')) ? Q.get('unit') : 'timecode';
 /* graph の layer in/out marker。既定 off で、?ginout=1 のときだけ対象 layer の範囲を出す。 */
@@ -139,6 +141,14 @@ const COMP_MARKERS = [
   { t:0.8, label:'HOOK' },
   { t:1.9, label:'BEAT' },
   { t:3.1, label:'OUT' },
+];
+/* layer markers は layer bar 上の注釈。?lmarkers=1 のときだけ出す。
+   stretch のある layer は bar の時間対応が潰れるため対象に含めない。 */
+const LAYER_MARKERS = [
+  { layer:'Text — Title',      t:1.2, label:'title settles' },
+  { layer:'Shape — Lower Third', t:2.8, label:'lower third out' },
+  { layer:'Footage — hero_001', t:2.4, label:'hero peak' },
+  { layer:'Audio — VO_take3',   t:0.9, label:'VO hit' },
 ];
 
 /* Graph Editor が対象とするプロパティのモデル。
@@ -319,6 +329,7 @@ const toolbar = `
   <button class="btn sm${GUIDES ? ' active' : ''}" data-guides aria-pressed="${GUIDES}"><svg><use href="icons.svg#i-guide"/></svg>Guides</button>
   <button class="btn sm${VGRID ? ' active' : ''}" data-vgrid aria-pressed="${VGRID}"><svg><use href="icons.svg#i-grid"/></svg>Grid</button>
   <button class="btn sm${MARKERS ? ' active' : ''}" data-markers aria-pressed="${MARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Markers</button>
+  <button class="btn sm${LMARKERS ? ' active' : ''}" data-lmarkers aria-pressed="${LMARKERS}"><svg><use href="icons.svg#i-marker"/></svg>Layer Marks</button>
   <button class="btn sm${TIME_UNIT === 'frames' ? ' active' : ''}" data-unit aria-pressed="${TIME_UNIT === 'frames'}"><svg><use href="icons.svg#i-time"/></svg>Frames</button>
   <button class="btn sm${TIME_UNIT === 'count' ? ' active' : ''}" data-unit-count aria-pressed="${TIME_UNIT === 'count'}"><svg><use href="icons.svg#i-frame"/></svg>Count</button>
   <button class="btn sm${TIME_UNIT === 'feet' ? ' active' : ''}" data-unit-feet aria-pressed="${TIME_UNIT === 'feet'}"><svg><use href="icons.svg#i-feet"/></svg>Feet</button>
@@ -898,6 +909,8 @@ const trackCell = (r) => {
           : l.kind === 'v' ? filmstrip(dur, l.name.includes('broll') ? 'forest' : 'ridge')
           : ''}
         ${l.kind !== 'n' ? `<span class="bar-label">${lDisp(l)}</span>` : ''}
+        ${LMARKERS ? LAYER_MARKERS.filter(m => m.layer === l.name)
+          .map(m => `<i class="lmark" style="left:${((m.t - l.in) / dur * 100).toFixed(2)}%" title="${m.label}"></i>`).join('') : ''}
         ${kf}
       </div>
     </div></div>`;
@@ -1241,7 +1254,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1411,6 +1424,8 @@ document.querySelector('[data-snap]')?.addEventListener('click', () =>
   nav({ snap: SNAP ? '0' : '' }));
 document.querySelector('[data-markers]')?.addEventListener('click', () =>
   nav({ markers: MARKERS ? '' : '1' }));
+document.querySelector('[data-lmarkers]')?.addEventListener('click', () =>
+  nav({ lmarkers: LMARKERS ? '' : '1' }));
 document.querySelectorAll('[data-tlops]').forEach(b =>
   b.addEventListener('click', () => nav({ tlops: TLOPS ? '0' : '' })));
 document.querySelectorAll('[data-tlxfer]').forEach(b =>
@@ -1701,6 +1716,7 @@ if (QCTX && MENUS[QCTX]) {
     for (let s = TIME_START; s <= TIME_END + 1e-6; s++) t.push(s);
     t.push(WA_IN, WA_OUT);
     LAYERS.forEach(l => { t.push(l.in, l.out); });
+    if (LMARKERS) LAYER_MARKERS.forEach(m => t.push(m.t));
     GRAPH_PROPS[propKey].pts.forEach(p => t.push(p.t));
     return t;
   };

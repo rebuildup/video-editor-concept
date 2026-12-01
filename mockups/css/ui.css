@@ -509,6 +509,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .kfd { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 8px; height: 8px;
   background: var(--ink-secondary); transform: translate(-50%,-50%) rotate(45deg); cursor: ew-resize; }
 .kfd.sel { background: var(--accent); }
+/* layer marker は keyframe diamond より一段小さく、面を持つことで
+   「keyframe ではなく注釈」であることを形で分ける。 */
+.lmark { position: absolute; top: 50%; left: 0; width: 6px; height: 6px;
+  transform: translate(-50%,-50%) rotate(45deg); background: var(--bg-panel);
+  border: 1px solid var(--ink-secondary); pointer-events: auto; }
 .workarea { position: absolute; top: 0; bottom: 0; background: rgba(95,141,255,.12);
   border-left: 1px solid var(--accent-line); border-right: 1px solid var(--accent-line); }
 .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 2; }
