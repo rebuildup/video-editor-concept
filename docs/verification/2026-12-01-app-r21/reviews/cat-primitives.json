@@ -1,22 +1,48 @@
 {
-  "image": "cat-primitives.png",
-  "verdict": "request-changes",
-  "defects": [
-    {
-      "severity": "major",
-      "area": "Menu bar and context-menu specimens in the middle of the catalog",
-      "finding": "The menu examples create two consecutive bands of unused space that interrupt the catalog’s compact grid.",
-      "evidence": "The open File menu occupies roughly 200 pixels at the left of a 1,536-pixel-wide specimen. Directly below, two narrow context-menu cards leave the two right-hand grid columns empty until the full-width panel specimen."
-    },
-    {
-      "severity": "minor",
-      "area": "Sliders beneath the checkbox, radio, and switch examples",
-      "finding": "The left slider’s track is difficult to distinguish from its surrounding surface.",
-      "evidence": "The thumb is visible as a small outlined square, while the horizontal track on either side nearly blends into the dark specimen background."
-    }
-  ],
-  "suggestions": [
-    "Consider a separate keyboard-focus specimen alongside the default, disabled, and active button states so the catalog can show the focus treatment directly."
-  ],
-  "summary": "Clear headings, compact controls, and consistent blue selection cues make the catalog easy to scan outside the sparse menu section, and the slider track needs clearer contrast."
+ "image": "cat-primitives",
+ "verdict": "request-changes",
+ "defects": [
+  {
+   "severity": "major",
+   "area": "Defect",
+   "finding": "Defect (Catalog structure): Cards in the 4-column specimen grid (Rows 1–3) do not stretch to a uniform height per row, leaving ragged bottom edges and large empty voids beneath shorter cards (e.g., `icon-button / tool-button` is ~40% the height of `button`; `input` and `checkbox / radio / switch / slider` end at different heights; `list`, `tree`, and `table` end well above `select / segmented-control`; `overlay` and `feedback` end well above `dialog` and `empty state`). Stretch grid cells to equal row height so specimen containers align on shared horizontal edges.",
+   "evidence": "Defect (Catalog structure): Cards in the 4-column specimen grid (Rows 1–3) do not stretch to a uniform height per row, leaving ragged bottom edges and large empty voids beneath shorter cards (e.g., `icon-button / tool-button` is ~40% the height of `button`; `input` and `checkbox / radio / switch / slider` end at different heights; `list`, `tree`, and `table` end well above `select / segmented-control`; `overlay` and `feedback` end well above `dialog` and `empty state`). Stretch grid cells to equal row height so specimen containers align on shared horizontal edges."
+  },
+  {
+   "severity": "major",
+   "area": "Defect",
+   "finding": "Defect (Catalog structure): In the full-width `menus - menubar ▸ File / layer ctx / property ctx` card, the three menu specimens sit in a single undifferentiated canvas with inconsistent vertical alignment (`File` and `layer ctx` start directly below the menubar, while the `Position` trigger and `property ctx` menu start mid-height and extend ~40px below `layer ctx`), leaving large empty voids below `File`, above `Position`, and on the far right, with no sub-labels or column separation distinguishing the three independent menu demos.",
+   "evidence": "Defect (Catalog structure): In the full-width `menus - menubar ▸ File / layer ctx / property ctx` card, the three menu specimens sit in a single undifferentiated canvas with inconsistent vertical alignment (`File` and `layer ctx` start directly below the menubar, while the `Position` trigger and `property ctx` menu start mid-height and extend ~40px below `layer ctx`), leaving large empty voids below `File`, above `Position`, and on the far right, with no sub-labels or column separation distinguishing the three independent menu demos."
+  },
+  {
+   "severity": "minor",
+   "area": "Defect",
+   "finding": "Defect (Alignment & typography consistency): Inside `input - text / num / error / disabled / search`, the five inputs have inconsistent widths in a wrapped flow so neither their right edges nor the second-column left edges (`0:01:23:15` vs `disabled`) align. In addition, the mono timecode `0:01:23:15` is left-aligned inside its field, inconsistent with right-aligned mono numeric values elsewhere in the catalog (`1920×1080`, `960, 540`, `100%`, and `table` durations).",
+   "evidence": "Defect (Alignment & typography consistency): Inside `input - text / num / error / disabled / search`, the five inputs have inconsistent widths in a wrapped flow so neither their right edges nor the second-column left edges (`0:01:23:15` vs `disabled`) align. In addition, the mono timecode `0:01:23:15` is left-aligned inside its field, inconsistent with right-aligned mono numeric values elsewhere in the catalog (`1920×1080`, `960, 540`, `100%`, and `table` durations)."
+  },
+  {
+   "severity": "minor",
+   "area": "Defect",
+   "finding": "Defect (Grouping & contrast): Inside `checkbox / radio / switch / slider`, the three toggle switches are crowded onto the same horizontal line immediately after the `Archived` radio option without clear visual separation between the radio group and switch group. Below them, the disabled slider on the right has very low contrast, with its track and thumb nearly disappearing against the dark card surface.",
+   "evidence": "Defect (Grouping & contrast): Inside `checkbox / radio / switch / slider`, the three toggle switches are crowded onto the same horizontal line immediately after the `Archived` radio option without clear visual separation between the radio group and switch group. Below them, the disabled slider on the right has very low contrast, with its track and thumb nearly disappearing against the dark card surface."
+  },
+  {
+   "severity": "minor",
+   "area": "Defect",
+   "finding": "Defect (Alignment): Inside the `dialog` specimen card, the modal container is left-aligned with ~25% dead space to its right, breaking visual symmetry with the centered `empty state` card in the same row.",
+   "evidence": "Defect (Alignment): Inside the `dialog` specimen card, the modal container is left-aligned with ~25% dead space to its right, breaking visual symmetry with the centered `empty state` card in the same row."
+  },
+  {
+   "severity": "minor",
+   "area": "Defect",
+   "finding": "Defect (Spec completeness): In `panel / tabstrip / splitter`, the vertical splitters between panes render as plain 1px borders indistinguishable from static panel dividers—no resize handle affordance or hover/active splitter state is demonstrated. Also in the `Effect Controls` property list, `Scale` omits an inactive stopwatch glyph in the left icon column occupied by `Position`'s active blue stopwatch.",
+   "evidence": "Defect (Spec completeness): In `panel / tabstrip / splitter`, the vertical splitters between panes render as plain 1px borders indistinguishable from static panel dividers—no resize handle affordance or hover/active splitter state is demonstrated. Also in the `Effect Controls` property list, `Scale` omits an inactive stopwatch glyph in the left icon column occupied by `Position`'s active blue stopwatch."
+  }
+ ],
+ "suggestions": [
+  "Suggestion (Specimen clarity & copy): Several small specimens read as ambiguous or slightly placeholder-like: the `layer ctx` trigger reads `Title — Title` (duplicated copy); the `chip` specimens in `feedback` are three blank colored squares with no label distinguishing layer-color swatches from text chips; and the `tooltip` in `overlay` wraps into a narrow 3-line box (`Render / queued — / ETA 04:32`) with no sub-labels separating tooltip vs popover."
+ ],
+ "summary": "The primitives catalog (`02 汎用プリミティブ`) achieves a strong, production-realistic dark pro-tool aesthetic with crisp typography, tight component density, consistent icon stroke weight, and cohesive blue selection/accent treatments across list, table, menu, and panel specimens. However, two structural layout issues violate the catalog structure invariants: uneven card heights across all three 4-column grid rows and unaligned, floating menu specimens inside the full-width `menus` card, alongside minor alignment, contrast, and specimen-clarity defects.",
+ "reviewer": "agy(local)/Gemini",
+ "agyRun": "a7c3af11-616d-48ca-92d0-63104454d06c"
 }

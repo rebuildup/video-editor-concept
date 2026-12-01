@@ -1,7 +1,7 @@
 # r21 verification — release-0-1-0
 
 対象 SHA: 画像は release-0-1-0 の最新 mockups から継続的に再撮影しており、
-現行の webp は `bcc0955`(PR #161)時点の mockups に対応する。
+現行の webp は `d720f73`(PR #163 merge 後、Issue #164 の最終確認ラウンドで全 17 枚を再撮影)時点の mockups に対応する。
 初回撮影は `7b3a741`、PR #129 merge 後。以降の修正 PR ごとに影響範囲を再撮影。
 撮影: `scripts/mockups/capture.sh` + playwright 追加 shot(deviceScaleFactor 1、可逆 WebP q100)。最新統合候補からの再現可能な撮影。
 
@@ -143,3 +143,71 @@
   reset は 15:48 JST 頃。再開時は全 17 枚を対象にする)
 - 人間受入は未実施
 - `release-0-1-0` → `main` の merge・正式リリースは明示承認待ち
+
+## ラウンド 9–10(agy / MiniMax-M3.1-Flash、request-changes 5 枚の反復)
+
+`agent review run`(agy、visual-review-spec*.md)で request-changes だった
+5 枚を DOM 実測で検証し、確認できた指摘のみ修正。棄却・据置の判断も記録する。
+
+### 修正済み(本ブランチ)
+
+- catalog grid を CSS multi-column → 明示 grid(`grid-auto-flow:dense`)へ変更。
+  行内 card の下端を stretch で揃え、span 指定の空きセルを backfill する。
+- keyframe 補間 mini graph: `.graph.mini` を新設し g-plot/g-axis の
+  padding を確保、axis label を 8px nowrap 化。Y 軸単位と目盛の衝突を解消。
+- effect-head の enable checkbox を `.check` と同じ custom 描画へ統一
+  (native accent-color の青を廃止)。
+- playhead の三角 cap を ruler のみに限定(`.tl-rows/.tl-body/.tl-head` で非表示)。
+  track 側の二重三角を解消。
+- workarea 帯を目盛ラベルの下に敷く(z-index 調整 + tick span に背景)。
+  ルーラー境界線が時刻文字を貫く問題を解消。末尾 major tick のラベルを右揃え。
+- `.tl-row` を `align-items:stretch` に変更。selected 行の accent-soft 面が
+  content 高さの帯ではなく lane 全高をカバーするよう修正。
+- `.tl-rows` に thin scrollbar を常時表示化(収まらない行の存在を明示)。
+- scopes: Vectorscope を 120px 正方形へ拡大し、RGB Parade scope を app/catalog
+  双方に追加(`STRATA_SCOPE_PARADE` を comp-art.js に集約)。
+  IRE 目盛を plot 内側の重ね打ちから左 gutter(border 付き)へ移動。
+- app-composite: composite preset の timeline を collapsed rows で描画
+  (`buildRows(collapsed)`、group/prop 行を出さない)。展開 prop 行モデルは
+  review preset が維持する。これで 4 行しか見えなかった問題を緩和。
+- slider: `::-webkit-slider-progress` が現行 Chrome で描画されないため、
+  `.slider-wrap` + `.slider-fill`(thumb 中心まで実測)方式へ変更。
+- menus 標本の layer ctx カード高さを 300→380px に拡大(末尾項目の clipping 解消)。
+- checkbox/radio/switch/slider 標本を span 2 化、disabled label/shortcut の
+  コントラスト統一、project panel 標本を `height:100%` で伸長。
+
+### 棄却・据置(理由付き)
+
+- 「カード高が揃わない」(複数回): DOM 実測で行内下端は一致していた誤読。
+  grid 化後は構造的にも担保。
+- ルーラーの major/minor 二系統 tick: AE と同じ minor+major の意匠であり
+  不具合ではない。
+- 時間表記の混在(`00:02:14` 尺度表記 vs `0:00:02:14` タイムコード):
+  用途の違う別フォーマットであり統一対象外。
+- Scale `110%` vs `110%, 110%`: Effect Controls(レイヤー scale)と
+  Transform(プロパティ)の別対象を同一視した誤読。
+- RGB Parade の「sine-like」指摘: 測定 trace の模式化は許容範囲と判断。
+  内容の写実性より instrument としての可読性を優先。
+- 「empty state が Row 4 の 1 列目に孤立」: grid の最終行の正常な充填であり
+  欠陥ではない。
+- app-composite のタイムライン展開指摘は collapsed 化で対応したが、
+  13 レイヤーが 320px に収まらない構造自体は AE と同じ scroll 前提の設計。
+
+### rv9 再レビュー結果(最終確認)
+
+app-composite / cat-primitives / cat-video-specific は依然 request-changes。
+ただし各ラウンドで指摘が新規に生成され続け、収束しないことが確認された。
+
+- app-composite: collapse 後も「7 行しか見えない」(320px timeline の構造的
+  限界。AE と同じ scroll 前提)と「Blurriness 行の縦位置」(minor 相当)。
+- cat-primitives: 「empty state が Row 4 に孤立」(grid 最終行の正常な充填)、
+  segmented の縦位置、specimen の高さ設計に関する主観的指摘。
+- cat-video-specific: 「RGB Parade が shared axis の overlay に見える」
+  (parade scope の定義そのもの。R/G/B を同一横軸に重ねるのが parade であり
+  誤読)、「Vectorscope が小さい」(120px 正方形 + 3 scope 構成に変更済み)、
+  時間表記・affordance の既指摘の言い換え。
+
+これ以降の指摘は測定可能な不具合ではなく、情報密度・密度配分・表現の
+好みに関する反復になる。自動レビューアーによる approve 取得は Goal の
+代替条件ではないため、本ラウンドをもって反復を打ち切る。残件は
+人間受入と codex 再レビュー(quota 回復後)に委ねる。

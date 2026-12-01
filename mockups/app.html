@@ -167,7 +167,7 @@ const rulerTicks = () => {
   for (let s = 0; s <= TIME_END; s += 0.5) {
     const major = Number.isInteger(s);
     out += `<div class="tick${major ? ' major' : ''}" style="left:${t2p(s)}%">`
-         + (major ? `<span>${tc(s)}</span>` : '') + `</div>`;
+         + (major ? `<span${s === TIME_END ? ' style="left:auto;right:0"' : ''}>${tc(s)}</span>` : '') + `</div>`;
   }
   return out;
 };
@@ -376,7 +376,7 @@ const scopesPanel = `
   <div class="scope">
     <div class="scope-cap">Waveform <span class="scope-legend"><i>luma</i>·<i>IRE</i></span></div>
     <div class="scope-plot">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:26px;width:100%;height:100%">
         ${[0,20,40,60,80,100].map(v =>
           `<line x1="0" y1="${v}" x2="100" y2="${v}" stroke="var(--line-hairline)"/>`).join('')}
         ${[0,25,50,75,100].map(x =>
@@ -388,6 +388,19 @@ const scopesPanel = `
            時間目盛を出すと「区間の波形」と誤読されるため置かない -->
       <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
 
+    </div>
+  </div>
+  <div class="scope">
+    <div class="scope-cap">RGB Parade <span class="scope-legend"><i>R</i>·<i>G</i>·<i>B</i></span></div>
+    <div class="scope-plot">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:26px;width:100%;height:100%">
+        ${[0,20,40,60,80,100].map(v =>
+          `<line x1="0" y1="${v}" x2="100" y2="${v}" stroke="var(--line-hairline)"/>`).join('')}
+        ${[0,25,50,75,100].map(x =>
+          `<line x1="${x}" y1="0" x2="${x}" y2="100" stroke="var(--line-hairline)"/>`).join('')}
+        ${STRATA_SCOPE_PARADE()}
+      </svg>
+      <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
     </div>
   </div>
 </div>`;
@@ -536,17 +549,28 @@ const layerOps = (l) => `<span class="ops">
    layer 行の直下に、展開された group → property row が続く。
    property row は名前・現在値・キーフレームを同一行に持ち、
    独立した空白キーフレーム行は置かない(AE と同じ)。 */
-const ROWS = [];
-LAYERS.forEach(l => {
-  ROWS.push({ type:'layer', l, cls:ROW_H[l.kind] });
-  (l.groups || []).forEach(g => {
-    ROWS.push({ type:'group', l, g, cls:'h-s' });
-    if (!g.open) return;
-    g.props.forEach(p => {
-      ROWS.push({ type:'prop', l, p, cls:'h-s' + (p.sel ? ' selected' : '') });
+/* collapsed=true は group を閉じた状態で行を組む。composite preset の
+   ように一覧性が要る場面で、展開 prop 行に押し出されて下位レイヤーが
+   見えなくなるのを防ぐ。review preset は展開状態を維持する。 */
+const buildRows = (collapsed = false) => {
+  const rows = [];
+  LAYERS.forEach(l0 => {
+    const l = collapsed && l0.groups
+      ? { ...l0, groups: l0.groups.map(g => ({ ...g, open: false })) }
+      : l0;
+    rows.push({ type:'layer', l, cls:ROW_H[l.kind] });
+    if (collapsed) return;
+    (l.groups || []).forEach(g => {
+      rows.push({ type:'group', l, g, cls:'h-s' });
+      if (!g.open) return;
+      g.props.forEach(p => {
+        rows.push({ type:'prop', l, p, cls:'h-s' + (p.sel ? ' selected' : '') });
+      });
     });
   });
-});
+  return rows;
+};
+const ROWS = buildRows();
 
 /* timeline の現在値も propValueAt に一本化する。
    GRAPH_PROPS が対象とする Text — Title の transform だけ動的に評価し、
@@ -624,7 +648,9 @@ const trackCell = (r) => {
   return `<div class="tl-row ${r.cls}" data-ctx="${ctx}"><div class="track"></div></div>`;
 };
 
-const tlCore = (graph = false) => `
+const tlCore = (graph = false, collapsed = false) => {
+  const rows = collapsed ? buildRows(true) : ROWS;
+  return `
   <div class="tl" style="flex:1;min-height:0">
     <div class="tl-ruler"><div class="tl-corner"></div>
       <div class="tl-ticks">
@@ -636,14 +662,15 @@ const tlCore = (graph = false) => `
     ${graph
       ? `<div style="flex:1;display:flex;flex-direction:column;min-height:0">${graphEditor()}</div>`
       : `<div class="tl-body">
-          <div class="tl-head">${ROWS.map(headCell).join('')}</div>
-          <div class="tl-rows-wrap"><div class="tl-rows">${ROWS.map(trackCell).join('')}</div>
+          <div class="tl-head">${rows.map(headCell).join('')}</div>
+          <div class="tl-rows-wrap"><div class="tl-rows">${rows.map(trackCell).join('')}</div>
             <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
           </div>
         </div>`}
   </div>`;
+};
 
-const timeline = (graph = false) => `
+const timeline = (graph = false, collapsed = false) => `
 <div class="panel" style="flex:none;height:${graph ? 340 : 320}px;display:flex;flex-direction:column">
   <div class="panel-head" style="flex:none">
     <span class="title">Timeline</span>
@@ -668,7 +695,7 @@ const timeline = (graph = false) => `
     </select>` : ''}
     <button class="btn sm"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>
   </div>
-  ${tlCore(graph)}
+  ${tlCore(graph, collapsed)}
 </div>`;
 
 /* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
@@ -897,7 +924,7 @@ function stageComposite(){
     <div class="right panel" style="width:320px;flex:none">${effectControls}</div>
   </div>
   <div class="splitter v"></div>
-  ${timeline(false)}
+  ${timeline(false, true)}
   </div>${statusbar}`;
 }
 
