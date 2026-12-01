@@ -116,7 +116,25 @@
   ctx menu の label 遮蔽)→ PR #142 で対応済み
 - filmstrip の placeholder 感 → PR #144/#145 でシーン由来の frame 列に変更
 - 第 8 回対応(PR #149)も同様に未レビュー
-- **PR #139〜#149 後の codex 再レビューは未実施**(quota 枯渇、
+- **代替レビュアーラウンド(claude-minimax)**: codex quota 枯渇中に
+  `claude-minimax -p`(MiniMax-M3.1-Flash)で全17画像をレビュー。
+  cat-primitives / cat-video-specific / cat-workspace / index が
+  request-changes、app-animate は approve。指摘をトリアージし、
+  確認できたものを PR #154 で修正(下記)。index の「blocker: wrong page」は
+  catalog spec を index 画像へ適用した harness 側の誤適用で棄却。
+  - `.viewer .frame` の固定サイズ除去 → container-query の 16:9 sizing に統一
+  - scopes 標本を app と同一生成器 + tabstrip へ、vectorscope の空 placeholder を解消
+  - footage サムネイルを `STRATA_THUMB_ART` で app と共有、
+    `.thumb::after` のプレースホルダーグリフ(実画像に重なっていた)を廃止
+  - audio 行に `.thumb` を追加して video 行と列を揃える
+  - even-grid / table / project panel の固定幅を除去、menu 標本を全幅に分散
+  - table Duration 右揃え、button Focus、select/seg の cat-sub、
+    graph 補間標本の軸ラベル、spec-label prefix 差別化、viewer tab 命名
+  - index Review rounds 短縮 + r19–r21 追記、Visual review 表記を r21 に更新
+  - 棄却: toolbar の「二重 arrow」(i-select は単一 cursor path の誤読)、
+    dialog 二重枠・masonry ragged baseline(標本キャンバス規約の範囲内)、
+    dropdown trigger 指摘(select/seg へ cat-sub ラベルで区別を明確化)
+- **PR #139〜#154 後の codex 再レビューは未実施**(quota 枯渇、
   reset は 15:48 JST 頃。再開時は全 17 枚を対象にする)
 - 人間受入は未実施
 - `release-0-1-0` → `main` の merge・正式リリースは明示承認待ち
