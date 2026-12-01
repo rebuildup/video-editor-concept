@@ -359,7 +359,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* null レイヤーの bar は素材ではなくリグの目印。破線の細い線で示す */
 .layer-bar.null { height: 2px; background: transparent; border: none;
   border-top: 1px dashed var(--line-strong); }
-.tl-row .head .toggle { color: var(--ink-tertiary); width: 14px; height: 14px; display: inline-flex;
+.tl-row .head .toggle { color: var(--ink-secondary); width: 14px; height: 14px; display: inline-flex;
   align-items: center; justify-content: center; border-radius: 2px; }
 .tl-row .head .toggle:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .tl-row .head .toggle.off { color: var(--ink-tertiary); opacity: .4; }
@@ -579,7 +579,7 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .cat h2::before { counter-increment: catsec; content: counter(catsec, decimal-leading-zero);
   font-family: var(--font-mono); font-size: var(--text-xs); color: var(--accent); }
 .cat { counter-reset: catsec; }
-.cat h3 { font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); color: var(--ink-secondary);
+.cat h3 { font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); color: var(--ink-primary);
   font-weight: 600; }
 .cat .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .cat .col { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -617,8 +617,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-3) var(--space-2); }
 .swatch-cell { display: flex; flex-direction: column; gap: var(--space-1); align-items: stretch; }
 .swatch-cell .swatch { width: 100%; height: 40px; border-color: var(--line-strong); }
-.swatch-cell .swatch-name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
-.swatch-cell .swatch-hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
+.swatch-cell .swatch-name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
+.swatch-cell .swatch-hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
 /* 間隔の標本。bar の長さは実際の px(1:1)で描く。
    4px / 8px は裸のままだと長さが読めないため、
    同じ高さの track を敷いて「どこで終わるか」を比較できるようにする。 */
@@ -675,6 +675,7 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .statusbar { display: flex; align-items: center; gap: var(--space-3); height: 22px; padding: 0 var(--space-2);
   background: var(--bg-panel); border-top: 1px solid var(--line-hairline);
   font-size: var(--text-2xs); color: var(--ink-secondary); }
+.statusbar .num { color: var(--ink-primary); }
 .statusbar .spacer { flex: 1; }
 
 /* scroll 可能な panel は下端を fade させ、続きがあることを示す。
