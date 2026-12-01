@@ -132,8 +132,12 @@
     graph 補間標本の軸ラベル、spec-label prefix 差別化、viewer tab 命名
   - index Review rounds 短縮 + r19–r21 追記、Visual review 表記を r21 に更新
   - 棄却: toolbar の「二重 arrow」(i-select は単一 cursor path の誤読)、
-    dialog 二重枠・masonry ragged baseline(標本キャンバス規約の範囲内)、
+    dialog 二重枠(標本キャンバス規約の範囲内)、
     dropdown trigger 指摘(select/seg へ cat-sub ラベルで区別を明確化)
+- 追加対応(PR #157/#158、Issue #156): primitives section を even grid 化
+  (12 標本=3行×4列に整列、tooltip+popover・progress+status 系を統合、
+  span-all を末尾へ)。ragged baseline 指摘はこれで解消。
+  index hero artwork を container query で帯に収まる最大 16:9 へ
 - **PR #139〜#154 後の codex 再レビューは未実施**(quota 枯渇、
   reset は 15:48 JST 頃。再開時は全 17 枚を対象にする)
 - 人間受入は未実施
