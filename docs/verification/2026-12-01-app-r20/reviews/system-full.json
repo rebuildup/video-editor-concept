@@ -1,0 +1,22 @@
+{
+  "image": "system-full.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "05 ワークスペース — Composite preset",
+      "finding": "The viewer and status bar show different timecodes for the same workspace.",
+      "evidence": "The viewer reads 0:00:01:20 and the timeline playhead sits between 00:01 and 00:02, while the bottom-left status bar reads 0:01:23:15."
+    },
+    {
+      "severity": "minor",
+      "area": "04 映像制作固有コンポーネント — authoring and review viewers",
+      "finding": "The viewer comparison uses placeholder artwork, which limits how well it demonstrates selection and review on a production frame.",
+      "evidence": "Both frames show a blank white rectangle on a gradient. The composition viewer above already shows a finished FIELD NOTES frame with a title and lower third."
+    }
+  ],
+  "suggestions": [
+    "In 04, place the Project panel alongside the other production panels. It currently sits alone at the left beneath the row containing Effects & Presets, Preview, Info, and Scopes."
+  ],
+  "summary": "The five sections are easy to scan and the controls have a compact production-tool density, but the workspace timecodes disagree and the viewer comparison uses placeholder artwork."
+}

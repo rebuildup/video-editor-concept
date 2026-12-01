@@ -106,7 +106,7 @@
       <div class="spec-label">radius / line</div>
       <div class="specimen">
         <div class="small muted" style="margin-bottom:var(--space-1)">radius — 値は tokens.css から解決</div>
-        <div class="row" style="gap:var(--space-3)">
+        <div style="display:grid;grid-template-columns:repeat(2,max-content);gap:var(--space-2) var(--space-5)">
           <div class="col"><div class="radius-box" data-radius="--radius-none"></div><span class="radius-val"></span></div>
           <div class="col"><div class="radius-box" data-radius="--radius-sm"></div><span class="radius-val"></span></div>
           <div class="col"><div class="radius-box" data-radius="--radius-md"></div><span class="radius-val"></span></div>
@@ -256,12 +256,16 @@
           <label class="check"><input type="checkbox" checked>Enabled</label>
           <label class="check"><input type="checkbox">Draft</label>
           <label class="check"><input type="checkbox" disabled>Locked</label>
-          <label class="radio"><input type="radio" name="r" checked>Draft</label>
-          <label class="radio"><input type="radio" name="r">Final</label>
-          <label class="radio"><input type="radio" name="r" disabled>Archived</label>
-          <input type="checkbox" class="switch" checked>
-          <input type="checkbox" class="switch">
-          <input type="checkbox" class="switch" disabled>
+          <span class="ctl-group">
+            <label class="radio"><input type="radio" name="r" checked>Draft</label>
+            <label class="radio"><input type="radio" name="r">Final</label>
+            <label class="radio"><input type="radio" name="r" disabled>Archived</label>
+          </span>
+          <span class="ctl-group">
+            <input type="checkbox" class="switch" checked>
+            <input type="checkbox" class="switch">
+            <input type="checkbox" class="switch" disabled>
+          </span>
           <input type="range" class="slider" value="60" style="width:140px">
           <input type="range" class="slider" value="30" disabled style="width:140px">
         </div>
@@ -288,7 +292,7 @@
           <span class="mi">Layer</span><span class="mi">Effect</span><span class="mi">View</span>
           <span class="mi">Window</span><span class="mi">Help</span>
         </div>
-        <div style="position:relative;height:220px;padding:var(--space-3)">
+        <div style="position:relative;height:168px;padding:var(--space-3)">
           <div class="menu" style="position:absolute;left:8px;top:8px">
             <div class="mitem"><span class="label">New Project</span><span class="shortcut">⌘N</span></div>
             <div class="mitem"><span class="label">Open Project…</span><span class="shortcut">⌘O</span></div>
@@ -359,6 +363,15 @@
           <div class="panel-body" style="padding:var(--space-2)">
             <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">960, 540</span></div>
             <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Scale</span><span class="p-value">100%</span></div>
+          </div>
+        </div>
+        <div class="splitter h"></div>
+        <div class="panel" style="flex:1;min-width:0">
+          <div class="tabstrip">
+            <div class="tab active">Comp 1</div>
+          </div>
+          <div class="viewer" style="flex:1;min-height:0">
+            <div class="frame" id="cat-dock-viewer"></div>
           </div>
         </div>
       </div>
@@ -707,6 +720,7 @@
             </svg>
             <div class="gpt bezier sel" style="left:30%;top:40%"></div>
             <div class="gpt" style="left:60%;top:60%"></div>
+            <div class="ghandle sel" style="left:43%;top:46%"></div>
           </div><span class="small muted">bezier — 接線 handle あり</span></div>
           <div class="col"><div class="graph" style="position:relative;width:180px;height:90px;padding:0">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
@@ -730,9 +744,7 @@
       <div class="spec-label">viewer — 選択レイヤーの直接操作 overlay</div>
       <div class="specimen flush">
         <div class="viewer" style="height:200px">
-          <div class="frame" style="width:320px;height:180px">
-            <div style="position:absolute;inset:0;background:linear-gradient(160deg,#2b3550,#7d5560 55%,#3a2c22)"></div>
-            <div style="position:absolute;left:16%;top:30%;width:40%;height:12%;background:#f6f7f9;border-radius:2px"></div>
+          <div class="frame" style="width:320px;height:180px" id="cat-vw-author">
             <div class="vsel" style="left:14%;top:24%;width:46%;height:34%">
               <div class="vrot"></div>
               <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
@@ -750,11 +762,8 @@
       <div class="spec-label">viewer — review state(authoring との対比)</div>
       <div class="specimen flush">
         <div class="viewer review" style="height:200px">
-          <div class="frame" style="width:320px;height:180px">
-            <div style="position:absolute;inset:0;background:linear-gradient(160deg,#2b3550,#7d5560 55%,#3a2c22)"></div>
-            <div style="position:absolute;left:16%;top:30%;width:40%;height:12%;background:#f6f7f9;border-radius:2px"></div>
-            <div class="vstate">OUTPUT PREVIEW</div>
-          </div>
+          <div class="frame" style="width:320px;height:180px" id="cat-vw-review"></div>
+          <div class="vstate">OUTPUT PREVIEW</div>
           <div class="res">1920×1080 · Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
@@ -762,7 +771,7 @@
     </div>
   </div>
 
-  <div class="cat-grid">
+  <div class="cat-grid even">
     <div class="spec">
       <div class="spec-label">effects & presets</div>
       <div class="specimen" style="width:220px;padding:var(--space-2)">
@@ -865,9 +874,7 @@
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="cat-grid">
     <div class="spec">
       <div class="spec-label">project panel — footage / bins / label colors</div>
       <div class="specimen" style="width:300px;padding:0">
@@ -1036,7 +1043,7 @@
             </div>
           </div>
           <div class="statusbar">
-            <span class="num">0:01:23:15</span><span>29.97 fps</span><span>1920×1080</span>
+            <span class="num">0:00:01:20</span><span>29.97 fps</span><span>1920×1080</span>
             <span class="spacer"></span><span>Cache ready</span><span>1 layer selected</span>
           </div>
         </div>
@@ -1047,7 +1054,7 @@
       <div class="spec-label">statusbar / workspace presets</div>
       <div class="specimen flush">
         <div class="statusbar" style="height:24px">
-          <span class="num">0:01:23:15</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Half</span>
+          <span class="num">0:00:01:20</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Half</span>
           <span class="spacer"></span><span>Cache: ready</span><span>Selection: hero_001</span>
         </div>
       </div>
@@ -1059,6 +1066,12 @@
   /* カタログの comp 標本は app 画面と同じ作品を共有する */
   document.getElementById('cat-comp').innerHTML = window.STRATA_COMP_ART({uid:'cat1'});
   document.getElementById('cat-comp-frame').innerHTML = window.STRATA_COMP_ART({uid:'cat2'});
+  document.getElementById('cat-dock-viewer').innerHTML = window.STRATA_COMP_ART({uid:'dock'});
+  /* viewer 比較標本も app と同じ FIELD NOTES の 1 コマを使う。
+     authoring 側は vsel overlay を残すため先頭に差し込む。 */
+  document.getElementById('cat-vw-author').insertAdjacentHTML('afterbegin',
+    window.STRATA_COMP_ART({uid:'vwa'}));
+  document.getElementById('cat-vw-review').innerHTML = window.STRATA_COMP_ART({uid:'vwr'});
   document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
   document.getElementById('cat-wave-app').innerHTML = window.STRATA_WAVEFORM();
 
