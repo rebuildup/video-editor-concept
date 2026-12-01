@@ -335,6 +335,9 @@ const PROJECT_ITEMS = [
 ];
 const PGROUPS = [['Footage', 'footage'], ['Audio', 'audio'], ['Comps', 'comp']];
 const PCOLS = [['name', 'Name', 'fname'], ['type', 'Type', 'ftype'], ['size', 'Size', 'fsize'], ['duration', 'Duration', 'fdur']];
+/* comp tab の選択。既定 Title_Sequence。?ctab= で active tab を切り替える。 */
+const CTABS = ['Title_Sequence', 'Lower_Third', 'Social_Cut'];
+const CTAB = CTABS.includes(Q.get('ctab')) ? Q.get('ctab') : 'Title_Sequence';
 const PSEL = PROJECT_ITEMS.find(i => i.name === PITEM) || PROJECT_ITEMS[0];
 const psel = (name) => name === PSEL.name ? ' selected' : '';
 
@@ -389,11 +392,15 @@ const projectPanel = `
   </div>
 </div>`;
 
+/* comp tab strip は pro tool の panel tab と同じ構成:
+   tab 名 + close × + dirty dot、右端に lock glyph と panel-menu ≡。
+   tab click で ?ctab= を更新し、active tab と URL を一致させる。 */
 const compTabs = `
 <div class="tabstrip">
-  <div class="tab active">Title_Sequence</div>
-  <div class="tab dirty">Lower_Third</div>
-  <div class="tab">Social_Cut</div>
+  ${CTABS.map(name => `<div class="tab${name === CTAB ? ' active' : ''}${name === 'Lower_Third' ? ' dirty' : ''}" data-ctab="${name}">${name}<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>`).join('')}
+  <span class="tspace"></span>
+  <button class="icon-btn sm" title="Lock Panel" aria-label="Lock Panel"><svg><use href="icons.svg#i-lock"/></svg></button>
+  <button class="icon-btn sm" title="Panel Menu" aria-label="Panel Menu"><svg><use href="icons.svg#i-menu"/></svg></button>
 </div>`;
 
 /* Comp 作品は共有モジュール(mockups/comp-art.js)から読む。
@@ -1186,7 +1193,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Draft</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: Text — Title</span>
@@ -1384,6 +1391,11 @@ document.querySelector('[data-vlayout]')?.addEventListener('click', () => {
   const order = ['', '2', '4'];
   nav({ vlayout: order[(order.indexOf(VLAYOUT) + 1) % order.length] });
 });
+document.querySelectorAll('[data-ctab]').forEach(t =>
+  t.addEventListener('click', e => {
+    if (e.target.closest('.close')) return;
+    nav({ ctab: t.getAttribute('data-ctab') === 'Title_Sequence' ? '' : t.getAttribute('data-ctab') });
+  }));
 document.querySelectorAll('[data-psort]').forEach(b =>
   b.addEventListener('click', () => {
     const col = b.dataset.psort;
