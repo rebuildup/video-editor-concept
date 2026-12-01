@@ -211,7 +211,7 @@
             <button class="btn">Default</button>
             <button class="btn" disabled>Disabled</button>
             <button class="btn" aria-pressed="true" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)">Active</button>
-            <button class="btn" style="outline:1px solid var(--line-focus);outline-offset:-1px">Focus</button>
+            <button class="btn" style="outline:2px solid var(--accent);outline-offset:1px">Focus</button>
           </div>
         </div>
       </div>
@@ -275,12 +275,20 @@
 
     <div class="spec">
       <div class="spec-label">select / segmented-control</div>
-      <div class="specimen">
-        <div class="row">
-          <select class="select"><option>H.264</option><option>ProRes 422</option><option>PNG sequence</option></select>
-          <select class="select" disabled><option>Disabled</option></select>
-          <div class="seg"><button class="active">Draft</button><button>Final</button><button>Archive</button></div>
-          <div class="seg" style="flex-direction:column"><button class="active">Top</button><button>Center</button><button>Bottom</button></div>
+      <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-3)">
+        <div class="col">
+          <span class="cat-sub">select</span>
+          <div class="row">
+            <select class="select"><option>H.264</option><option>ProRes 422</option><option>PNG sequence</option></select>
+            <select class="select" disabled><option>Disabled</option></select>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">segmented-control</span>
+          <div class="row">
+            <div class="seg"><button class="active">Draft</button><button>Final</button><button>Archive</button></div>
+            <div class="seg" style="flex-direction:column"><button class="active">Top</button><button>Center</button><button>Bottom</button></div>
+          </div>
         </div>
       </div>
     </div>
@@ -297,7 +305,7 @@
           <span class="mi">Window</span><span class="mi">Help</span>
         </div>
         <div style="position:relative;height:368px">
-          <div class="menu" style="position:absolute;left:8px;top:8px">
+          <div class="menu" style="position:absolute;left:1%;top:8px">
             <div class="mitem"><span class="label">New Project</span><span class="shortcut">⌘N</span></div>
             <div class="mitem"><span class="label">Open Project…</span><span class="shortcut">⌘O</span></div>
             <div class="sep"></div>
@@ -306,7 +314,7 @@
             <div class="sep"></div>
             <div class="mitem"><span class="label">Close Project</span><span class="shortcut">⌘W</span></div>
           </div>
-          <div class="ctxmenu" style="position:absolute;left:280px;top:8px;min-width:220px">
+          <div class="ctxmenu" style="position:absolute;left:36%;top:8px;min-width:220px">
             <div class="cmi"><span class="ck"></span><span class="cl">Hide Layer</span><span class="ckbd">⇧⌘H</span></div>
             <div class="cmi"><span class="ck"></span><span class="cl">Solo</span><span class="ckbd">⌃M</span></div>
             <div class="cmi"><span class="ck"></span><span class="cl">Lock Layer</span></div>
@@ -321,7 +329,7 @@
             <div class="cmi disabled"><span class="ck"></span><span class="cl">Track Matte</span></div>
             <div class="cmi disabled"><span class="ck"></span><span class="cl">Set Parent…</span></div>
           </div>
-          <div class="ctxmenu" style="position:absolute;left:540px;top:8px;min-width:220px">
+          <div class="ctxmenu" style="position:absolute;left:70%;top:8px;min-width:220px">
             <div class="cmi"><span class="ck"><svg style="width:11px;height:11px"><use href="icons.svg#i-key"/></svg></span><span class="cl">Keyframe Stopwatch</span><span class="ckbd">⇧⌘K</span></div>
             <div class="csep"></div>
             <div class="cmi disabled"><span class="ck"></span><span class="cl">Delete All Keyframes</span><span class="ckbd">⌥⌘K</span></div>
@@ -360,7 +368,7 @@
         <div class="splitter h"></div>
         <div class="panel" style="flex:1;min-width:0">
           <div class="tabstrip">
-            <div class="tab active">Comp 1</div>
+            <div class="tab active">Main_Comp</div>
           </div>
           <div class="viewer" style="flex:1;min-height:0">
             <div class="frame" id="cat-dock-viewer"></div>
@@ -371,7 +379,7 @@
 
     <div class="spec">
       <div class="spec-label">list</div>
-      <div class="specimen" style="width:240px;padding:var(--space-2)">
+      <div class="specimen" style="padding:var(--space-2)">
         <div class="list">
           <div class="li selected"><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
           <div class="li"><svg><use href="icons.svg#i-layer"/></svg>Compositions</div>
@@ -382,7 +390,7 @@
 
     <div class="spec">
       <div class="spec-label">tree</div>
-      <div class="specimen" style="width:240px;padding:var(--space-2)">
+      <div class="specimen" style="padding:var(--space-2)">
         <div class="list">
           <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Project</div>
           <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>hero_001.mov</div>
@@ -394,11 +402,11 @@
 
     <div class="spec">
       <div class="spec-label">table</div>
-      <div class="specimen" style="width:300px;padding:0">
-        <div class="th"><span style="flex:1">Name</span><span style="width:76px">Duration</span></div>
-        <div class="tr"><span style="flex:1">hero_001.mov</span><span class="num" style="width:76px">00:02:14:08</span></div>
-        <div class="tr selected"><span style="flex:1">broll_042.mov</span><span class="num" style="width:76px">00:00:58:12</span></div>
-        <div class="tr"><span style="flex:1">ambient_loop.mp3</span><span class="num" style="width:76px">00:10:00:00</span></div>
+      <div class="specimen" style="padding:0">
+        <div class="th"><span style="flex:1">Name</span><span class="num" style="width:76px;text-align:right">Duration</span></div>
+        <div class="tr"><span style="flex:1">hero_001.mov</span><span class="num" style="width:76px;text-align:right">00:02:14:08</span></div>
+        <div class="tr selected"><span style="flex:1">broll_042.mov</span><span class="num" style="width:76px;text-align:right">00:00:58:12</span></div>
+        <div class="tr"><span style="flex:1">ambient_loop.mp3</span><span class="num" style="width:76px;text-align:right">00:10:00:00</span></div>
       </div>
     </div>
 
@@ -509,7 +517,7 @@
       <div class="spec-label">composition-viewer</div>
       <div class="specimen flush">
         <div class="viewer" style="height:280px">
-          <div class="frame" style="width:320px;height:180px" id="cat-comp"></div>
+          <div class="frame" id="cat-comp"></div>
           <div class="res">1920×1080 · 1/2 · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
@@ -696,7 +704,7 @@
       </div>
     </div>
     <div class="spec">
-      <div class="spec-label">graph-editor — keyframe 補間の形と対象選択</div>
+      <div class="spec-label">keyframe 補間 — graph editor の shape 編集</div>
       <div class="specimen" style="padding:var(--space-2)">
         <div class="row" style="margin-bottom:var(--space-2)">
           <span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>
@@ -712,6 +720,8 @@
             <div class="gpt bezier sel" style="left:30%;top:40%"></div>
             <div class="gpt" style="left:60%;top:60%"></div>
             <div class="ghandle sel" style="left:43%;top:46%"></div>
+            <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
+            <div class="g-axis-label g-axis-x">time <span>(s)</span></div>
           </div><span class="small muted">bezier — 接線 handle あり</span></div>
           <div class="col"><div class="graph" style="position:relative;width:230px;height:100px;padding:0">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
@@ -719,6 +729,8 @@
             </svg>
             <div class="gpt" style="left:30%;top:40%"></div>
             <div class="gpt" style="left:60%;top:60%"></div>
+            <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
+            <div class="g-axis-label g-axis-x">time <span>(s)</span></div>
           </div><span class="small muted">linear — 直線補間</span></div>
           <div class="col"><div class="graph" style="position:relative;width:230px;height:100px;padding:0">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
@@ -726,6 +738,8 @@
             </svg>
             <div class="gpt hold" style="left:30%;top:40%"></div>
             <div class="gpt" style="left:60%;top:60%"></div>
+            <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
+            <div class="g-axis-label g-axis-x">time <span>(s)</span></div>
           </div><span class="small muted">hold — 値を保持</span></div>
         </div>
       </div>
@@ -735,7 +749,7 @@
       <div class="spec-label">viewer — 選択レイヤーの直接操作 overlay</div>
       <div class="specimen flush">
         <div class="viewer" style="height:200px">
-          <div class="frame" style="width:320px;height:180px" id="cat-vw-author">
+          <div class="frame" id="cat-vw-author">
             <div class="vsel" style="left:4%;top:14%;width:46%;height:60%">
               <div class="vrot"></div>
               <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
@@ -753,7 +767,7 @@
       <div class="spec-label">viewer — review state(authoring との対比)</div>
       <div class="specimen flush">
         <div class="viewer review" style="height:200px">
-          <div class="frame" style="width:320px;height:180px" id="cat-vw-review"></div>
+          <div class="frame" id="cat-vw-review"></div>
           <div class="vstate">OUTPUT PREVIEW</div>
           <div class="res">1920×1080 · Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
@@ -765,7 +779,7 @@
   <div class="cat-grid even">
     <div class="spec">
       <div class="spec-label">effects & presets</div>
-      <div class="specimen" style="width:220px;padding:var(--space-2)">
+      <div class="specimen" style="padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Effects & Presets</span></div>
           <div class="panel-body" style="padding:var(--space-2)">
@@ -784,7 +798,7 @@
 
     <div class="spec">
       <div class="spec-label">preview</div>
-      <div class="specimen" style="width:244px;padding:var(--space-2)">
+      <div class="specimen" style="padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Preview</span></div>
           <div class="panel-body" style="padding:var(--space-2)">
@@ -804,7 +818,7 @@
 
     <div class="spec">
       <div class="spec-label">info</div>
-      <div class="specimen" style="width:244px;padding:var(--space-2)">
+      <div class="specimen" style="padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Info</span></div>
           <div class="panel-body" style="padding:var(--space-2)">
@@ -820,7 +834,7 @@
 
     <div class="spec">
       <div class="spec-label">render queue</div>
-      <div class="specimen" style="width:240px;padding:var(--space-2)">
+      <div class="specimen" style="padding:var(--space-2)">
         <div class="panel" style="height:100%">
           <div class="panel-head"><span class="title">Render Queue</span></div>
           <div class="panel-body">
@@ -838,27 +852,42 @@
 
     <div class="spec">
       <div class="spec-label">scopes</div>
-      <div class="specimen" style="width:260px;padding:0">
+      <div class="specimen" style="padding:0">
         <div class="panel" style="height:100%">
-          <div class="panel-head"><span class="title">Scopes</span></div>
-          <div class="panel-body" style="display:flex;flex-direction:row;gap:var(--space-2);padding:var(--space-2)">
-            <div class="col" style="flex:1 1 auto">
-              <div class="small muted" style="margin-bottom:var(--space-1)">RGB</div>
-              <div style="background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
-              <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
-                <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
-                <path d="M50,50 L70,30 A28,28 0 0 1 75,55 Z" fill="var(--accent)" opacity=".4"/>
-                <circle cx="55" cy="45" r="3" fill="var(--danger)"/>
-              </svg>
+          <div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>
+          <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
+            <div class="scope scope-v">
+              <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
+              <div class="scope-plot square">
+                <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
+                  <circle cx="50" cy="50" r="30" fill="none" stroke="var(--line-hairline)"/>
+                  <circle cx="50" cy="50" r="20" fill="none" stroke="var(--line-hairline)"/>
+                  <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
+                  <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
+                  <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
+                  <g id="cat-scope-vector"></g>
+                </svg>
               </div>
             </div>
-            <div class="col" style="flex:1 1 auto">
-              <div class="small muted" style="margin-bottom:var(--space-1)">YCbCr</div>
-              <div style="background:var(--bg-sunken);border:1px solid var(--line-hairline);border-radius:var(--radius-sm);height:120px;position:relative">
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-                <polyline points="0,70 15,55 30,62 45,40 60,48 75,30 90,35 100,20" fill="none" stroke="var(--ok)" stroke-width="1.5"/>
-                <polyline points="0,80 20,75 40,70 60,60 80,65 100,55" fill="none" stroke="var(--accent)" stroke-width="1" opacity=".6"/>
-              </svg>
+            <div class="scope">
+              <div class="scope-cap">Waveform <span class="scope-legend"><i>luma</i>·<i>IRE</i></span></div>
+              <div class="scope-plot">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+                  <line x1="0" y1="0" x2="100" y2="0" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="20" x2="100" y2="20" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="40" x2="100" y2="40" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="60" x2="100" y2="60" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="80" x2="100" y2="80" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="100" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="0" x2="0" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="25" y1="0" x2="25" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="50" y1="0" x2="50" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="75" y1="0" x2="75" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="100" y1="0" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                  <g id="cat-scope-wave"></g>
+                </svg>
+                <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
               </div>
             </div>
           </div>
@@ -868,7 +897,7 @@
 
     <div class="spec">
       <div class="spec-label">project panel — footage / bins / label colors</div>
-      <div class="specimen" style="width:300px;padding:0">
+      <div class="specimen" style="padding:0">
         <div class="panel">
           <div class="panel-head">
             <span class="title">Project</span><span class="spacer"></span>
@@ -878,26 +907,26 @@
             <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
             <div class="footage" style="padding-left:22px">
               <span class="label-bar" style="background:var(--label-1)"></span>
-              <span class="thumb art" style="background:linear-gradient(160deg,#3a4a5e,#22303f 55%,#4a3a2e)"></span>
+              <span class="thumb art cat-th" data-kind="ridge"></span>
               <span class="fname">hero_001.mov</span>
               <span class="fdur">00:02:14</span>
             </div>
             <div class="footage" style="padding-left:22px">
               <span class="label-bar" style="background:var(--label-4)"></span>
-              <span class="thumb art" style="background:linear-gradient(200deg,#4a3f55,#2c2438 60%,#54402e)"></span>
+              <span class="thumb art cat-th" data-kind="studio"></span>
               <span class="fname">interview_a.mov</span>
               <span class="fdur">00:18:42</span>
             </div>
             <div class="footage" style="padding-left:22px">
               <span class="label-bar" style="background:var(--label-6)"></span>
-              <span class="thumb art" style="background:linear-gradient(120deg,#2e4a44,#1f302c 55%,#3e4a2e)"></span>
+              <span class="thumb art cat-th" data-kind="forest"></span>
               <span class="fname">broll_042.mov</span>
               <span class="fdur">00:00:58</span>
             </div>
             <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
             <div class="footage" style="padding-left:22px">
               <span class="label-bar" style="background:var(--label-3)"></span>
-              <svg style="width:16px;height:16px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg>
+              <span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span>
               <span class="fname">ambient_loop.mp3</span>
               <span class="fdur">10:00</span>
             </div>
@@ -953,8 +982,8 @@
                 <div class="panel-head"><span class="title">Project</span></div>
                 <div class="panel-body">
                   <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-                  <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art" style="background:linear-gradient(160deg,#3a4a5e,#22303f 55%,#4a3a2e)"></span><span class="fname">hero_001.mov</span></div>
-                  <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art" style="background:linear-gradient(200deg,#4a3f55,#2c2438 60%,#54402e)"></span><span class="fname">interview_a.mov</span></div>
+                  <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art cat-th" data-kind="ridge"></span><span class="fname">hero_001.mov</span></div>
+                  <div class="footage" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art cat-th" data-kind="studio"></span><span class="fname">interview_a.mov</span></div>
                   <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Main_Comp</div>
                 </div>
               </div>
@@ -966,7 +995,7 @@
                   <div class="tab">Social_Cut</div>
                 </div>
                 <div class="viewer">
-                  <div class="frame" style="width:280px;height:158px" id="cat-comp-frame"></div>
+                  <div class="frame" id="cat-comp-frame"></div>
                   <div class="res">1920×1080 · 1/2</div>
                   <div class="tc">0:00:01:20</div>
                 </div>
@@ -1063,6 +1092,14 @@
   document.getElementById('cat-vw-review').innerHTML = window.STRATA_COMP_ART({uid:'vwr'});
   document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
   document.getElementById('cat-wave-app').innerHTML = window.STRATA_WAVEFORM();
+
+  /* footage サムネイルと scopes trace は app と同じ生成器を使う。
+     markup に scene の色や波形の点列を手書きすると app 側とずれる。 */
+  document.querySelectorAll('.cat-th').forEach(el => {
+    el.innerHTML = window.STRATA_THUMB_ART(el.dataset.kind);
+  });
+  document.getElementById('cat-scope-vector').innerHTML = window.STRATA_SCOPE_VECTOR();
+  document.getElementById('cat-scope-wave').innerHTML = window.STRATA_SCOPE_WAVE();
 
   /* ---------- token 同期 ----------
      カタログに表示する値はすべて tokens.css から描画時に解決する。

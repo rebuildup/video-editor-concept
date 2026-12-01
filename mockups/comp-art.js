@@ -153,6 +153,88 @@
     return { peaks, rms };
   })();
 
+  /* Scopes の trace。app と catalog が同じ測定結果を共有するため、
+     波形・ベクトルスコープの描画はここに置く。 */
+  const scopeWaveSvg = () => {
+    const n = 64;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const p = i / n;
+      const env = Math.sin(p * Math.PI) * 0.62 + 0.38;
+      const wob = 0.55 + 0.45 * Math.sin(p * 19.7) * Math.sin(p * 7.3 + 0.9);
+      const v = Math.max(0.06, Math.min(0.97, env * wob));
+      pts.push([+(p * 100).toFixed(2), +(88 - v * 74).toFixed(2)]);
+    }
+    const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
+    const lower = pts.map(([x, y]) => `${x},${(100 - (88 - y) * 0.42).toFixed(2)}`).join(' ');
+    return `<polyline points="${line}" fill="none" stroke="var(--ok)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
+  };
+
+  const scopeVectorTrace = () => {
+    const loci = [
+      [34, 46, 7, 'var(--accent)', 16],
+      [68, 40, 8, 'var(--warning)', 18],
+      [52, 54, 5, 'var(--ink-secondary)', 12],
+    ];
+    let out = '';
+    loci.forEach(([cx, cy, spread, color, count], li) => {
+      for (let i = 0; i < count; i++) {
+        const a = (i * 2.399 + li * 1.7) % (Math.PI * 2);
+        const rr = ((i * 0.618) % 1);
+        const x = cx + Math.cos(a) * spread * rr;
+        const y = cy + Math.sin(a) * spread * rr * 0.72;
+        const s = (1.6 + (i % 3) * 0.9).toFixed(1);
+        out += `<rect x="${(x - s / 2).toFixed(2)}" y="${(y - s / 2).toFixed(2)}" width="${s}" height="${s}"
+          fill="${color}" opacity="${(0.34 + (i % 4) * 0.12).toFixed(2)}"/>`;
+      }
+    });
+    return out;
+  };
+/* footage のサムネイル。単色の塗りでは「画像」に読まれないため、
+   Tiny 版 Baxer の構図(地平線・光源・被写体のシルエット)を描く。
+   シーンの内側(ground / sun / silhouette)を width 可変で生成し、
+   サムネイル(64 幅)と filmstrip のパノラマ(112 幅)で同じ構図を使う。
+   app と catalog(system.html)で共有する。 */
+const SCENE_ART = {
+  ridge:  { sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220', sunX:.69, forest:0 },
+  studio:{ sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18', sunX:.31, forest:0 },
+  forest: { sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412', sunX:.44, forest:1 },
+};
+const sceneInner = (kind, uid, w = 64) => {
+  const a = SCENE_ART[kind] || SCENE_ART.ridge;
+  const X = v => (v * w / 64).toFixed(1);
+  const horizon = a.forest
+    ? [[0,24],[10,18],[22,24],[34,17],[48,23],[64,16]]
+    : [[0,22],[14,15],[26,21],[40,14],[52,20],[64,16]];
+  const poly = horizon.map(p => `${X(p[0])},${p[1]}`).join(' L');
+  const silhouettes = a.forest
+    ? `<path d="M${X(4)},36 L${X(11)},19 L${X(18)},36 Z M${X(24)},36 L${X(31)},17 L${X(38)},36 Z M${X(44)},36 L${X(51)},21 L${X(58)},36 Z" fill="${a.sil}"/>`
+    : `<path d="M${X(0)},36 L${X(0)},26 L${X(12)},26 L${X(17)},36 Z M${X(38)},36 L${X(38)},22 L${X(54)},22 L${X(58)},36 Z" fill="${a.sil}"/>`;
+  return `<defs><linearGradient id="tg-${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${a.sky[0]}"/>
+      <stop offset="55%" stop-color="${a.sky[1]}"/>
+      <stop offset="100%" stop-color="${a.sky[2]}"/></linearGradient>
+      <radialGradient id="ts-${uid}" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%" stop-color="${a.sun}" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="${a.sun}" stop-opacity="0"/></radialGradient></defs>
+    <rect width="${w}" height="36" fill="url(#tg-${uid})"/>
+    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="11" fill="url(#ts-${uid})"/>
+    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="3.2" fill="${a.sun}"/>
+    <path d="M${poly} L${w},36 L0,36 Z" fill="${a.ground}"/>
+    ${silhouettes}`;
+};
+
+const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYMid slice"
+  style="position:absolute;inset:0;width:100%;height:100%">${sceneInner(kind, kind)}</svg>`;
+
+
+  global.STRATA_SCENE_INNER = sceneInner;
+  global.STRATA_THUMB_ART = thumbArt;
+
+  global.STRATA_SCOPE_WAVE = scopeWaveSvg;
+  global.STRATA_SCOPE_VECTOR = scopeVectorTrace;
+
   const waveformSvg = () => {
     const n = WAVEFORM.peaks.length;
     const step = 100 / n;
