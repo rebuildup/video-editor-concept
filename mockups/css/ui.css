@@ -527,14 +527,16 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row .head .iod { width: 24px; flex: none; text-align: right;
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
   font-variant-numeric: tabular-nums; }
-.tl-wide { --head-w: 344px; }
-/* opcol は等幅セル。glyph は中央に置き、列として揃える */
-.tl-row .head .opcol { width: 14px; height: 15px; display: inline-flex; align-items: center;
-  justify-content: center; color: var(--ink-tertiary); border-radius: 2px;
+.tl-wide { --head-w: 392px; }
+/* opcol は等幅セル。glyph は中央に置き、列として揃える。
+   hit 領域を 16px 角に取り、glyph は 12px で判読性を確保する
+   (14px cell / 11px glyph では小さすぎて列の区別が読めなかった)。 */
+.tl-row .head .opcol { width: 16px; height: 16px; display: inline-flex; align-items: center;
+  justify-content: center; color: var(--ink-tertiary); border-radius: 3px;
   transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .tl-row .head .opcol:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .tl-row .head .opcol.on { color: var(--accent); }
-.tl-row .head .opcol svg { width: 11px; height: 11px; }
+.tl-row .head .opcol svg { width: 12px; height: 12px; }
 .tl-row .head .pname { font-size: var(--text-2xs); color: var(--ink-secondary); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
 .tl-row .head .pwatch { width: 14px; height: 14px; flex: none; display: inline-flex;
@@ -823,6 +825,17 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
   font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .footage .fsize { width: 64px; text-align: right; }
 .footage .fdur { width: 64px; text-align: right; margin-left: 0; }
+/* signal IA の media 行は名前を一次情報、type/size/duration を下段の
+   meta に降ろす 2 段構成。行高は --row-h を超えるため内容なりに伸ばし、
+   thumb は 1 段目の cap height に揃える。meta は読ませる補助情報なので
+   tertiary ではなく secondary を使う。 */
+.footage.media { height: auto; min-height: 40px; align-items: center; gap: var(--space-2); }
+.footage.media .thumb { width: 44px; height: 26px; }
+.footage.media .fbody { flex: 1; min-width: 0; display: flex; flex-direction: column;
+  gap: 1px; padding: var(--space-1) 0; }
+.footage.media .fbody .fname { flex: none; }
+.footage.media .fmeta { font-size: var(--text-2xs); color: var(--ink-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcols { color: var(--ink-tertiary); }
 .pcols .fname { font-size: var(--text-2xs); font-weight: 600; color: var(--ink-secondary); }
 /* project panel の列 header は sort control。行の列幅(flex / 固定幅)を

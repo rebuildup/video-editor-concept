@@ -711,6 +711,17 @@ const viewer = (authoring = true) => `
    baseline の「slider と数値入力は同一行」が根拠。keyframe の有無とは別系統。 */
 const pslider = (pct) => ESLIDER ? `<span class="pslider"><i style="width:${pct}%"></i></span>` : '';
 
+/* PropertyRow の値セルは値の型を class で示す(design-system の
+   型付き値規約)。数値は pv-num、色は pv-color(swatch 先行)、
+   開ける選択は pv-choice + chevron、自由文は pv-text。
+   keyed は呼び出し側が ' keyed' を足す。 */
+const pvNum = (inner, unit = '', keyed = false, attrs = '') =>
+  `<span class="p-value pv-num${keyed ? ' keyed' : ''}"${attrs}>${inner}${unit ? `<span class="pv-unit">${unit}</span>` : ''}</span>`;
+const pvChoice = (inner, keyed = false, attrs = '') =>
+  `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${inner}</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span>`;
+const pvText = (inner, keyed = false, attrs = '') =>
+  `<span class="p-value pv-text${keyed ? ' keyed' : ''}"${attrs}>${inner}</span>`;
+
 /* Effect Controls の section。?ec= で閉じた key を指定し、s-head click で
    toggle する。閉じた section は body を描画しない。 */
 const ecSection = (key, title, body) => {
@@ -736,26 +747,26 @@ const effectControls = `
     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-twirl"/></svg></span>
   </div>
   ${ecSection('st', 'Source Text', `
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value">FIELD NOTES</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span><span class="p-value">Inter Bold</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">96 px</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value"><span class="swatch" style="width:12px;height:12px;background:#e8e9ec"></span>#e8e9ec<svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>`)}
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span>${pvText('FIELD NOTES')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span>${pvChoice('Inter Bold')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvNum('96', 'px')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value pv-color"><span class="pv-swatch" style="background:#e8e9ec"></span><span class="pv-hex">#E8E9EC</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>`)}
   ${ecSection('tr', 'Transform', `
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value">960, 540</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value keyed">${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value keyed">${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span><span class="p-value keyed">${Math.round(propValueAt('opacity', PLAYHEAD_T))}%</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value"><span>Null — TitleRig</span></span></div>`)}
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span>${pvNum('960, 540')}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span>${pvNum(`${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`, '', true)}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span>${pvNum(`${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%`, '', true)}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span>${pvNum('0', '°')}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span>${pvNum(`${Math.round(propValueAt('opacity', PLAYHEAD_T))}`, '%', true)}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span>${pvChoice('Null — TitleRig')}</div>`)}
   ${ecSection('mk', 'Masks', `
       <div class="effect-head" style="padding:0">
         <input type="checkbox" checked><span class="ename">Mask 1</span>
         <span class="spacer"></span>
         <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-mask"/></svg></span>
       </div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Path</span><span class="p-value">Rectangle</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span><span class="p-value">${pslider(100)}100%</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span><span class="p-value">${pslider(0)}0 px</span></div>`)}
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Path</span>${pvChoice('Rectangle')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span>${pvNum(`${pslider(100)}100`, '%')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span>${pvNum(`${pslider(0)}0`, 'px')}</div>`)}
   <div class="effect-head">
     <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
     <span class="spacer"></span>
@@ -763,7 +774,7 @@ const effectControls = `
     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
   </div>
   <div class="prop-row-block">
-    <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value keyed">${pslider(24)}12.0</span></div>
+    <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span>${pvNum(`${pslider(24)}12.0`, '', true)}</div>
   </div>
 </div>`;
 
@@ -850,11 +861,11 @@ const renderPanel = `
   <div class="section" style="margin-top:var(--space-4);border-top:1px solid var(--line-hairline);border-bottom:none">
     <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Output Module</span></div>
     <div class="s-body">
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Format</span><span class="p-value">H.264</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value">1920×1080</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Range</span><span class="p-value">Work Area</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value">High</span></div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Audio</span><span class="p-value">AAC 48k</span></div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Format</span>${pvChoice('H.264')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span>${pvNum('1920×1080')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Range</span>${pvChoice('Work Area')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span>${pvChoice('High')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Audio</span>${pvChoice('AAC 48k')}</div>
     </div>
   </div>
   <!-- Render Queue は末尾で締める。列の途中で切れたままだと、
@@ -870,10 +881,10 @@ const renderPanel = `
 const previewPanel = `
 <div class="tabstrip"><div class="tab active">Preview</div></div>
 <div class="panel-body" style="padding:var(--panel-pad);flex:none">
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value editable" data-vres-panel>${VRES === 'full' ? 'Full' : VRES === 'half' ? 'Half' : 'Quarter'}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value editable" data-vq-panel>${VQ === 'draft' ? 'Draft' : 'Best'}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value editable" data-fps-panel>${FPS}<svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span><span class="p-value" style="color:var(--ok)">Ready</span></div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span>${pvChoice(VRES === 'full' ? 'Full' : VRES === 'half' ? 'Half' : 'Quarter', false, ' data-vres-panel')}</div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span>${pvChoice(VQ === 'draft' ? 'Draft' : 'Best', false, ' data-vq-panel')}</div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvChoice(FPS, false, ' data-fps-panel')}</div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span>${pvText('Ready')}</div>
   <div class="row" style="margin-top:var(--space-2)">
     <button class="btn sm"><svg><use href="icons.svg#i-step-back"/></svg></button>
     <button class="btn sm primary"><svg><use href="icons.svg#i-play"/></svg></button>
@@ -886,11 +897,11 @@ const infoPanel = `
 <div class="tabstrip"><div class="tab active">Info</div></div>
 <div class="panel-body">
   <div class="prop-row-block">
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span><span class="p-value">Title_Sequence</span></div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span><span class="p-value">1920×1080</span></div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span><span class="p-value">0:00:04:00</span></div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value">${FPS}</span></div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span><span class="p-value">13</span></div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span>${pvText('Title_Sequence')}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvNum('1920×1080')}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvText('0:00:04:00')}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvNum(FPS)}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span>${pvNum('13')}</div>
   </div>
 </div>`;
 
@@ -969,7 +980,7 @@ const BAR_T = { g:'graphic', n:'null', v:'video', a:'audio' };
 /* レイヤー行の操作列。列の順序は docs/concept/product-definition.md
    「レイヤー行の操作列」に従う。 */
 const opCol = (icon, on, title) =>
-  `<span class="opcol${on ? ' on' : ''}" title="${title}">${svgIcon(icon)}</span>`;
+  `<span class="opcol${on ? ' on' : ''}" title="${title}"><svg><use href="icons.svg#${icon}"/></svg></span>`;
 const layerOps = (l) => `<span class="ops">
   ${opCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
   ${opCol('i-solo', !!l.solo, 'Solo')}

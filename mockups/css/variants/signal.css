@@ -135,12 +135,13 @@ body.variant-signal .project-panel .ti { height: 26px; }
    layer の一次情報は名前と layer switch。transfer と IODS は
    「行を選んだ/触れたときに読む詳細」へ降ろす。
    IODS は footer の選択 layer readout に移し、行からは外す。 */
-body.variant-signal .tl-row .head .ops .opcol,
-body.variant-signal .tl-row .head .xops .opcol { width: 12px; height: 13px; }
-body.variant-signal .tl-row .head .ops .opcol svg,
-body.variant-signal .tl-row .head .xops .opcol svg { width: 10px; height: 10px; }
-body.variant-signal .tl-row .head .ops { gap: 0; }
-body.variant-signal .tl-row .head .xops { gap: 0; }
+/* current は共有 ui.css の 16px cell / 12px glyph を使うため除外する */
+body.variant-signal:not(.variant-current) .tl-row .head .ops .opcol,
+body.variant-signal:not(.variant-current) .tl-row .head .xops .opcol { width: 12px; height: 13px; }
+body.variant-signal:not(.variant-current) .tl-row .head .ops .opcol svg,
+body.variant-signal:not(.variant-current) .tl-row .head .xops .opcol svg { width: 10px; height: 10px; }
+body.variant-signal:not(.variant-current) .tl-row .head .ops { gap: 0; }
+body.variant-signal:not(.variant-current) .tl-row .head .xops { gap: 0; }
 body.variant-signal .tl-row .head .lname { font-weight: 500; color: var(--ink-primary); }
 
 /* prop row の現在値は mono 右揃えのまま、幅を一段詰めて名前を優先する */
@@ -150,7 +151,10 @@ body.variant-signal .tl-row .head .pval { max-width: 88px; }
    他 variant は IODS 4 数値のために .tl-wide=344px を使うが、
    signal の layer 名の実需要は ~120px。ops(72)+xops(48)+name で
    288px あれば足り、浮いた ~56px/行は track 側の時間軸が使う。 */
-body.variant-signal .tl-wide { --head-w: 288px; }
+body.variant-signal:not(.variant-current) .tl-wide { --head-w: 288px; }
+/* current は opcol を 16px cell に拡げた分、ops+xops で +32px 必要。
+   IODS が無いので 320px で名前列 ~100px を確保できる。 */
+body.variant-signal.variant-current .tl-wide { --head-w: 320px; }
 
 /* IODS は行から外れ、footer が選択 layer の timing を読む。
    ?tliod=0 で footer readout ごと消せることは変わらない。 */
