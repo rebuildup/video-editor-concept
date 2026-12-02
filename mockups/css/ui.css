@@ -592,6 +592,9 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   padding: 0 var(--space-1); margin-left: calc(-1 * var(--space-1));
   background: linear-gradient(90deg, color-mix(in srgb, var(--bg-panel) 88%, transparent) 0%,
     color-mix(in srgb, var(--bg-panel) 88%, transparent) 86%, transparent 100%);
+  /* 幅を bar に対する割合で止めないと、短い bar で label が
+     bar の外へ伸びて scrim の fade が文字の途中に来る */
+  max-width: 60%;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .layer-bar.selected .bar-label { color: var(--ink-primary); }
 /* audio bar は waveform の明るい stroke が下を走るため、label の下地を
@@ -1050,7 +1053,8 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 
 /* scroll 可能な panel は下端を fade させ、続きがあることを示す。
    scroll 端の半見え行を「崩れ」ではなく scroll 状態として読ませる。 */
-.panel-body.scroll-fade { mask-image: linear-gradient(to bottom,
+.panel-body.scroll-fade, .tl-head.scroll-fade, .tl-rows.scroll-fade {
+  mask-image: linear-gradient(to bottom,
   #000 calc(100% - 28px), transparent 100%); }
 
 /* ---------- context menu ----------
@@ -1197,7 +1201,25 @@ body.variant-current .ec .prop:has(.p-value:not(.pv-read)) .p-stopwatch::before 
   content: ""; display: block; width: 7px; height: 7px; margin: auto;
   border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
 }
-body.variant-current .prop .p-stopwatch.on::before { display: none; }
+/* :has() の詳細度が .on より高いため、keyed 行で diamond が
+   key icon と二重に出ないよう明示的に打ち消す */
+body.variant-current .ec .prop .p-stopwatch.on::before { display: none; }
+/* Project Item の readout は固定幅の value 列に収まらない metadata が
+   多いので、この section だけ value 列を残り幅まで広げる */
+body.variant-current .s-body.pitem .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(56px, 80px) minmax(0, 1fr);
+}
+/* EC の select / vec value は固定 100px では 'Null — TitleRig' のような
+   長い選択肢が切れるので、current だけ value 列を伸縮可能にする */
+body.variant-current .ec .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr)
+    minmax(var(--prop-value-w), 1.2fr);
+}
+/* stopwatch の中身(key icon / diamond)をマスの中央に揃える。
+   block のままだと ::before と svg が縦に積まれてずれる */
+body.variant-current .ec .prop .p-stopwatch {
+  display: flex; align-items: center; justify-content: center;
+}
 /* X/Y vector 値。1 つの well の中を hairline で二分し、
    各側を独立した scrub 面として扱う */
 body.variant-current .prop .p-value.pv-vec { justify-content: stretch; padding: 0; }
@@ -1225,6 +1247,36 @@ body.variant-current .section > .s-head {
 body.variant-current .section > .s-head .title { color: var(--ink-primary); }
 body.variant-current .section > .s-head:hover {
   background: color-mix(in srgb, var(--bg-chrome) 45%, var(--bg-panel));
+}
+
+/* ==================== project / graph / review (§1.15 / Issue #352) ==================== */
+/* pselect の技術 spec 行。一覧行の meta(type/size/duration)と区別し、
+   「選択中の item の性質」を mono の第三階層で示す */
+body.variant-current .pselect .pspec {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .01em;
+}
+/* graph の bezier handle は全 segment に接線 stem を持たせ、
+   孤立した点に見えないようにする。選択 keyframe の stem は
+   label 色のまま、非選択は tertiary で一段沈める */
+body.variant-current .graph .g-stem { stroke: var(--ink-tertiary); stroke-width: 1; opacity: .3; }
+body.variant-current .graph .g-stem.sel { stroke: var(--gcol, var(--accent)); opacity: .55; }
+body.variant-current .graph .ghandle { opacity: .55; }
+body.variant-current .graph .ghandle.sel { opacity: 1; }
+/* 選択 keyframe の時刻・値 readout。g-bar の左群に置き、
+   graph の対象・mode は panel-head が既に担うのでここは値だけ */
+body.variant-current .graph .g-kf {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); padding: 0 var(--space-1);
+  border-left: 1px solid var(--line-hairline); margin-left: var(--space-1);
+}
+/* native select の明るい chevron を他の chevron と同じ
+   tertiary 色に揃える(current のみ。variant は再現を維持) */
+body.variant-current select.gsel {
+  appearance: none; -webkit-appearance: none;
+  padding-right: var(--space-4);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%2384888f' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 6px center;
 }
 
 @media (prefers-reduced-motion: reduce) {

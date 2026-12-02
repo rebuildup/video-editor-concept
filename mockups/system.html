@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/variants/signal.css">
 <link rel="stylesheet" href="css/variants/slate.css">
 <script src="comp-art.js"></script>
+<script src="js/ui-kit.js"></script>
 <style>
   body { overflow: auto; }
   /* ctxmenu は app では fixed。catalog では specimen の中に静置する */
@@ -576,17 +577,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
       <div class="specimen" style="width:320px">
         <div class="section">
           <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
-          <div class="s-body">
-            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value pv-num">960, 540</span></div>
-            <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value pv-num keyed">960, 540</span></div>
-            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Scale</span><span class="p-value pv-num">100%, 100%</span></div>
-            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value pv-num">0<span class="pv-unit">°</span></span></div>
-            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value pv-num">100<span class="pv-unit">%</span></span></div>
-            <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value pv-num keyed">12.0<span class="pv-unit">px</span></span></div>
-            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Tint</span><span class="p-value pv-color"><span class="pv-swatch" style="background:#e88aa0"></span><span class="pv-hex">#E88AA0</span><svg class="eyedrop"><use href="icons.svg#i-drop"/></svg></span></div>
-            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resample</span><span class="p-value pv-choice editable"><span>Bilinear</span><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span></div>
-            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layer Name</span><span class="p-value pv-text">Hero Title</span></div>
-          </div>
+          <div class="s-body" id="cat-props"></div>
         </div>
         <div class="section collapsed">
           <div class="s-head"><svg class="twirl" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span><span class="spacer"></span><span class="small muted">2</span></div>
@@ -632,134 +623,11 @@ document.documentElement.dataset.variant = CAT_VARIANT;
         <div class="tl">
           <div class="tl-ruler">
             <div class="tl-corner"></div>
-            <div class="tl-ticks">
-              <div class="tick major" style="left:0%"><span>0:00:00:00</span></div>
-              <div class="tick" style="left:12.5%"></div>
-              <div class="tick major" style="left:25%"><span>0:00:01:00</span></div>
-              <div class="tick" style="left:37.5%"></div>
-              <div class="tick major" style="left:50%"><span>0:00:02:00</span></div>
-              <div class="tick" style="left:62.5%"></div>
-              <div class="tick major" style="left:75%"><span>0:00:03:00</span></div>
-              <div class="tick" style="left:87.5%"></div>
-              <div class="workarea" style="left:10%;right:20%;top:0"></div>
-              <div class="playhead" style="left:42%"></div>
-            </div>
+            <div class="tl-ticks" id="cat-tl-ticks"></div>
           </div>
           <div class="tl-body">
-            <div class="tl-head">
-              <div class="tl-row h-g"><div class="head" style="width:100%">
-                <span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-type"/></svg></span>
-                <span class="lname" title="Text — Title">Title</span>
-                <span class="ops">
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol on"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol on"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
-                </span></div></div>
-              <div class="tl-row h-s"><div class="head"><span style="width:18px"></span>
-                <span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span>
-                <span class="pname">Transform</span></div></div>
-              <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
-                <span class="pwatch"></span><span class="pname">Anchor Point</span><span class="pval">960, 540</span></div></div>
-              <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
-                <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
-                <span class="pname">Position</span><span class="pval">960, 540</span></div></div>
-              <div class="tl-row h-s selected"><div class="head"><span style="width:32px"></span>
-                <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
-                <span class="pname">Scale</span><span class="pval">109%</span></div></div>
-              <div class="tl-row h-s"><div class="head"><span style="width:32px"></span>
-                <span class="pwatch on"><svg style="width:10px;height:10px"><use href="icons.svg#i-key"/></svg></span>
-                <span class="pname">Opacity</span><span class="pval">100%</span></div></div>
-              <div class="tl-row h-g"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-wand"/></svg></span>
-                <span class="lname" title="Adjustment — Grade">Grade</span>
-                <span class="ops">
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
-                </span></div></div>
-              <div class="tl-row h-v"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-frame"/></svg></span>
-                <span class="lname" title="Footage — hero_001">hero_001</span>
-                <span class="ops">
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
-                </span></div></div>
-              <div class="tl-row h-a"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-audio"/></svg></span>
-                <span class="lname" title="Audio — ambient_loop">ambient_loop</span>
-                <span class="ops">
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg style="width:11px;height:11px"><use href="icons.svg#i-mask"/></svg></span>
-                </span></div></div>
-            </div>
-            <div class="tl-rows" style="flex:1">
-              <div class="tl-row h-g selected">
-                <div class="track">
-                  <div class="layer-bar graphic selected" style="left:15%;width:70%;--lb:var(--label-1)">
-                    <div class="trim l"></div><div class="trim r"></div>
-                    <span class="bar-label">Title</span>
-                  </div>
-                </div>
-              </div>
-              <div class="tl-row h-s">
-                <div class="track"></div>
-              </div>
-              <div class="tl-row h-s">
-                <div class="track"></div>
-              </div>
-              <div class="tl-row h-s">
-                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:45%"></div><div class="kfd" style="left:80%"></div><div class="kfd" style="left:85%"></div></div>
-              </div>
-              <div class="tl-row h-s selected">
-                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd sel" style="left:30%"></div><div class="kfd" style="left:50%"></div><div class="kfd" style="left:70%"></div><div class="kfd" style="left:85%"></div></div>
-              </div>
-              <div class="tl-row h-s">
-                <div class="track"><div class="kfd" style="left:15%"></div><div class="kfd" style="left:25%"></div></div>
-              </div>
-              <div class="tl-row h-g">
-                <div class="track">
-                  <div class="layer-bar graphic" style="left:20%;width:55%;--lb:var(--label-2)"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Grade</span></div>
-                </div>
-              </div>
-              <div class="tl-row h-v">
-                <div class="track">
-                  <div class="layer-bar video" style="left:10%;width:70%;--lb:var(--label-1)">
-                    <div class="trim l"></div><div class="trim r"></div>
-                    <div id="cat-fs-tl"></div>
-                    <div class="kfd" style="left:35%"></div><div class="kfd sel" style="left:60%"></div>
-                    <span class="bar-label">hero_001</span>
-                  </div>
-                </div>
-              </div>
-              <div class="tl-row h-a">
-                <div class="track">
-                  <div class="layer-bar audio" style="left:5%;width:80%;--lb:var(--label-5)">
-                    <div class="trim l"></div><div class="trim r"></div>
-                    <div class="waveform" id="cat-wave"></div>
-                    <span class="bar-label">ambient_loop</span>
-                  </div>
-                </div>
-              </div>
-              <div class="playhead" style="left:42%;position:absolute;top:0;bottom:0"></div>
-            </div>
+            <div class="tl-head" id="cat-tl-head"></div>
+            <div class="tl-rows" id="cat-tl-rows" style="flex:1"></div>
           </div>
         </div>
       </div>
@@ -1074,7 +942,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
             <div class="scope">
               <div class="scope-cap">Histogram <span class="scope-legend"><i>luma</i>·<i>IRE</i></span></div>
               <div class="scope-plot">
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:14px;left:0;width:100%;height:100%">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:calc(100% - 22px)">
                   <line x1="0" y1="0" x2="100" y2="0" stroke="var(--line-hairline)"/>
                   <line x1="0" y1="20" x2="100" y2="20" stroke="var(--line-hairline)"/>
                   <line x1="0" y1="40" x2="100" y2="40" stroke="var(--line-hairline)"/>
@@ -1194,22 +1062,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                   <button class="icon-btn sm"><svg><use href="icons.svg#i-plus"/></svg></button>
                   <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search"></div>
                 </div>
-                <div class="panel-body">
-                  <div class="pselect">
-                    <span class="thumb art cat-th" data-kind="ridge" style="width:64px;height:36px"></span>
-                    <span class="meta"><span class="pname">hero_001.mov</span><span class="pmeta">QuickTime · 1.8 GB · 00:02:14</span></span>
-                  </div>
-                  <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
-                  <div class="footage media selected" style="padding-left:22px"><span class="label-bar" style="background:var(--label-1)"></span><span class="thumb art cat-th" data-kind="ridge"></span><span class="fbody"><span class="fname">hero_001.mov</span><span class="fmeta">QuickTime · 1.8 GB · 00:02:14</span></span></div>
-                  <div class="footage media" style="padding-left:22px"><span class="label-bar" style="background:var(--label-4)"></span><span class="thumb art cat-th" data-kind="studio"></span><span class="fbody"><span class="fname">interview_a.mov</span><span class="fmeta">QuickTime · 4.2 GB · 00:18:42</span></span></div>
-                  <div class="footage media" style="padding-left:22px"><span class="label-bar" style="background:var(--label-6)"></span><span class="thumb art cat-th" data-kind="forest"></span><span class="fbody"><span class="fname">broll_042.mov</span><span class="fmeta">ProRes · 620 MB · 00:00:58</span></span></div>
-                  <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
-                  <div class="footage media" style="padding-left:22px"><span class="label-bar" style="background:var(--label-3)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span><span class="fbody"><span class="fname">ambient_loop.mp3</span><span class="fmeta">MP3 · 9.6 MB · 10:00</span></span></div>
-                  <div class="ti" style="margin-top:var(--space-2)"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Comps</div>
-                  <div class="footage media" style="padding-left:22px"><span class="label-bar" style="background:var(--label-2)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-layer"/></svg></span><span class="fbody"><span class="fname">Title_Sequence</span><span class="fmeta">Comp · 0:00:04:00</span></span></div>
-                  <div class="footage media" style="padding-left:22px"><span class="label-bar" style="background:var(--label-5)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-layer"/></svg></span><span class="fbody"><span class="fname">Lower_Third</span><span class="fmeta">Comp · 0:00:03:00</span></span></div>
-                  <div class="footage media" style="padding-left:22px"><span class="label-bar" style="background:var(--label-7)"></span><span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-layer"/></svg></span><span class="fbody"><span class="fname">Social_Cut</span><span class="fmeta">Comp · 0:00:06:00</span></span></div>
-                </div>
+                <div class="panel-body" id="cat-ws-pbody"></div>
                 <div class="panel-foot">
                   <span class="num">3 comps</span><span class="num">7 items</span>
                   <span class="spacer"></span>
@@ -1336,136 +1189,11 @@ document.documentElement.dataset.variant = CAT_VARIANT;
               </div>
               <div class="tl tl-wide" style="flex:1;min-height:0">
                 <div class="tl-ruler"><div class="tl-corner"></div>
-                  <div class="tl-ticks">
-                    <div class="tick major" style="left:0%"><span>0:00:00:00</span></div>
-                    <div class="tick" style="left:12.5%"></div>
-                    <div class="tick major" style="left:25%"><span>0:00:01:00</span></div>
-                    <div class="tick" style="left:37.5%"></div>
-                    <div class="tick major" style="left:50%"><span>0:00:02:00</span></div>
-                    <div class="tick" style="left:62.5%"></div>
-                    <div class="tick major" style="left:75%"><span>0:00:03:00</span></div>
-                    <div class="tick" style="left:87.5%"></div>
-                    <div class="tick major" style="left:100%"><span style="left:auto;right:0">0:00:04:00</span></div>
-                    <div class="workarea" style="left:18%;right:22%;top:0"></div>
-                    <div class="playhead" style="left:42%"></div>
-                  </div>
+                  <div class="tl-ticks" id="cat-ws-ticks"></div>
                 </div>
                 <div class="tl-body">
-                  <div class="tl-head">
-                    <div class="tl-row h-g selected"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-type"/></svg></span>
-                <span class="lname" title="Text — Title">Title</span>
-                <span class="ops">
-                  <span class="opcol"><svg><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-mask"/></svg></span>
-                </span><span class="xops">
-                  <span class="opcol"><svg><use href="icons.svg#i-pos"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-res"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-rot"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-opacity"/></svg></span>
-                </span></div></div>
-<div class="tl-row h-g"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-shape"/></svg></span>
-                <span class="lname" title="Shape — Logo">Logo</span>
-                <span class="ops">
-                  <span class="opcol"><svg><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-mask"/></svg></span>
-                </span><span class="xops">
-                  <span class="opcol"><svg><use href="icons.svg#i-pos"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-res"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-rot"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-opacity"/></svg></span>
-                </span></div></div>
-<div class="tl-row h-g"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-wand"/></svg></span>
-                <span class="lname" title="Adjustment — Grade">Grade</span>
-                <span class="ops">
-                  <span class="opcol"><svg><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-mask"/></svg></span>
-                </span><span class="xops">
-                  <span class="opcol"><svg><use href="icons.svg#i-pos"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-res"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-rot"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-opacity"/></svg></span>
-                </span></div></div>
-<div class="tl-row h-v"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-frame"/></svg></span>
-                <span class="lname" title="Footage — hero_001">hero_001</span>
-                <span class="ops">
-                  <span class="opcol"><svg><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-mask"/></svg></span>
-                </span><span class="xops">
-                  <span class="opcol"><svg><use href="icons.svg#i-pos"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-res"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-rot"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-opacity"/></svg></span>
-                </span></div></div>
-<div class="tl-row h-a"><div class="head" style="width:100%">
-                <span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>
-                <span class="ticon"><svg style="width:12px;height:12px"><use href="icons.svg#i-audio"/></svg></span>
-                <span class="lname" title="Audio — ambient_loop">ambient_loop</span>
-                <span class="ops">
-                  <span class="opcol"><svg><use href="icons.svg#i-eye"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-solo"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-lock"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-shy"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-parent"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-mask"/></svg></span>
-                </span><span class="xops">
-                  <span class="opcol"><svg><use href="icons.svg#i-pos"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-res"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-rot"/></svg></span>
-                  <span class="opcol"><svg><use href="icons.svg#i-opacity"/></svg></span>
-                </span></div></div>
-                  </div>
-                  <div class="tl-rows-wrap"><div class="tl-rows">
-                    <div class="tl-row h-g selected"><div class="track">
-                      <div class="layer-bar graphic selected" style="left:25%;width:50%;--lb:var(--label-2)"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Title</span></div>
-                    </div></div>
-                    <div class="tl-row h-g"><div class="track">
-                      <div class="layer-bar graphic" style="left:30%;width:40%;--lb:var(--label-6)"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Logo</span></div>
-                    </div></div>
-                    <div class="tl-row h-g"><div class="track">
-                      <div class="layer-bar graphic" style="left:15%;width:70%;--lb:var(--label-4)"><div class="trim l"></div><div class="trim r"></div><span class="bar-label">Grade</span></div>
-                    </div></div>
-                    <div class="tl-row h-v"><div class="track">
-                      <div class="layer-bar video" style="left:10%;width:70%;--lb:var(--label-1)">
-                        <div class="trim l"></div><div class="trim r"></div>
-                        <div id="cat-fs-app"></div>
-                        <div class="kfd" style="left:30%"></div><div class="kfd sel" style="left:55%"></div><div class="kfd" style="left:75%"></div>
-                        <i class="lmark" style="left:45%" title="hero peak"></i><i class="lmark" style="left:80%" title="cut to broll"></i>
-                        <span class="bar-label">hero_001</span>
-                      </div>
-                    </div></div>
-                    <div class="tl-row h-a"><div class="track">
-                      <div class="layer-bar audio" style="left:5%;width:80%;--lb:var(--label-5)">
-                        <div class="trim l"></div><div class="trim r"></div>
-                        <div class="waveform" id="cat-wave-app"></div>
-                        <i class="lmark" style="left:30%" title="VO hit"></i>
-                        <span class="bar-label">ambient_loop</span>
-                      </div>
-                    </div></div>
-                  </div>
+                  <div class="tl-head" id="cat-ws-head"></div>
+                  <div class="tl-rows-wrap"><div class="tl-rows" id="cat-ws-rows"></div>
                   <div class="playhead" style="left:42%"></div></div>
                 </div>
                 <div class="tl-foot">
@@ -1524,11 +1252,6 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   document.getElementById('cat-vw-draft').innerHTML =
     window.STRATA_COMP_ART({uid:'vqd', xf:{fin:false}});
   document.getElementById('cat-vw-review').innerHTML = window.STRATA_COMP_ART({uid:'vwr'});
-  document.getElementById('cat-wave').innerHTML = window.STRATA_WAVEFORM();
-  document.getElementById('cat-wave-app').innerHTML = window.STRATA_WAVEFORM();
-  document.getElementById('cat-fs-tl').innerHTML = window.STRATA_FILMSTRIP('ridge', 8);
-  document.getElementById('cat-fs-app').innerHTML = window.STRATA_FILMSTRIP('ridge', 8);
-
   /* footage サムネイルと scopes trace は app と同じ生成器を使う。
      markup に scene の色や波形の点列を手書きすると app 側とずれる。 */
   document.querySelectorAll('.cat-th').forEach(el => {
@@ -1538,6 +1261,106 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   document.getElementById('cat-scope-wave').innerHTML = window.STRATA_SCOPE_WAVE();
   document.getElementById('cat-scope-parade').innerHTML = window.STRATA_SCOPE_PARADE();
   document.getElementById('cat-scope-histo').innerHTML = window.STRATA_SCOPE_HISTO();
+
+  /* ---------- shared specimen generation (js/ui-kit.js) ----------
+     catalog の複合標本は app.html と同じ描画定義を通す。
+     実行時依存(t2p・値評価・art)だけ fixture env で注入し、
+     構造・状態・寸法の乖離を防ぐ(§1.15 / Issue #352)。 */
+  const CV2 = CAT_VARIANT === 'current';
+  const catEnv = (over = {}) => ({
+    t2p: s => s * 25,
+    tlPropValue: (l, p) => p.v || '',
+    filmstrip: (dur, kind) => window.STRATA_FILMSTRIP(kind, Math.max(6, Math.round(dur * 9))),
+    waveformSvg: () => window.STRATA_WAVEFORM(),
+    layerMarkers: [], graphSelIdx: () => null, playheadT: 1.68,
+    currentV2: CV2,
+    signalIA: ['signal', 'slate', 'current'].includes(CAT_VARIANT),
+    timeEnd: 4,
+    axisLabel: s => `0:00:0${Math.floor(s)}:${String(Math.round((s % 1) * 24)).padStart(2, '0')}`,
+    iodT: s => s.toFixed(1), compMarkers: [],
+    ...over,
+  });
+
+  /* property-row specimen — app の Effect Controls と同じ propRow + 型付き値 */
+  document.getElementById('cat-props').innerHTML = [
+    propRow('Anchor Point', CV2 ? pvVec([['960'], ['540']]) : pvNum('960, 540')),
+    propRow('Position', CV2 ? pvVec([['960'], ['540']], true) : pvNum('960, 540', '', true)),
+    propRow('Scale', CV2 ? pvVec([['100', '%'], ['100', '%']]) : pvNum('100%, 100%')),
+    propRow('Rotation', pvNum('0', '°')),
+    propRow('Opacity', pvNum('100', '%')),
+    propRow('Blurriness', pvNum('12.0', 'px', true)),
+    propRow('Tint', pvColor('#e88aa0', '#E88AA0')),
+    propRow('Resample', pvChoice('Bilinear')),
+    propRow('Layer Name', pvText('Hero Title')),
+  ].join('');
+
+  /* timeline specimen — app と同じ行モデル(tlBuildRows)から head/track を生成 */
+  const CAT_LAYERS = [
+    { kind:'g', icon:'i-type', name:'Text — Title', label:1, cls:'selected', in:0.6, out:3.4,
+      groups:[{ name:'Transform', open:true, props:[
+        { name:'Anchor Point', v:'960, 540' },
+        { name:'Position', sw:1, kf:[0.6, 1.8, 3.2, 3.4], v:'960, 540' },
+        { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'109%' },
+        { name:'Opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
+      ]}]},
+    { kind:'g', icon:'i-wand', name:'Adjustment — Grade', label:2, in:0.8, out:3.0 },
+    { kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1, in:0.4, out:3.2,
+      kf:[{p:0.35}, {p:0.6, sel:true}] },
+    { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.2, out:3.4, stretch:100 },
+  ];
+  const MENV = catEnv({ graphSelIdx: (l, p) => l.name === 'Text — Title' && p.name === 'Scale' ? 1 : null });
+  const MROWS = tlBuildRows(CAT_LAYERS);
+  document.getElementById('cat-tl-ticks').innerHTML =
+    tlRulerTicks(MENV)
+    + '<div class="workarea" style="left:10%;right:20%;top:0"></div>'
+    + '<div class="playhead" style="left:42%"></div>';
+  document.getElementById('cat-tl-head').innerHTML = MROWS.map(r => tlHeadCell(r, MENV)).join('');
+  document.getElementById('cat-tl-rows').innerHTML =
+    MROWS.map(r => tlTrackCell(r, MENV)).join('')
+    + '<div class="playhead" style="left:42%;position:absolute;top:0;bottom:0"></div>';
+
+  /* workspace specimen — appframe の project/timeline も同じ経路で生成 */
+  const WS_LAYERS = [
+    { kind:'g', icon:'i-type',  name:'Text — Title',          label:2, cls:'selected', in:1.0, out:3.0 },
+    { kind:'g', icon:'i-shape', name:'Shape — Logo',          label:6, in:1.2, out:2.8 },
+    { kind:'g', icon:'i-wand',  name:'Adjustment — Grade',    label:4, in:0.6, out:3.4 },
+    { kind:'v', icon:'i-frame', name:'Footage — hero_001',    label:1, in:0.4, out:3.2,
+      kf:[{p:0.30}, {p:0.55, sel:true}, {p:0.75}] },
+    { kind:'a', icon:'i-audio', name:'Audio — ambient_loop',  label:5, in:0.2, out:3.4 },
+  ];
+  const WS_MARKERS = [
+    { layer:'Footage — hero_001', t:1.66, label:'hero peak' },
+    { layer:'Footage — hero_001', t:2.64, label:'cut to broll' },
+    { layer:'Audio — ambient_loop', t:1.16, label:'VO hit' },
+  ];
+  const WENV = catEnv({ layerMarkers: WS_MARKERS });
+  const WROWS = tlBuildRows(WS_LAYERS);
+  document.getElementById('cat-ws-ticks').innerHTML =
+    tlRulerTicks(WENV)
+    + '<div class="workarea" style="left:18%;right:22%;top:0"></div>'
+    + '<div class="playhead" style="left:42%"></div>';
+  document.getElementById('cat-ws-head').innerHTML = WROWS.map(r => tlHeadCell(r, WENV)).join('');
+  document.getElementById('cat-ws-rows').innerHTML = WROWS.map(r => tlTrackCell(r, WENV)).join('');
+
+  const WS_PITEMS = [
+    { name:'hero_001.mov',     kind:'footage', thumb:'ridge',  lc:'label-1', type:'QuickTime', size:'1.8 GB',  duration:'00:02:14', meta:'QuickTime · 1.8 GB · 00:02:14', spec:'ProRes 422 HQ · 23.976 · 1920×1080' },
+    { name:'interview_a.mov',  kind:'footage', thumb:'studio', lc:'label-4', type:'QuickTime', size:'4.2 GB',  duration:'00:18:42', meta:'QuickTime · 4.2 GB · 00:18:42' },
+    { name:'broll_042.mov',    kind:'footage', thumb:'forest', lc:'label-6', type:'ProRes',   size:'620 MB',  duration:'00:00:58', meta:'ProRes · 620 MB · 00:00:58' },
+    { name:'ambient_loop.mp3', kind:'audio',                    lc:'label-3', type:'MP3',      size:'9.6 MB',  duration:'10:00',    meta:'MP3 · 9.6 MB · 10:00' },
+    { name:'Title_Sequence',   kind:'comp',                                  lc:'label-2', type:'Comp',     size:'—',       duration:'0:00:04:00', meta:'Comp · 0:00:04:00' },
+    { name:'Lower_Third',      kind:'comp',                                  lc:'label-5', type:'Comp',     size:'—',       duration:'0:00:03:00', meta:'Comp · 0:00:03:00' },
+    { name:'Social_Cut',       kind:'comp',                                  lc:'label-7', type:'Comp',     size:'—',       duration:'0:00:06:00', meta:'Comp · 0:00:06:00' },
+  ];
+  const tiRow = (icon, label, style = '') =>
+    `<div class="ti"${style}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#${icon}"/></svg>${label}</div>`;
+  document.getElementById('cat-ws-pbody').innerHTML =
+    pselectCard(WS_PITEMS[0], { showSpec: CV2 })
+    + tiRow('i-folder', 'Footage')
+    + WS_PITEMS.slice(0, 3).map(it => footageMediaRow(it, { selected: it === WS_PITEMS[0], meta: it.meta })).join('')
+    + tiRow('i-folder', 'Audio', ' style="margin-top:var(--space-2)"')
+    + footageMediaRow(WS_PITEMS[3], { meta: WS_PITEMS[3].meta })
+    + tiRow('i-folder', 'Comps', ' style="margin-top:var(--space-2)"')
+    + WS_PITEMS.slice(4).map(it => footageMediaRow(it, { meta: it.meta })).join('');
 
   /* slider の filled 部分。::-webkit-slider-progress が使えないため、
      thumb 中心までの px を実測して .slider-fill に写す。 */
