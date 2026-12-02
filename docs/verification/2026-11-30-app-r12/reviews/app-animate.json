@@ -1,0 +1,20 @@
+{
+  "image": "app-animate.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Graph editor, bottom-left corner of the plot area (value-axis / time-axis origin)",
+      "finding": "The lowest value-axis label and the origin time label share a baseline and sit only a few pixels apart, so they read as one run-together string rather than as two distinct axes.",
+      "evidence": "At roughly x=200–236, y=849 the label '40' (last value-axis tick) is immediately followed by '0s' (first time-axis tick) on the same line, with no separating gap or axis baseline between them."
+    }
+  ],
+  "suggestions": [
+    "needs-verification: the top ruler is in timecode (0:00:00:00 / 0:00:01:00 / 0:00:02:00 / 0:00:03:00) while the graph's own x-axis is in seconds (0s/1s/2s/3s, labelled 'time (s)'), giving two time representations on one panel. The second labels read evenly spaced (~345px apart), but they appear to sit a few pixels right of the vertical gridlines, which seem to fall near the timecode label positions (~565/910/1255 vs ~578/920/1265). Worth confirming that the gridlines and the 1s/2s/3s ticks are the same x.",
+    "needs-verification: the active-tab accent underline is not clearly visible for the timeline 'Graph' tab or the right-column 'Effect Controls' tab; both read as active only by text colour (blue / brighter white). Confirm whether an accent underline is rendered.",
+    "The top ruler also shows short vertical separators that do not clearly correspond to the second markers (one near x=357, others near x=745 and x=1085); verify these are intentional minor ticks and not stray splitters.",
+    "Effect Controls ends at the 'Blurriness' row (~y=425) leaving ~105px of empty panel below; acceptable for a panel, but a divider or a collapsed-effects affordance could make the empty region read as intentional.",
+    "Toolbar glyphs at ~9-11px (undo/redo, selection, hand, zoom, pen, type, shape) are at the resolution limit; I could not confirm each icon reads as the tool it names."
+  ],
+  "summary": "Animate preset is a finished, legible title-card frame with a correctly labelled graph editor (Scale (%) and time (s)), even ruler spacing, a single playhead that agrees with the 0:00:01:20 viewer timecode, right-aligned fixed-width property values with stopwatch affordances to the left of the labels, and no checkerboard or clipping; only one minor axis-label crowding issue plus a few needs-verification points."
+}

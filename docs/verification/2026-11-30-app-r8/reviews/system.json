@@ -1,7 +1,25 @@
 {
-  "image": "system",
-  "verdict": "unverified",
-  "defects": [],
-  "suggestions": [],
-  "summary": "reviewer session failed: API Error: Request rejected (429) · The Token Plan usage limit has been reached. To avoid interruption, please upgrade your plan or buy credits and turn on auto consumption. (2067) "
+  "image": "system.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "\"spacing — 4px 基準\" card (second column, roughly x 415–1090, y 530–600)",
+      "finding": "The spacing scale overflows its specimen card: the 1:1 track samples for 24px and 32px (with their numeric labels) and the hairline track rule render outside the card's own right border, spilling into the gutter and into the empty third column.",
+      "evidence": "The specimen card for this section is bounded by a visible hairline border at about x=780 (the same right edge as the \"label — footage colors\" and \"type scale\" cards in that column, and the left edge of the third column's \"radius / line\" card at x≈795). The blue bars and the labels \"24\" (x≈866) and \"32\" (x≈981) sit to the RIGHT of that border on the plain page background, and the continuous hairline track rule runs from x≈420 out to x≈1075, crossing the card border and reaching into the neighbouring column. Every other card in this page keeps its contents inside its border."
+    },
+    {
+      "severity": "minor",
+      "area": "Middle column below the \"radius / line\" card (roughly x 795–1175, y 330–900), and the foot of the first column (x 30–390, y 740–900)",
+      "finding": "Large unexplained dead space leaves a hole in the middle of the page: the third column holds only one short card and is empty for the remaining ~570px of the viewport, while the first column's \"ink / accent / semantic\" card ends at y≈740 and leaves the column foot empty. The only thing that crosses that empty middle region is the overflowing spacing scale described above.",
+      "evidence": "Between the \"radius / line\" card (ending at y≈330) and the bottom of the 900px capture, the region x 795–1175 is uniform background apart from the spacing card's track rule; the left column is likewise empty below y≈740, while the right-hand icons column runs past the bottom edge of the capture. The result is two tall empty wells flanking a dense icon column rather than a balanced composition."
+    }
+  ],
+  "suggestions": [
+    "needs-verification — icon set, row \"time / guide / snap / graph\": the \"guide\" glyph reads to me as a plain cross/plus and looks identical to the \"plus\" icon two rows above, and the \"snap\" glyph reads as an ambiguous \"M\" shape rather than a recognisable magnet; at 16px I cannot be certain these are not distinct marks, but if \"guide\" is a cross it does not read as what it names.",
+    "needs-verification — \"radius / line\" card, \"hairline / strong\" row: the hairline and strong sample borders appear to have nearly identical weight, so the two samples read as one token; confirm the strong sample is visibly heavier at 1x.",
+    "The bottom row of the \"icons — 16px stroke set\" grid is bisected by the viewport edge, so those glyphs are half-visible with no labels. This is a scroll continuation rather than clipping, but if this catalog is meant to be read as one screen the grid should fit, or the capture should include the remainder of the page.",
+    "The spacing card would be self-consistent if the 24px and 32px samples stayed inside the specimen border — e.g. by letting the scale wrap into two rows or by narrowing the 96px track so the whole ramp fits the column width."
+  ],
+  "summary": "This is the Foundations component-catalog page, not one of the four app presets, so the app-screen layout contract (menubar / toolbar / full-width timeline) does not apply and it should be judged as a catalog; it uses the same tokens and type scale throughout, but one confirmed layout break — the 1:1 spacing scale overflowing its specimen card across the column gutter — plus a large dead-space hole in the middle column warrant changes."
 }

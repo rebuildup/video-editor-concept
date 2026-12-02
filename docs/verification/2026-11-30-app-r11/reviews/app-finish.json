@@ -1,0 +1,23 @@
+{
+  "image": "app-finish.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Right column (Render Queue progress bar at y≈171 and OUTPUT MODULE value cells at y≈265-345)",
+      "finding": "The right column has two different right edges: the Social_Cut progress bar and the shaded OUTPUT MODULE value cells run flush to the window border (~2px from the edge), while the render-queue format values (\"H.264\", \"ProRes\") stop ~10px short of the same border. The panel content is therefore not aligned to one right margin.",
+      "evidence": "Confirmed at 1600x900: the blue progress track under \"Social_Cut\" reaches the image's right edge, the OUTPUT MODULE cell rectangles (\"H.264\", \"1920x1080\", \"Work Area\", \"High\", \"AAC 48k\") also end at that edge, but the \"H.264\"/\"ProRes\" text in the queue rows ends visibly further left, so the two right edges do not coincide."
+    }
+  ],
+  "suggestions": [
+    "Render queue row 3 (\"Social_Cut\") puts its status inline — \"Rendering · 65%\" directly after the name — whereas rows 1-2 place their value in a right-aligned column; consider giving the third row the same right-hand slot so the queue reads as one column.",
+    "The progress bar renders only the filled portion with no visible unfilled track to the right, so the \"65%\" cannot be confirmed against the bar itself; a dim track would make the value legible.",
+    "Project panel: the file list ends around y≈320 and the remaining ~500px of the column is empty, leaving the left third of the screen markedly emptier than the centre; worth folding or filling that region.",
+    "needs-verification — Waveform plot: faint vertical seams appear at roughly x≈607, 825 and 1041 inside the plot, and they do not line up with the labeled 1s / 2s / 3s ticks at x≈684, 973, 1261; confirm they are intended grid lines rather than a rendering artifact.",
+    "needs-verification — Waveform y-axis: the IRE labels (100 / 75 / 50 / 25 / 0) are drawn inside the plot's left edge rather than in a gutter, so they sit over the grid area; at this density it is hard to tell whether they overlap the trace.",
+    "needs-verification — Toolbar: the second tool icon at x≈100 is rendered in accent color and cannot be resolved at 1x; check that it reads as the tool it names (the spec's magnet/cross concern) and is not a misdrawn glyph.",
+    "needs-verification — The active right-column tab (\"Render Queue\") shows no clearly visible accent underline at 1600x900; confirm the active-tab underline is drawn.",
+    "Waveform time axis labels read 1s / 2s / 3s and are evenly spaced, and the scope tiles carry \"R · B\" and \"Luma · IRE\" sub-labels — this part of the scopes band satisfies the labelled-axis contract and needs no change."
+  ],
+  "summary": "The Finish preset screenshot (menubar, toolbar, Project panel, centre viewer with a Scopes band, right column with Render Queue/Info, status bar) matches its preset definition, the composition is a finished designed title card with no checkerboard, and the only confirmed problem is a minor right-margin inconsistency in the right column."
+}

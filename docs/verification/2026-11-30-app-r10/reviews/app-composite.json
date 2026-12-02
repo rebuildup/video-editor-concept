@@ -1,0 +1,28 @@
+{
+  "image": "app-composite.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Timeline — layer-name column, leftmost glyph slot (x≈0–20, rows y≈667 / 703 / 740 / 790 / 845)",
+      "finding": "The same icon slot carries two different glyph meanings across rows: the three graphic rows (Adjustment — Grade, Text — Title, Shape — Lower Third) open with a disclosure chevron '>' while the two media rows (Footage — hero_001, Audio — ambient_loop) open with an eye/visibility glyph. The column therefore cannot be scanned as one uniform column, and the chevron on leaf rows implies expandable content that does not exist.",
+      "evidence": "At x≈8 the first three rows show a small '>' chevron and the last two show a round eye-like glyph, immediately left of the layer names; all other rows in the screenshot use the eye/visibility affordance consistently."
+    },
+    {
+      "severity": "minor",
+      "area": "Effect Controls — TRANSFORM group, 'Scale' row (right column, value cell x≈1504–1590, y≈325)",
+      "finding": "The Scale value is formatted as a duplicated two-number pair with the unit attached only to the second number — '109, 109%' — mirroring the Position row's '960, 540' pair format, so Scale cannot be told apart from a genuinely two-component value, and the unit convention ('0°', '100%', '96 px', '12.0' elsewhere) is broken.",
+      "evidence": "In the same value column, Scale reads '109, 109%' directly under Position's '960, 540', while Rotation '0°', Opacity '100%', Size '96 px' and Blurriness '12.0' each carry a single value with one unit."
+    }
+  ],
+  "suggestions": [
+    "needs-verification — Effect Controls / SOURCE TEXT, 'Text' row: I read the value as 'FIELD NOTES.' (a period, not a comma, and no ellipsis) ending roughly 10–12 px before the window's right edge, with no cut glyph. A second reader at native resolution thought the string may run into the border; please confirm on a magnified crop that no glyph is clipped and that no ellipsis is needed for the 88 px value column.",
+    "needs-verification — toolbar tool cluster (x≈80–190, y≈46): the active tool renders as a filled blue disc whose glyph is not identifiable at 1x, and the last two glyphs (x≈160, x≈180) read as ambiguous marks. Please confirm each remains a legible 16 px stroke icon under the active-state fill.",
+    "needs-verification — timeline layer bars: trim handles are not discernible at either end of the Footage — hero_001 or Audio — ambient_loop bars at 1x (keyframe diamonds are clear on Text — Title and Shape — Lower Third). Please confirm the handles are present and just low-contrast at this density.",
+    "State expression — Project panel: the open composition Title_Sequence carries no accent tint or left accent bar in the project list, although the comp tab strip marks it active and the timeline shows its layers. Marking the open comp in the list would make the selection state consistent across the two columns.",
+    "Dead space — Project panel (below Social_Cut, ~y 330–570) and Effect Controls (below Blurriness, ~y 440–575) are empty; a small amount of supporting content or an explicit empty-state treatment would make the space read as intentional.",
+    "Content plausibility — the artwork shows four typographic blocks (eyebrow, FIELD NOTES, EPISODE 04 — TIDELINE, and the Dr. Amara Reyes lower third) while the layer stack exposes one text layer; the lower third is carried by 'Shape — Lower Third', so the stack cannot fully account for the type on screen.",
+    "Ruler — a second reader reported a short brighter vertical stroke just right of the '0:00:03:00' label (x≈1290–1298). On my own read of the full frame I could not separate it from the label's own glyphs and the 345 px cell boundaries; please confirm it is a cell/tick element and not a stray marker."
+  ],
+  "summary": "The Composite screen meets the layout and structural contracts — menubar/toolbar over a Project | viewer | tabbed-column row with a full-width bottom timeline, hairline separators, layer names and bars sharing rows at matching heights with every bar centred and shorter than its row, an evenly spaced ruler (~345 px/s) with one playhead at x≈800 consistent with the 0:00:01:20 viewer timecode, keyframe affordances left of the labels, accent-coloured keyed values, a single-line tab strip, no checkerboard behind the comp and a genuinely finished motion-graphics title card — with no blocker or major defects, only two minor inconsistencies (mixed glyph meanings in the layer-name icon slot, and the '109, 109%' Scale format)."
+}

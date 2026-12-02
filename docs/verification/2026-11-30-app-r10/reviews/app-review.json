@@ -1,0 +1,26 @@
+{
+  "image": "app-review.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Right panel column (top), Preview and Info section headers",
+      "finding": "Two accent underlines are visible at once — a blue rule sits under the 'Preview' header and a second blue rule under the 'Info' header — so the active state of the tabbed column is ambiguous (confirmed for the Preview rule; the Info rule reads as the same blue, needs-verification at this resolution).",
+      "evidence": "Underline segment directly beneath 'Preview' (~y=95, x 1283-1345) and a second segment beneath 'Info' (~y=237, x 1283-1312) are both rendered in accent blue while no other state marker distinguishes them."
+    },
+    {
+      "severity": "minor",
+      "area": "Composition viewer, upper-right of the comp frame",
+      "finding": "A small 'EP.04' label and a separate thin horizontal rule float in the empty sky area of the finished frame with no alignment to the title block's type grid, reading as a leftover overlay rather than designed composition (needs-verification: the rule's left end and the label's exact string are at the legibility limit).",
+      "evidence": "At ~x=1075, y=177 the mono label 'EP.04' sits alone, and a hairline rule runs ~x=995-1157 at y≈186, detached from both the 'NATURAL SCIENCE DOCUMENTARY' eyebrow (which uses a different blue accent bar at x=450) and the mountain artwork below."
+    }
+  ],
+  "suggestions": [
+    "Right column: the region below the Info panel (roughly y=345-570) is empty while Preview and Info are both expanded; consider letting the column's own stack fill the height or collapsing one section so only one accent underline is active.",
+    "Timeline audio track (row 'Audio — ambient_loop', y≈800-830): the waveform reads as a thin dark-gray trace on a near-black bar; raising its amplitude/contrast slightly would make the peaks and troughs easier to read at 1x.",
+    "Timeline layer-name column: the selected 'Text — Title' bar carries a clear blue outline, but its name cell does not show an equally visible accent tint or left accent bar; verify the selected-row state expression is applied to the name column too (needs-verification).",
+    "Preview/Info value cells: each value appears to sit in its own shaded cell whose left edge follows the text length, so the cells are not one fixed-width column; right edges look aligned, but a fixed-width right-aligned cell band would be more robust (needs-verification).",
+    "Composition viewer header '1920×1080 · Fit · 29.97' sits only ~13px above the comp frame's top edge; a few more pixels of separation would keep the readout from crowding the artwork."
+  ],
+  "summary": "The Review preset is structurally sound — full-width timeline, layer-name rows matching bar rows exactly, evenly spaced ruler, a single playhead line that agrees with the 0:00:01:20 readout in both the viewer and the status bar, and a genuinely finished 'FIELD NOTES' title card — with only two minor state-expression ambiguities around the right column's double active underline and the floating 'EP.04' overlay in the comp."
+}

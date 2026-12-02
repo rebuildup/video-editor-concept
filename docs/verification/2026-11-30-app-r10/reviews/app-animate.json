@@ -1,0 +1,22 @@
+{
+  "image": "app-animate.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "toolbar, far-left group (x≈8–48, y≈33–57)",
+      "finding": "The undo and redo glyphs are boxed in the same sunken, hairline-bordered rounded container that is used for the mutually exclusive tool-selection group immediately to their right. design-system §5.4.5 states that a group is only for sets where exactly one item is active at a time and that non-singleton operations such as undo/redo must not be placed inside a group; as rendered, the undo/redo pair carries the identical group affordance as the selection tools, so it reads as an exclusive tool set that it is not.",
+      "evidence": "In the toolbar's leftmost sunken rounded rectangle (spanning roughly x=8–48) sit the two arrow glyphs (undo, redo), drawn with the same sunken fill + hairline border + rounded corners as the separate tool box at x≈70–195 that contains the select/hand/zoom/pen/type/shape icons."
+    }
+  ],
+  "suggestions": [
+    "needs-verification — Effect Controls / SOURCE TEXT, Text value field (x≈1505–1596, y≈164): the string reads as “FIELD NOTES.” with a trailing mark that at ~10px could be a comma; please confirm the value is “FIELD NOTES.” and that the field ellipsizes rather than clips (the artwork itself renders “FIELD NOTES” with no punctuation).",
+    "needs-verification — Effect Controls header row, far right (x≈1578, y≈110): a single ~2px mark sits where a mini control (twirl) should be; at 1x I cannot confirm whether a complete glyph renders there.",
+    "The graph editor's value axis spans 40–140 while the animated Scale curve only occupies 100–132, so the lower half of the plot (y≈760–875) is empty grid and the interpolation shape is compressed into the top third; fitting the axis to the data (e.g. 95–135) would make the shape of the curve readable.",
+    "The active tool glyph in the toolbar (accent-blue, second icon of the tools group, x≈100, y≈45) reads as a filled blue blob rather than a recognisable 16px stroke icon at 1x; consider a silhouette that stays legible when filled with the accent colour.",
+    "The Effect Controls column ends after the Blurriness row, leaving roughly 100px of empty panel (y≈435–535), and the Project panel ends after Social_Cut with roughly 230px empty (y≈305–535); a subtle empty-state hint or a footer would make both read as intentional rather than unfinished.",
+    "The comp frame is centred in the viewer with ~155px of empty gutter on each side; “Fit” explains it, but the artwork could be scaled larger or the viewer column tightened so the finished title card commands more of the region.",
+    "needs-verification — active-tab treatment: the right column's “Effect Controls” tab (x≈1292–1367, y≈83) and the timeline's “Graph” tab (x≈137–190, y≈552) show accent-coloured text, but the 2px accent underline required by §5.4.2 could not be resolved at this pixel density; please confirm the underline is actually painted."
+  ],
+  "summary": "The Animate preset satisfies the spec — full-width graph-mode timeline on one evenly spaced time axis, a single accent playhead consistent with the ruler, the graph's own 0s–3s axis and the 0:00:01:20 viewer/status timecode, both axes labelled with units ('Scale (%)' and 'time (s)'), the graphed property named in the header, keyframe affordances left of their labels, a fixed right-aligned value column with accent keyed values, single-line tabs, no checkerboard behind the comp and a genuinely finished motion-graphics title card — with one minor toolbar-grouping deviation and no blocker or major issues."
+}
