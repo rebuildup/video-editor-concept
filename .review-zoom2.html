@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<body style="margin:0;background:#000">
+<canvas id="c"></canvas>
+<script>
+const img = new Image();
+img.src = 'file:///var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/tmp.E6ppaQQB83/app-finish.png';
+const params = new URLSearchParams(location.search);
+const x = +(params.get('x')||0), y = +(params.get('y')||0), w = +(params.get('w')||400), h = +(params.get('h')||200), z = +(params.get('z')||3);
+img.onload = () => {
+  const c = document.getElementById('c');
+  c.width = w*z; c.height = h*z;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, x, y, w, h, 0, 0, w*z, h*z);
+  document.title = 'ready ' + img.width + 'x' + img.height;
+};
+</script>
+</body>
+</html>

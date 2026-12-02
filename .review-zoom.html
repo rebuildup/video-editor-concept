@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  body{margin:0;background:#111;color:#ddd;font:12px monospace}
+  .crop{position:relative;overflow:hidden;border-bottom:1px solid #333}
+  .crop img{position:absolute;image-rendering:pixelated}
+  .lbl{padding:2px 4px;background:#222}
+</style></head><body>
+<script>
+const SRC='file:///var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/tmp.E6ppaQQB83/app-composite.png';
+const crops=[
+ ['right-panel',1280,100,1600,440,3],
+ ['ruler-left',200,615,900,730,2],
+ ['ruler-right',900,615,1600,730,2],
+ ['tl-left',0,615,760,900,2],
+ ['tl-right',760,615,1600,900,2],
+ ['toolbar',0,30,520,70,3],
+ ['viewer',520,190,1040,490,2],
+ ['project',0,100,280,360,3],
+];
+const S=3;
+for(const [name,x,y,w,h,scale] of crops){
+  const d=document.createElement('div'); d.className='crop';
+  d.style.width=(w*scale)+'px'; d.style.height=(h*scale)+'px';
+  const l=document.createElement('div'); l.className='lbl'; l.textContent=name;
+  const i=document.createElement('img'); i.src=SRC;
+  i.style.left=(-x*scale)+'px'; i.style.top=(-y*scale)+'px';
+  i.style.width=(1600*scale)+'px';
+  d.appendChild(l); d.appendChild(i);
+  document.body.appendChild(d);
+}
+</script>
+</body></html>
