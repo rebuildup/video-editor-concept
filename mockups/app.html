@@ -5,6 +5,7 @@
 <title>STRATA — Main_Comp</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/variants/baseline.css">
 <link rel="stylesheet" href="css/variants/editorial.css">
 <link rel="stylesheet" href="css/variants/precision.css">
 <link rel="stylesheet" href="css/variants/workbench.css">
@@ -21,19 +22,22 @@
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const Q = new URLSearchParams(location.search);
-/* 視覚設計案の比較用 variant。既定は選定方向の slate で、
-   baseline は r21 の構造・見た目を ?variant=baseline で再現する。
-   variant ごとの差は CSS token/部品規約と、workbench のような
+/* 視覚設計案の比較用 variant。既定は現行の設計システム(current)で、
+   baseline は r21 の palette・寸法を ?variant=baseline で再現する。
+   signal/slate は過去の比較案として残し、workbench のような
    panel 配置の違いに限定し、timeline/head-track/prop の行モデルは共有する。 */
-const VARIANT_NAMES = new Set(['baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']);
-const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'slate';
+const VARIANT_NAMES = new Set(['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']);
+const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'current';
 document.body.classList.add(`variant-${VARIANT}`);
 document.documentElement.dataset.variant = VARIANT;
-/* slate は signal の情報設計を共有する採用方向。構造規約(配置・menu・
-   media 行・g-bar・head 幅)は signal.css が担い、slate.css が後読みで
-   token と造形だけを上書きする。DOM 分岐は SIGNAL_IA で判定する。 */
-if (VARIANT === 'slate') document.body.classList.add('variant-signal');
-const SIGNAL_IA = new Set(['signal', 'slate']);
+/* signal 系の情報設計を共有する variant。構造規約(配置・menu・
+   media 行・g-bar・head 幅)は signal.css が担い、current は共有
+   tokens.css/ui.css の部品規約をそのまま使う。DOM 分岐は SIGNAL_IA で判定する。 */
+if (['slate', 'signal', 'current'].includes(VARIANT)) document.body.classList.add('variant-signal');
+/* workbench は r21 palette を共有する。baseline.css の token と
+   旧状態再現 rule を効かせるため variant-baseline も付ける。 */
+if (VARIANT === 'workbench') document.body.classList.add('variant-baseline');
+const SIGNAL_IA = new Set(['signal', 'slate', 'current']);
 /* viewer guides は制作中の基準枠で、通常の合成状態とは別の操作状態。
    review / output preview には出さない。 */
 const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');

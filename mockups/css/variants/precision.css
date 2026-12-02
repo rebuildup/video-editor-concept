@@ -121,3 +121,22 @@ body.variant-precision .popover,
 body.variant-precision .dialog {
   border-radius: var(--radius-md);
 }
+
+/* ---------- 旧 ui.css 状態規約の再現 ----------
+   共有 ui.css は part token 経由で状態を引く。旧状態表現
+   (pressed=sunken / selected=accent-soft / disabled=tertiary /
+   menu hover=accent-soft / disabled 面=panel)をここで再現する。 */
+body.variant-precision {
+  --bg-pressed: var(--bg-sunken);
+  --bg-selected: var(--accent-soft);
+  --ink-disabled: var(--ink-tertiary);
+  --menu-item-bg-hover: var(--accent-soft);
+}
+body.variant-precision .btn[disabled],
+body.variant-precision .input[disabled],
+body.variant-precision .select[disabled],
+body.variant-precision .seg button[disabled] {
+  background: var(--bg-panel);
+  opacity: .7;
+}
+body.variant-precision .seg button.active { background: var(--accent-soft); }

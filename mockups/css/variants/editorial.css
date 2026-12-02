@@ -179,3 +179,22 @@ body.variant-editorial .statusbar {
   height: 24px;
   padding: 0 var(--panel-head-pad);
 }
+
+/* ---------- 旧 ui.css 状態規約の再現 ----------
+   共有 ui.css は part token 経由で状態を引く。旧状態表現
+   (pressed=sunken / selected=accent-soft / disabled=tertiary /
+   menu hover=accent-soft / disabled 面=panel)をここで再現する。 */
+body.variant-editorial {
+  --bg-pressed: var(--bg-sunken);
+  --bg-selected: var(--accent-soft);
+  --ink-disabled: var(--ink-tertiary);
+  --menu-item-bg-hover: var(--accent-soft);
+}
+body.variant-editorial .btn[disabled],
+body.variant-editorial .input[disabled],
+body.variant-editorial .select[disabled],
+body.variant-editorial .seg button[disabled] {
+  background: var(--bg-panel);
+  opacity: .7;
+}
+body.variant-editorial .seg button.active { background: var(--accent-soft); }

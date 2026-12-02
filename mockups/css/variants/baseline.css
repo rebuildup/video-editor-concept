@@ -1,0 +1,92 @@
+/* Baseline variant — 旧 tokens.css (r21 時点) の palette・寸法・radius を
+   凍結する reproduction spec。§1.13 の比較用であり、完成形ではない。
+   新しい token 名(bg-control 系・tier-3 part token)は tier-2 role への
+   alias で解決するため、ここでは旧値の role だけを再定義する。 */
+body.variant-baseline {
+  /* ---------- surface ---------- */
+  --bg-app: #17181c;
+  --bg-panel: #1d1f24;
+  --bg-raised: #24262c;
+  --bg-hover: #2b2e35;
+  --bg-sunken: #0f1013;
+  --bg-overlay: #2e3138;
+  --bg-control: #24262c;
+  --bg-control-hover: #2b2e35;
+  --bg-selected: var(--accent-soft);
+
+  /* ---------- line ---------- */
+  --line-hairline: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-focus: var(--accent);
+
+  /* ---------- ink ---------- */
+  --ink-primary: #e8e9ec;
+  --ink-secondary: #a4a7ae;
+  --ink-tertiary: #86898f;
+  --ink-inverse: #17181c;
+
+  /* ---------- accent ---------- */
+  --accent: #5f8dff;
+  --accent-soft: rgba(95, 141, 255, 0.16);
+  --accent-line: rgba(95, 141, 255, 0.45);
+  --accent-press: #4a72e0;
+
+  /* ---------- semantic ---------- */
+  --ok: #4fae6e;
+  --warning: #d9a441;
+  --danger: #e0655f;
+  --ok-soft: rgba(79, 174, 110, 0.14);
+  --warning-soft: rgba(217, 164, 65, 0.14);
+  --danger-soft: rgba(224, 101, 95, 0.14);
+
+  /* ---------- label (footage 分類色) ---------- */
+  --label-1: #7a8ba8;
+  --label-2: #8a7a5c;
+  --label-3: #6e8a72;
+  --label-4: #8a5c6e;
+  --label-5: #5c7a8a;
+  --label-6: #9a7a4a;
+  --label-7: #6a6a8a;
+  --label-8: #8a6a5a;
+
+  /* ---------- dimensions ---------- */
+  --toolbar-h: 40px;
+  --panel-head-h: 32px;
+  --tl-row-h-graphic: 36px;
+  --tl-row-h-audio: 48px;
+  --tl-row-h-video: 64px;
+  --tl-row-h-sub: 20px;
+  --tl-bar-h-graphic: 32px;
+  --tl-bar-h-audio: 40px;
+  --tl-bar-h-video: 56px;
+  --ruler-h: 24px;
+  --head-w: 220px;
+
+  /* ---------- radius ---------- */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* ---------- motion ---------- */
+  --motion-fast: 100ms;
+  --motion-press: 100ms;
+  --motion-med: 180ms;
+}
+
+/* ---------- 旧 ui.css 状態規約の再現 ----------
+   共有 ui.css は part token 経由で状態を引く。r21 の状態表現
+   (pressed=sunken / selected=accent-soft / disabled=tertiary /
+   menu hover=accent-soft / disabled 面=panel)をここで再現する。 */
+body.variant-baseline {
+  --bg-pressed: var(--bg-sunken);
+  --ink-disabled: var(--ink-tertiary);
+  --menu-item-bg-hover: var(--accent-soft);
+}
+body.variant-baseline .btn[disabled],
+body.variant-baseline .input[disabled],
+body.variant-baseline .select[disabled],
+body.variant-baseline .seg button[disabled] {
+  background: var(--bg-panel);
+  opacity: .7;
+}
+body.variant-baseline .seg button.active { background: var(--accent-soft); }

@@ -2,7 +2,10 @@
    テーマ差ではなく構造差: toolbar を対象面ごとに分解し、project panel は
    メディア行、timeline head は属性列を整理し、graph editor は操作帯を
    分離する。typography は mono を計測値だけに限定する。 */
-body.variant-signal {
+/* palette/density token は signal 固有。slate は全 token を自前で持ち、
+   current は共有 tokens.css の新体系を使うため、token block は
+   純粋な signal variant にだけ適用する */
+body.variant-signal:not(.variant-current):not(.variant-slate) {
   --bg-app: #0a0c0f;
   --bg-panel: #101318;
   --bg-raised: #171c23;
@@ -182,3 +185,22 @@ body.variant-signal .menu,
 body.variant-signal .ctxmenu,
 body.variant-signal .popover,
 body.variant-signal .dialog { border-radius: var(--radius-md); }
+
+/* ---------- 旧 ui.css 状態規約の再現 ----------
+   共有 ui.css は part token 経由で状態を引く。旧状態表現
+   (pressed=sunken / selected=accent-soft / disabled=tertiary /
+   menu hover=accent-soft / disabled 面=panel)をここで再現する。 */
+body.variant-signal:not(.variant-current):not(.variant-slate) {
+  --bg-pressed: var(--bg-sunken);
+  --bg-selected: var(--accent-soft);
+  --ink-disabled: var(--ink-tertiary);
+  --menu-item-bg-hover: var(--accent-soft);
+}
+body.variant-signal:not(.variant-current):not(.variant-slate) .btn[disabled],
+body.variant-signal:not(.variant-current):not(.variant-slate) .input[disabled],
+body.variant-signal:not(.variant-current):not(.variant-slate) .select[disabled],
+body.variant-signal:not(.variant-current):not(.variant-slate) .seg button[disabled] {
+  background: var(--bg-panel);
+  opacity: .7;
+}
+body.variant-signal:not(.variant-current):not(.variant-slate) .seg button.active { background: var(--accent-soft); }
