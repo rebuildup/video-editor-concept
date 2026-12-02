@@ -57,7 +57,7 @@
 
 - `Blender.app` を `--python-expr` 付きで起動し、既定 scene の Cube に frame 1 / frame 30 へ Location の keyframe を 2 点挿入した状態で UI を表示させた
 - 画面全体を `screencapture` で取得し、Vision OCR で panel 名・property 名・値を照合した。画像証跡は `docs/verification/2026-12-03-strata-v16-r2/blender-5.2.2-observation.png`
-- Figma.app も起動を試みたが window が生成されず(サインイン要求と判断)、観測不能として記録する。AE / Cavalry の再観測は行っていない
+- Figma.app も起動を試みたが window が生成されず(サインイン要求と判断)、実機観測は不能として記録する。代替として Figma 公式 Help Center の公開資料を確認した: properties panel は右 sidebar にあり、選択 layer の種類で表示 section が変わり、Design / Prototype の tab を持つ([Design, prototype, and explore layer properties in the right sidebar](https://help.figma.com/hc/en-us/articles/360039832014-Design-prototype-and-explore-layer-properties-in-the-right-sidebar)、[Layers 101](https://help.figma.com/hc/en-us/articles/26584819173271-Layers-101-Get-started-with-layers))。これは文章情報であり pixel 観測ではない。AE / Cavalry の再観測は行っていない
 
 ### 3.2 観測結果
 
@@ -76,4 +76,4 @@
 
 - 4 ツールとも公式ドキュメントは pixel 寸法・hex を公開していない(`pro-tool-ui-baseline.md` §0)。本分析は構造・配置・状態の判断に限定し、寸法の正当化には使わない。
 - Figma の W-H 間 lock icon の正確な形状・配置は未確認(§2.5)。STRATA では既存の `i-link` icon を流用した。
-- 今回の実機観測は Blender のみ。Figma は window が得られず未観測、AE / Cavalry は baseline 文書の記述を継続利用する。Blender の観測は transform property に限定され、text/color/choice 型の実機挙動は未確認である。
+- 今回の実機観測は Blender のみ。Figma は window が得られず未観測のため公式 Help Center の記述で代替した(§3.1)。代替は構造の存在確認に留まり、配置・状態の pixel 観測ではない。AE / Cavalry は baseline 文書の記述を継続利用する。Blender の観測は transform property に限定され、text/color/choice 型の実機挙動は未確認である。
