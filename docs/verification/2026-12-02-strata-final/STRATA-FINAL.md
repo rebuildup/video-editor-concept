@@ -66,7 +66,7 @@ fixture は 4 秒 comp 固定で、mockup には時間軸の zoom 操作が存�
 | 120 秒・高密度・折畳 | 6.2 | 120/120 全面衝突 | 6.1px | kf diamond が重畳 |
 | 120 秒・通常密度・折畳 | 6.2 | 120/120 全面衝突 | 約 110px(最小) | bar・kf は判読可、時間目盛のみ破綻 |
 
-- ruler の major label は 1 秒ごとの timecode(実測幅 64px)で、px/秒が 64 を下回る comp 尺約 11.5 秒を超えると衝突が始まり、15 秒以降は全面衝突になる。keyframe の判読限界は密度依存で、1 個/秒なら約 60 秒(12px)が実用上の境界、120 秒では 8px の diamond が重なる
+- ruler の major label は 1 秒ごとの timecode(実測幅 64px)で、738px の track では comp 尺約 11.5 秒(738÷64)を超えると隣接 label の衝突が避けられない。実測では 8 秒で末尾 label が 1 箇所、15 秒で全面衝突(15/15)となる。keyframe の判読限界は密度依存で、1 個/秒なら約 60 秒(12px)が実用上の境界、120 秒では 8px の diamond が重なる
 - head 列(操作セル 16×16・layer 名・ops 群)は時間密度の影響を受けず、`?tlops`/`?tlxfer`/`?tliod` の toggle も有効。判読性が失われるのは track 領域の時間方向のみ
 - 全 group 展開の複数レイヤー状態では行高 853px が表示域 286px を超え、scroll が必須になる。scroll-fade で端の半見え行は scroll 状態として読める設計であり、折畳との切替で対処可能
 - Graph Editor は plot 818px・keyframe handle 11px で、Fit All / Fit Selection / Auto-Zoom の既存操作が横軸・縦軸の拡縮として機能する([eval-graph-fitall](eval-graph-fitall.webp)/ [eval-graph-fitsel](eval-graph-fitsel.webp))。高密度時も Fit Selection が局所拡縮を提供する
