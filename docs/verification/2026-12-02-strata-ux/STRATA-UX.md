@@ -74,10 +74,10 @@
 
 ## 残課題(受入とは分離して記録)
 
-1. **Solo 状態の feedback** — 非対象 layer bar の減光・viewer/statusbar の solo 表示・ワンクリック解除導線がない。Timeline ops 10 アイコンの列見出し・`Title` の keyframe summary が `Layers` bar に出ない点も同系統
-2. **Finish の scope/queue 精度** — `RGB Parade` が実質 overlay 描画(名称か描画の修正が必要)、render queue の選択連動と `Rendering 65%` 時のボタン状態、`OUTPUT MODULE` との視覚的対応
-3. **Review の固有価値** — コメント・marker・承認状態など review 固有 UI がなく Info/Project Item が他画面と重複。`Spec` の codec は 300px 列の制約で ellipsis(意図した省略)
-4. **細部のコントラスト** — `Vignette`/`Mask_Path` の bar label、context menu disabled 項目、graph の `Auto-Z`/`IODS` 略語
+1. **Solo 状態の feedback**(Issue #359) — 非対象 layer bar の減光・viewer/statusbar の solo 表示・ワンクリック解除導線がない。Timeline ops 10 アイコンの列見出し・`Title` の keyframe summary が `Layers` bar に出ない点も同系統
+2. **Finish の scope/queue 精度**(Issue #360) — `RGB Parade` が実質 overlay 描画(名称か描画の修正が必要)、render queue の選択連動と `Rendering 65%` 時のボタン状態、`OUTPUT MODULE` との視覚的対応
+3. **Review の固有価値**(Issue #361) — コメント・marker・承認状態など review 固有 UI がなく Info/Project Item が他画面と重複。`Spec` の codec は 300px 列の制約で ellipsis(意図した省略)
+4. **細部のコントラスト**(#359・#361 に包含) — `Vignette`/`Mask_Path` の bar label、context menu disabled 項目、graph の `Auto-Z`/`IODS` 略語
 
 ## 未実施の検証
 
