@@ -100,6 +100,7 @@ round 2 の「全 13 行視認」の記述は保存画像と一致しなかっ�
 ## 残課題・未実施
 
 - track 領域 738px(約 184px/s)での長尺 comp・高密度 keyframe の判読性は未検証。4s fixture では問題ないが、尺が伸びた場合の work area/navigator との併用は別途評価が要る
+- animate stage の graph plot は 1360px → 818px に縮んだ(rails 構成で timeline/graph が中央 column に閉じるため)。4s comp で約 204px/s は編集可能な密度だが、曲線の微調整では before より操作余裕が減る。stage 別構成(graph を全幅下段へ逃がす案)は本ラウンドの比較対象に含めておらず、必要なら次ラウンドの候補とする
 - Project/EC rail 下部には内容終了後の余白が残る(fixture 内容量に対し panel が高い)。内容を増やすか panel-foot を置くかは fixture 設計の判断であり、今回は空間構成の採用を優先した
 - Solo feedback(#359)・Finish scope/queue(#360)・Review 固有価値(#361)は継続して open
 - 外部レビュアー(quota 制約)は未実施。構成比較は DOM 実測 + 同一条件画像で代替し、レビュアー verdict を品質の根拠にしていない
