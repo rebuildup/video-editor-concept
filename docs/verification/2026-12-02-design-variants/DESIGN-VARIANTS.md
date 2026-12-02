@@ -1,5 +1,7 @@
 # STRATA 視覚設計案の比較 — precision 選定
 
+> **追記**: Issue #323–#328 の要求差分を受け、情報設計を再構成した `signal` が採用方向を更新した。最新の結論と成果物は `docs/verification/2026-12-02-signal-variant/SIGNAL-VARIANT.md` を参照。本書は 4 案比較時点の記録として残す。
+
 結論: 同一の制作データ・同一の代表状態で比較した 4 案のうち、**precision** を STRATA の採用視覚方向とする。根拠は、プロ向けレイヤー編集で必要な時間軸の可読性と情報密度を保ちながら、面・線・数値の扱いを「計測器」として一段引き締められる点にある。editorial は読みやすさを優先するあまり timeline の情報密度を削り、workbench は素材 rail と inspector の分離を試したが timeline の横幅を失い、baseline は機能的だが視覚的な独自性が弱い。
 
 対象 SHA: `a326ed04287cccca36d7f165dfb7397abd039625`(variant 実装と既定 precision 化の commit)。本書と WebP はその直後の commit に追加する。
