@@ -1163,6 +1163,26 @@ body.variant-current .tabstrip .tab.active { background: var(--bg-chrome); }
    同色 chrome 帯が横に癒着して見えるのを防ぐ */
 body.variant-current .splitter { background: var(--line-strong); }
 
+/* ==================== timeline head / bar (§1.15 / Issue #350) ==================== */
+/* vis:0 の layer は head・track ともに沈め、
+   「表示されていない」ことを形ではなく面で示す */
+body.variant-current .tl-row.dim .head,
+body.variant-current .tl-row.dim .track { opacity: .45; }
+/* signal 系は IODS を行内に出さず foot の readout に集約するため、
+   head 列は iods 分の幅を使わない。name の可読幅を優先して
+   wide 幅を 392 → 340 に詰める */
+body.variant-current .tl-wide { --head-w: 340px; }
+/* tl-foot の display toggle は view option の状態表示なので
+   accent ではなく中立の active 面にする。
+   accent は選択・keyframe・playhead の意味記号に限定する */
+body.variant-current .tl-foot .btn.active {
+  background: var(--bg-hover); color: var(--ink-primary);
+  border-color: var(--line-strong);
+}
+body.variant-current .tl-foot .btn.active:hover {
+  background: var(--bg-hover); border-color: var(--line-strong);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
