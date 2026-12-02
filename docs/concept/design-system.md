@@ -2,7 +2,7 @@
 
 STRATA の画面は、プロのデスクトップアプリケーションとしての規律の上に組まれる。装飾的なテーマやメタファーを持たず、情報の階層と操作の状態を、色・境界・寸法・書体の体系で表現する。
 
-この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は全 variant が共有する baseline 契約を実装し、採用方向 `signal` の差分は `mockups/css/variants/signal.css` が実装する。文書を先に決め、実装が追従する。
+この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は全 variant が共有する baseline 契約を実装し、採用方向 `slate` の差分は `mockups/css/variants/slate.css` が実装する。文書を先に決め、実装が追従する。
 
 ## 0. 設計原則
 
@@ -246,7 +246,7 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 
 ### 1.10 採用方向(旧)— precision
 
-> **追記(§1.11)**: Issue #323–#328 の要求差分を受け、情報設計を再構成した `signal` が採用方向を更新した。precision は面・線・数値の「計測器」的な基調として signal に継承されるが、既定 render と情報設計の正本は §1.11 を参照する。
+> **追記(§1.11)**: Issue #323–#328 の要求差分を受け、情報設計を再構成した `signal` が採用方向を更新した。precision は面・線・数値の「計測器」的な基調として signal に継承されるが、**情報設計の正本は §1.11、既定 render と視覚言語の正本は §1.12 を参照する**。signal の情報設計は slate へそのまま継承される。
 
 Issue #193 の比較で、baseline(r21)・editorial・precision・workbench の 4 案を同一の制作データと代表状態で評価し、`precision` を採用した。比較の根拠と WebP は `docs/verification/2026-12-02-design-variants/DESIGN-VARIANTS.md` に記録する。
 
@@ -308,6 +308,50 @@ surface/line/ink/accent/semantic/label と chrome 高さ・timeline 行高・rad
 #### 適用
 
 `mockups/app.html`・`mockups/system.html`・`mockups/index.html` は `?variant=` を省略すると signal を適用し、`?variant=baseline|editorial|precision|workbench` で比較案を再現する。signal の差分は `css/variants/signal.css` と `app.html` の variant 分岐に閉じ込め、`tokens.css`/`ui.css` の構造契約と geometry-check の保証は variant 間で同一に保つ。
+
+> **追記(§1.12)**: 既定 render は `slate` へ更新された。`?variant=signal` で本節の情報設計を持つ signal render を再現できる。
+
+### 1.12 採用方向 — slate
+
+Goal の要求差分(現行の視覚テーマとコンポーネント造形を最終形としない、現代的なデスクトップツールの UX・視覚言語への統合、AI Slop からの脱却)を受け、signal の情報設計を保全したまま視覚言語を再成熟させた `slate` を採用方向とする。参照分析と適用判断の根拠は `docs/research/modern-desktop-tool-references.md` に記録する。
+
+slate の原則は「**面は無彩色の明度階層で作り、色は意味のある対象にだけ使う**」。Codex・T3Code の実装から確認した、role ごとに 1 値を持つ面体系・意味色の 3 連(fg/surface/foreground)・浮遊面の角丸+深い影・押下/hover/focus/disabled の物性表現を、STRATA の密度と行モデルの規律の中へ翻訳する。
+
+#### 採用 token の差分(signal から)
+
+| 群 | token | 値 | 意図 |
+| --- | --- | --- | --- |
+| surface | `--bg-app` / `--bg-panel` / `--bg-raised` / `--bg-hover` / `--bg-sunken` / `--bg-overlay` | `#101114` / `#17181b` / `#1f2126` / `#27292e` / `#0b0c0e` / `#202329` | 青みを抜いた無彩色の明度階層。面は色を持たない |
+| control | `--bg-control` / `--bg-control-hover`(新規) | `var(--bg-raised)` / `var(--bg-hover)` | 操作部品の面を panel 面から分離する role。slate では raised/hover と同値だが契約として独立させる |
+| line | `--line-hairline` / `--line-strong` | `rgba(255,255,255,0.08)` / `rgba(255,255,255,0.16)` | 無彩色の hairline。寒色 tint を外す |
+| ink | `--ink-primary` / `--ink-secondary` / `--ink-tertiary` | `#eceef2` / `#a2a6ad` / `#6d7278` | 無彩色の文字。階層は明度差で作る |
+| accent | `--accent` / `--accent-soft` / `--accent-line` | `#7aa2ff` / `rgba(122,162,255,0.15)` / `rgba(122,162,255,0.45)` | 彩度を抑えた青系 1 色。シアンの冷たさを抜く |
+| semantic | `--ok` / `--warning` / `--danger` | `#55b786` / `#eda744` / `#ef6a64` | 無彩色面の上で読める彩度 |
+| semantic soft(新規) | `--ok-soft` / `--warning-soft` / `--danger-soft` | `rgba(85,183,134,0.14)` / `rgba(237,167,68,0.14)` / `rgba(239,106,100,0.14)` | 状態色の淡い面。バッジ・帯・menu checked が token だけで成立する |
+| label | `--label-1` … `--label-8` | baseline と同値 | 素材分類色は面の色味とは別系統。低彩度を維持 |
+| radius | `--radius-sm` / `--radius-md` / `--radius-lg` | `6px` / `8px` / `12px` | control は 6px、浮遊面は 8〜12px。panel・行・メニュー項目は 0/小のまま |
+| elevation(新規) | `--shadow-popover` / `--shadow-dialog` | `0 12px 32px -12px rgba(0,0,0,0.55)` / `0 24px 64px -24px rgba(0,0,0,0.65)` | 浮遊面の深さ。panel 間・行内には影を使わない |
+| motion | `--motion-fast` / `--motion-press`(新規) | `120ms` / `90ms` | 色・境界の遷移を 120ms に統一。押下は 90ms の微小 feedback |
+| density | `--head-w` / `--tl-*` / `--toolbar-h` 等 | signal と同値 | 情報密度の契約は変えない |
+
+#### 部品規約の差分
+
+- **面と境界**: 境界は「面より一段明るい無彩色」の hairline 2 段(hairline/strong)のみ。面の色味・グラデーション・装飾的な影は使わない
+- **accent の用途を限定**: playhead・keyframe・選択・focus・現在時刻にだけ accent を使う。menu highlight・hover・panel 面・tab には accent を使わず、T3Code の `bg-accent`(muted surface)と同じ役割分担にする
+- **選択行**: `accent-soft` の全面 tint をやめ、`--bg-hover` と同系の中立な一段明るい面 + 左端 2px の accent bar + accent 文字にする。面で選択を主張しない
+- **Button**: `--radius-sm`、bg-control 面 + hairline。hover は面の明度差のみ。`:active` は `scale(0.97)` + 90ms。`focus-visible` は 2px の inset ring(`--line-focus`)。disabled は `opacity: .55` で統一。primary は accent 面 + `--ink-inverse` 文字 + 上端 inset highlight(`0 1px rgb(255 255 255 / 0.14)`)
+- **IconButton**: transparent 既定、hover で `--bg-control-hover`、active(toggle)は accent-soft 面 + accent 文字 + hairline。group 内は `--control-h-sm` のまま
+- **Input/Select**: `--bg-sunken` 面 + hairline、focus で 2px ring。error は `--danger` の輪郭、warning は `--warning`
+- **Menu/ContextMenu/Popover/Dialog/Tooltip**: `--bg-overlay` + `--radius-md`(menu/popover/tooltip は `--radius-sm`〜`md` の段差を許す)+ `--shadow-popover`。項目は `--row-h`、highlight は `--bg-hover`、checked は `--accent` の check glyph、shortcut は右端の mono。区切り線は両端を `--space-2` 削る
+- **Panel/Tabs/Toolbar/Splitter**: panel-head・tabstrip・toolbar の高さと hairline 構造は維持。tab active は `--bg-app` 面 + accent 下線のまま。splitter hover は `--accent-line` のまま
+- **Scrollbar**: panel の scrollbar は 6〜8px の細い thumb(`--line-strong`)、track は透明
+- **motion**: color/border/background の遷移は `120ms var(--ease-out)` を標準とする。twirl の rotate・switch の slide 等の既存の機能的 motion は維持。浮遊面の出現は `opacity + translateY(2px)` の 100ms fade を許す。`prefers-reduced-motion` を尊重する
+
+これらは §2–§5 の状態・格子・契約を置き換えない。geometry-check が保証する head/track 行対応・PropertyRow 3 列・tab 一意性・playhead 一致は variant 間で同一に保つ。
+
+#### 適用
+
+`mockups/app.html`・`mockups/system.html`・`mockups/index.html` は `?variant=` を省略すると slate を適用し、`?variant=baseline|editorial|precision|workbench|signal` で比較案を再現する。slate の差分は `css/variants/slate.css` に閉じ込め、情報設計の差分は signal の DOM 構造をそのまま使う。`tokens.css`/`ui.css` の構造契約と geometry-check の保証は variant 間で同一に保つ。
 
 ## 2. 汎用プリミティブ
 
