@@ -5,6 +5,7 @@
 <title>STRATA — Component Catalog</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/variants/baseline.css">
 <link rel="stylesheet" href="css/variants/editorial.css">
 <link rel="stylesheet" href="css/variants/precision.css">
 <link rel="stylesheet" href="css/variants/workbench.css">
@@ -22,14 +23,15 @@
 </head>
 <body>
 <script>
-/* app.html と同じく既定は選定方向の slate。比較用に
-   ?variant=baseline|editorial|precision|workbench|signal|slate を受け付ける。
-   slate は signal の情報設計を共有するため variant-signal class も併せて付ける。 */
-const CAT_VARIANT = ['baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']
+/* app.html と同じく既定は現行の設計システム(current)。比較用に
+   ?variant=current|baseline|editorial|precision|workbench|signal|slate を受け付ける。
+   signal/slate は過去の比較案で、current は共有 tokens.css/ui.css を使う。 */
+const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']
   .includes(new URLSearchParams(location.search).get('variant'))
-  ? new URLSearchParams(location.search).get('variant') : 'slate';
+  ? new URLSearchParams(location.search).get('variant') : 'current';
 document.body.classList.add(`variant-${CAT_VARIANT}`);
-if (CAT_VARIANT === 'slate') document.body.classList.add('variant-signal');
+if (['signal', 'slate', 'current'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
+if (CAT_VARIANT === 'workbench') document.body.classList.add('variant-baseline');
 document.documentElement.dataset.variant = CAT_VARIANT;
 </script>
 <svg style="display:none"><use href="icons.svg#i-play"/></svg>
@@ -226,8 +228,8 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           <div class="row">
             <button class="btn">Default</button>
             <button class="btn" disabled>Disabled</button>
-            <button class="btn" aria-pressed="true" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)">Active</button>
-            <button class="btn" style="outline:2px solid var(--accent);outline-offset:1px">Focus</button>
+            <button class="btn active">Active</button>
+            <button class="btn" style="box-shadow:inset 0 0 0 2px var(--focus-ring)">Focus</button>
           </div>
         </div>
       </div>
@@ -540,6 +542,10 @@ document.documentElement.dataset.variant = CAT_VARIANT;
             <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Scale</span><span class="p-value">100%, 100%</span></div>
             <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value">0°</span></div>
             <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Opacity</span><span class="p-value">100%</span></div>
+            <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value pv-num keyed">12.0<span class="pv-unit">px</span></span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Tint</span><span class="p-value pv-color"><span class="pv-swatch" style="background:#e88aa0"></span><span class="pv-hex">#E88AA0</span><svg class="eyedrop"><use href="icons.svg#i-drop"/></svg></span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resample</span><span class="p-value pv-choice editable"><span>Bilinear</span><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layer Name</span><span class="p-value pv-text">Hero Title</span></div>
           </div>
         </div>
         <div class="section collapsed">

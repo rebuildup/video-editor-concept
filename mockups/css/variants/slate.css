@@ -411,3 +411,11 @@ body.variant-slate .panel-body::-webkit-scrollbar-thumb {
   border-radius: 4px;
 }
 body.variant-slate .panel-body::-webkit-scrollbar-track { background: transparent; }
+
+/* 共有 ui.css の新しい part token に対し、slate の pressed/disabled
+   面を明示する。selected は --bg-selected(#23262b)、menu hover は
+   既存の element rule が bg-hover を担う。 */
+body.variant-slate {
+  --bg-pressed: var(--bg-sunken);
+  --ink-disabled: var(--ink-tertiary);
+}

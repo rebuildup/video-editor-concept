@@ -37,7 +37,7 @@ shot() {
   echo "$name.webp"
 }
 
-for v in baseline editorial precision workbench signal slate; do
+for v in current baseline editorial precision workbench signal slate; do
   shot "$v-composite" "/app.html?stage=composite&variant=$v"
   shot "$v-animate" "/app.html?stage=animate&variant=$v&prop=scale&gmode=value&sel=1&interp=bezier"
   shot "$v-finish" "/app.html?stage=finish&variant=$v"

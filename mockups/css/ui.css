@@ -1,5 +1,11 @@
 /* STRATA component styles — docs/concept/design-system.md が正本。
-   token は tokens.css で定義。ここでは状態規約(色・境界・文字の3要素)を実装する。 */
+   token は tokens.css で定義。ここでは状態規約(色・境界・文字の3要素)を実装する。
+
+   部品は造形と操作状態を所有する。利用側は variant・size・semantic role
+   を選ぶだけで、局所 CSS で状態を上書きしない。
+   状態規約: default → hover(面の明度差)→ pressed(一段沈む + 微小 scale)
+   → selected(中立面 + accent bar)→ focus-visible(内側 2px ring)
+   → disabled(--ink-disabled + opacity)。 */
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -18,59 +24,100 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .sm { font-size: var(--text-sm); line-height: var(--text-sm-lh); }
 .lg { font-size: var(--text-md); line-height: var(--text-md-lh); }
 
-/* ---------- generic ---------- */
+/* ==================== 汎用プリミティブ ==================== */
+
+/* ---------- Button ----------
+   既定は control 面 + hairline。hover は面の明度差のみ、pressed は
+   一段沈んだ面 + 微小 scale、focus は内側 2px ring、disabled は
+   --ink-disabled + opacity で統一する。 */
 .btn {
   display: inline-flex; align-items: center; gap: var(--space-1);
   height: var(--control-h); padding: 0 var(--space-2);
-  background: var(--bg-raised); color: var(--ink-primary);
-  border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
+  background: var(--btn-bg); color: var(--btn-fg);
+  border: 1px solid var(--btn-border); border-radius: var(--btn-radius);
   font: inherit; font-size: var(--text-xs); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
-.btn:hover { background: var(--bg-hover); border-color: var(--line-strong); }
-.btn:active { background: var(--bg-sunken); }
-.btn:focus-visible, .input:focus-visible, .select:focus-visible, .seg button:focus-visible {
-  outline: 1px solid var(--line-focus); outline-offset: -1px;
+.btn:hover { background: var(--btn-bg-hover); border-color: var(--btn-border-hover); color: var(--btn-fg-hover); }
+.btn:active { background: var(--btn-bg-pressed); transform: scale(0.97); }
+.btn.primary {
+  background: var(--btn-primary-bg); border-color: transparent;
+  color: var(--btn-primary-fg); font-weight: 600;
+  /* 上端の内側ハイライトで「押せる面」の厚みを出す */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
 }
-.btn.primary { background: var(--accent); border-color: transparent; color: var(--ink-inverse); font-weight: 600; }
-.btn.primary:hover { background: #6d9aff; }
+.btn.primary:hover { background: var(--btn-primary-bg-hover); }
+.btn.primary:active { box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.12); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
-.btn.ghost:hover { background: var(--bg-hover); color: var(--ink-primary); }
-.btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
-.btn.active:hover { background: var(--accent-soft); border-color: var(--accent-line); }
-.btn.danger { color: var(--danger); }
-.btn.danger:hover { background: rgba(224,101,95,.12); border-color: var(--danger); }
-.btn.sm { height: var(--control-h-sm); padding: 0 var(--space-1); font-size: var(--text-2xs); }
-.btn[disabled], .input[disabled], .select[disabled], .seg button[disabled] {
-  background: var(--bg-panel); color: var(--ink-tertiary); border-color: var(--line-hairline);
-  cursor: default; opacity: .7;
+.btn.ghost:hover { background: var(--bg-control-hover); color: var(--ink-primary); }
+.btn.ghost:active { background: var(--bg-pressed); }
+/* active(toggle)は accent-soft 面。選択中の操作を色で断定する */
+.btn.active {
+  background: var(--btn-active-bg); color: var(--btn-active-fg);
+  border-color: var(--btn-active-border);
 }
+.btn.active:hover { background: var(--btn-active-bg); border-color: var(--btn-active-border); }
+.btn.danger { color: var(--btn-danger-fg); }
+.btn.danger:hover { background: var(--danger-soft); border-color: var(--danger); }
+.btn.sm { height: var(--control-h-sm); padding: 0 var(--space-1); font-size: var(--text-2xs); }
 .btn.icon { width: var(--control-h); padding: 0; justify-content: center; }
+.btn[disabled], .input[disabled], .select[disabled], .seg button[disabled] {
+  color: var(--ink-disabled); border-color: var(--line-hairline);
+  cursor: default; opacity: .55;
+}
+.btn[disabled]:hover, .btn[disabled]:active { background: var(--btn-bg); transform: none; }
+/* focus は accent の内側 2px リング。輪郭ではなく内側に描くことで
+   密集した行内でも隣接要素を侵さない */
+.btn:focus-visible, .input:focus-visible, .select:focus-visible,
+.seg button:focus-visible, .icon-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.btn.primary:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ink-inverse), inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
 
+/* ---------- IconButton ----------
+   transparent 既定。hover で control-hover 面、active(toggle)は
+   accent-soft 面 + accent 文字。hit 領域は control-h の正方形。 */
 .icon-btn {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   width: var(--control-h); height: var(--control-h);
   background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm);
-  color: var(--ink-secondary); cursor: pointer;
+  color: var(--icon-btn-fg); cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 /* hidden tools を持つ tool button の右下三角。AE の tool button と同じ cue で、
    押すと別 tool が展開することを示す。 */
 .icon-btn.has-tools::after { content: ""; position: absolute; right: 2px; bottom: 2px;
   width: 0; height: 0; border-left: 3px solid transparent; border-right: 3px solid transparent;
   border-top: 3px solid var(--ink-tertiary); }
-.icon-btn:hover { background: var(--bg-hover); color: var(--ink-primary); }
-.icon-btn.active { background: var(--accent-soft); color: var(--accent); }
-.icon-btn:disabled { color: var(--ink-tertiary); cursor: default; background: transparent; }
+.icon-btn:hover { background: var(--icon-btn-bg-hover); color: var(--icon-btn-fg-hover); }
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn.active { background: var(--icon-btn-active-bg); color: var(--icon-btn-active-fg); }
+.icon-btn:disabled { color: var(--ink-disabled); cursor: default; background: transparent; }
 .icon-btn.sm { width: var(--control-h-sm); height: var(--control-h-sm); }
 
+/* ---------- Input / Select ----------
+   面は sunken、既定 border は hairline。hover で strong、focus で
+   内側 2px ring、error は danger の輪郭。 */
 .input, .select {
   height: var(--control-h); padding: 0 var(--space-2);
-  background: var(--bg-sunken); color: var(--ink-primary);
-  border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
+  background: var(--input-bg); color: var(--input-fg);
+  border: 1px solid var(--input-border); border-radius: var(--radius-sm);
   font: inherit; font-size: var(--text-xs); min-width: 0;
+  transition: border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
 }
-.input::placeholder { color: var(--ink-tertiary); }
-.input.error, .select.error { border-color: var(--danger); }
+.input::placeholder { color: var(--input-placeholder); }
+.input:hover, .select:hover { border-color: var(--input-border-hover); }
+.input.error, .select.error { border-color: var(--input-error-border); }
 /* search は icon + placeholder が重ならないよう左余白を icon 分確保する */
 .input.search { padding-left: calc(var(--space-2) + var(--icon-size-sm) + var(--space-1)); background-image: none; }
 .search-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; }
@@ -80,9 +127,10 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 
 .num-input { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
 
+/* ---------- Checkbox / Radio / Switch / Slider ---------- */
 .check { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; user-select: none; }
 .check input { appearance: none; width: 14px; height: 14px; margin: 0;
-  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 4px;
   display: inline-grid; place-items: center; cursor: pointer; }
 .check input:checked { background: var(--accent); border-color: transparent; }
 .check input:checked::after { content: ""; width: 8px; height: 5px; border-left: 1.5px solid var(--ink-inverse);
@@ -90,7 +138,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .check input:indeterminate { background: var(--accent); border-color: transparent; }
 .check input:indeterminate::after { content: ""; width: 8px; height: 1.5px; background: var(--ink-inverse); }
 .check input:disabled { opacity: .5; cursor: default; }
-.check:has(input:disabled), .radio:has(input:disabled) { color: var(--ink-tertiary); }
+.check:has(input:disabled), .radio:has(input:disabled) { color: var(--ink-disabled); }
 
 .radio { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
 .radio input { appearance: none; width: 14px; height: 14px; margin: 0; border-radius: 50%;
@@ -99,7 +147,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .radio input:disabled { opacity: .5; cursor: default; }
 
 .switch { position: relative; width: 28px; height: 16px; appearance: none; margin: 0; cursor: pointer; flex: none;
-  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; }
+  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px;
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out); }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px;
   background: var(--ink-tertiary); border-radius: 50%; transition: transform var(--motion-fast) var(--ease-out), background var(--motion-fast); }
 .switch:checked { background: var(--accent-soft); border-color: var(--accent-line); }
@@ -122,37 +171,45 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 2px; }
 .slider:disabled { cursor: default; }
 
+/* ---------- SegmentedControl ----------
+   選択は無彩色の一段明るい面 + accent 文字。accent の面 tint は使わない */
 .seg { display: inline-flex; background: var(--bg-sunken); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
 .seg button { height: var(--control-h); padding: 0 var(--space-2); background: transparent; border: none;
-  color: var(--ink-secondary); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+  color: var(--ink-secondary); font: inherit; font-size: var(--text-xs); cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .seg button + button { border-left: 1px solid var(--line-hairline); }
-.seg button.active { background: var(--accent-soft); color: var(--accent); }
-.seg button:hover:not(.active) { background: var(--bg-hover); color: var(--ink-primary); }
+.seg button.active { background: var(--bg-hover); color: var(--accent); }
+.seg button:hover:not(.active) { background: var(--bg-control-hover); color: var(--ink-primary); }
 
-/* ---------- menu ---------- */
+/* ---------- Menu ----------
+   浮遊面は overlay 面 + hairline + radius-md + 深い柔らかい影。
+   item の highlight は muted surface で、accent 色は使わない */
 .menubar { display: flex; align-items: stretch; height: var(--menubar-h); padding: 0 var(--space-1);
   background: var(--bg-panel); border-bottom: 1px solid var(--line-hairline); }
-.menubar .mi { display: inline-flex; align-items: center; padding: 0 var(--space-2); color: var(--ink-secondary); cursor: default; }
+.menubar .mi { display: inline-flex; align-items: center; padding: 0 var(--space-2); color: var(--ink-secondary); cursor: default;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .menubar .mi:hover, .menubar .mi.open { background: var(--bg-hover); color: var(--ink-primary); }
-.menu { min-width: 200px; padding: var(--space-1) 0; background: var(--bg-overlay);
-  border: 1px solid var(--line-hairline); border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: var(--text-xs); }
+.menu { min-width: 200px; padding: var(--space-1) 0; background: var(--menu-bg);
+  border: 1px solid var(--menu-border); border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow); font-size: var(--text-xs); }
 .menu .mitem { display: flex; align-items: center; gap: var(--space-2); height: var(--row-h);
-  padding: 0 var(--space-3); color: var(--ink-primary); cursor: default; position: relative; }
-.menu .mitem:hover { background: var(--accent-soft); }
-.menu .mitem.disabled { color: var(--ink-tertiary); }
-.menu .mitem.disabled .shortcut { color: var(--ink-tertiary); }
+  padding: 0 var(--space-3); color: var(--menu-fg); cursor: default; position: relative;
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.menu .mitem:hover { background: var(--menu-item-bg-hover); }
+.menu .mitem.disabled { color: var(--ink-disabled); }
+.menu .mitem.disabled .shortcut { color: var(--ink-disabled); }
 .menu .mitem .label { flex: 1; }
-.menu .mitem .shortcut { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
+.menu .mitem .shortcut { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--menu-fg-muted); }
 .menu .mitem .check-slot { width: var(--icon-size); display: inline-flex; }
+/* 区切り線は両端を削る */
 .menu .sep { height: 1px; margin: var(--space-1) var(--space-2); background: var(--line-hairline); }
-.menu .mitem .sub { margin-left: auto; color: var(--ink-secondary); }
+.menu .mitem .sub { margin-left: auto; color: var(--menu-fg-muted); }
 
 /* ---------- panels / tabs / splitter ---------- */
 .panel { display: flex; flex-direction: column; background: var(--bg-panel); min-width: 0; min-height: 0; }
 .panel-head { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
   padding: 0 var(--panel-head-pad); border-bottom: 1px solid var(--line-hairline); flex: none; }
-.panel-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .04em;
+.panel-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--ink-secondary); white-space: nowrap; }
 .panel-head .spacer { flex: 1; }
 .panel-body { flex: 1; overflow: auto; min-height: 0; padding: 0 0 var(--space-2); }
@@ -176,7 +233,9 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tab { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2);
   font-size: var(--text-xs); color: var(--ink-secondary); border-right: 1px solid var(--line-hairline);
   cursor: default; position: relative; flex: none; max-width: 160px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.tab:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .tab.active { background: var(--bg-app); color: var(--ink-primary); }
 /* タブの active 下線は tab の内側に描く。
    tab strip は横スクロールするため、bottom:-1px の要素は
@@ -196,33 +255,39 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .splitter.h::after { cursor: col-resize; top: 0; bottom: 0; }
 .splitter.v::after { cursor: row-resize; left: 0; right: 0; }
 
-/* ---------- lists / tree / table ---------- */
+/* ---------- lists / tree / table ----------
+   選択は中立の一段明るい面 + 左端 2px の accent bar。
+   accent-soft の全面 tint は使わない。 */
 .list { display: flex; flex-direction: column; }
 .li, .ti, .tr { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h);
-  padding: 0 var(--space-2); cursor: default; position: relative; color: var(--ink-primary); }
+  padding: 0 var(--space-2); cursor: default; position: relative; color: var(--ink-primary);
+  transition: background-color var(--motion-fast) var(--ease-out); }
 .li:hover, .ti:hover, .tr:hover { background: var(--bg-hover); }
-.li.selected, .ti.selected, .tr.selected, .footage.selected { background: var(--accent-soft); }
+.li.selected, .ti.selected, .tr.selected, .footage.selected { background: var(--selected-bg); }
 .li.selected::before, .ti.selected::before, .tr.selected::before, .footage.selected::before {
-  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--accent); }
-.li.disabled, .ti.disabled, .tr.disabled { color: var(--ink-tertiary); cursor: default; }
+  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px;
+  background: var(--selected-bar); }
+/* 選択行の主要文字は一段強くする(色ではなく weight で示す) */
+.li.selected, .ti.selected, .footage.selected { font-weight: 500; color: var(--selected-fg); }
+.li.disabled, .ti.disabled, .tr.disabled { color: var(--ink-disabled); cursor: default; }
 .ti .twirl { display: inline-flex; color: var(--ink-tertiary); transition: transform var(--motion-fast); }
 .ti .twirl.open { transform: rotate(90deg); }
 .ti .indent { display: inline-block; }
 .th { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
-  padding: 0 var(--space-2); font-size: var(--text-2xs); font-weight: 600; letter-spacing: .04em;
+  padding: 0 var(--space-2); font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); }
 .th.sortable { cursor: pointer; }
 .th .sort-ic { margin-left: auto; color: var(--accent); }
 
 /* ---------- overlay bits ---------- */
-.tooltip { display: inline-block; background: var(--bg-overlay); color: var(--ink-primary);
-  border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
+.tooltip { display: inline-block; background: var(--tooltip-bg); color: var(--tooltip-fg);
+  border: 1px solid var(--tooltip-border); border-radius: var(--radius-sm);
   padding: var(--space-1) var(--space-2); font-size: var(--text-2xs); line-height: var(--text-2xs-lh);
-  box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+  box-shadow: var(--tooltip-shadow); }
 .popover { background: var(--bg-overlay); border: 1px solid var(--line-hairline);
-  border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: var(--space-2); }
+  border-radius: var(--radius-md); box-shadow: var(--shadow-popover); padding: var(--space-2); }
 .dialog { background: var(--bg-overlay); border: 1px solid var(--line-hairline); border-radius: var(--radius-md);
-  box-shadow: 0 12px 32px rgba(0,0,0,.6); min-width: 320px; }
+  box-shadow: var(--shadow-dialog); min-width: 320px; }
 .dialog .d-head { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); font-weight: 600;
   border-bottom: 1px solid var(--line-hairline); }
 .dialog .d-body { padding: var(--space-3); }
@@ -244,7 +309,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .status-dot.idle { background: var(--ink-tertiary); }
 
 .kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 var(--space-1);
-  background: var(--bg-sunken); border: 1px solid var(--line-hairline); border-bottom-width: 2px;
+  background: var(--bg-raised); border: 1px solid var(--line-hairline); border-bottom-width: 2px;
   border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
 
 .swatch { width: 20px; height: 20px; border-radius: var(--radius-sm); border: 1px solid var(--line-hairline); flex: none; }
@@ -278,10 +343,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* ---------- section / property ---------- */
 .section { border-bottom: 1px solid var(--line-hairline); }
 .section > .s-head { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
-  padding: 0 var(--panel-head-pad); cursor: default; user-select: none; }
+  padding: 0 var(--panel-head-pad); cursor: default; user-select: none;
+  transition: background-color var(--motion-fast) var(--ease-out); }
 .section > .s-head[data-ec] { cursor: pointer; }
 .section > .s-head:hover { background: var(--bg-hover); }
-.section > .s-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .04em;
+.section > .s-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--ink-secondary); }
 .section > .s-body { padding: 0 var(--panel-pad) var(--space-2); }
 .section.collapsed > .s-body { display: none; }
@@ -293,21 +359,20 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    keyframe affordance はラベルの左に置く。After Effects の Effect Controls と
    Cavalry の Attribute Editor が共通して採る配置で、対象プロパティが
    「どの行がアニメーション対象か」を左端の記号で一意に読める。
-   value 列は全行で同じ x に揃える。幅を変えるのは variant クラスだけで、
-   行ごとに width を上書きしない。 */
+   value 列は全行で同じ x に揃える。値の型(数値・色・選択)は
+   .p-value の修飾子が担い、行の構造は変えない。 */
 .prop { display: grid; align-items: center; gap: var(--space-1);
   grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr) var(--prop-value-w);
   min-height: var(--control-h-sm); }
 .prop:hover { background: var(--bg-hover); }
-.prop .p-label { font-size: var(--text-2xs); color: var(--ink-secondary); min-width: 0;
+.prop .p-label { font-size: var(--text-xs); color: var(--ink-secondary); min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* ellipsis が付くのは長すぎる label だけ。省略記号を付ける宽度は確保する */
-.prop .p-label { text-overflow: clip; }
 .prop .p-value { width: 100%; height: var(--control-h-sm); display: flex; align-items: center;
   justify-content: flex-end; gap: var(--space-1); padding: 0 var(--space-1);
   background: var(--bg-sunken); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary);
-  overflow: hidden; white-space: nowrap; }
+  overflow: hidden; white-space: nowrap;
+  transition: border-color var(--motion-fast) var(--ease-out); }
 .prop .p-value:hover { border-color: var(--line-strong); }
 .prop .p-value.keyed { border-color: var(--accent-line); color: var(--accent); }
 /* 可変長の値でも列幅は変えない。100px の中で ellipsis にする。 */
@@ -326,6 +391,18 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .prop .p-value .eyedrop { flex: none; width: 11px; height: 11px;
   color: var(--ink-tertiary); cursor: pointer; }
 .prop .p-value .eyedrop:hover { color: var(--ink-primary); }
+
+/* 型付きの値。数値は単位を分離し、色は swatch を先に置き、
+   選択は label + chevron で「開ける」ことを形で示す。 */
+.prop .p-value.pv-num { justify-content: flex-end; }
+.prop .p-value .pv-unit { flex: none; color: var(--ink-tertiary); }
+.prop .p-value.pv-color { justify-content: flex-start; gap: var(--space-1); }
+.prop .p-value .pv-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none;
+  border: 1px solid var(--line-strong); }
+.prop .p-value.pv-color .pv-hex { font-family: var(--font-mono); }
+.prop .p-value.pv-choice svg { flex: none; color: var(--ink-tertiary); }
+.prop .p-value.pv-text { font-family: var(--font-sans); }
+
 .prop .p-stopwatch { width: var(--prop-affix-w); height: var(--prop-affix-w); color: var(--ink-tertiary);
   cursor: default; justify-self: center; }
 .prop .p-stopwatch.on { color: var(--accent); }
@@ -335,8 +412,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .prop-row-block { padding: 0 var(--panel-pad) var(--space-2); }
 /* EffectHeader: enable checkbox → 名前 → (右) reset / close。
    keyframe affordance は名前ではなく、その下にある PropertyRow の
-   affix 列に置く。 EFFect 行の右端に key を出すと、下の行の affix 列と
-   位置が合わず「どれがアニメーション対象か」が読めない。 */
+   affix 列に置く。 */
 .effect-head { display: flex; align-items: center; gap: var(--space-1); height: var(--tabstrip-h);
   padding: 0 var(--panel-pad); }
 /* 末尾の control はパネル端から 1 段離す(端に貼り付くと切れたように見える) */
@@ -344,7 +420,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .effect-head .ename { font-size: var(--text-xs); font-weight: 500; color: var(--ink-secondary); }
 .effect-head .spacer { flex: 1; }
 .effect-head .mini { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
-  color: var(--ink-tertiary); border-radius: 2px; cursor: default; }
+  color: var(--ink-tertiary); border-radius: 2px; cursor: default;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .effect-head .mini:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .effect-head .mini.on { color: var(--accent); }
 /* enable checkbox は affix 列(16px)にそろえる */
@@ -421,16 +498,26 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row.h-a { height: var(--tl-row-h-audio); }
 .tl-row.h-g { height: var(--tl-row-h-graphic); }
 .tl-row .head { width: var(--head-w); flex: none; display: flex; align-items: center; gap: 2px;
-  padding: 0 var(--space-1); border-bottom: 1px solid var(--line-hairline); }
+  padding: 0 var(--space-1); border-bottom: 1px solid var(--line-hairline);
+  transition: background-color var(--motion-fast) var(--ease-out); }
 .tl-row .head .twirl { color: var(--ink-tertiary); }
-.tl-row .head .lname { font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.tl-row .head .lname { font-size: var(--text-xs); font-weight: 500; color: var(--ink-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 /* 下位行(group / property / keyframe)は layer 行より薄い */
 .tl-row.h-s { height: var(--tl-row-h-sub); }
 .tl-row .head .ticon { width: 12px; height: 12px; color: var(--ink-tertiary); flex: none; }
+/* 操作列は 2 つの group に分ける。ops は layer switch(表示・solo・
+   lock・shy・parent・matte)、xops は transfer controls(どの property
+   を展開するか)。group 間は gap で切り、列の中は等幅セルで揃える。
+   icon の密集を「列」として読めるようにする。 */
 .tl-row .head .ops { display: flex; align-items: center; gap: 1px; margin-left: auto; flex: none; }
+.tl-row .head .ops::before, .tl-row .head .xops::before { content: ""; width: 1px; height: 12px;
+  background: var(--line-hairline); margin: 0 3px 0 5px; flex: none; }
+.tl-row .head .ops:first-of-type::before { display: none; }
 .tl-no-ops .tl-row .head .ops { display: none; }
-/* Transfer Controls / IODS 列。?tlxfer=0 / ?tliod=0 で個別に隠す。
-   表示時は head を --head-w-cols 相当に広げ、name の取り分を残す。 */
+/* Transfer Controls / IODS は AE の timeline footer toggle に対応する列。
+   switch 系の ops とは別 group として head の右端に並べる。
+   IODS の時刻は head 幅に収まるよう、timecode 時は秒小数、他 unit は axisLabel を使う。 */
 .tl-row .head .xops { display: flex; align-items: center; gap: 1px; flex: none; }
 .tl-no-xfer .tl-row .head .xops { display: none; }
 .tl-row .head .iods { display: flex; align-items: center; gap: 2px; flex: none;
@@ -441,8 +528,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
   font-variant-numeric: tabular-nums; }
 .tl-wide { --head-w: 344px; }
-.tl-row .head .opcol { width: 13px; height: 14px; display: inline-flex; align-items: center;
-  justify-content: center; color: var(--ink-tertiary); }
+/* opcol は等幅セル。glyph は中央に置き、列として揃える */
+.tl-row .head .opcol { width: 14px; height: 15px; display: inline-flex; align-items: center;
+  justify-content: center; color: var(--ink-tertiary); border-radius: 2px;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.tl-row .head .opcol:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .tl-row .head .opcol.on { color: var(--accent); }
 .tl-row .head .opcol svg { width: 11px; height: 11px; }
 .tl-row .head .pname { font-size: var(--text-2xs); color: var(--ink-secondary); overflow: hidden;
@@ -465,50 +555,41 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   align-items: center; justify-content: center; border-radius: 2px; }
 .tl-row .head .toggle:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .tl-row .head .toggle.off { color: var(--ink-tertiary); opacity: .4; }
-.tl-row .track { flex: 1; position: relative; border-bottom: 1px solid var(--line-hairline); }
-.tl-row.selected .head, .tl-row.selected .track { background: var(--accent-soft); }
-.tl-row.selected .track::before, .tl-row.selected .head::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.tl-row .track { flex: 1; position: relative; border-bottom: 1px solid var(--line-hairline);
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.tl-row.selected .head, .tl-row.selected .track { background: var(--selected-bg); }
+.tl-row.selected .head::before, .tl-row.selected .track::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--selected-bar); }
 /* layer bar は「行高より薄く、label color で塗る」。
    Cavalry の Time Editor が layer bar に label colour を継承するのと同じ考え方で、
-   未選択の layer でも「ここが素材である」ことが読めるようにする。 */
+   未選択の layer でも「ここが素材である」ことが読めるようにする。
+   立体的な gradient ではなく、分類色を低 alpha で均したフラットな面にする。
+   --lb は trackCell が --label-N から注入する。 */
 .layer-bar { position: absolute; top: 50%; transform: translateY(-50%);
-  height: var(--tl-bar-h-graphic); background: var(--bg-raised);
-  border: 1px solid var(--line-strong);
-  border-radius: 2px; display: flex; align-items: center; overflow: hidden; }
-/* layer bar の色は AE と同じく layer の label color に従う。
-   --lb は trackCell が --label-N から注入する。
-   未設定の標本(カタログ等)は kind ごとの fallback 色を使う。 */
-.layer-bar.graphic { background: linear-gradient(180deg,
-  color-mix(in srgb, var(--lb, #5f8dff) 24%, transparent),
-  color-mix(in srgb, var(--lb, #5f8dff) 11%, transparent)), var(--bg-raised); }
-.layer-bar.video { background: linear-gradient(180deg,
-  color-mix(in srgb, var(--lb, #7a8ba8) 32%, transparent),
-  color-mix(in srgb, var(--lb, #7a8ba8) 15%, transparent)), var(--bg-raised); }
-.layer-bar.audio { background: linear-gradient(180deg,
-  color-mix(in srgb, var(--lb, #6e8a72) 32%, transparent),
-  color-mix(in srgb, var(--lb, #6e8a72) 15%, transparent)), var(--bg-raised); }
+  height: var(--tl-bar-h-graphic);
+  background: color-mix(in srgb, var(--lb, var(--accent)) 26%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--lb, var(--accent)) 38%, transparent);
+  border-radius: 3px; display: flex; align-items: center; overflow: hidden; }
 .layer-bar.video { height: var(--tl-bar-h-video); }
 .layer-bar.audio { height: var(--tl-bar-h-audio); }
 .layer-bar.graphic { height: var(--tl-bar-h-graphic); }
-/* selected は label 色の tint を強め、境界を accent で持ち上げる。
+/* selected は分類色の tint を一段強め、境界を accent で持ち上げる。
    AE と同じく選択で layer の色相は失わない。 */
-.layer-bar.selected { background: linear-gradient(180deg,
-  color-mix(in srgb, var(--lb, var(--accent)) 38%, transparent),
-  color-mix(in srgb, var(--lb, var(--accent)) 18%, transparent)), var(--bg-raised);
+.layer-bar.selected { background: color-mix(in srgb, var(--lb, var(--accent)) 42%, var(--bg-raised));
   border-color: var(--accent); }
 .layer-bar .trim { position: absolute; top: 0; bottom: 0; width: 5px; cursor: ew-resize;
   background: var(--line-strong); }
-.layer-bar .trim.l { left: 0; border-radius: 2px 0 0 2px; }
-.layer-bar .trim.r { right: 0; border-radius: 0 2px 2px 0; }
+.layer-bar .trim.l { left: 0; border-radius: 3px 0 0 3px; }
+.layer-bar .trim.r { right: 0; border-radius: 0 3px 3px 0; }
 /* layer bar 内のラベル。After Effects と同じく layer 名が bar の中に出る。
    video の filmstrip・audio の waveform が下を走るので、文字の背後に
    panel 色の薄い下地を敷いて可読性を確保する。 */
 .layer-bar .bar-label { position: absolute; left: var(--space-2); top: 0; bottom: 0;
   display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-secondary);
   padding: 0 var(--space-1); margin-left: calc(-1 * var(--space-1));
-  background: linear-gradient(90deg, color-mix(in srgb, var(--bg-panel) 90%, transparent) 0%,
-    color-mix(in srgb, var(--bg-panel) 90%, transparent) 86%, transparent 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg-panel) 88%, transparent) 0%,
+    color-mix(in srgb, var(--bg-panel) 88%, transparent) 86%, transparent 100%);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .layer-bar.selected .bar-label { color: var(--ink-primary); }
 /* audio bar は waveform の明るい stroke が下を走るため、label の下地を
@@ -520,19 +601,24 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }
 .layer-bar .filmstrip span { flex: 1; min-width: 0; border-right: 1px solid rgba(0,0,0,.35); }
 
-.kfd { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 8px; height: 8px;
-  background: var(--ink-secondary); transform: translate(-50%,-50%) rotate(45deg); cursor: ew-resize; }
+/* keyframe diamond は layer の分類色(--lb)を継承し、bar↔keyframe の
+   対応を色で保つ。選択された keyframe だけ accent に変わる。
+   .layer-bar の中では --lb が効き、prop row の track では
+   行に注入された --lb、無ければ ink-secondary に落ちる。 */
+.kfd { position: absolute; top: 50%; width: 8px; height: 8px;
+  background: var(--lb, var(--ink-secondary));
+  transform: translate(-50%,-50%) rotate(45deg); cursor: ew-resize; }
 .kfd.sel { background: var(--accent); }
 /* layer marker は keyframe diamond より一段小さく、面を持つことで
    「keyframe ではなく注釈」であることを形で分ける。 */
 .lmark { position: absolute; top: 50%; left: 0; width: 6px; height: 6px;
   transform: translate(-50%,-50%) rotate(45deg); background: var(--bg-panel);
   border: 1px solid var(--ink-secondary); pointer-events: auto; }
-.workarea { position: absolute; top: 0; bottom: 0; background: rgba(95,141,255,.12);
+.workarea { position: absolute; top: 0; bottom: 0; background: var(--accent-soft);
   border-left: 1px solid var(--accent-line); border-right: 1px solid var(--accent-line); }
-.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 2; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--playhead); z-index: 2; }
 .playhead::before { content: ""; position: absolute; top: 0; left: -4px; border: 5px solid transparent;
-  border-top-color: var(--accent); }
+  border-top-color: var(--playhead); }
 /* 三角は ruler の playhead 頭だけ。track 側の playhead にも ::before が
    効くと、同じ時刻に上下 2 つの triangle が重なって見える */
 .tl-rows .playhead::before, .tl-body .playhead::before,
@@ -562,6 +648,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .graph .g-plot .g-wave { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
   height: 72%; pointer-events: none; opacity: .5; }
 .graph .g-plot .g-wave svg { width: 100%; height: 100%; }
+/* graph の keyframe は対象 layer の分類色を継承する(--gcol)。
+   timeline の bar/keyframe と同じ色で「同じ layer のキー」と読める */
 .graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--gcol, var(--ink-primary));
   border: 1px solid var(--bg-sunken); border-radius: 50%; transform: translate(-50%,-50%); cursor: ew-resize; }
 .graph .gpt.sel { background: var(--accent); }
@@ -573,10 +661,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* graph 対象プロパティと補間の選択子。panel-head の中で tab/seg と同じ
    高さ系に揃える。 */
 select.gsel { height: 22px; padding: 0 var(--space-2); font-size: var(--text-2xs);
-  color: var(--ink-primary); background: var(--bg-raised);
-  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  font-family: inherit; max-width: 220px; }
-select.gsel:focus { outline: none; border-color: var(--accent); }
+  color: var(--input-fg); background: var(--input-bg);
+  border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+  font-family: inherit; max-width: 220px;
+  transition: border-color var(--motion-fast) var(--ease-out); }
+select.gsel:hover { border-color: var(--input-border-hover); }
+select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
 .graph .ghandle { position: absolute; width: 6px; height: 6px; background: var(--ink-secondary);
   border: 1px solid var(--bg-sunken); transform: translate(-50%,-50%) rotate(45deg); }
 .graph .ghandle.sel { background: var(--accent); }
@@ -606,7 +696,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   padding: 2px var(--space-2); background: var(--bg-sunken);
   border-bottom: 1px solid var(--line-hairline); font-size: var(--text-2xs); }
 .g-props .gp { display: inline-flex; align-items: baseline; gap: 4px;
-  color: var(--ink-tertiary); white-space: nowrap; cursor: pointer; }
+  color: var(--ink-tertiary); white-space: nowrap; cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out); }
 .g-props .gp:hover { color: var(--ink-secondary); }
 .g-props .gp.sel { color: var(--ink-primary); }
 .g-props .gp-name { color: var(--ink-secondary); }
@@ -649,7 +740,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
   padding: 2px var(--space-2); transform: translateX(-50%);
   background: var(--bg-overlay); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary);
-  font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+  font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap;
+  box-shadow: var(--shadow-popover); }
 .graph .g-readout span + span { color: var(--ink-secondary); }
 /* keyframe prev/next。graph plot の右上に浮かせ、AE のキーフレーム
    ナビゲーションに相当する。値軸タイトル(g-axis-y)とは干渉しない位置。 */
@@ -709,8 +801,10 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .scope-ire span { background: var(--bg-sunken); padding: 0 2px; }
 
 /* ---------- project panel ---------- */
-.footage { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h); padding-right: var(--space-2); }
-.footage .thumb { width: 44px; height: 26px; flex: none; border-radius: 2px; overflow: hidden;
+.footage { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h); padding-right: var(--space-2);
+  position: relative;
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.footage .thumb { width: 44px; height: 26px; flex: none; border-radius: 3px; overflow: hidden;
   background: var(--bg-sunken); border: 1px solid var(--line-hairline); position: relative; }
 /* .thumb.art は comp-art.js のシーン art を敷く。かつて全面に敷いていた
    プレースホルダーグリフ(::after)は実画像の上に灰色矩形として残るため廃止。 */
@@ -734,7 +828,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 /* project panel の列 header は sort control。行の列幅(flex / 固定幅)を
    そのまま引き継ぎ、button の既定 chrome だけを消す。 */
 .pcols .pcol { appearance: none; background: none; border: 0; padding: 0;
-  font-family: var(--font-mono); font-size: var(--text-2xs); cursor: pointer; }
+  font-family: var(--font-mono); font-size: var(--text-2xs); cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out); }
 .pcols .pcol.ftype, .pcols .pcol.fsize, .pcols .pcol.fdur { color: var(--ink-tertiary); }
 .pcols .pcol:hover { color: var(--ink-primary); }
 .pcols .pcol.active { color: var(--ink-primary); font-weight: 600; }
@@ -817,7 +912,8 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .type-row .type-tag { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--space-2); }
 .icon-cell { display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
-  padding: var(--space-2) var(--space-1); border-radius: var(--radius-sm); color: var(--ink-secondary); }
+  padding: var(--space-2) var(--space-1); border-radius: var(--radius-sm); color: var(--ink-secondary);
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .icon-cell:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .icon-cell span { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 .overlay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -843,14 +939,23 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
    clamp された時に高さだけ残って 16:9 が崩れる(実測 898x517)。
    収まる最大の 16:9 を container query 単位で直接計算する。 */
 .viewer .frame { position: relative; overflow: hidden; background: #0b0d12;
-  box-shadow: 0 0 0 1px var(--line-strong), 0 18px 48px rgba(0,0,0,.55);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-dialog);
   aspect-ratio: 16 / 9; height: min(88cqh, calc(88cqw * 9 / 16)); width: auto; }
+/* comp の外側に置く chrome(timecode・resolution・magnification・tag)は
+   overlay 面 + hairline + 角丸。作品面(comp art)には触れない。 */
+.viewer .tc, .viewer .res, .viewer .mag, .viewer .vtag, .viewer .vsnap,
+.viewer .vstate, .viewer .roi .roi-tag {
+  background: color-mix(in srgb, var(--bg-overlay) 84%, transparent);
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(8px) saturate(1.1);
+}
 .viewer .tc { position: absolute; right: var(--space-2); bottom: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-md); color: var(--ink-primary);
-  background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }
+  padding: 2px var(--space-1); }
 .viewer .res { position: absolute; left: var(--space-2); top: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
-  background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm); }
+  padding: 2px var(--space-1); }
 .viewer-scroll { position: absolute; inset: 0; display: flex; overflow: auto; }
 .viewer-scroll .frame { margin: auto; }
 /* view-layout の複数 view。cell 幅に合わせて frame を 16:9 で敷き詰める。
@@ -861,15 +966,13 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .viewer-scroll.v4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 .viewer-scroll.multi .frame { margin: 0; width: 100%; height: auto; max-height: 100%; }
 .viewer .frame .vtag { position: absolute; left: var(--space-1); top: var(--space-1);
-  font-size: var(--text-2xs); color: var(--ink-secondary);
-  background: rgba(15,16,19,.7); padding: 0 var(--space-1);
-  border-radius: var(--radius-sm); }
+  font-size: var(--text-2xs); color: var(--ink-secondary); padding: 0 var(--space-1); }
 .viewer .mag { position: absolute; left: var(--space-2); bottom: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
-  background: rgba(15,16,19,.8); padding: 2px var(--space-1); border-radius: var(--radius-sm);
-  border: 1px solid transparent; cursor: pointer; }
+  padding: 2px var(--space-1); cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out); }
 .viewer .mag:hover { color: var(--ink-primary); border-color: var(--line-strong); }
-/* channel shading は comp art の svg にだけ掛ける。overlay(guides/vsel/roi)は
+/* channel shading は comp art のみに掛ける。overlay(guides/vsel/roi)は
    channel 分離の対象外なので .frame 直下の svg だけを選ぶ。 */
 .viewer.chan-r .frame > svg { filter: url(#vchan-r); }
 .viewer.chan-g .frame > svg { filter: url(#vchan-g); }
@@ -878,14 +981,12 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .viewer .roi { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%;
   border: 1px solid var(--line-strong); pointer-events: none; }
 .viewer .roi .roi-tag { position: absolute; top: -1px; left: -1px; transform: translateY(-100%);
-  font-size: var(--text-2xs); color: var(--ink-secondary); background: var(--bg-panel);
-  padding: 0 var(--space-1); }
+  font-size: var(--text-2xs); color: var(--ink-secondary); padding: 0 var(--space-1); }
 /* camera snapshot の状態表示。review の .vstate と同じ右上位置だが、
    authoring 専用なので両者は同時に出ない。 */
 .viewer .vsnap { position: absolute; right: var(--space-2); top: var(--space-2);
   font-size: var(--text-2xs); letter-spacing: .04em; color: var(--ink-secondary);
-  background: var(--bg-panel); border: 1px solid var(--line-strong);
-  padding: 1px var(--space-1); border-radius: var(--radius-sm); }
+  padding: 1px var(--space-1); }
 /* guides は comp frame に対する割合で引く基準枠。safe は hairline より
    一段強い line-strong、center cross は同系の細線に留める。 */
 .viewer .guides { position: absolute; inset: 0; pointer-events: none; }
@@ -898,11 +999,11 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 /* motion path: comp 座標の SVG overlay。軌跡は layer label 色、
    keyframe dot も同色、現在時刻だけ accent で区別する。 */
 .viewer .vpath { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.viewer .vpath polyline { fill: none; stroke: var(--label-1); stroke-width: 1.5px;
+.viewer .vpath polyline { fill: none; stroke: var(--lb, var(--label-1)); stroke-width: 1.5px;
   vector-effect: non-scaling-stroke; opacity: .85; }
-.viewer .vpath .vpath-k { fill: var(--label-1); }
+.viewer .vpath .vpath-k { fill: var(--lb, var(--label-1)); }
 .viewer .vpath .vpath-cur { fill: var(--accent); stroke: var(--bg-panel); stroke-width: 2px; }
-.viewer .vpath .vpath-tan { stroke: var(--label-1); stroke-width: 2px;
+.viewer .vpath .vpath-tan { stroke: var(--lb, var(--label-1)); stroke-width: 2px;
   vector-effect: non-scaling-stroke; opacity: .9; }
 /* preview resolution は comp art のみに掛け、overlay(path・guides・
    vsel)は常に sharp に保つ。mockup では実ラスタライズの代わりに
@@ -915,7 +1016,7 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
 .statusbar .num { color: var(--ink-primary); }
 .statusbar .aid { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
   border-radius: var(--radius-sm); padding: 0 var(--space-1); }
-.statusbar .aid.warn { color: var(--warning); border-color: var(--warning); background: transparent; }
+.statusbar .aid.warn { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
 .statusbar .spacer { flex: 1; }
 
 /* scroll 可能な panel は下端を fade させ、続きがあることを示す。
@@ -927,24 +1028,24 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
    制作対象ごとの右クリックメニュー。1 段だけ。項目はその対象に
    実際に行える操作で構成し、shortcut と check を右端に揃える。 */
 .ctxmenu { position: fixed; z-index: 100; min-width: 208px; padding: var(--space-1) 0;
-  background: var(--bg-overlay); border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md); box-shadow: 0 12px 32px rgba(0,0,0,.5);
-  font-size: var(--text-xs); color: var(--ink-primary); }
+  background: var(--bg-overlay); border: 1px solid var(--line-hairline);
+  border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+  font-size: var(--text-xs); color: var(--menu-fg); }
 .ctxmenu .cmi { display: flex; align-items: center; gap: var(--space-2);
   height: 24px; padding: 0 var(--space-2) 0 10px; cursor: default;
-  white-space: nowrap; }
-.ctxmenu .cmi:hover { background: var(--bg-hover); }
+  white-space: nowrap; transition: background-color var(--motion-fast) var(--ease-out); }
+.ctxmenu .cmi:hover { background: var(--ctxmenu-item-bg-hover); }
 .ctxmenu .cmi .ck { width: 14px; flex: none; display: inline-flex; color: var(--accent); }
 .ctxmenu .cmi .ck svg { width: 11px; height: 11px; }
 .ctxmenu .cmi .cl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .ctxmenu .cmi .ckbd { margin-left: auto; padding-left: var(--space-3);
-  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
-.ctxmenu .cmi.disabled .ckbd { color: var(--ink-tertiary); }
-.ctxmenu .cmi.disabled { color: var(--ink-tertiary); }
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--menu-fg-muted); }
+.ctxmenu .cmi.disabled .ckbd { color: var(--ink-disabled); }
+.ctxmenu .cmi.disabled { color: var(--ink-disabled); }
 .ctxmenu .cmi.disabled:hover { background: none; }
-.ctxmenu .csep { height: 1px; margin: var(--space-1) 0; background: var(--line-hairline); }
+.ctxmenu .csep { height: 1px; margin: var(--space-1) var(--space-2); background: var(--line-hairline); }
 .ctxmenu .csec { padding: 3px var(--space-2) 2px 10px; font-size: var(--text-2xs);
-  color: var(--ink-secondary); letter-spacing: .04em; }
+  color: var(--menu-fg-muted); letter-spacing: .04em; }
 
 /* ---------- viewer direct manipulation ----------
    選択レイヤーの bounding box。枠・8 つのハンドル・回転 stem を
@@ -974,8 +1075,20 @@ select.gsel:focus { outline: none; border-color: var(--accent); }
    同じ viewer 内で混ぜない。 */
 .viewer .vstate { position: absolute; right: var(--space-2); top: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: .06em;
-  color: var(--ink-secondary); background: rgba(15,16,19,.8);
-  padding: 2px var(--space-1); border-radius: var(--radius-sm); }
+  color: var(--ink-secondary); padding: 2px var(--space-1); }
+
+/* ---------- floating surface の出現 ----------
+   menu/popover/dialog は 100ms の fade + 2px の浮き上がりで現れる。
+   reduced-motion ではアニメーションを止める(末尾の media query)。 */
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu, .ctxmenu, .popover, .dialog,
+  .taids-menu, .gopts-menu, .vmenu, .tlmenu, .pmenu {
+    animation: ui-pop var(--motion-press) var(--ease-out);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
