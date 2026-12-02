@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/variants/slate.css">
 <link rel="stylesheet" href="css/variants/focus.css">
 <link rel="stylesheet" href="css/variants/rails.css">
+<link rel="stylesheet" href="css/variants/deck.css">
 <style>
   body { overflow: hidden; }
   .graphmini { position: absolute; inset: 0; }
@@ -29,26 +30,26 @@ const Q = new URLSearchParams(location.search);
    baseline は r21 の palette・寸法を ?variant=baseline で再現する。
    signal/slate は過去の比較案として残し、workbench のような
    panel 配置の違いに限定し、timeline/head-track/prop の行モデルは共有する。 */
-const VARIANT_NAMES = new Set(['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails']);
+const VARIANT_NAMES = new Set(['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck']);
 const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'current';
 document.body.classList.add(`variant-${VARIANT}`);
 document.documentElement.dataset.variant = VARIANT;
 /* signal 系の情報設計を共有する variant。構造規約(配置・menu・
    media 行・g-bar・head 幅)は signal.css が担い、current は共有
    tokens.css/ui.css の部品規約をそのまま使う。DOM 分岐は SIGNAL_IA で判定する。 */
-if (['slate', 'signal', 'current', 'focus', 'rails'].includes(VARIANT)) document.body.classList.add('variant-signal');
+if (['slate', 'signal', 'current', 'focus', 'rails', 'deck'].includes(VARIANT)) document.body.classList.add('variant-signal');
 /* focus / rails は current の部品体系・DOM 分岐の上に空間構成だけを
    変える次期構成案(§1.15)。variant-current の面規則を共有し、
    差分は各 variant css に閉じ込める。 */
-if (['focus', 'rails'].includes(VARIANT)) document.body.classList.add('variant-current');
+if (['focus', 'rails', 'deck'].includes(VARIANT)) document.body.classList.add('variant-current');
 /* workbench は r21 palette を共有する。baseline.css の token と
    旧状態再現 rule を効かせるため variant-baseline も付ける。 */
 if (VARIANT === 'workbench') document.body.classList.add('variant-baseline');
-const SIGNAL_IA = new Set(['signal', 'slate', 'current', 'focus', 'rails']);
+const SIGNAL_IA = new Set(['signal', 'slate', 'current', 'focus', 'rails', 'deck']);
 /* current の次期空間規則(§1.15 / Issue #349-)。variant は過去案の
    再現差分なので、DOM 構造の変更は current だけに出す。
    CSS 側も body.variant-current で scope する。 */
-const CURRENT_V2 = ['current', 'focus', 'rails'].includes(VARIANT);
+const CURRENT_V2 = ['current', 'focus', 'rails', 'deck'].includes(VARIANT);
 /* panel-head は「タイトル + 操作」を持つ領域の頭(§5.4.1)。
    単一内容の panel は TabStrip の代わりにこちらを使う。
    panelHead / panelMenuBtn の定義は共有モジュール js/ui-kit.js。 */
@@ -1094,14 +1095,14 @@ const transport = SIGNAL_IA.has(VARIANT) ? (CURRENT_V2 ? `
       <button class="icon-btn sm" data-step="1" title="Step Forward"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
     </span>`) : '';
 
-const timeline = (graph = false, collapsed = false) => {
+const timeline = (graph = false, collapsed = false, fluid = false) => {
   /* current は timeline へ縦を再配分する(§1.15 round 2 / focus 採用)。
-     focus / rails は評価済み構成案として同じ値を variant css に持つ。 */
-  const tlh = ['current', 'focus'].includes(VARIANT) ? (graph ? 340 : 364)
-    : VARIANT === 'rails' ? (graph ? 340 : 364)
+     focus / rails は評価済み構成案として同じ値を variant css に持つ。
+     fluid は deck 構成案用で、panel を行内で幅可変にする。 */
+  const tlh = ['current', 'focus', 'rails', 'deck'].includes(VARIANT) ? (graph ? 340 : 364)
     : (graph ? 340 : 320);
   return `
-<div class="panel" style="flex:none;height:${tlh}px;display:flex;flex-direction:column">
+<div class="panel" style="${fluid ? 'flex:1 1 0%;min-width:0;' : 'flex:none;'}height:${tlh}px;display:flex;flex-direction:column">
   <div class="panel-head" style="flex:none">
     <span class="title">Timeline</span>
     ${transport}
@@ -1546,11 +1547,87 @@ function stageWorkbenchReview(){
     `<div class="right panel review-side" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>`);
 }
 
+/* deck variant — §1.15 構成案「上段ステージ + 下段計器帯」。
+   上段は Project と広い viewer の 2 領域、下段は timeline と
+   Effect Controls を横に並べる。「値を見て keys を確かめる」
+   作業面を下段に集め、viewer に最大の面積を与える構成。
+   Project と EC は同時に見えない代わりに、viewer と時間軸・
+   inspector の距離が最も短い。 */
+const deckRow = (left, right) => `
+  <div class="splitter v"></div>
+  <div class="deck-row" style="flex:none;height:364px;display:flex">
+    ${left}
+    <div class="splitter h"></div>
+    ${right}
+  </div>`;
+const deckEc = `<div class="panel${CURRENT_V2 ? ' ec' : ''}" style="width:480px;flex:none">${effectControls}</div>`;
+
+function stageDeckComposite(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer()}
+    </div>
+  </div>
+  ${deckRow(timeline(false, !TLOPEN, true), deckEc)}
+  </div>${statusbar}`;
+}
+function stageDeckAnimate(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer()}
+    </div>
+  </div>
+  ${deckRow(timeline(true, false, true), deckEc)}
+  </div>${statusbar}`;
+}
+function stageDeckFinish(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer(false)}
+    </div>
+  </div>
+  ${deckRow(`<div class="panel" style="flex:1;min-width:0">${scopesPanel}</div>`,
+    `<div class="panel" style="width:320px;flex:none">${renderPanel}</div>`)}
+  </div>${statusbar}`;
+}
+function stageDeckReview(){
+  return `<div class="dock"><div class="main">
+    ${projectPanel}
+    <div class="splitter h"></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;min-width:0">
+      ${compTabs}${viewer(false)}
+    </div>
+  </div>
+  ${deckRow(`<div class="panel" style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <div class="panel-head" style="flex:none"><span class="title">Timeline — review</span></div>
+      ${tlCore(false, CURRENT_V2)}
+    </div>`,
+    `<div class="panel review-side" style="width:320px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>`)}
+  </div>${statusbar}`;
+}
+
 const baseStages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};
 const wbStages = {composite:stageWorkbenchComposite, animate:stageWorkbenchAnimate,
   finish:stageWorkbenchFinish, review:stageWorkbenchReview};
-const stages = ['workbench', 'rails'].includes(VARIANT) ? wbStages : baseStages;
-const fallback = ['workbench', 'rails'].includes(VARIANT) ? stageWorkbenchComposite : stageComposite;
+const deckStages = {composite:stageDeckComposite, animate:stageDeckAnimate,
+  finish:stageDeckFinish, review:stageDeckReview};
+/* current adopts the full-height side-rail composition evaluated as the
+   "rails" candidate: Project and Effect Controls keep their full stage
+   height so all rows/properties stay visible without scrolling, while the
+   viewer and timeline share the central column. focus/rails/deck remain
+   reachable via ?variant= for comparison; rails now renders identically
+   to current (same DOM, same adopted widths via rails.css). */
+const wbLike = ['workbench', 'rails', 'current'].includes(VARIANT);
+const stages = wbLike ? wbStages
+  : VARIANT === 'deck' ? deckStages : baseStages;
+const fallback = wbLike ? stageWorkbenchComposite
+  : VARIANT === 'deck' ? stageDeckComposite : stageComposite;
 document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage] || fallback)();
 
 /* head 列と track 列は別々の scroll container。行高が一致していても

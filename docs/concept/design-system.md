@@ -168,27 +168,28 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 
 #### ワークスペースグリッド
 
-アプリケーションの既定配置は次の通り。
+アプリケーションの既定配置は次の通り(2026-12-02 round 3 で採用。§1.15 の構成比較による)。
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ menubar 28px                                                                  │
+│ menubar 26px                                                                  │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ toolbar 40px                                                                  │
-├──────────┬───────────────────────────────────────────────┬───────────────────┤
-│ Project  │ Composition viewer                            │ Tabs(右カラム)     │
-│ 300px    │                                               │ 280-320px          │
-│          │                                               │                   │
-├──────────┴───────────────────────────────────────────────┴───────────────────┤
-│ Timeline — layer bars / keyframes / graph editor                             │
-│ min-height 280px, resizable                                                   │
+│ toolbar 32px                                                                  │
+├──────────┬───────────────────────────────────────────────────┬───────────────┤
+│ Project  │ Composition viewer                                │ Effect        │
+│ 240px    │                                                   │ Controls      │
+│ rail     │                                                   │ 300px         │
+│ (全高)    │ Timeline — layer bars / keyframes / graph editor   │ rail(全高)     │
+│          │ composite 364px / graph 340px、resizable            │               │
+├──────────┴───────────────────────────────────────────────────┴───────────────┤
+│ statusbar                                                                    │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- 左カラム(Project)は 280-320px、右カラム(Tabs)は 280-320px
-- 中央の Composition viewer は残りの幅を使う
-- 下部の Timeline は高さ可変、最小 280px
-- パネル間の境界は splitter でドラッグ可能
+- 左 rail(Project)は 240px、右 rail(Effect Controls / stage 別 panel)は 300px で、いずれも stage 全高を使う。内容が viewport に収まる限り scroll は発生せず、Project・Inspector・時間軸の 3 領域が同時に見える
+- 中央 column は Composition viewer と Timeline を縦に積む。viewer は残りの高さ、Timeline は composite 364px・graph 340px を既定とし resizable
+- panel 間の境界は splitter でドラッグ可能
+- この配置は §1.13 の契約改訂として採用したものであり、round 2 までの「Timeline 全幅・下段」配置は `?variant=focus` の再現差分として残る
 
 ### 1.6 境界と角丸
 
@@ -457,6 +458,21 @@ round 1 の着地後、独立視覚レビューが代表 Composite の空間構�
 - Catalog: `variant-current` の chrome 規約を共有し、viewer 状態標本を縦積みから 1 標本内の横並び比較へ再構成、timeline 標本へ `tl-wide` を付与して app と head 幅を揃えた
 
 round 2 の証跡・比較 WebP・実測値は `docs/verification/2026-12-02-strata-ux-round2/` を正とする。評価と残課題(Solo feedback・Finish scope/queue 精度・Review 固有価値・細部コントラスト)は `docs/verification/2026-12-02-strata-ux/STRATA-UX.md` を正とする。比較は `884a67a`(旧 current)と `ad727f6`(slate)の保存画像を基準とし、旧実装を新 DOM で再描画した画像は使わない。
+
+#### 空間構成の再設計(2026-12-02 第 3 ラウンド、Issue #347)
+
+round 2 の独立視覚レビューが「高さ再配分に留まり構成思想が独立していない」「3 領域同時作業の質が未評価」と判定したため、構造の異なる構成案を実レンダリングで比較し直した。候補は focus(round 2 採用の横配置)・rails(Project/EC を stage 全高の side rail、viewer+timeline を中央 column に積む案)・deck(上段 Project+広い viewer、下段 timeline+EC の計器帯案)の 3 つ。
+
+採用は **rails 構成**。DOM 実測で Project・EC の panel-body overflow が 57px/70px → 0 になり、全プロパティ・全素材項目が scroll なしで可視になることを確認した。track 領域は 1280px → 738px(4s comp で約 184px/s)に縮むが、layer bar・label・keyframe diamond は判読可能で、3 領域同時作業の質を優先した。なお finish/review stage は round 2 時点で既に同型の rail 構成を使っており、composite/animate をそれへ揃えた形になる。`deck` は EC が 480px でも 14 項目中 10 項目しか可視にならず(overflow 161px)、viewer 最大化と引き換えに 3 領域同時作業を損なうため不採用。focus・deck は `css/variants/` に再現差分として残し、rails は current と同一描画になる。
+
+- 空間: `?variant=current` は workbench 系 stage builder(全高 side rail + 中央 column)を使う。Project 240px / EC 300px は評価済みの rails 値をそのまま採用し、候補比較の計測値と現行を一致させた。旧配置の再現は `?variant=focus`
+- chrome 階層: toolbar を chrome 面(panel head/tab strip と同じ「作業帯」)、statusbar を panel 面(内容と同じ「読み取り帯」)へ移し、menubar(app 面)との 3 段差を明確化。menubar/toolbar/statusbar が同じ app 面+strong border で並ぶ均一さを解消
+- Timeline 操作列: ops を「レイヤー状態」(表示・solo・lock・shy)と「関係」(parent・matte)の 2 群に分け、群間に hairline を置く。parent/matte は対象を持たない layer で `na` として沈め、「off(切ってある)」と「適用外」を区別する
+- Inspector: keyed の値 well を accent で 7% 染め、値の字級を 2xs→xs に上げて「値が第一の情報」の階層を強めた。read-only(`pv-read`)は従来どおり枠なし
+- Layer bar: 分類色 tint を 26%→36%(selected 42%→50%)に上げ、下地を panel-raised から canvas と同じ sunken へ変更。「canvas 上の色付きブロック」として読めるようにした
+- Catalog: appframe 標本を採用構成と同じ DOM(project rail | center[tabstrip+viewer+timeline] | EC rail)へ再構成し、EC head を tabstrip から panel-head へ更新。標本高を rail 内容量に合わせて縮め、Masks section を collapsed 状態で示して状態比較を補強
+
+round 3 の証跡・候補比較画像・DOM 実測値は `docs/verification/2026-12-02-strata-ux-round3/` を正とする。比較の before は `a539380`(round 2 採用時点)で、全状態を同一 URL 条件で撮影した。
 
 ## 2. 汎用プリミティブ
 

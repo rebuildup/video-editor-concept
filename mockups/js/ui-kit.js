@@ -123,16 +123,25 @@ const lDisp = (l) => {
   return i > 0 ? l.name.slice(i + 3) : l.name;
 };
 
-const tlOpCol = (icon, on, title) =>
-  `<span class="opcol${on ? ' on' : ''}" title="${title}"><svg><use href="icons.svg#${icon}"/></svg></span>`;
-const tlLayerOps = (l) => `<span class="ops">
+const tlOpCol = (icon, on, title, cls) =>
+  `<span class="opcol${on ? ' on' : ''}${cls ? ' ' + cls : ''}" title="${title}"><svg><use href="icons.svg#${icon}"/></svg></span>`;
+/* current v2 の ops 列は「レイヤー状態」(表示・solo・lock・shy)と
+   「関係」(parent・matte)の 2 群に分け、群間に opsep を置く。
+   parent/matte は対象を持たない layer では適用外なので na で沈め、
+   「off(切ってある)」と「そもそも無い」を区別する。 */
+const tlLayerOps = (l, env) => {
+  const v2 = !!(env && env.currentV2);
+  const na = (has) => (v2 && !has) ? 'na' : '';
+  return `<span class="ops">
   ${tlOpCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
   ${tlOpCol('i-solo', !!l.solo, 'Solo')}
   ${tlOpCol('i-lock', !!l.lock, l.lock ? 'Unlock layer' : 'Lock layer')}
   ${tlOpCol('i-shy', !!l.shy, 'Shy')}
-  ${tlOpCol('i-parent', !!l.parent, l.parent ? `Parent: ${l.parent}` : 'No parent')}
-  ${tlOpCol('i-mask', !!l.matte, l.matte || 'No track matte')}
+  ${v2 ? '<i class="opsep"></i>' : ''}
+  ${tlOpCol('i-parent', !!l.parent, l.parent ? `Parent: ${l.parent}` : 'No parent', na(l.parent))}
+  ${tlOpCol('i-mask', !!l.matte, l.matte || 'No track matte', na(l.matte))}
 </span>`;
+};
 const XFER_PROPS = [['i-pos', 'Position'], ['i-res', 'Scale'], ['i-rot', 'Rotation'], ['i-opacity', 'Opacity']];
 /* Transfer Controls は layer が持つ animatable prop のうち
    実際に keyframe を持つものだけを lit にする(current v2)。
@@ -165,7 +174,7 @@ const tlHeadCell = (r, env) => {
     return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}" data-ctx="layer"><div class="head" style="width:100%">
       <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
-      <span class="lname" title="${l.name}">${lDisp(l)}</span>${tlLayerOps(l)}${tlXferOps(l, env)}${env.signalIA ? '' : tlIodsCell(l, env)}</div></div>`;
+      <span class="lname" title="${l.name}">${lDisp(l)}</span>${tlLayerOps(l, env)}${tlXferOps(l, env)}${env.signalIA ? '' : tlIodsCell(l, env)}</div></div>`;
   }
   if (r.type === 'group')
     return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
