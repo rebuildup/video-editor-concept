@@ -443,6 +443,15 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-ruler { display: flex; height: var(--ruler-h); border-bottom: 1px solid var(--line-hairline);
   background: var(--bg-sunken); position: relative; }
 .tl-corner { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline); }
+/* head 列の操作群が何の列かを ruler 上で 1 度だけ示す。
+   10 個のアイコンが並ぶだけで種別が読めない状態を解消する。 */
+.tl-colhead { display: flex; align-items: flex-end; height: 100%; padding: 0 var(--space-1) 2px; }
+.tl-colhead .cg { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .03em; }
+/* 幅は実測した ops(120px)/xops(77px)に合わせる。ラベルの右端を
+   各アイコン群の右端へ揃え、どの見出しがどの列か読めるようにする。 */
+.tl-colhead .cg-ops { margin-left: auto; width: 120px; text-align: right; }
+.tl-colhead .cg-xfer { width: 77px; text-align: right; }
 .tl-ticks { flex: 1; position: relative; overflow: hidden; }
 .tl-ticks .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); }
 .tl-ticks .tick.major { border-left-color: var(--line-strong); }
@@ -536,6 +545,8 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
   transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .tl-row .head .opcol:hover { background: var(--bg-hover); color: var(--ink-primary); }
 .tl-row .head .opcol.on { color: var(--accent); }
+.tl-row .head .opcol[data-solo-layer] { cursor: pointer; }
+.tl-row .head .opcol.muted { opacity: .55; }
 .tl-row .head .opcol svg { width: 12px; height: 12px; }
 .tl-row .head .pname { font-size: var(--text-2xs); color: var(--ink-secondary); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
@@ -559,6 +570,12 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row .head .toggle.off { color: var(--ink-tertiary); opacity: .4; }
 .tl-row .track { flex: 1; position: relative; border-bottom: 1px solid var(--line-hairline);
   transition: background-color var(--motion-fast) var(--ease-out); }
+/* solo 中は非対象 layer とその子行を減光し、対象 layer を accent の
+   左 bar で残す。viewer が solo 層だけを映す事実と timeline を一致させる
+   (§1.15 / Issue #359)。 */
+.tl-row.solo-muted .head, .tl-row.solo-muted .track { opacity: .38; }
+.tl-row.solo-muted .head:hover, .tl-row.solo-muted .track:hover { opacity: .62; }
+.tl-row.soloed .head { box-shadow: inset 2px 0 0 var(--accent); }
 .tl-row.selected .head, .tl-row.selected .track { background: var(--selected-bg); }
 .tl-row.selected .head::before, .tl-row.selected .track::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
@@ -708,6 +725,27 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .g-props .gp-name { color: var(--ink-secondary); }
 .g-props .gp.sel .gp-name { color: var(--accent); }
 .g-props .gp-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* graph の左 gutter に置く channel 一覧。plot 左端の値目盛ラベルを
+   邪魔しないよう、幅は head-w からラベル分(52px)を引く。
+   dead space を「対象 prop の切り替え」という操作面へ変える。 */
+.graph .g-channels { position: absolute; left: 0; top: 34px; bottom: 18px;
+  width: calc(var(--head-w) - 52px); display: flex; flex-direction: column;
+  align-items: flex-end; justify-content: flex-start; gap: 2px;
+  padding: var(--space-2) 0; z-index: 4; }
+.graph .g-channels .gc { display: inline-flex; align-items: center; gap: var(--space-1);
+  height: 22px; padding: 0 var(--space-2); border: 1px solid transparent;
+  border-radius: var(--radius-sm); background: transparent; font: inherit;
+  font-size: var(--text-2xs); color: var(--ink-tertiary); cursor: pointer;
+  white-space: nowrap; }
+.graph .g-channels .gc:hover { background: var(--bg-hover); color: var(--ink-secondary); }
+.graph .g-channels .gc.sel { background: var(--bg-raised); border-color: var(--line-hairline);
+  color: var(--ink-primary); }
+.graph .g-channels .gc-dot { width: 6px; height: 6px; border-radius: 1px; flex: none;
+  background: var(--gc, var(--accent)); opacity: .5; }
+.graph .g-channels .gc.sel .gc-dot { opacity: 1; }
+.graph .g-channels .gc-name { color: inherit; }
+.graph .g-channels .gc-val { font-family: var(--font-mono); color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums; }
 .graph .g-plot { position: absolute; top: 34px; bottom: 18px; left: var(--head-w); right: 0; overflow: visible; }
 /* graph の playhead は ruler の playhead に連続して見えるよう、
    plot の上下 padding 領域まで伸ばす。ruler 側に既に triangle が
@@ -1073,8 +1111,10 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .ctxmenu .cmi .cl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .ctxmenu .cmi .ckbd { margin-left: auto; padding-left: var(--space-3);
   font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--menu-fg-muted); }
-.ctxmenu .cmi.disabled .ckbd { color: var(--ink-disabled); }
-.ctxmenu .cmi.disabled { color: var(--ink-disabled); }
+/* disabled でも項目名は読める必要がある。ink-disabled は面に対して
+   コントラストが低すぎたため、tertiary + 面の不在で無効を示す。 */
+.ctxmenu .cmi.disabled .ckbd { color: var(--ink-tertiary); }
+.ctxmenu .cmi.disabled { color: var(--ink-tertiary); opacity: .82; }
 .ctxmenu .cmi.disabled:hover { background: none; }
 .ctxmenu .csep { height: 1px; margin: var(--space-1) var(--space-2); background: var(--line-hairline); }
 .ctxmenu .csec { padding: 3px var(--space-2) 2px 10px; font-size: var(--text-2xs);
@@ -1129,24 +1169,27 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
    内容面(panel body・track)との差を面の明度で作る。
    variant の再現面には触れないため、全 selector を body.variant-current
    で scope する。 */
-/* 面の段差は 4 段で作る。
-   frame(app)…menubar/toolbar/statusbar — window の外枠
-   chrome…panel head/tab strip/th — 領域の頭
-   panel…panel body/foot — 内容面
-   sunken…viewer/track/ruler — 編集 canvas と計測面 */
+/* 面の段差は役割で 4 段に分ける。
+   frame…menubar — window の外枠(最も暗い app 面)
+   chrome…toolbar/panel head/tab strip/th — 作業帯と領域の頭
+   panel…panel body/foot/statusbar — 内容面と読み取り帯
+   sunken…viewer/track/ruler — 編集 canvas と計測面。
+   round 3 で toolbar を chrome、statusbar を panel へ移し、
+   3 つの帯が同じ app 面 + strong border で並ぶ均一さを解消した */
 body.variant-current .panel-head,
 body.variant-current .tabstrip,
 body.variant-current .th {
   background: var(--bg-chrome);
 }
-body.variant-current .menubar,
-body.variant-current .toolbar,
-body.variant-current .statusbar {
-  background: var(--bg-app);
+body.variant-current .menubar {
+  background: var(--bg-app); border-bottom-color: var(--line-strong);
 }
-body.variant-current .menubar { border-bottom-color: var(--line-strong); }
-body.variant-current .toolbar { border-bottom-color: var(--line-strong); }
-body.variant-current .statusbar { border-top-color: var(--line-strong); }
+body.variant-current .toolbar {
+  background: var(--bg-chrome); border-bottom-color: var(--line-hairline);
+}
+body.variant-current .statusbar {
+  background: var(--bg-panel); border-top-color: var(--line-hairline);
+}
 /* panel foot と timeline foot は内容面と同じ panel に戻し、
    head(chrome)との明度差で「頭と尻」を分ける。
    tl-foot は元 rule が sunken なので panel へ戻す上書きが要る */
@@ -1171,7 +1214,10 @@ body.variant-current .splitter { background: var(--line-strong); }
 /* vis:0 の layer は head・track ともに沈め、
    「表示されていない」ことを形ではなく面で示す */
 body.variant-current .tl-row.dim .head,
-body.variant-current .tl-row.dim .track { opacity: .45; }
+body.variant-current .tl-row.dim .track { opacity: .68; }
+/* 非表示 layer の bar label は減光の中でも読める必要がある。
+   Vignette / Mask_Path の名前が沈みすぎる指摘への対応。 */
+body.variant-current .tl-row.dim .layer-bar .bar-label { color: var(--ink-primary); }
 /* signal 系は IODS を行内に出さず foot の readout に集約するため、
    head 列は iods 分の幅を使わない。name の可読幅を優先して
    wide 幅を 392 → 340 に詰める */
@@ -1190,10 +1236,16 @@ body.variant-current .tl-foot .btn.active:hover {
 /* ==================== inspector values (§1.15 / Issue #351) ==================== */
 /* keyed の値セルから accent を外す。keyed 状態は stopwatch の
    key icon が担い、値セルの枠色は focus/hover の面に残す。
-   枠の青は「今キーを打っている欄」と見分けがつかない。 */
+   枠の青は「今キーを打っている欄」と見分けがつかない。
+   代わりに well の面を accent でほんのり染め、keyframe を
+   持つ値が列の中で静かに識別できるようにする */
 body.variant-current .prop .p-value.keyed {
   border-color: var(--line-hairline); color: var(--ink-primary);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-sunken));
 }
+/* 値はラベルより一段大きい mono で読ませる。14 行連なる
+   sunken well の中で、値そのものが第一の情報になる */
+body.variant-current .prop .p-value { font-size: var(--text-xs); }
 /* keyable(未キー)の行は stopwatch に細い diamond を置き、
    keyed(key icon)・非対象(空)と 3 状態で区別する。
    編集可能な型(num/vec/choice/text/color)を持つ行だけに出す */
@@ -1258,6 +1310,18 @@ body.variant-current .pselect .pspec {
   font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); letter-spacing: .01em;
 }
+/* review marker 行は確認画面の seek 操作。button の既定面を消し、
+   行全体を hit area にする。marker は ruler 上の diamond と同じ記号。 */
+.review-marker { width: 100%; border: 0; background: transparent; text-align: left;
+  font: inherit; }
+.review-marker .mdot { width: 7px; height: 7px; flex: none; background: var(--accent);
+  transform: rotate(45deg); margin-right: 2px; }
+.review-marker .mindex { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); width: 16px; flex: none; }
+.review-marker .mname { flex: 1; font-size: var(--text-xs); color: var(--ink-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-marker .mtime { font-size: var(--text-2xs); color: var(--ink-secondary); flex: none; }
+.review-marker:hover .mtime { color: var(--ink-primary); }
 /* graph の bezier handle は全 segment に接線 stem を持たせ、
    孤立した点に見えないようにする。選択 keyframe の stem は
    label 色のまま、非選択は tertiary で一段沈める */
@@ -1280,6 +1344,76 @@ body.variant-current select.gsel {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%2384888f' stroke-width='1.2'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 6px center;
 }
+
+/* ==================== workspace composition (§1.15 / Issue #347 round 2) ====================
+   focus 構成案で採用した密度・行高の規則。文字・icon の字級は
+   据え置き、密度は行高と bar 高さで作る。
+   variant-focus / variant-deck は評価済みの構成案として
+   css/variants/ に残す。rails は round 3 で current に採用され、
+   現在は current と同じ描画になる。 */
+body.variant-current {
+  --menubar-h: 26px;
+  --toolbar-h: 32px;
+  --tl-row-h-graphic: 30px;
+  --tl-row-h-audio: 42px;
+  --tl-row-h-video: 54px;
+  --tl-row-h-sub: 17px;
+  --tl-bar-h-graphic: 24px;
+  --tl-bar-h-audio: 34px;
+  --tl-bar-h-video: 46px;
+}
+/* ops icon は cell 16px を維持したまま描画を 13px に上げ、
+   layer 名列の幅を削らずに細線つぶれを和らげる
+   (icons.svg 側でも stroke を 1.5 → 2 に強化済み) */
+body.variant-current .tl-row .head .opcol svg { width: 13px; height: 13px; }
+body.variant-current .tl-row.h-s .head .pname { font-size: var(--text-2xs); }
+body.variant-current .viewer .frame { box-shadow: 0 0 0 1px var(--line-strong); }
+body.variant-current .ec .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr)
+    minmax(108px, 1.2fr);
+}
+body.variant-current .statusbar { font-size: var(--text-2xs); }
+
+/* ==================== workspace composition (§1.15 / Issue #347 round 3) ====================
+   rails 構成の採用分。Project と Effect Controls を stage 全高の
+   side rail とし、viewer と timeline を中央 column に縦積みする。
+   両 rail は scroll なしで全内容を表示するため、Project・EC・
+   時間軸の 3 領域が同時に作業できる。track は 4s comp で
+   約 184px/s を確保し、bar・label・keyframe は判読可能。
+   横幅は評価済みの rails 値(240/300)をそのまま採用し、
+   候補比較の計測値と現行を一致させる。
+   current のみが rails DOM を使うため html[data-variant] で scope する
+   (focus は round-2 構成の再現として baseStages のまま残す)。 */
+html[data-variant="current"] .main > .panel.project-panel { width: 240px !important; }
+html[data-variant="current"] .main > .right.panel { width: 300px !important; }
+/* 240px rail では既定の thumb・行高が窮屈なので、評価済みの rails 値を
+   そのまま採用する(pselect thumb 56×32 / footage thumb 40×24 /
+   media 行 36px / panel-body 末尾余白 space-4) */
+html[data-variant="current"] .project-panel .panel-body {
+  padding-bottom: var(--space-4);
+}
+html[data-variant="current"] .project-panel .pselect .thumb { width: 56px; height: 32px; }
+html[data-variant="current"] .footage.media { min-height: 36px; }
+html[data-variant="current"] .footage.media .thumb { width: 40px; height: 24px; }
+
+/* layer bar の分類色を一段持ち上げる。track は sunken へ沈めた
+   ので、bar も panel-raised ではなく canvas と同じ sunken を
+   下地にして「canvas 上の色付きブロック」として読ませる。
+   26%/38% の淡い tint では暗いまま沈んでいた */
+body.variant-current .layer-bar {
+  background: color-mix(in srgb, var(--lb, var(--accent)) 36%, var(--bg-sunken));
+  border-color: color-mix(in srgb, var(--lb, var(--accent)) 58%, transparent);
+}
+body.variant-current .layer-bar.selected {
+  background: color-mix(in srgb, var(--lb, var(--accent)) 50%, var(--bg-sunken));
+}
+/* ops 列の分類。状態群(eye/solo/lock/shy)と関係群(parent/matte)の
+   間に hairline を置き、適用外の op は na でさらに沈める */
+body.variant-current .tl-row .head .opsep {
+  width: 1px; height: 12px; flex: none;
+  background: var(--line-hairline); margin: 0 3px 0 4px;
+}
+body.variant-current .tl-row .head .opcol.na { opacity: .4; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

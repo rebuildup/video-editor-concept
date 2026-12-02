@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="css/variants/workbench.css">
 <link rel="stylesheet" href="css/variants/signal.css">
 <link rel="stylesheet" href="css/variants/slate.css">
+<link rel="stylesheet" href="css/variants/focus.css">
+<link rel="stylesheet" href="css/variants/rails.css">
+<link rel="stylesheet" href="css/variants/deck.css">
 <script src="comp-art.js"></script>
 <script src="js/ui-kit.js"></script>
 <style>
@@ -27,11 +30,15 @@
 /* app.html と同じく既定は現行の設計システム(current)。比較用に
    ?variant=current|baseline|editorial|precision|workbench|signal|slate を受け付ける。
    signal/slate は過去の比較案で、current は共有 tokens.css/ui.css を使う。 */
-const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']
+const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck']
   .includes(new URLSearchParams(location.search).get('variant'))
   ? new URLSearchParams(location.search).get('variant') : 'current';
 document.body.classList.add(`variant-${CAT_VARIANT}`);
-if (['signal', 'slate', 'current'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
+if (['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
+/* catalog の current も実画面と同じ面規則で描く。variant-current を
+   付けないと panel-head・prop grid・timeline 行が app と別の
+   baseline 面で出て、標本と実画面の見た目が乖離する(§1.15) */
+if (['current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT)) document.body.classList.add('variant-current');
 if (CAT_VARIANT === 'workbench') document.body.classList.add('variant-baseline');
 document.documentElement.dataset.variant = CAT_VARIANT;
 </script>
@@ -574,7 +581,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   <div class="cat-grid">
     <div class="spec">
       <div class="spec-label">section / property-row</div>
-      <div class="specimen" style="width:320px">
+      <div class="specimen" style="width:100%">
         <div class="section">
           <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
           <div class="s-body" id="cat-props"></div>
@@ -587,7 +594,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
 
     <div class="spec">
       <div class="spec-label">effect-header</div>
-      <div class="specimen" style="width:320px">
+      <div class="specimen" style="width:100%">
         <div class="effect-head" style="padding:0">
           <input type="checkbox" class="check" checked style="width:14px;height:14px"><span class="ename">Gaussian Blur</span>
           <span class="spacer"></span>
@@ -620,7 +627,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     <div class="spec">
       <div class="spec-label">timeline — ruler / rows / layer bars / keyframes / waveform / workarea</div>
       <div class="specimen flush">
-        <div class="tl">
+        <div class="tl tl-wide">
           <div class="tl-ruler">
             <div class="tl-corner"></div>
             <div class="tl-ticks" id="cat-tl-ticks"></div>
@@ -737,70 +744,55 @@ document.documentElement.dataset.variant = CAT_VARIANT;
       </div>
     </div>
 
-    <div class="spec">
-      <div class="spec-label">viewer — 選択レイヤーの直接操作 overlay</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+    <!-- viewer の状態標本は縦に同じ画を積まず、1 つの標本の中で
+         横に並べて状態差を比較できる形にする(§1.15) -->
+    <div class="spec span-all">
+      <div class="spec-label">viewer states — authoring / 選択操作 / motion path / tangents / draft / review</div>
+      <div class="specimen flush" style="display:flex;gap:1px;background:var(--line-hairline)">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-author">
-            <div class="vsel" style="left:4%;top:14%;width:46%;height:60%">
+            <div class="vsel" style="left:6%;top:16%;width:52%;height:56%">
               <div class="vrot"></div>
               <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
               <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
               <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
             </div>
           </div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — motion path overlay</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-path">
             <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
           </div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:02:06</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — motion path tangents &amp; auto-orient</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-tan">
             <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><line class="vpath-tan" x1="577.0" y1="523.0" x2="671.0" y2="449.0"/><line class="vpath-tan" x1="632.0" y1="468.0" x2="712.0" y2="408.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
           </div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:02:06</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — draft preview (finishing なし)</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-draft"></div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — review state (authoring との対比)</div>
-      <div class="specimen flush">
-        <div class="viewer review" style="height:200px">
+        <div class="viewer review" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-review"></div>
           <div class="vstate">OUTPUT PREVIEW</div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
+      </div>
+      <div class="cat-sub" style="display:flex;gap:0">
+        <span style="flex:1;min-width:0;text-align:center">authoring</span>
+        <span style="flex:1;min-width:0;text-align:center">motion path</span>
+        <span style="flex:1;min-width:0;text-align:center">path + tangents</span>
+        <span style="flex:1;min-width:0;text-align:center">draft</span>
+        <span style="flex:1;min-width:0;text-align:center">review</span>
       </div>
     </div>
   </div>
@@ -889,12 +881,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
               <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
               <div class="scope-plot square">
                 <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
-                  <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
-                  <circle cx="50" cy="50" r="30" fill="none" stroke="var(--line-hairline)"/>
-                  <circle cx="50" cy="50" r="20" fill="none" stroke="var(--line-hairline)"/>
-                  <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
-                  <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
-                  <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
+                  <g id="cat-scope-vector-grid"></g>
                   <g id="cat-scope-vector"></g>
                 </svg>
               </div>
@@ -929,11 +916,6 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                   <line x1="0" y1="60" x2="100" y2="60" stroke="var(--line-hairline)"/>
                   <line x1="0" y1="80" x2="100" y2="80" stroke="var(--line-hairline)"/>
                   <line x1="0" y1="100" x2="100" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="0" y1="0" x2="0" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="25" y1="0" x2="25" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="50" y1="0" x2="50" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="75" y1="0" x2="75" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="100" y1="0" x2="100" y2="100" stroke="var(--line-hairline)"/>
                   <g id="cat-scope-parade"></g>
                 </svg>
                 <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
@@ -1012,10 +994,10 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   <div class="cat-grid wide">
     <div class="spec">
       <div class="spec-label">appframe — composite preset</div>
-      <!-- timeline は app 末尾の 280px。520px では ruler も layer bar も
-           写らず「timeline の無い画面」に見えた(外部レビュー指摘)。
-           layer bar まで見える高さにする。 -->
-      <div class="specimen flush" style="height:780px;flex:none">
+      <!-- 現行構成は Project/EC が stage 全高の rail、中央 column が
+           viewer + timeline を縦積みする。標本高は rail の内容量に
+           合わせ、panel-body 下部に大きな空きが出ない高さにする -->
+      <div class="specimen flush" style="height:740px;flex:none">
         <div class="app">
           <div class="menubar">
             <span class="mi">STRATA</span><span class="mi">File</span><span class="mi">Edit</span>
@@ -1043,7 +1025,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           </div>
           <div class="dock">
             <div class="main">
-              <div class="left panel" style="width:280px;flex:none">
+              <div class="left panel" style="width:240px;flex:none">
                 <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
                   <span class="tmenu">
                     <button class="icon-btn sm" title="List Options"><svg><use href="icons.svg#i-menu"/></svg></button>
@@ -1100,15 +1082,60 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                   <div class="tc">0:00:01:20</div>
                   <button class="mag" title="Magnification">Fit</button>
                 </div>
+                <div class="splitter v"></div>
+                <div class="panel" style="flex:none;height:320px;display:flex;flex-direction:column">
+                  <div class="panel-head" style="flex:none">
+                    <span class="title">Timeline</span>
+                    <span class="transport">
+                      <button class="icon-btn sm active" title="Play"><svg><use href="icons.svg#i-play"/></svg></button>
+                      <button class="icon-btn sm" title="Pause"><svg><use href="icons.svg#i-pause"/></svg></button>
+                      <button class="icon-btn sm" title="Step Back"><svg><use href="icons.svg#i-step-back"/></svg></button>
+                      <button class="icon-btn sm" title="Step Forward"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
+                    </span>
+                    <div class="seg" style="margin-left:var(--space-2)">
+                      <button class="active">Layers</button>
+                      <button><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
+                    </div>
+                    <span class="spacer"></span>
+                    <span class="tmenu">
+                      <button class="icon-btn sm" title="Timeline Display"><svg><use href="icons.svg#i-time"/></svg></button>
+                      <span class="menu tlmenu">
+                        <button class="mitem"><span class="check-slot"></span><span class="label">Navigator</span></button>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Comp Markers</span></button>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Layer Markers</span></button>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Snap</span></button>
+                        <div class="sep"></div>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Time Unit: Timecode</span></button>
+                        <button class="mitem"><span class="check-slot"></span><span class="label">Time Unit: Frames</span></button>
+                      </span>
+                    </span>
+                  </div>
+                  <div class="tl tl-wide" style="flex:1;min-height:0">
+                    <div class="tl-ruler"><div class="tl-corner"></div>
+                      <div class="tl-ticks" id="cat-ws-ticks"></div>
+                    </div>
+                    <div class="tl-body">
+                      <div class="tl-head" id="cat-ws-head"></div>
+                      <div class="tl-rows-wrap"><div class="tl-rows" id="cat-ws-rows"></div>
+                      <div class="playhead" style="left:42%"></div></div>
+                    </div>
+                    <div class="tl-foot">
+                      <button class="btn sm active"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
+                      <button class="btn sm active"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
+                      <button class="btn sm active"><svg><use href="icons.svg#i-time"/></svg>IODS</button>
+                      <span class="num iods-read" title="Selected layer timing">Title 0:00–0:04:00 · 0:04:00 · 100%</span>
+                      <span class="num">Frame Render Time: 13ms</span>
+                      <span class="num">Work Area 0:00–0:03:12</span>
+                      <span class="spacer"></span>
+                      <span class="num">Duration 0:00:04:00</span>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="splitter h"></div>
-              <div class="right panel" style="width:320px;flex:none">
-                <div class="tabstrip">
-                  <div class="tab active">Effect Controls</div>
-                  <div class="tab">Text</div>
-                  <div class="tab">Effects</div>
-                  <div class="tab">Preview</div>
-                  <div class="tab">Info</div>
+              <div class="right panel" style="width:300px;flex:none">
+                <div class="panel-head"><span class="title">Effect Controls</span><span class="spacer"></span>
+                  <button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>
                 </div>
                 <div class="panel-body">
                   <div class="effect-head">
@@ -1136,8 +1163,8 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value pv-choice editable"><span>Null — TitleRig</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
                     </div>
                   </div>
-                  <div class="section">
-                    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span></div>
+                  <div class="section collapsed">
+                    <div class="s-head"><svg class="twirl" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span></div>
                     <div class="s-body">
                       <div class="effect-head" style="padding:0">
                         <input type="checkbox" checked><span class="ename">Mask 1</span>
@@ -1156,55 +1183,6 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
                   </div>
                   <div class="prop-row-block"><div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value pv-num keyed">12.0</span></div></div>
-                </div>
-              </div>
-            </div>
-            <div class="splitter v"></div>
-            <div class="panel" style="flex:none;height:320px;display:flex;flex-direction:column">
-              <div class="panel-head" style="flex:none">
-                <span class="title">Timeline</span>
-                <span class="transport">
-                  <button class="icon-btn sm active" title="Play"><svg><use href="icons.svg#i-play"/></svg></button>
-                  <button class="icon-btn sm" title="Pause"><svg><use href="icons.svg#i-pause"/></svg></button>
-                  <button class="icon-btn sm" title="Step Back"><svg><use href="icons.svg#i-step-back"/></svg></button>
-                  <button class="icon-btn sm" title="Step Forward"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
-                </span>
-                <div class="seg" style="margin-left:var(--space-2)">
-                  <button class="active">Layers</button>
-                  <button><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
-                </div>
-                <span class="spacer"></span>
-                <span class="tmenu">
-                  <button class="icon-btn sm" title="Timeline Display"><svg><use href="icons.svg#i-time"/></svg></button>
-                  <span class="menu tlmenu">
-                    <button class="mitem"><span class="check-slot"></span><span class="label">Navigator</span></button>
-                    <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Comp Markers</span></button>
-                    <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Layer Markers</span></button>
-                    <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Snap</span></button>
-                    <div class="sep"></div>
-                    <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Time Unit: Timecode</span></button>
-                    <button class="mitem"><span class="check-slot"></span><span class="label">Time Unit: Frames</span></button>
-                  </span>
-                </span>
-              </div>
-              <div class="tl tl-wide" style="flex:1;min-height:0">
-                <div class="tl-ruler"><div class="tl-corner"></div>
-                  <div class="tl-ticks" id="cat-ws-ticks"></div>
-                </div>
-                <div class="tl-body">
-                  <div class="tl-head" id="cat-ws-head"></div>
-                  <div class="tl-rows-wrap"><div class="tl-rows" id="cat-ws-rows"></div>
-                  <div class="playhead" style="left:42%"></div></div>
-                </div>
-                <div class="tl-foot">
-                  <button class="btn sm active"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
-                  <button class="btn sm active"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
-                  <button class="btn sm active"><svg><use href="icons.svg#i-time"/></svg>IODS</button>
-                  <span class="num iods-read" title="Selected layer timing">Title 0:00–0:04:00 · 0:04:00 · 100%</span>
-                  <span class="num">Frame Render Time: 13ms</span>
-                  <span class="num">Work Area 0:00–0:03:12</span>
-                  <span class="spacer"></span>
-                  <span class="num">Duration 0:00:04:00</span>
                 </div>
               </div>
             </div>
@@ -1259,6 +1237,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   });
   document.getElementById('cat-scope-vector').innerHTML = window.STRATA_SCOPE_VECTOR();
   document.getElementById('cat-scope-wave').innerHTML = window.STRATA_SCOPE_WAVE();
+  document.getElementById('cat-scope-vector-grid').innerHTML = window.STRATA_SCOPE_VECTOR_GRID();
   document.getElementById('cat-scope-parade').innerHTML = window.STRATA_SCOPE_PARADE();
   document.getElementById('cat-scope-histo').innerHTML = window.STRATA_SCOPE_HISTO();
 
@@ -1266,7 +1245,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      catalog の複合標本は app.html と同じ描画定義を通す。
      実行時依存(t2p・値評価・art)だけ fixture env で注入し、
      構造・状態・寸法の乖離を防ぐ(§1.15 / Issue #352)。 */
-  const CV2 = CAT_VARIANT === 'current';
+  const CV2 = ['current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT);
   const catEnv = (over = {}) => ({
     t2p: s => s * 25,
     tlPropValue: (l, p) => p.v || '',
@@ -1274,7 +1253,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     waveformSvg: () => window.STRATA_WAVEFORM(),
     layerMarkers: [], graphSelIdx: () => null, playheadT: 1.68,
     currentV2: CV2,
-    signalIA: ['signal', 'slate', 'current'].includes(CAT_VARIANT),
+    signalIA: ['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT),
     timeEnd: 4,
     axisLabel: s => `0:00:0${Math.floor(s)}:${String(Math.round((s % 1) * 24)).padStart(2, '0')}`,
     iodT: s => s.toFixed(1), compMarkers: [],

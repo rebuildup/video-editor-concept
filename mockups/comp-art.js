@@ -175,28 +175,57 @@
       <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
   };
 
-  /* RGB パレード。waveform と同じ時間軸で R/G/B を縦 3 レーンに並べる。
-     各レーンが独立した 0-100 IRE スケールを持つ。 */
+  /* RGB パレード。R/G/B を横 3 列に並べ、各列が独立した 0-100 IRE を
+     持つ。縦積みは parade ではなく stacked であり、3 信号を横方向で
+     比較できない。列境界を強めの線で示し、同じ時間軸を共有させる。 */
   const scopeParadeSvg = () => {
     const n = 64;
-    const lanes = [
-      ['var(--danger)', 0, 1], ['var(--ok)', 33.34, 2], ['var(--accent)', 66.67, 3],
-    ];
+    const lanes = ['var(--danger)', 'var(--ok)', 'var(--accent)'];
     let out = '';
-    lanes.forEach(([color, top, li]) => {
-      const mid = top + 16.665;
+    [33.333, 66.667].forEach(x => {
+      out += `<line x1="${x.toFixed(2)}" y1="0" x2="${x.toFixed(2)}" y2="100"
+        stroke="var(--line-strong)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`;
+    });
+    lanes.forEach((color, li) => {
+      const x0 = li * 33.333, w = 33.333;
       const pts = [];
       for (let i = 0; i < n; i++) {
-        const p = i / n;
-        const env = Math.sin(p * Math.PI) * 0.55 + 0.4;
-        const wob = 0.6 + 0.4 * Math.sin(p * 23.1 + li * 2.1) * Math.sin(p * 5.7 + li * 1.3);
-        const v = Math.max(0.08, Math.min(0.95, env * wob));
-        pts.push(`${(p * 100).toFixed(2)},${(mid - (v - 0.5) * 26).toFixed(2)}`);
+        const p = i / (n - 1);
+        const env = Math.sin(p * Math.PI) * 0.5 + 0.42;
+        const wob = 0.62 + 0.38 * Math.sin(p * 19.3 + li * 2.1) * Math.sin(p * 6.1 + li * 1.3);
+        const v = Math.max(0.06, Math.min(0.96, env * wob));
+        pts.push(`${(x0 + 1 + p * (w - 2)).toFixed(2)},${(96 - v * 92).toFixed(2)}`);
       }
-      out += `<line x1="0" y1="${top.toFixed(2)}" x2="100" y2="${top.toFixed(2)}"
-        stroke="var(--line-hairline)" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`;
       out += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}"
         stroke-width="0.9" opacity=".9" vector-effect="non-scaling-stroke"/>`;
+    });
+    return out;
+  };
+
+  /* Vectorscope の graticule。外周・50% リング・中心 crosshair に加え、
+     R/Mg/B/Cy/G/Yl の 75% target box を標準配置で置く。軸の無い円だけでは
+     「何を測っているか」が読めない。 */
+  const scopeVectorGrid = () => {
+    const targets = [
+      ['R', -35, 'var(--danger)'], ['Mg', 25, 'var(--label-6)'],
+      ['B', 85, 'var(--accent)'], ['Cy', 145, 'var(--label-5)'],
+      ['G', 205, 'var(--ok)'], ['Yl', 265, 'var(--warning)'],
+    ];
+    let out = '';
+    [40, 30, 20, 10].forEach(r => {
+      out += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line-hairline)"/>`;
+    });
+    out += `<path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50"
+      stroke="var(--line-hairline)"/>`;
+    out += `<rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>`;
+    targets.forEach(([label, deg, color]) => {
+      const a = deg * Math.PI / 180;
+      const tx = 50 + Math.cos(a) * 32, ty = 50 + Math.sin(a) * 32;
+      const lx = 50 + Math.cos(a) * 42, ly = 50 + Math.sin(a) * 42;
+      out += `<rect x="${(tx - 2.4).toFixed(2)}" y="${(ty - 2.4).toFixed(2)}" width="4.8" height="4.8"
+        fill="none" stroke="${color}" stroke-width="0.7" opacity=".8"/>`;
+      out += `<text x="${lx.toFixed(2)}" y="${(ly + 1.6).toFixed(2)}" fill="${color}"
+        font-size="4.6" font-family="var(--font-mono)" text-anchor="middle" opacity=".9">${label}</text>`;
     });
     return out;
   };
@@ -303,6 +332,7 @@ const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYM
 
   global.STRATA_SCOPE_WAVE = scopeWaveSvg;
   global.STRATA_SCOPE_PARADE = scopeParadeSvg;
+  global.STRATA_SCOPE_VECTOR_GRID = scopeVectorGrid;
   global.STRATA_SCOPE_HISTO = scopeHistoSvg;
   global.STRATA_SCOPE_VECTOR = scopeVectorTrace;
 

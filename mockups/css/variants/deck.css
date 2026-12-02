@@ -1,0 +1,24 @@
+/* deck variant — §1.15 構成案「上段ステージ + 下段計器帯」。
+   上段は Project と広い viewer の 2 領域、下段は timeline と
+   Effect Controls を横に並べる空間構造。current の部品体系・
+   面規則(variant-current)を共有し、差分はこの file に閉じ込める。
+
+   - 上段の高さは下段計器帯(364px)を引いた残り全部
+   - 下段は timeline が残り幅を取り、EC は 480px の固定 rail
+   - EC は「値を見て keys を確かめる」作業面として timeline の
+     右隣に置き、prop の value 列は広い面に合わせて伸縮する */
+
+body.variant-deck .deck-row { background: var(--bg-app); }
+
+/* 下段 EC は panel だが、右 rail ではなく計器帯の一部として
+   読ませる。panel-head は chrome 面のまま、body は panel 面 */
+body.variant-deck .deck-row > .panel.ec {
+  border-left: 1px solid var(--line-strong);
+}
+
+/* 広い EC では prop の value 列が伸びすぎて label との距離が
+   開きすぎるので、value 列の上限を設けて右揃えのリズムを保つ */
+body.variant-deck .deck-row .ec .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr)
+    minmax(108px, 220px);
+}
