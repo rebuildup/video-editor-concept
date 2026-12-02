@@ -2,7 +2,7 @@
 
 STRATA の画面は、プロのデスクトップアプリケーションとしての規律の上に組まれる。装飾的なテーマやメタファーを持たず、情報の階層と操作の状態を、色・境界・寸法・書体の体系で表現する。
 
-この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は全 variant が共有する baseline 契約を実装し、選定方向 `precision` の差分は `mockups/css/variants/precision.css` が実装する。文書を先に決め、実装が追従する。
+この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は全 variant が共有する baseline 契約を実装し、採用方向 `signal` の差分は `mockups/css/variants/signal.css` が実装する。文書を先に決め、実装が追従する。
 
 ## 0. 設計原則
 
@@ -244,13 +244,15 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 
 状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。
 
-### 1.10 採用方向 — precision
+### 1.10 採用方向(旧)— precision
+
+> **追記(§1.11)**: Issue #323–#328 の要求差分を受け、情報設計を再構成した `signal` が採用方向を更新した。precision は面・線・数値の「計測器」的な基調として signal に継承されるが、既定 render と情報設計の正本は §1.11 を参照する。
 
 Issue #193 の比較で、baseline(r21)・editorial・precision・workbench の 4 案を同一の制作データと代表状態で評価し、`precision` を採用した。比較の根拠と WebP は `docs/verification/2026-12-02-design-variants/DESIGN-VARIANTS.md` に記録する。
 
 precision は「計測器としての静けさ」を軸にする。面と線を低明度の寒色へ寄せ、accent をシアン系へ限定し、時間・座標・プロパティ名を読む列を mono uppercase に揃える。装飾的なテーマやメタファーは足さず、密度と整列で差を作る。
 
-既定の render は `precision` である。`mockups/app.html`・`mockups/system.html`・`mockups/index.html` は `?variant=` を省略すると precision を適用し、`?variant=baseline|editorial|workbench` で比較案を再現する。`tokens.css`/`ui.css` の値は baseline 契約として残し、precision の差分だけを `css/variants/precision.css` に閉じ込める。
+precision variant の render は `?variant=precision` で再現する。`tokens.css`/`ui.css` の値は baseline 契約として残し、precision の差分だけを `css/variants/precision.css` に閉じ込める。
 
 #### 採用 token の差分
 
@@ -278,6 +280,34 @@ panel/head/tabstrip/control/row の高さと `--panel-pad`/`--panel-head-pad` �
 - button/input/select/seg は 2px radius、toolgroup は sunken + 2px、menu/popover/dialog は 4px radius に揃える。
 
 これらは §2–§5 の状態・格子・契約を置き換えない。geometry-check が保証する head/track 行対応・PropertyRow 3 列・tab 一意性・playhead 一致は variant 間で同一に保つ。
+
+### 1.11 採用方向 — signal
+
+Issue #323–#328 の要求差分(機能追加で肥大化した toolbar、Project パネルの列による名前の喪失、timeline head の面積配分、graph editor の操作部品と描画領域の関係、アイコン・タイポグラフィ・デザインシステム全体の成熟)を受け、precision の面・線・数値の基調を継承しつつ情報設計を再構成した `signal` を採用方向とする。比較の根拠と WebP は `docs/verification/2026-12-02-signal-variant/SIGNAL-VARIANT.md` に記録する。
+
+signal の原則は「操作対象・使用頻度・文脈で置き場所を決める」。常時表示は「今この瞬間に読む・触るもの」だけに絞り、表示切替・低頻度操作は対象の panel や tab の menu に畳む。機能の削除ではなく、同じ URL param を更新する menu 項目としてアクセス経路を維持する。
+
+#### 情報設計の差分
+
+- **toolbar**: undo/redo + tool palette + stage seg のみ。transport(Play/Pause/Step)は時間を動かす操作なので timeline panel-head へ移し、viewer 表示切替(Guides/Grid/Res/Layout/Aids)は comp tab strip の Viewer menu へ、timeline 表示切替(Navigator/Markers/Unit/Snap)は timeline panel-head の Display menu へ集約した。
+- **Project パネル**: 素材行をメディア行に変える。name を一次情報、type/size/duration は行内の副情報(`fmeta`)へ降ろし、列 header を廃止。sort と meta field の表示切替は panel-head の List Options menu が担う。`?psort`/`?pdir`/`?pcols` の param 契約は維持する。
+- **timeline head**: IODS(In/Out/Duration/Stretch)を行から外し、footer が選択 layer の timing を readout する。これにより `.tl-wide` を 344px→288px に詰め、約 56px/行を時間軸へ返す。layer switch(ops)と transfer 表示(xops)は引き続き行に残す。
+- **graph editor**: 浮遊していた `g-nav` を `g-bar` に再構成し、左に keyframe 編集(移動・Easy Ease・補間 select・Snap)、右に表示操作(fit 系・Options・Props・Auto-Z)を分けて plot の上に置く。panel-head は「何を描くか」(target property・Value/Speed)だけを担う。
+
+#### 採用 token の差分(precision から)
+
+| 群 | token | 値 | 意図 |
+| --- | --- | --- | --- |
+| density | `--head-w` | `240px`(precision は 236px) | timeline head の既定幅 |
+| density | `.tl-wide` 時の `--head-w` | `288px`(precision 系は 344px) | IODS を外した分を時間軸へ返す |
+| typography | panel/section title・prop label・effect name・tl prop name | sans | 名前は「読む文字」、mono は値・時刻・座標に限定 |
+| typography | `.pval`・`.fmeta`・値・tick・軸 | mono のまま | 計測値の桁揃えを維持 |
+
+surface/line/ink/accent/semantic/label と chrome 高さ・timeline 行高・radius は precision と同じ値を使う。アイコンは 24 grid・stroke-width 1.5・`currentColor`・既定 11px(ツリーの twirl は 10px)で全 variant 共通であり、signal でもこの契約を変えない。`i-scope` の補助線だけ stroke-width 1 の破線で、視認性のための意図的な例外として据え置く。
+
+#### 適用
+
+`mockups/app.html`・`mockups/system.html`・`mockups/index.html` は `?variant=` を省略すると signal を適用し、`?variant=baseline|editorial|precision|workbench` で比較案を再現する。signal の差分は `css/variants/signal.css` と `app.html` の variant 分岐に閉じ込め、`tokens.css`/`ui.css` の構造契約と geometry-check の保証は variant 間で同一に保つ。
 
 ## 2. 汎用プリミティブ
 
