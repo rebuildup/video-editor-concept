@@ -447,7 +447,16 @@ Work Unit #349–#352 として `release-0-1-0` へ着地し、対象 SHA `482ab
 - Project/Viewer/Review/Finish: pselect の `spec` 副情報、previewPanel transport の整理、infoPanel の Project Item section、review の折りたたみ timeline、render queue の `.li`+`.progress` 構成を current に適用
 - Catalog 共有化: `mockups/js/ui-kit.js` が timeline 行モデル・propRow・panelHead・pselect・footage 行・scope art の builder を app.html と system.html に提供し、catalog 標本は実画面と同一の描画経路から生成する。fixture の値だけが異なり、構造・状態・寸法は共有される
 
-評価と残課題(Solo feedback・Finish scope/queue 精度・Review 固有価値・細部コントラスト)は `docs/verification/2026-12-02-strata-ux/STRATA-UX.md` を正とする。比較は `884a67a`(旧 current)と `ad727f6`(slate)の保存画像を基準とし、旧実装を新 DOM で再描画した画像は使わない。
+#### 空間構成の再設計(2026-12-02 第 2 ラウンド、Issue #347)
+
+round 1 の着地後、独立視覚レビューが代表 Composite の空間構成を未達と判定したため、現行レイアウトを前提にしない構成案を `?variant=focus` / `?variant=rails` として実レンダリングして比較し、focus 構成(chrome を薄く timeline へ縦を再配分し、行高・icon 描画を密度側へ寄せる案)を採用した。`rails`(timeline を中央列へ置く案)は panel 分割規約を崩すため不採用とし、両 variant は `css/variants/` に再現差分として残す。
+
+- chrome: menubar 26px / toolbar 32px、timeline は composite 364px・graph 340px、statusbar 2xs。上段 panel の可視高は減るが scroll で到達可能であり、13 行 fixture の視認性を優先する配分とした
+- Timeline: graphic 行 30px / sub 行 17px / bar 24px(audio・video 行も同率で圧縮)、ops icon は 16px cell を維持して描画 13px・stroke 2、`h-s` 行の layer 名を 2xs。非表示行の dim は opacity .55 とし muted の判読性を確保
+- EC: prop value 列を `minmax(108px, 1.2fr)` に伸縮可能化。`?tlopen=1` で group 展開状態を URL 再現可能にした
+- Catalog: `variant-current` の chrome 規約を共有し、viewer 状態標本を縦積みから 1 標本内の横並び比較へ再構成、timeline 標本へ `tl-wide` を付与して app と head 幅を揃えた
+
+round 2 の証跡・比較 WebP・実測値は `docs/verification/2026-12-02-strata-ux-round2/` を正とする。評価と残課題(Solo feedback・Finish scope/queue 精度・Review 固有価値・細部コントラスト)は `docs/verification/2026-12-02-strata-ux/STRATA-UX.md` を正とする。比較は `884a67a`(旧 current)と `ad727f6`(slate)の保存画像を基準とし、旧実装を新 DOM で再描画した画像は使わない。
 
 ## 2. 汎用プリミティブ
 

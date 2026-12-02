@@ -580,7 +580,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   <div class="cat-grid">
     <div class="spec">
       <div class="spec-label">section / property-row</div>
-      <div class="specimen" style="width:320px">
+      <div class="specimen" style="width:100%">
         <div class="section">
           <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
           <div class="s-body" id="cat-props"></div>
@@ -593,7 +593,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
 
     <div class="spec">
       <div class="spec-label">effect-header</div>
-      <div class="specimen" style="width:320px">
+      <div class="specimen" style="width:100%">
         <div class="effect-head" style="padding:0">
           <input type="checkbox" class="check" checked style="width:14px;height:14px"><span class="ename">Gaussian Blur</span>
           <span class="spacer"></span>
@@ -626,7 +626,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     <div class="spec">
       <div class="spec-label">timeline — ruler / rows / layer bars / keyframes / waveform / workarea</div>
       <div class="specimen flush">
-        <div class="tl">
+        <div class="tl tl-wide">
           <div class="tl-ruler">
             <div class="tl-corner"></div>
             <div class="tl-ticks" id="cat-tl-ticks"></div>
@@ -743,70 +743,55 @@ document.documentElement.dataset.variant = CAT_VARIANT;
       </div>
     </div>
 
-    <div class="spec">
-      <div class="spec-label">viewer — 選択レイヤーの直接操作 overlay</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+    <!-- viewer の状態標本は縦に同じ画を積まず、1 つの標本の中で
+         横に並べて状態差を比較できる形にする(§1.15) -->
+    <div class="spec span-all">
+      <div class="spec-label">viewer states — authoring / 選択操作 / motion path / tangents / draft / review</div>
+      <div class="specimen flush" style="display:flex;gap:1px;background:var(--line-hairline)">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-author">
-            <div class="vsel" style="left:4%;top:14%;width:46%;height:60%">
+            <div class="vsel" style="left:6%;top:16%;width:52%;height:56%">
               <div class="vrot"></div>
               <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
               <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
               <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
             </div>
           </div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — motion path overlay</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-path">
             <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
           </div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:02:06</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — motion path tangents &amp; auto-orient</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-tan">
             <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><line class="vpath-tan" x1="577.0" y1="523.0" x2="671.0" y2="449.0"/><line class="vpath-tan" x1="632.0" y1="468.0" x2="712.0" y2="408.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
           </div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:02:06</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — draft preview (finishing なし)</div>
-      <div class="specimen flush">
-        <div class="viewer" style="height:200px">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-draft"></div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
-      </div>
-    </div>
-
-    <div class="spec">
-      <div class="spec-label">viewer — review state (authoring との対比)</div>
-      <div class="specimen flush">
-        <div class="viewer review" style="height:200px">
+        <div class="viewer review" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-review"></div>
           <div class="vstate">OUTPUT PREVIEW</div>
-          <div class="res">1920×1080 · Fit · 29.97</div>
+          <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>
+      </div>
+      <div class="cat-sub" style="display:flex;gap:0">
+        <span style="flex:1;min-width:0;text-align:center">authoring</span>
+        <span style="flex:1;min-width:0;text-align:center">motion path</span>
+        <span style="flex:1;min-width:0;text-align:center">path + tangents</span>
+        <span style="flex:1;min-width:0;text-align:center">draft</span>
+        <span style="flex:1;min-width:0;text-align:center">review</span>
       </div>
     </div>
   </div>
@@ -1272,7 +1257,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      catalog の複合標本は app.html と同じ描画定義を通す。
      実行時依存(t2p・値評価・art)だけ fixture env で注入し、
      構造・状態・寸法の乖離を防ぐ(§1.15 / Issue #352)。 */
-  const CV2 = CAT_VARIANT === 'current';
+  const CV2 = ['current', 'focus', 'rails'].includes(CAT_VARIANT);
   const catEnv = (over = {}) => ({
     t2p: s => s * 25,
     tlPropValue: (l, p) => p.v || '',
