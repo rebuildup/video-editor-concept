@@ -629,7 +629,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
       <div class="specimen flush">
         <div class="tl tl-wide">
           <div class="tl-ruler">
-            <div class="tl-corner"></div>
+            <div class="tl-corner" id="cat-tl-corner"></div>
             <div class="tl-ticks" id="cat-tl-ticks"></div>
           </div>
           <div class="tl-body">
@@ -648,6 +648,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
             <button class="btn sm icon"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
             <button class="btn sm icon"><svg><use href="icons.svg#i-chev-r"/></svg></button>
           </div>
+          <div class="g-channels" id="cat-g-channels" role="list" aria-label="Graph channels"></div>
           <div class="g-plot">
             <div class="g-val-tick" style="top:96%"><span>40</span></div>
             <div class="g-val-tick" style="top:77.33%"><span>60</span></div>
@@ -854,20 +855,16 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     </div>
 
     <div class="spec">
+      <div class="spec-label">review-panel — markers / work area(確認操作)</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="panel" style="height:100%" id="cat-review"></div>
+      </div>
+    </div>
+
+    <div class="spec">
       <div class="spec-label">render queue</div>
       <div class="specimen" style="padding:var(--space-2)">
-        <div class="panel" style="height:100%">
-          <div class="panel-head"><span class="title">Render Queue</span></div>
-          <div class="panel-body">
-            <div class="li"><span class="status-dot ok"></span><span class="fname">Main_Comp</span><span class="fdur">H.264</span></div>
-            <div class="li"><span class="status-dot warning"></span><span class="fname">Teaser_15s</span><span class="fdur">ProRes</span></div>
-            <div class="li"><span class="status-dot danger"></span><span class="fname">Social_Cut</span><span class="fdur">PNG</span></div>
-            <div class="li" style="flex-direction:column;align-items:stretch;height:auto;padding:var(--space-2)">
-              <div class="row"><span class="status-dot info"></span><span class="fname">Rendering…</span><span class="fdur num">65%</span></div>
-              <div class="progress" style="margin-top:var(--space-1)"><i style="width:65%"></i></div>
-            </div>
-          </div>
-        </div>
+        <div class="panel" style="height:100%" id="cat-renderq"></div>
       </div>
     </div>
 
@@ -1092,6 +1089,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                       <button class="icon-btn sm" title="Step Back"><svg><use href="icons.svg#i-step-back"/></svg></button>
                       <button class="icon-btn sm" title="Step Forward"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
                     </span>
+                    <span id="cat-ws-solo"></span>
                     <div class="seg" style="margin-left:var(--space-2)">
                       <button class="active">Layers</button>
                       <button><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
@@ -1111,7 +1109,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                     </span>
                   </div>
                   <div class="tl tl-wide" style="flex:1;min-height:0">
-                    <div class="tl-ruler"><div class="tl-corner"></div>
+                    <div class="tl-ruler"><div class="tl-corner" id="cat-ws-corner"></div>
                       <div class="tl-ticks" id="cat-ws-ticks"></div>
                     </div>
                     <div class="tl-body">
@@ -1122,7 +1120,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                     <div class="tl-foot">
                       <button class="btn sm active"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
                       <button class="btn sm active"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
-                      <button class="btn sm active"><svg><use href="icons.svg#i-time"/></svg>IODS</button>
+                      <button class="btn sm active"><svg><use href="icons.svg#i-time"/></svg>Timing</button>
                       <span class="num iods-read" title="Selected layer timing">Title 0:00–0:04:00 · 0:04:00 · 100%</span>
                       <span class="num">Frame Render Time: 13ms</span>
                       <span class="num">Work Area 0:00–0:03:12</span>
@@ -1320,6 +1318,34 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     + '<div class="playhead" style="left:42%"></div>';
   document.getElementById('cat-ws-head').innerHTML = WROWS.map(r => tlHeadCell(r, WENV)).join('');
   document.getElementById('cat-ws-rows').innerHTML = WROWS.map(r => tlTrackCell(r, WENV)).join('');
+
+  /* current 系 variant で app が出す timeline 装飾を catalog にも揃える。
+     colhead(ops 列見出し)は currentV2、solo ボタンは signalIA の条件。 */
+  const CAT_SIGNAL_IA = ['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT);
+  const COLHEAD = `<div class="tl-colhead" title="Layer switches · Transform controls"><span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span></div>`;
+  if (CV2) {
+    document.getElementById('cat-tl-corner').innerHTML = COLHEAD;
+    document.getElementById('cat-ws-corner').innerHTML = COLHEAD;
+    document.getElementById('cat-g-channels').innerHTML = [
+      ['Scale', '109%', '1', true],
+      ['Position X', '1004px', '1', false],
+      ['Position Y', '486px', '1', false],
+      ['Opacity', '100%', '1', false],
+    ].map(([name, val, label, sel]) =>
+      `<button class="gc${sel ? ' sel' : ''}" role="listitem" title="Text — Title · Transform · ${name}">
+        <span class="gc-dot" style="--gc:var(--label-${label})"></span>
+        <span class="gc-name">${name}</span><span class="gc-val">${val}</span>
+      </button>`).join('');
+  }
+  if (CAT_SIGNAL_IA) {
+    document.getElementById('cat-ws-solo').innerHTML =
+      `<button class="icon-btn sm solo-btn" data-solo aria-pressed="false" title="Solo Text — Title"><svg><use href="icons.svg#i-solo"/></svg></button>`;
+  }
+  /* render queue / review panel は app と同じ ui-kit builder から生成する */
+  document.getElementById('cat-renderq').innerHTML = renderQueuePanelHtml({ currentV2: CV2 });
+  document.getElementById('cat-review').innerHTML = reviewPanelHtml({
+    currentV2: CV2, markers: WS_MARKERS, axisLabel: MENV.axisLabel, waIn: 0.4, waOut: 3.2,
+  });
 
   const WS_PITEMS = [
     { name:'hero_001.mov',     kind:'footage', thumb:'ridge',  lc:'label-1', type:'QuickTime', size:'1.8 GB',  duration:'00:02:14', meta:'QuickTime · 1.8 GB · 00:02:14', spec:'ProRes 422 HQ · 23.976 · 1920×1080' },

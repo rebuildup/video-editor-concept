@@ -474,6 +474,20 @@ round 2 の独立視覚レビューが「高さ再配分に留まり構成思想
 
 round 3 の証跡・候補比較画像・DOM 実測値は `docs/verification/2026-12-02-strata-ux-round3/` を正とする。比較の before は `a539380`(round 2 採用時点)で、全状態を同一 URL 条件で撮影した。
 
+#### レビュー指摘の解消と残課題の統合(2026-12-02 第 4 ラウンド、Issue #347・#359–#361)
+
+round 3 独立レビューの条件付き PASS を受け、Review 画面の回帰修正と分離済み残課題 #359–#361 を `release-0-1-0` へ統合した(merge commit `6f2ec61`)。構成選定(rails)は変更しない。
+
+- Review の timeline は current で折りたたみを既定とし、`?tlopen` は review stage で解釈しない固定確認状態とする。行モデルは `groupsOpen`(実際に prop 行が出ているか)を持ち、折りたたみ時も layer bar が配下 prop の keyframe を集約表示する。keyframe がどこにも出ない状態を作らない
+- Solo は排他状態として viewer・timeline・panel head が同じ事実を参照する。solo 中は非対象 layer とその子行を減光し、対象行に accent bar を付ける。timeline head に solo ボタン、行内 solo アイコンで切替・解除できる
+- ops 列は ruler の corner に `Switches`/`Transform` の見出しを置き、アイコン群の種別を読めるようにした
+- RGB Parade は 3 信号を独立した IRE 列として横に並べ、Vectorscope はターゲット位置の graticule を持つ。Render Queue は実行中 job の選択状態と `Pause`/`Cancel` 操作、Output Module との対応を head の job 名で示す
+- Review の右カラムは Info/Project Item の複製をやめ、Markers(seek 操作)と Work Area の確認固有パネルとする。Graph Editor の左 gutter は channel 一覧(対象 prop の切替)に使う
+- `Props`/`Auto-Z`/`IODS` の略語は `Properties`/`Auto-Zoom`/`Timing` へ改める。非表示 layer の bar label・context menu の disabled 項目は判読できるコントラストを保つ
+- Render Queue と Review panel は `js/ui-kit.js` の `renderQueuePanelHtml`/`reviewPanelHtml` を正本とし、app と catalog が同じ描画経路を共有する。catalog は current 系 variant でのみ colhead・solo ボタン・graph channel を注入し、variant ごとの app 表示と一致させる
+
+round 4 の証跡は `docs/verification/2026-12-02-strata-ux-round4/` と最終候補の `docs/verification/2026-12-02-strata-final/` を正とする。
+
 ## 2. 汎用プリミティブ
 
 デスクトップアプリケーションとして必要な基本部品。すべて Foundations の token と状態規約に従う。

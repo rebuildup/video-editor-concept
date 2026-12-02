@@ -273,3 +273,86 @@ const tlRulerTicks = (env) => {
 };
 const tlCompMarkers = (env) => (env.compMarkers || []).map(m =>
   `<div class="marker" style="left:${env.t2p(m.t)}%" title="${m.label}"><span>${m.label}</span></div>`).join('');
+
+/* Finish stage の Render Queue + Output Module パネル。
+   app と catalog が同じ描画定義を共有する(§1.15)。
+   env.currentV2 で panel-head / 選択行 / 操作切替の current 規約を選ぶ。 */
+const renderQueuePanelHtml = (env = {}) => {
+  const v2 = !!env.currentV2;
+  return `
+${v2 ? panelHead('Render Queue', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Render Queue</div><div class="tab">Info</div></div>'}
+<div class="panel-body" style="display:flex;flex-direction:column">
+  <div class="li"><span class="status-dot ok"></span><span class="fname">Title_Sequence</span><span class="fstate">Done</span><span class="fdur">H.264</span></div>
+  <div class="li"><span class="status-dot warning"></span><span class="fname">Lower_Third</span><span class="fstate">Queued</span><span class="fdur">ProRes</span></div>
+  ${v2
+    ? `<div class="li selected" style="height:auto;flex-direction:column;align-items:stretch;gap:3px;padding-top:var(--space-1);padding-bottom:var(--space-1)">
+    <span style="display:flex;align-items:center;gap:var(--space-1)">
+      <span class="status-dot info"></span><span class="fname">Social_Cut</span>
+      <span class="fstate">Rendering 65%</span><span class="fdur">H.264</span>
+    </span>
+    <span class="progress" style="height:4px"><i style="width:65%"></i></span>
+  </div>`
+    : `<div class="li" style="flex-direction:column;align-items:stretch;height:auto;padding:var(--space-2)">
+    <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut</span><span class="fstate">Rendering 65%</span><span class="fdur">H.264</span></div>
+    <div class="progress" style="margin-top:var(--space-1)"><i style="width:65%"></i></div>
+  </div>`}
+  <div class="row" style="margin-top:var(--space-2);padding:0 var(--space-2)">
+    <button class="btn primary"><svg><use href="icons.svg#i-pause"/></svg>Pause</button>
+    <button class="btn"><svg><use href="icons.svg#i-close"/></svg>Cancel</button>
+  </div>
+  <!-- Output module: 選択中 job の設定であることを head で明示し、
+       queue 行の選択と対応させる。余白は queue 直下に詰め、
+       残りは spacer で foot へ送る。 -->
+  <div class="section" style="margin-top:${v2 ? 'var(--space-3)' : 'var(--space-4)'};${v2 ? 'padding-top:var(--space-2);' : ''}border-top:1px solid var(--line-hairline);border-bottom:none">
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Output Module</span>${v2 ? '<span class="num">Social_Cut</span>' : ''}</div>
+    <div class="s-body">
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Format</span>${pvChoice('H.264')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span>${pvNum('1920×1080')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Range</span>${pvChoice('Work Area')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span>${pvChoice('High')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Audio</span>${pvChoice('AAC 48k')}</div>
+    </div>
+  </div>
+  <div style="flex:1"></div>
+  <!-- Render Queue は末尾で締める。列の途中で切れたままだと、
+       残りが「設計の空き」ではなく「脱落」に見える -->
+  <div class="panel-foot">
+    <span class="num">3 items</span><span class="num">1 rendering</span>
+  </div>
+</div>`;
+};
+
+/* Review stage の右カラム。Info / Project Item をそのまま複製すると
+   左の Project rail・statusbar と同じ情報が並び、確認画面固有の価値が
+   無くなる(§1.15 / Issue #361)。ここでは既存の marker と work area を
+   「確認のための操作」として示す。新しい承認・コメント機能は足さない。
+   env: { currentV2, markers, axisLabel, waIn, waOut } */
+const reviewPanelHtml = (env = {}) => {
+  const v2 = !!env.currentV2;
+  const markers = env.markers || [];
+  const axisLabel = env.axisLabel || (s => `${s.toFixed(2)}s`);
+  const waIn = env.waIn ?? 0, waOut = env.waOut ?? 0;
+  return `
+${v2 ? panelHead('Review', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Review</div></div>'}
+<div class="panel-body">
+  <div class="section">
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Markers</span><span class="num">${markers.length}</span></div>
+    <div class="s-body" style="padding:0">
+      ${markers.map((m, i) => `<button class="li review-marker" data-marker-t="${m.t}" title="Go to ${m.label} · ${axisLabel(m.t)}">
+        <span class="mdot"></span>
+        <span class="mindex">${String(i + 1).padStart(2, '0')}</span>
+        <span class="mname">${m.label}</span>
+        <span class="mtime num">${axisLabel(m.t)}</span>
+      </button>`).join('')}
+    </div>
+  </div>
+  <div class="section" style="margin-top:var(--space-3)">
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Work Area</span></div>
+    <div class="s-body">
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">In</span>${pvRead(axisLabel(waIn))}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Out</span>${pvRead(axisLabel(waOut))}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvRead(axisLabel(waOut - waIn))}</div>
+    </div>
+  </div>
+</div>`;
+};
