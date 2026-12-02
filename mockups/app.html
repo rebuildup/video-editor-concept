@@ -20,12 +20,12 @@
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const Q = new URLSearchParams(location.search);
-/* 視覚設計案の比較用 variant。既定は選定方向の precision で、
+/* 視覚設計案の比較用 variant。既定は選定方向の signal で、
    baseline は r21 の構造・見た目を ?variant=baseline で再現する。
    variant ごとの差は CSS token/部品規約と、workbench のような
    panel 配置の違いに限定し、timeline/head-track/prop の行モデルは共有する。 */
 const VARIANT_NAMES = new Set(['baseline', 'editorial', 'precision', 'workbench', 'signal']);
-const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'precision';
+const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'signal';
 document.body.classList.add(`variant-${VARIANT}`);
 document.documentElement.dataset.variant = VARIANT;
 /* viewer guides は制作中の基準枠で、通常の合成状態とは別の操作状態。
