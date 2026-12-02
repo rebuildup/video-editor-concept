@@ -1467,9 +1467,11 @@ html[data-variant="current"] .tl-row.selected .head::before,
 html[data-variant="current"] .tl-row.selected .track::before {
   content: none;
 }
-/* solo は選択とは別の状態。選択の中立輪郭と区別するため accent の
-   輪郭で示し、soloed が選択も兼ねる場合はこちらを優先する */
+/* solo は選択とは別の状態。選択の中立面+弱い輪郭と区別するため、
+   accent-soft の面と accent の輪郭で「いま solo 対象」を示す。
+   soloed が選択も兼ねる場合はこちらを優先する */
 html[data-variant="current"] .tl-row.soloed .head {
+  background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 

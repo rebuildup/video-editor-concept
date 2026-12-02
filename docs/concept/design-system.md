@@ -402,7 +402,7 @@ Current は共有実装の既定方向であり、§1.15 の受入を `482abc0` 
 §1.13 の受入契約に基づく再構成を、`tokens.css`/`ui.css` の共有 baseline として採用する。既定 render(`?variant` 省略)は `current` であり、slate 以下の variant は `css/variants/` の再現差分として残す。比較の根拠と WebP は `docs/verification/2026-12-02-component-system/` に記録する。
 
 - token は 3 段の参照階層を持つ。基礎値(`--p-*`)→ 意味・役割(`--bg-*`/`--ink-*`/`--line-*`/`--accent`/semantic)→ 部品固有(`--btn-*`/`--menu-*`/`--input-*`/`--selected-*`/`--focus-ring` 等)。面・前景・境界・hover・pressed・selected・focus・disabled は意味で分離し、値が同じでも token を区別する。variant は役割 tier までを上書きし、部品 tier は共有のまま保つ
-- inspector の値は性質別の typed value で描く。`pv-num`(数値+単位分離)/`pv-color`(swatch+hex+eyedropper)/`pv-choice`(label+chevron)/`pv-text`(文字列)を `.p-value` の内側表現とし、3 列 grid の契約(§5.4.3)は変えない
+- inspector の値は性質別の typed value で描く。`pv-num`(数値+単位分離)/`pv-color`(swatch+hex+eyedropper)/`pv-choice`(label+chevron)/`pv-text`(文字列)を `.p-value` の内側表現とし、3 列 grid の契約(§5.4.3)は変えない(この前提は §1.16 の次期候補では外す)
 - timeline head の操作列は 16px cell・12px icon に整理する。`.tl-wide` の head 幅は current で 320px、signal 系 variant では 288px とし、操作の意味・順序は変えない
 - Project の素材行は `.footage.media`(thumb + `fbody` + `fmeta`)で、名前を一次情報・type/size/duration を副情報へ分ける
 - `system.html` は同じ token・部品・構造規約を使う品質評価面とし、旧ワークスペース標本を現行 markup へ揃えた。token 値・寸法・状態は `data-tok`/`data-space`/`data-type`/`data-radius` から導出する
@@ -444,7 +444,7 @@ Work Unit #349–#352 として `release-0-1-0` へ着地し、対象 SHA `482ab
 
 - 空間構成: chrome(濃い app 面)・panel head(一段明るい chrome)・canvas/ruler(sunken)の 3 層規則を `body.variant-current` スコープで導入。tab は seg control と同じ socket/plug 表現、panel splitter を強化
 - Timeline: head の操作列を整理し、layer bar の label scrim・選択・非表示状態を再設計。scroll 端の半見え行は `.tl-head`/`.tl-rows` への scroll-fade で「崩れ」でなく scroll 状態として読ませる。graph は全 segment の接線 stem と出・入両 handle dot を current のみで表示
-- Inspector: typed value(`pv-num`/`pv-color`/`pv-choice`/`pv-text`)に加え、読み取り専用は `pv-read`、section ごとの hierarchy を整理。`.prop` の value 列は既定 100px 固定だが、収まらない metadata がある EC・review side column では `minmax(…, 1.2fr/1.4fr)` の伸縮列を許す。ただし panel/column 内の全行は同一 grid を維持し、value x の一致(geometry-check の prop-columns 契約)を崩さない
+- Inspector: typed value(`pv-num`/`pv-color`/`pv-choice`/`pv-text`)に加え、読み取り専用は `pv-read`、section ごとの hierarchy を整理。`.prop` の value 列は既定 100px 固定だが、収まらない metadata がある EC・review side column では `minmax(…, 1.2fr/1.4fr)` の伸縮列を許す。ただし panel/column 内の全行は同一 grid を維持し、value x の一致(geometry-check の prop-columns 契約)を崩さない(§1.16 の次期候補では値幅を内容なりとし、右端揃えの prop-trail 契約へ改訂済み)
 - Project/Viewer/Review/Finish: pselect の `spec` 副情報、previewPanel transport の整理、infoPanel の Project Item section、review の折りたたみ timeline、render queue の `.li`+`.progress` 構成を current に適用
 - Catalog 共有化: `mockups/js/ui-kit.js` が timeline 行モデル・propRow・panelHead・pselect・footage 行・scope art の builder を app.html と system.html に提供し、catalog 標本は実画面と同一の描画経路から生成する。fixture の値だけが異なり、構造・状態・寸法は共有される
 
