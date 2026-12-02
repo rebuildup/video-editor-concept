@@ -396,7 +396,7 @@ AI Slop からの脱却は、無彩色化やレトロ・計測器風への回帰
 
 ### 1.14 採用方向 — current(コンポーネント体系)
 
-Current は共有実装の既定方向であり、最終的な視覚・UX 受入は未達。受入条件は §1.13・§1.15 に従う。
+Current は共有実装の既定方向であり、§1.15 の受入を `482abc0` 時点で記録した(証跡と残課題は `docs/verification/2026-12-02-strata-ux/`)。受入条件は §1.13・§1.15 に従う。
 
 §1.13 の受入契約に基づく再構成を、`tokens.css`/`ui.css` の共有 baseline として採用する。既定 render(`?variant` 省略)は `current` であり、slate 以下の variant は `css/variants/` の再現差分として残す。比較の根拠と WebP は `docs/verification/2026-12-02-component-system/` に記録する。
 
@@ -436,6 +436,18 @@ After Effects 型の制作モデルを維持しながら、Codex・T3Code のよ
 比較の基準は実際に過去に撮影した Slate と Current の保存画像とする。新しい共有 DOM・CSS で旧 variant を再描画した画像は、色・テーマの比較には使えるが旧実装全体の比較には使わない。比較対象のコード SHA と撮影条件を明示し、撮影対象を取り違えない。代表画面で構成・造形・操作状態の改善を検証してから他画面へ展開する。
 
 受入は §1.13 に従い、実画像と必要な操作状態をもとに判断する。幾何検証、pixel diff、外部レビュアーの verdict だけを品質の根拠にしない。レビュー経路の停止を理由に改善を打ち切らず、未検証事項は受入状態から分離する。
+
+#### 採用結果(2026-12-02、Issue #347)
+
+Work Unit #349–#352 として `release-0-1-0` へ着地し、対象 SHA `482abc0` で受入証跡を記録した。
+
+- 空間構成: chrome(濃い app 面)・panel head(一段明るい chrome)・canvas/ruler(sunken)の 3 層規則を `body.variant-current` スコープで導入。tab は seg control と同じ socket/plug 表現、panel splitter を強化
+- Timeline: head の操作列を整理し、layer bar の label scrim・選択・非表示状態を再設計。scroll 端の半見え行は `.tl-head`/`.tl-rows` への scroll-fade で「崩れ」でなく scroll 状態として読ませる。graph は全 segment の接線 stem と出・入両 handle dot を current のみで表示
+- Inspector: typed value(`pv-num`/`pv-color`/`pv-choice`/`pv-text`)に加え、読み取り専用は `pv-read`、section ごとの hierarchy を整理。`.prop` の value 列は既定 100px 固定だが、収まらない metadata がある EC・review side column では `minmax(…, 1.2fr/1.4fr)` の伸縮列を許す。ただし panel/column 内の全行は同一 grid を維持し、value x の一致(geometry-check の prop-columns 契約)を崩さない
+- Project/Viewer/Review/Finish: pselect の `spec` 副情報、previewPanel transport の整理、infoPanel の Project Item section、review の折りたたみ timeline、render queue の `.li`+`.progress` 構成を current に適用
+- Catalog 共有化: `mockups/js/ui-kit.js` が timeline 行モデル・propRow・panelHead・pselect・footage 行・scope art の builder を app.html と system.html に提供し、catalog 標本は実画面と同一の描画経路から生成する。fixture の値だけが異なり、構造・状態・寸法は共有される
+
+評価と残課題(Solo feedback・Finish scope/queue 精度・Review 固有価値・細部コントラスト)は `docs/verification/2026-12-02-strata-ux/STRATA-UX.md` を正とする。比較は `884a67a`(旧 current)と `ad727f6`(slate)の保存画像を基準とし、旧実装を新 DOM で再描画した画像は使わない。
 
 ## 2. 汎用プリミティブ
 
