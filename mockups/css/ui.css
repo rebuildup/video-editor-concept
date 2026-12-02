@@ -1119,6 +1119,50 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
   }
 }
 
+/* ==================== current workspace chrome (§1.15 / Issue #349) ====================
+   current だけに適用する空間規則。menubar・toolbar・panel head・
+   tab strip・status bar・timeline の ruler/footer を chrome 面へ揃え、
+   内容面(panel body・track)との差を面の明度で作る。
+   variant の再現面には触れないため、全 selector を body.variant-current
+   で scope する。 */
+/* 面の段差は 4 段で作る。
+   frame(app)…menubar/toolbar/statusbar — window の外枠
+   chrome…panel head/tab strip/th — 領域の頭
+   panel…panel body/foot — 内容面
+   sunken…viewer/track/ruler — 編集 canvas と計測面 */
+body.variant-current .panel-head,
+body.variant-current .tabstrip,
+body.variant-current .th {
+  background: var(--bg-chrome);
+}
+body.variant-current .menubar,
+body.variant-current .toolbar,
+body.variant-current .statusbar {
+  background: var(--bg-app);
+}
+body.variant-current .menubar { border-bottom-color: var(--line-strong); }
+body.variant-current .toolbar { border-bottom-color: var(--line-strong); }
+body.variant-current .statusbar { border-top-color: var(--line-strong); }
+/* panel foot と timeline foot は内容面と同じ panel に戻し、
+   head(chrome)との明度差で「頭と尻」を分ける。
+   tl-foot は元 rule が sunken なので panel へ戻す上書きが要る */
+body.variant-current .tl-foot { background: var(--bg-panel); }
+/* timeline の track 面は編集 canvas として sunken へ沈め、
+   viewer well・ruler と同じ「計測・編集面」の語彙に揃える。
+   layer 名列(head)は panel のまま残り、明度差で分かれる */
+body.variant-current .tl-rows { background: var(--bg-sunken); }
+body.variant-current .tl-row .track { background: transparent; }
+/* tab strip は seg control と同じ「暗い受け皿 + 明るい選択面」に揃える。
+   strip 自体を一段沈め、active tab を chrome 面へ戻すことで
+   タブ列が一つの操作器として読めるようにする */
+body.variant-current .tabstrip {
+  background: color-mix(in srgb, var(--bg-chrome) 55%, var(--bg-app));
+}
+body.variant-current .tabstrip .tab.active { background: var(--bg-chrome); }
+/* panel 間の splitter を hairline から一段強くし、
+   同色 chrome 帯が横に癒着して見えるのを防ぐ */
+body.variant-current .splitter { background: var(--line-strong); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
