@@ -34,7 +34,7 @@ const pvVec = (pairs, keyed = false, attrs = '') =>
   `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}"${attrs} title="X/Y — drag to scrub">${pairs.map(([v, u]) =>
     `<span class="pv-v"><span class="pv-vn">${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`).join('')}</span>`;
 const pvRead = (inner, attrs = '') =>
-  `<span class="p-value pv-read"${attrs}>${inner}</span>`;
+  `<span class="p-value pv-read"${attrs}><span>${inner}</span></span>`;
 /* 値セルへの書き戻し。pv-vec は X/Y の .pv-vn を個別に更新し、
    単一値は従来どおり textContent を置き換える。
    playhead 追従と viewer ドラッグの readout が共用する。 */
@@ -192,7 +192,7 @@ const tlTrackCell = (r, env) => {
       ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
       : '';
     return `<div class="tl-row ${r.cls}${barCls}" data-ctx="layer"><div class="track">
-      <div class="layer-bar ${TL_BAR_T[l.kind]}${barCls}
+      <div class="layer-bar ${TL_BAR_T[l.kind]}${barCls}"
            style="left:${env.t2p(l.in)}%;width:${env.t2p(dur)}%;--lb:var(--label-${l.label})">
         ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
         ${l.kind === 'a' ? env.waveformSvg()
