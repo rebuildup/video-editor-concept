@@ -69,7 +69,7 @@ const footageMediaRow = (it, { selected = false, meta = '', attrs = '' } = {}) =
 const pselectCard = (it, { showSpec = false } = {}) =>
   `<div class="pselect">
     <span class="thumb${it.kind === 'footage' ? ' art' : ''}" style="width:64px;height:36px">${thumbArt(it.kind, it.thumb)}</span>
-    <span class="meta"><span class="pname">${it.name}</span><span class="pmeta">${it.type} · ${it.size} · ${it.duration}</span>${showSpec && it.spec ? `<span class="pspec">${it.spec}</span>` : ''}</span>
+    <span class="meta"><span class="pname">${it.name}</span><span class="pmeta">${it.type} · ${it.size} · ${it.duration}</span>${showSpec && it.spec ? `<span class="pspec" title="${it.spec}">${it.spec}</span>` : ''}</span>
   </div>`;
 
 /* ---------- timeline rows ----------
@@ -102,7 +102,12 @@ const tlBuildRows = (layers, collapsed = false) => {
     const l = collapsed && l0.groups
       ? { ...l0, groups: l0.groups.map(g => ({ ...g, open: false })) }
       : l0;
-    rows.push({ type: 'layer', l, cls: TL_ROW_H[l.kind] });
+    /* groupsOpen は「この描画で prop 行が実際に出ているか」を表す。
+       collapsed 時に元データの open をそのまま参照すると、prop 行が
+       無いのに bar の集約 keyframe も消え、keyframe がどこにも
+       表示されない(review の折りたたみ状態で実測)。 */
+    rows.push({ type: 'layer', l, cls: TL_ROW_H[l.kind],
+      groupsOpen: !collapsed && (l.groups || []).some(g => g.open) });
     if (collapsed) return;
     (l.groups || []).forEach(g => {
       rows.push({ type: 'group', l, g, cls: 'h-s' });
@@ -132,9 +137,10 @@ const tlOpCol = (icon, on, title, cls) =>
 const tlLayerOps = (l, env) => {
   const v2 = !!(env && env.currentV2);
   const na = (has) => (v2 && !has) ? 'na' : '';
+  const soloCol = `<span class="opcol${l.solo ? ' on' : ''}${env && env.soloActive && !l.solo ? ' muted' : ''}" title="${l.solo ? 'Clear Solo' : `Solo ${l.name}`}" data-solo-layer="${l.name}"><svg><use href="icons.svg#i-solo"/></svg></span>`;
   return `<span class="ops">
   ${tlOpCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
-  ${tlOpCol('i-solo', !!l.solo, 'Solo')}
+  ${soloCol}
   ${tlOpCol('i-lock', !!l.lock, l.lock ? 'Unlock layer' : 'Lock layer')}
   ${tlOpCol('i-shy', !!l.shy, 'Shy')}
   ${v2 ? '<i class="opsep"></i>' : ''}
@@ -168,39 +174,61 @@ const tlIodsCell = (l, env) => {
   </span>`;
 };
 
+/* solo 中は対象外の layer とその子行を減光する。viewer が solo 層だけを
+   映しているのに timeline が全層を同強度で並べると、どれが生きているか
+   読めない(§1.15 / Issue #359)。 */
+const rowSoloCls = (l, env) =>
+  env && env.soloActive && !l.solo ? ' solo-muted' : '';
+const rowSoloedCls = (l) => l.solo ? ' soloed' : '';
+
 const tlHeadCell = (r, env) => {
   if (r.type === 'layer') {
     const l = r.l;
-    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}" data-ctx="layer"><div class="head" style="width:100%">
-      <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
+    const open = !!r.groupsOpen;
+    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}${rowSoloCls(l, env)}${rowSoloedCls(l)}" data-ctx="layer"><div class="head" style="width:100%">
+      <span class="twirl${open ? ' open' : ''}">${svgIcon(open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
       <span class="lname" title="${l.name}">${lDisp(l)}</span>${tlLayerOps(l, env)}${tlXferOps(l, env)}${env.signalIA ? '' : tlIodsCell(l, env)}</div></div>`;
   }
   if (r.type === 'group')
-    return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
+    return `<div class="tl-row h-s${rowSoloCls(r.l, env)}" data-ctx="group"><div class="head"><span style="width:18px"></span>
       <span class="twirl${r.g.open ? ' open' : ''}">${svgIcon(r.g.open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="pname">${r.g.name}</span></div></div>`;
   if (r.type === 'prop')
-    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
+    return `<div class="tl-row ${r.cls}${rowSoloCls(r.l, env)}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
       <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
       <span class="pname">${r.p.name}</span><span class="pval">${env.tlPropValue(r.l, r.p)}</span></div></div>`;
+};
+
+/* layer bar に出す集約 keyframe。layer 自身の kf が無い場合
+   (Title のように prop 側だけが keyframe を持つ)、展開 prop の時刻を
+   集約する。折りたたみ時に keyframe がどこにも出ない不整合を防ぐ。 */
+const tlBarKeyframes = (l, env) => {
+  if (l.kf) return l.kf;
+  const times = new Set();
+  (l.groups || []).forEach(g => g.props.forEach(p => (p.kf || []).forEach(t => times.add(t))));
+  const end = env.timeEnd || 4;
+  return [...times].sort((a, b) => a - b).map(t => ({ p: t / end }));
 };
 
 const tlTrackCell = (r, env) => {
   if (r.type === 'layer') {
     const l = r.l, dur = l.out - l.in;
     const barCls = `${l.cls ? ' ' + l.cls : ''}${l.kind === 'n' ? ' null' : ''}${l.vis === 0 ? ' dim' : ''}`;
-    const groupsOpen = env.currentV2 && (l.groups || []).some(g => g.open);
+    /* r.groupsOpen は描画中の行モデルが決める。collapsed 時に元データの
+       open を見ると、prop 行が無いのに bar の keyframe まで消える。 */
+    const groupsOpen = env.currentV2 && !!r.groupsOpen;
     /* current v2: keyframe の集約 diamond は「その layer の keyframe が
        どこにも展開表示されていない」時だけ bar に出す。
        group が 1 つでも開いていれば prop row が keyframe を
        持つので、bar 側は二重表示を避けて畳む。
        groups を持たない layer は常に bar 集約で示す。
        variant は従来どおり groups 無しの layer にだけ出す。 */
-    const kf = (l.kf && (env.currentV2 ? !groupsOpen : !l.groups))
-      ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
+    const barKf = tlBarKeyframes(l, env);
+    const kf = (barKf.length && (env.currentV2 ? !groupsOpen : !l.groups))
+      ? barKf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
       : '';
-    return `<div class="tl-row ${r.cls}${barCls}" data-ctx="layer"><div class="track">
+    return `<div class="tl-row ${r.cls}${barCls}${rowSoloCls(l, env)}${rowSoloedCls(l)}" data-ctx="layer"><div class="track">
       <div class="layer-bar ${TL_BAR_T[l.kind]}${barCls}"
            style="left:${env.t2p(l.in)}%;width:${env.t2p(dur)}%;--lb:var(--label-${l.label})">
         ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
@@ -226,11 +254,11 @@ const tlTrackCell = (r, env) => {
       ? Math.min(gi, r.p.kf.length - 1)
       : r.p.kf.reduce((bi, t, i) =>
           Math.abs(t - env.playheadT) < Math.abs(r.p.kf[bi] - env.playheadT) ? i : bi, 0);
-    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="track">${r.p.kf.map((t, i) =>
+    return `<div class="tl-row ${r.cls}${rowSoloCls(r.l, env)}" data-ctx="prop"><div class="track">${r.p.kf.map((t, i) =>
       `<div class="kfd${i === selI ? ' sel' : ''}" data-ctx="kf" style="left:${env.t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
   }
   const ctx = r.type === 'group' ? 'group' : 'prop';
-  return `<div class="tl-row ${r.cls}" data-ctx="${ctx}"><div class="track"></div></div>`;
+  return `<div class="tl-row ${r.cls}${rowSoloCls(r.l, env)}" data-ctx="${ctx}"><div class="track"></div></div>`;
 };
 
 /* ruler の major/minor tick と comp marker。env は tlEnv と同じ。 */

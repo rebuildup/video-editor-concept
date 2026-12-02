@@ -779,12 +779,7 @@ ${CURRENT_V2 ? panelHead('Scopes', panelMenuBtn) : '<div class="tabstrip"><div c
     <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
     <div class="scope-plot square">
       <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
-        <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
-        <circle cx="50" cy="50" r="30" fill="none" stroke="var(--line-hairline)"/>
-        <circle cx="50" cy="50" r="20" fill="none" stroke="var(--line-hairline)"/>
-        <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
-        <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
-        <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
+        ${STRATA_SCOPE_VECTOR_GRID()}
         ${STRATA_SCOPE_VECTOR()}
       </svg>
 
@@ -814,8 +809,6 @@ ${CURRENT_V2 ? panelHead('Scopes', panelMenuBtn) : '<div class="tabstrip"><div c
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:26px;width:100%;height:100%">
         ${[0,20,40,60,80,100].map(v =>
           `<line x1="0" y1="${v}" x2="100" y2="${v}" stroke="var(--line-hairline)"/>`).join('')}
-        ${[0,25,50,75,100].map(x =>
-          `<line x1="${x}" y1="0" x2="${x}" y2="100" stroke="var(--line-hairline)"/>`).join('')}
         ${STRATA_SCOPE_PARADE()}
       </svg>
       <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
@@ -840,25 +833,26 @@ ${CURRENT_V2 ? panelHead('Render Queue', panelMenuBtn) : '<div class="tabstrip">
   <div class="li"><span class="status-dot ok"></span><span class="fname">Title_Sequence</span><span class="fstate">Done</span><span class="fdur">H.264</span></div>
   <div class="li"><span class="status-dot warning"></span><span class="fname">Lower_Third</span><span class="fstate">Queued</span><span class="fdur">ProRes</span></div>
   ${CURRENT_V2
-    ? `<div class="li" style="height:auto;flex-direction:column;align-items:stretch;gap:2px;padding-top:var(--space-1);padding-bottom:var(--space-1)">
+    ? `<div class="li selected" style="height:auto;flex-direction:column;align-items:stretch;gap:3px;padding-top:var(--space-1);padding-bottom:var(--space-1)">
     <span style="display:flex;align-items:center;gap:var(--space-1)">
       <span class="status-dot info"></span><span class="fname">Social_Cut</span>
       <span class="fstate">Rendering 65%</span><span class="fdur">H.264</span>
     </span>
-    <span class="progress"><i style="width:65%"></i></span>
+    <span class="progress" style="height:4px"><i style="width:65%"></i></span>
   </div>`
     : `<div class="li" style="flex-direction:column;align-items:stretch;height:auto;padding:var(--space-2)">
     <div class="row"><span class="status-dot info"></span><span class="fname">Social_Cut</span><span class="fstate">Rendering 65%</span><span class="fdur">H.264</span></div>
     <div class="progress" style="margin-top:var(--space-1)"><i style="width:65%"></i></div>
   </div>`}
   <div class="row" style="margin-top:var(--space-2);padding:0 var(--space-2)">
-    <button class="btn primary"><svg><use href="icons.svg#i-render"/></svg>Render</button>
-    <button class="btn"><svg><use href="icons.svg#i-plus"/></svg>Add</button>
+    <button class="btn primary"><svg><use href="icons.svg#i-pause"/></svg>Pause</button>
+    <button class="btn"><svg><use href="icons.svg#i-close"/></svg>Cancel</button>
   </div>
-  <!-- Output module: 書き出しの設定。queue の下に何があるかを説明し、
-       カラムの下端を締める -->
-  <div class="section" style="margin-top:${CURRENT_V2 ? 'auto' : 'var(--space-4)'};${CURRENT_V2 ? 'padding-top:var(--space-3);' : ''}border-top:1px solid var(--line-hairline);border-bottom:none">
-    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Output Module</span></div>
+  <!-- Output module: 選択中 job の設定であることを head で明示し、
+       queue 行の選択と対応させる。余白は queue 直下に詰め、
+       残りは spacer で foot へ送る。 -->
+  <div class="section" style="margin-top:${CURRENT_V2 ? 'var(--space-3)' : 'var(--space-4)'};${CURRENT_V2 ? 'padding-top:var(--space-2);' : ''}border-top:1px solid var(--line-hairline);border-bottom:none">
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Output Module</span>${CURRENT_V2 ? '<span class="num">Social_Cut</span>' : ''}</div>
     <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Format</span>${pvChoice('H.264')}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span>${pvNum('1920×1080')}</div>
@@ -867,6 +861,7 @@ ${CURRENT_V2 ? panelHead('Render Queue', panelMenuBtn) : '<div class="tabstrip">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Audio</span>${pvChoice('AAC 48k')}</div>
     </div>
   </div>
+  <div style="flex:1"></div>
   <!-- Render Queue は末尾で締める。列の途中で切れたままだと、
        残りが「設計の空き」ではなく「脱落」に見える -->
   <div class="panel-foot">
@@ -922,6 +917,34 @@ ${CURRENT_V2 ? panelHead('Info', panelMenuBtn) : '<div class="tabstrip"><div cla
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Spec</span>${pvRead(PSEL.spec || '—')}</div>
     </div>
   </div>` : ''}
+</div>`;
+
+/* Review stage の右カラム。Info / Project Item をそのまま複製すると
+   左の Project rail・statusbar と同じ情報が並び、確認画面固有の価値が
+   無くなる(§1.15 / Issue #361)。ここでは既存の marker と work area を
+   「確認のための操作」として示す。新しい承認・コメント機能は足さない。 */
+const reviewPanel = `
+${CURRENT_V2 ? panelHead('Review', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Review</div></div>'}
+<div class="panel-body">
+  <div class="section">
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Markers</span><span class="num">${COMP_MARKERS.length}</span></div>
+    <div class="s-body" style="padding:0">
+      ${COMP_MARKERS.map((m, i) => `<button class="li review-marker" data-marker-t="${m.t}" title="Go to ${m.label} · ${axisLabel(m.t)}">
+        <span class="mdot"></span>
+        <span class="mindex">${String(i + 1).padStart(2, '0')}</span>
+        <span class="mname">${m.label}</span>
+        <span class="mtime num">${axisLabel(m.t)}</span>
+      </button>`).join('')}
+    </div>
+  </div>
+  <div class="section" style="margin-top:var(--space-3)">
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Work Area</span></div>
+    <div class="s-body">
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">In</span>${pvRead(axisLabel(WA_IN))}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Out</span>${pvRead(axisLabel(WA_OUT))}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvRead(axisLabel(WA_OUT - WA_IN))}</div>
+    </div>
+  </div>
 </div>`;
 
 /* タイムラインの content model。
@@ -990,6 +1013,10 @@ if (SOLO_NAME) {
   const soloLayer = LAYERS.find(l => l.name === SOLO_NAME);
   if (soloLayer) soloLayer.solo = 1;
 }
+/* solo は排他状態。viewer・timeline bar・panel head の操作が
+   同じ 1 つの事実を参照する(§1.15 / Issue #359)。 */
+const SOLO_ACTIVE = LAYERS.some(l => l.solo);
+const SELECTED_LAYER = LAYERS.find(l => l.cls === 'selected') || LAYERS[0];
 const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec);
 
 /* ROWS は ui-kit の tlBuildRows が組む。head 列と track 列が共有する
@@ -1016,6 +1043,7 @@ const TLENV = {
   layerMarkers: LMARKERS ? LAYER_MARKERS : [],
   graphSelIdx: (l, p) => TL_PROP_KEYS[l.name]?.[p.name] ? graphSelIdx() : null,
   playheadT: PLAYHEAD_T, currentV2: CURRENT_V2, signalIA: SIGNAL_IA.has(VARIANT),
+  soloActive: SOLO_ACTIVE,
   timeEnd: TIME_END, axisLabel, iodT, compMarkers: COMP_MARKERS,
 };
 const ROWS = tlBuildRows(LAYERS);
@@ -1024,7 +1052,10 @@ const tlCore = (graph = false, collapsed = false) => {
   const rows = collapsed ? tlBuildRows(LAYERS, true) : ROWS;
   return `
   <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${graph || (!TLXFER && !TLIODS) ? '' : ' tl-wide'}" style="flex:1;min-height:0">
-    <div class="tl-ruler"><div class="tl-corner"></div>
+    <div class="tl-ruler"><div class="tl-corner">${CURRENT_V2 && !graph ? `
+      <div class="tl-colhead" title="Layer switches · Transform controls">
+        <span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span>
+      </div>` : ''}</div>
       <div class="tl-ticks">
         ${tlRulerTicks(TLENV)}
         <div class="workarea" style="left:${t2p(WA_IN)}%;right:${100 - t2p(WA_OUT)}%;top:0"></div>
@@ -1047,7 +1078,7 @@ const tlCore = (graph = false, collapsed = false) => {
       <span class="num">${GRAPH_PROPS[propKey].pts.length} keyframes</span>` : `
       <button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
       <button class="btn sm${TLXFER ? ' active' : ''}" data-tlxfer aria-pressed="${TLXFER}" title="Transfer controls"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
-      <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In/Out/Duration/Stretch"><svg><use href="icons.svg#i-time"/></svg>IODS</button>
+      <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In / Out / Duration / Stretch"><svg><use href="icons.svg#i-time"/></svg>Timing</button>
       ${SIGNAL_IA.has(VARIANT) && TLIODS ? `<span class="num iods-read" title="Selected layer timing">${(() => { const sl = LAYERS.find(l => l.cls === 'selected'); return sl ? `${lDisp(sl)} ${iodT(sl.in)}–${iodT(sl.out)} · ${iodT(sl.out - sl.in)} · ${sl.stretch ?? 100}%` : ''; })()}</span>` : ''}`}
       <span class="num">Frame Render Time: 13ms</span>
       <span class="num">Work Area ${axisLabel(WA_IN)}–${axisLabel(WA_OUT)}</span>
@@ -1106,6 +1137,7 @@ const timeline = (graph = false, collapsed = false, fluid = false) => {
   <div class="panel-head" style="flex:none">
     <span class="title">Timeline</span>
     ${transport}
+    ${SIGNAL_IA.has(VARIANT) ? `<button class="icon-btn sm solo-btn${SOLO_ACTIVE ? ' active' : ''}" data-solo aria-pressed="${SOLO_ACTIVE}" title="${SOLO_ACTIVE ? `Clear Solo (${SOLO_NAME || 'layer'})` : `Solo ${SELECTED_LAYER.name}`}"><svg><use href="icons.svg#i-solo"/></svg></button>` : ''}
     <div class="seg" style="margin-left:var(--space-2)">
       <button class="${!graph ? 'active' : ''}">Layers</button>
       <button class="${graph ? 'active' : ''}"><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
@@ -1369,8 +1401,8 @@ const graphEditor = () => {
           <button class="mitem" data-gopt="gwave"><span class="check-slot">${GWAVE ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Show Audio Waveforms</span></button>
         </span>
       </span>
-      <button class="btn sm${GPROPS ? ' active' : ''}" data-gprops aria-pressed="${GPROPS}" title="Show properties">Props</button>
-      <button class="btn sm${GZOOM ? ' active' : ''}" data-gazoom aria-pressed="${GZOOM}" title="Auto-zoom graph height">Auto-Z</button>
+      <button class="btn sm${GPROPS ? ' active' : ''}" data-gprops aria-pressed="${GPROPS}" title="Show properties">Properties</button>
+      <button class="btn sm${GZOOM ? ' active' : ''}" data-gazoom aria-pressed="${GZOOM}" title="Auto-zoom graph height">Auto-Zoom</button>
     </div>` : `
     <div class="g-nav">
       <button class="btn sm icon" data-ksel="-1" title="Previous keyframe"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
@@ -1387,15 +1419,27 @@ const graphEditor = () => {
         </span>
       </span>
       <button class="btn sm icon${graphInterp() === 'ease' ? ' active' : ''}" data-gease aria-pressed="${graphInterp() === 'ease'}" title="Easy Ease selected keyframe"><svg><use href="icons.svg#i-ease"/></svg></button>
-      <button class="btn sm${GPROPS ? ' active' : ''}" data-gprops aria-pressed="${GPROPS}" title="Show properties">Props</button>
-      <button class="btn sm${GZOOM ? ' active' : ''}" data-gazoom aria-pressed="${GZOOM}" title="Auto-zoom graph height">Auto-Z</button>
+      <button class="btn sm${GPROPS ? ' active' : ''}" data-gprops aria-pressed="${GPROPS}" title="Show properties">Properties</button>
+      <button class="btn sm${GZOOM ? ' active' : ''}" data-gazoom aria-pressed="${GZOOM}" title="Auto-zoom graph height">Auto-Zoom</button>
     </div>`;
 
   return `
   <div class="graph" style="flex:1;position:relative;--gcol:var(--label-${prop.label || 1})">
     ${graphNav}
-    ${GPROPS ? `<div class="g-props">${Object.entries(GRAPH_PROPS).map(([k, p]) =>
-      `<span class="gp${k === propKey ? ' sel' : ''}" data-gp="${k}" title="${p.layer} · ${p.group} · ${p.name}"><span class="gp-name">${p.name}</span><span class="gp-val">${Math.round(propValueAt(k, PLAYHEAD_T))}${p.unit}</span></span>`).join('')}</div>` : ''}
+    ${CURRENT_V2 ? `
+    <!-- 左 gutter は値目盛の左に大きな空きが残っていた。ここを graph の
+         チャンネル一覧(対象 prop と現在値)に使い、plot の dead space を
+         「切り替え操作」へ変える(§1.15 / Issue #361)。 -->
+    <div class="g-channels" role="list" aria-label="Graph channels">
+      ${Object.entries(GRAPH_PROPS).map(([k, p]) =>
+        `<button class="gc${k === propKey ? ' sel' : ''}" data-gp="${k}" role="listitem"
+          title="${p.layer} · ${p.group} · ${p.name}">
+          <span class="gc-dot" style="--gc:var(--label-${p.label || 1})"></span>
+          <span class="gc-name">${p.name}</span>
+          <span class="gc-val">${Math.round(propValueAt(k, PLAYHEAD_T))}${p.unit}</span>
+        </button>`).join('')}
+    </div>` : (GPROPS ? `<div class="g-props">${Object.entries(GRAPH_PROPS).map(([k, p]) =>
+      `<span class="gp${k === propKey ? ' sel' : ''}" data-gp="${k}" title="${p.layer} · ${p.group} · ${p.name}"><span class="gp-name">${p.name}</span><span class="gp-val">${Math.round(propValueAt(k, PLAYHEAD_T))}${p.unit}</span></span>`).join('')}</div>` : '')}
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
       ${GWAVE ? `<div class="g-wave">${waveformSvg()}</div>` : ''}
@@ -1435,10 +1479,10 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>${FPS} fps</span><span>1920×1080</span>${CURRENT_V2 ? `<span>Preview: ${VZOOM ? `${VZOOM}%` : 'Fit'}</span>` : '<span>Preview: Fit</span>'}<span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : ''}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">IODS Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : ''}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">Timing Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
-  <span>Selection: Text — Title</span>
+  <span>Selection: ${stage === 'finish' ? 'Social_Cut' : 'Text — Title'}</span>
 </div>`;
 
 function stageComposite(){
@@ -1494,7 +1538,7 @@ function stageReview(){
       ${compTabs}${viewer(false)}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel review-side" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>
+    <div class="right panel review-side" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${reviewPanel}</div>
   </div>
   <div class="splitter v"></div>
   <div class="panel" style="height:320px;flex:none">
@@ -1542,9 +1586,9 @@ function stageWorkbenchReview(){
     wbCenter(`${compTabs}${viewer(false)}`,
       `<div class="panel" style="height:320px;flex:none">
         <div class="panel-head"><span class="title">Timeline — review</span></div>
-        ${tlCore(false)}
+        ${tlCore(false, CURRENT_V2)}
       </div>`),
-    `<div class="right panel review-side" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>`);
+    `<div class="right panel review-side" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${reviewPanel}</div>`);
 }
 
 /* deck variant — §1.15 構成案「上段ステージ + 下段計器帯」。
@@ -1608,7 +1652,7 @@ function stageDeckReview(){
       <div class="panel-head" style="flex:none"><span class="title">Timeline — review</span></div>
       ${tlCore(false, CURRENT_V2)}
     </div>`,
-    `<div class="panel review-side" style="width:320px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>`)}
+    `<div class="panel review-side" style="width:320px;flex:none">${previewPanel}<div class="panel-divider"></div>${reviewPanel}</div>`)}
   </div>${statusbar}`;
 }
 
@@ -1689,6 +1733,17 @@ document.querySelectorAll('[data-tlxfer]').forEach(b =>
   b.addEventListener('click', () => nav({ tlxfer: TLXFER ? '0' : '' })));
 document.querySelectorAll('[data-tliod]').forEach(b =>
   b.addEventListener('click', () => nav({ tliod: TLIODS ? '0' : '' })));
+/* solo は排他。transport のボタンは選択 layer、行内の solo はその行を
+   対象にする。同じ layer をもう一度押すと解除する。 */
+const soloedName = () => (LAYERS.find(l => l.solo) || {}).name || '';
+document.querySelector('[data-solo]')?.addEventListener('click', () =>
+  nav({ solo: SOLO_ACTIVE ? '' : SELECTED_LAYER.name }));
+document.querySelectorAll('[data-solo-layer]').forEach(el =>
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    const n = el.dataset.soloLayer;
+    nav({ solo: SOLO_ACTIVE && soloedName() === n ? '' : n });
+  }));
 document.querySelector('[data-unit]')?.addEventListener('click', () => {
   const order = ['timecode', 'frames', 'count', 'feet'];
   const next = order[(order.indexOf(TIME_UNIT) + 1) % order.length];
@@ -1815,6 +1870,8 @@ document.querySelectorAll('[data-gp]').forEach(el =>
 document.getElementById('sel-interp')?.addEventListener('change', e => nav({ interp: e.target.value }));
 document.querySelectorAll('[data-gmode]').forEach(b =>
   b.addEventListener('click', () => nav({ gmode: b.dataset.gmode })));
+document.querySelectorAll('[data-marker-t]').forEach(b =>
+  b.addEventListener('click', () => nav({ t: b.dataset.markerT })));
 document.querySelectorAll('[data-pitem]').forEach(el =>
   el.addEventListener('click', () => nav({ pitem: el.dataset.pitem })));
 document.querySelector('[data-psearch]')?.addEventListener('change', e =>

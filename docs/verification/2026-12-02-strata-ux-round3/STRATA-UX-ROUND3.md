@@ -4,6 +4,8 @@
 
 対象 SHA: branch `347` の HEAD commit(本書を含む。mockup・証跡は同一 working tree で撮影・検証した。PR #363 の head を正とする)。比較の「before」は `a539380`(round 2 採用時点 = focus 構成)を別 worktree で serve して同一 URL 条件で撮影した。
 
+> 訂正(round 4): `before-vs-after-app-review.webp` は before が折りたたみ・after が Title 展開済みという UI 状態の不一致を含む。原因は `stageWorkbenchReview` が current で timeline を展開描画していたコード側の回帰であり、round 3 独立レビューの major 指摘として `2026-12-02-strata-ux-round4/` で解消した。review の正しい比較証跡は round 4 を参照。
+
 ## 構成案の比較(実レンダリング + DOM 実測)
 
 候補は `?variant=focus`(round 2 採用の横配置: Project/EC が上段 455px、timeline が全幅下段)/ `?variant=rails`(Project/EC を stage 全高の side rail、viewer+timeline を中央 column)/ `?variant=deck`(上段 Project+広い viewer、下段 timeline+EC の計器帯)。全て 1600×900・同一 fixture・同一 UI 状態で撮影し、`measurements.json` に計測値を保存した。

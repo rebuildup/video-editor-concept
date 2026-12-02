@@ -881,12 +881,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
               <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
               <div class="scope-plot square">
                 <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
-                  <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line-hairline)"/>
-                  <circle cx="50" cy="50" r="30" fill="none" stroke="var(--line-hairline)"/>
-                  <circle cx="50" cy="50" r="20" fill="none" stroke="var(--line-hairline)"/>
-                  <circle cx="50" cy="50" r="10" fill="none" stroke="var(--line-hairline)"/>
-                  <rect x="46" y="46" width="8" height="8" fill="none" stroke="var(--line-strong)"/>
-                  <path d="M50,2 L50,14 M50,86 L50,98 M2,50 L14,50 M86,50 L98,50" stroke="var(--line-hairline)"/>
+                  <g id="cat-scope-vector-grid"></g>
                   <g id="cat-scope-vector"></g>
                 </svg>
               </div>
@@ -921,11 +916,6 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                   <line x1="0" y1="60" x2="100" y2="60" stroke="var(--line-hairline)"/>
                   <line x1="0" y1="80" x2="100" y2="80" stroke="var(--line-hairline)"/>
                   <line x1="0" y1="100" x2="100" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="0" y1="0" x2="0" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="25" y1="0" x2="25" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="50" y1="0" x2="50" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="75" y1="0" x2="75" y2="100" stroke="var(--line-hairline)"/>
-                  <line x1="100" y1="0" x2="100" y2="100" stroke="var(--line-hairline)"/>
                   <g id="cat-scope-parade"></g>
                 </svg>
                 <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
@@ -1247,6 +1237,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   });
   document.getElementById('cat-scope-vector').innerHTML = window.STRATA_SCOPE_VECTOR();
   document.getElementById('cat-scope-wave').innerHTML = window.STRATA_SCOPE_WAVE();
+  document.getElementById('cat-scope-vector-grid').innerHTML = window.STRATA_SCOPE_VECTOR_GRID();
   document.getElementById('cat-scope-parade').innerHTML = window.STRATA_SCOPE_PARADE();
   document.getElementById('cat-scope-histo').innerHTML = window.STRATA_SCOPE_HISTO();
 
