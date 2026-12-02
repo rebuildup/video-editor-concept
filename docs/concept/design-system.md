@@ -488,6 +488,8 @@ round 3 独立レビューの条件付き PASS を受け、Review 画面の回�
 
 round 4 の証跡は `docs/verification/2026-12-02-strata-ux-round4/` と最終候補の `docs/verification/2026-12-02-strata-final/` を正とする。
 
+長尺 comp・高密度 keyframe・複数レイヤー展開状態での時間軸評価は 2026-12-03 に実施した。track 領域 738px は fixture の comp 尺(3–6 秒)では 123–246px/秒を確保するが、mockup が時間軸 zoom を持たないため comp 尺約 11.5 秒を超えると ruler の major label が衝突し、高密度 keyframe は約 60 秒で diamond の判読限界に達する。これは rails 構成の回帰ではなく mockup の未実装操作に起因する制約であり、head 列・既存の表示操作の有効性は維持される。実測値と評価画像は `docs/verification/2026-12-02-strata-final/STRATA-FINAL.md` 追記検証を正とする。
+
 ## 2. 汎用プリミティブ
 
 デスクトップアプリケーションとして必要な基本部品。すべて Foundations の token と状態規約に従う。
