@@ -1183,6 +1183,50 @@ body.variant-current .tl-foot .btn.active:hover {
   background: var(--bg-hover); border-color: var(--line-strong);
 }
 
+/* ==================== inspector values (§1.15 / Issue #351) ==================== */
+/* keyed の値セルから accent を外す。keyed 状態は stopwatch の
+   key icon が担い、値セルの枠色は focus/hover の面に残す。
+   枠の青は「今キーを打っている欄」と見分けがつかない。 */
+body.variant-current .prop .p-value.keyed {
+  border-color: var(--line-hairline); color: var(--ink-primary);
+}
+/* keyable(未キー)の行は stopwatch に細い diamond を置き、
+   keyed(key icon)・非対象(空)と 3 状態で区別する。
+   編集可能な型(num/vec/choice/text/color)を持つ行だけに出す */
+body.variant-current .ec .prop:has(.p-value:not(.pv-read)) .p-stopwatch::before {
+  content: ""; display: block; width: 7px; height: 7px; margin: auto;
+  border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+body.variant-current .prop .p-stopwatch.on::before { display: none; }
+/* X/Y vector 値。1 つの well の中を hairline で二分し、
+   各側を独立した scrub 面として扱う */
+body.variant-current .prop .p-value.pv-vec { justify-content: stretch; padding: 0; }
+body.variant-current .prop .p-value.pv-vec .pv-v {
+  flex: 1; min-width: 0; display: flex; align-items: center;
+  justify-content: flex-end; gap: 2px; padding: 0 var(--space-1);
+  overflow: hidden; }
+body.variant-current .prop .p-value.pv-vec .pv-v + .pv-v {
+  border-left: 1px solid var(--line-hairline); }
+body.variant-current .prop .p-value.pv-vec .pv-v:hover { background: var(--bg-hover); }
+body.variant-current .prop .p-value.pv-vec .pv-vn {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* read-only の値は枠を持たない。編集可能な well(sunken+border)と
+   並んだ時に「押せない」ことが形で分かる */
+body.variant-current .prop .p-value.pv-read {
+  background: transparent; border-color: transparent;
+  color: var(--ink-secondary); justify-content: flex-end;
+}
+body.variant-current .prop .p-value.pv-read:hover { border-color: transparent; }
+/* section 見出しを一段強くし、effect 行・prop 行との階層を戻す。
+   淡い chrome tint の帯を背にして「まとまりの頭」にする */
+body.variant-current .section > .s-head {
+  background: color-mix(in srgb, var(--bg-chrome) 30%, var(--bg-panel));
+}
+body.variant-current .section > .s-head .title { color: var(--ink-primary); }
+body.variant-current .section > .s-head:hover {
+  background: color-mix(in srgb, var(--bg-chrome) 45%, var(--bg-panel));
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
