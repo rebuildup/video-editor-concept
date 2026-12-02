@@ -40,8 +40,20 @@ const fail = (stage: string, rule: string, detail: string) =>
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 
-for (const stage of ["composite", "animate", "finish", "review"]) {
-  await page.goto(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, { waitUntil: "load" });
+/* §5.4.3: keyframe を打てない property に diamond を出さない。
+   fixture の非対象はこの集合で検査する(編集可否とは別の軸) */
+const NON_KEYABLE_LABELS = new Set([
+  "Source", "In", "Out", "Duration", "Stretch", "Controls", "Method",
+  "Comp", "Track Matte", "Parent", "Color", "Text", "Font", "Fill",
+]);
+
+type Expect = {
+  tag?: string; layer?: string; vsel?: number;
+  graphScoped?: boolean; closed?: string[]; open?: string[];
+};
+
+const check = async (url: string, stage: string, expect: Expect = {}) => {
+  await page.goto(url, { waitUntil: "load" });
   await page.waitForTimeout(300);
 
   const m = await page.evaluate(() => {
@@ -184,10 +196,38 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
       statusSelection: document.querySelector(".statusbar span:last-child")?.textContent?.trim() ?? null,
       frame: box(document.querySelector(".viewer .frame")),
       checker: document.querySelectorAll(".viewer .checker").length,
+      /* §1.16 selection-scoped contracts: inspector・overlay・graph が
+         選択 layer と同じ対象を指すことを DOM から読む */
+      ecName: document.querySelector(".right.panel .effect-head .ename")
+        ?.textContent?.trim() ?? null,
+      vselCount: document.querySelectorAll(".vsel").length,
+      gEmpty: !!document.querySelector(".g-empty"),
+      gcNa: document.querySelectorAll(".gc.na").length,
+      sectionStates: [...document.querySelectorAll(".right.panel .section")].map((s) => ({
+        title: s.querySelector(".s-head .title")?.textContent?.trim() ?? "",
+        open: !s.classList.contains("collapsed"),
+      })),
+      keyableLabels: [...document.querySelectorAll(".prop .p-stopwatch.keyable")]
+        .map((e) => e.closest(".prop")?.querySelector(".p-label")?.textContent?.trim() ?? ""),
+      /* tab の親子角丸: active は上辺だけ丸く、下辺は内容面へ
+         接する矩形。vtabs/etabs は strip の下罫線を ::after の
+         1px の面で受けて内容面と連続させる */
+      tabCorners: [...document.querySelectorAll(".tabstrip")].map((strip) => {
+        const t = strip.querySelector(".tab.active");
+        if (!t) return null;
+        const cs = getComputedStyle(t);
+        const foot = getComputedStyle(t, "::after");
+        return {
+          strip: strip.className,
+          tl: cs.borderTopLeftRadius, tr: cs.borderTopRightRadius,
+          bl: cs.borderBottomLeftRadius, br: cs.borderBottomRightRadius,
+          footH: foot.height,
+        };
+      }).filter((x): x is NonNullable<typeof x> => x !== null),
     };
   });
 
-  facts[stage] = m;
+  facts[`${stage}${expect.tag ? `:${expect.tag}` : ""}`] = m;
 
   /* --- rule: page fits the viewport (no accidental overflow) --- */
   if (m.doc.scrollW > 1600 || m.doc.scrollH > 900)
@@ -276,6 +316,37 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
       if (t.shadow.includes("-2px"))
         fail(stage, "tab-shape", "active tab still carries the underline accent");
     }
+    /* 親子角丸の整合: active tab は上辺だけが丸く、下辺は
+       内容面へ接する矩形。丸みが下辺へ回ると「接続タブ」ではなく
+       浮いたカードになる */
+    for (const t of m.tabCorners ?? []) {
+      if (t.bl !== "0px" || t.br !== "0px")
+        fail(stage, "tab-shape", `${t.strip}: active tab has rounded bottom corners (${t.bl}/${t.br})`);
+      if (/vtabs|etabs/.test(t.strip) && t.footH !== "1px")
+        fail(stage, "tab-shape", `${t.strip}: active tab does not continue into the content surface (foot=${t.footH})`);
+    }
+    /* keyframe affordance は keyable な property にだけ出す。
+       Source/Parent/Text のような非対象へ diamond を出すと
+       「ここでキーを打てる」という誤った affordance になる */
+    for (const label of m.keyableLabels ?? []) {
+      if (NON_KEYABLE_LABELS.has(label))
+        fail(stage, "keyable-affix", `"${label}" shows a keyframe diamond but is not keyframe-able`);
+    }
+    /* 選択 layer の inspector はその layer 名を名乗る */
+    if (expect.layer && m.ecName !== expect.layer)
+      fail(stage, "ec-scope", `inspector header is "${m.ecName}", expected "${expect.layer}"`);
+    /* 選択 layer が viewer に描かれていない時、overlay は出ない */
+    if (expect.vsel !== undefined && m.vselCount !== expect.vsel)
+      fail(stage, "vsel-scope", `viewer selection overlay count ${m.vselCount}, expected ${expect.vsel}`);
+    /* section の段階的展開: 既定 open/shut の契約 */
+    for (const title of expect.closed ?? []) {
+      const s = (m.sectionStates ?? []).find((x: any) => x.title === title);
+      if (s && s.open) fail(stage, "ec-disclosure", `"${title}" should be closed by default`);
+    }
+    for (const title of expect.open ?? []) {
+      const s = (m.sectionStates ?? []).find((x: any) => x.title === title);
+      if (s && !s.open) fail(stage, "ec-disclosure", `"${title}" should be open`);
+    }
     for (const v of m.valueChrome) {
       if (v.border !== "0px")
         fail(stage, "value-chrome", `value cell still has a border (${v.border})`);
@@ -317,22 +388,30 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
   if (m.checker > 0)
     fail(stage, "viewer-alpha", `checkerboard present behind the comp (${m.checker})`);
 
-  /* --- rule: graph editor states its target property and axis units --- */
+  /* --- rule: graph editor states its target property and axis units ---
+     §1.16: 選択 layer に curve が無い時は Title の curve を見せず、
+     scoped の空状態(layer の keyed property 一覧)を出す */
   if (stage === "animate") {
-    if (!m.graphAxis.hasTarget) fail(stage, "graph-target", "no target property shown");
-    if (!m.graphAxis.hasValueAxis) fail(stage, "graph-axis", "no value axis label");
-    if (!m.graphAxis.hasTimeAxis) fail(stage, "graph-axis", "no time axis label");
-    if (m.graphAxis.valueTicks < 3) fail(stage, "graph-axis", `value axis has ${m.graphAxis.valueTicks} ticks`);
-    if (m.graphAxis.timeTicks < 3) fail(stage, "graph-axis", `time axis has ${m.graphAxis.timeTicks} ticks`);
+    if (expect.graphScoped) {
+      if (!m.gEmpty) fail(stage, "graph-scope", "scoped selection still draws a curve");
+      if (m.gcNa === 0) fail(stage, "graph-scope", "scoped selection shows no keyed-property channels");
+    } else {
+      if (m.gEmpty) fail(stage, "graph-scope", "unscoped selection unexpectedly shows the empty state");
+      if (!m.graphAxis.hasTarget) fail(stage, "graph-target", "no target property shown");
+      if (!m.graphAxis.hasValueAxis) fail(stage, "graph-axis", "no value axis label");
+      if (!m.graphAxis.hasTimeAxis) fail(stage, "graph-axis", "no time axis label");
+      if (m.graphAxis.valueTicks < 3) fail(stage, "graph-axis", `value axis has ${m.graphAxis.valueTicks} ticks`);
+      if (m.graphAxis.timeTicks < 3) fail(stage, "graph-axis", `time axis has ${m.graphAxis.timeTicks} ticks`);
 
-    /* --- rule: the graph shares the ruler's time origin --- */
-    if (m.rulerPlayhead && m.graphPlayhead) {
-      const dx = Math.abs(m.rulerPlayhead.x - m.graphPlayhead.x);
-      if (dx > 1)
-        fail(stage, "playhead-align",
-          `ruler playhead x=${m.rulerPlayhead.x} vs graph playhead x=${m.graphPlayhead.x} (Δ${dx})`);
-    } else if (!m.rulerPlayhead || !m.graphPlayhead) {
-      fail(stage, "playhead-align", "ruler or graph playhead is missing");
+      /* --- rule: the graph shares the ruler's time origin --- */
+      if (m.rulerPlayhead && m.graphPlayhead) {
+        const dx = Math.abs(m.rulerPlayhead.x - m.graphPlayhead.x);
+        if (dx > 1)
+          fail(stage, "playhead-align",
+            `ruler playhead x=${m.rulerPlayhead.x} vs graph playhead x=${m.graphPlayhead.x} (Δ${dx})`);
+      } else if (!m.rulerPlayhead || !m.graphPlayhead) {
+        fail(stage, "playhead-align", "ruler or graph playhead is missing");
+      }
     }
   }
 
@@ -360,6 +439,36 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
     const hit = m.selectedNames.some((n) => named.includes(n) || n.includes(named));
     if (!hit)
       fail(stage, "selection", `status bar says "${named}" but the highlighted row is "${m.selectedNames.join(", ")}"`);
+  }
+};
+
+for (const stage of ["composite", "animate", "finish", "review"])
+  await check(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, stage);
+
+/* §1.16: 選択対象ごとの inspector/overlay/graph/section 契約。
+   ?layer= で選択を変え、viewer overlay・EC scope・graph scope・
+   keyable affordance・段階展開が同じ対象を指すことを検査する。
+   旧 variant は §1.15 の構造再現なのでこの pass は current のみ */
+if (V3) {
+  const enc = encodeURIComponent;
+  const cases: [string, Expect][] = [
+    ["composite", { tag: "footage", layer: "Footage — hero_001", vsel: 1 }],
+    ["composite", { tag: "audio", layer: "Audio — VO_take3", vsel: 0 }],
+    ["composite", { tag: "null", layer: "Null — TitleRig", vsel: 0 }],
+    ["composite", { tag: "adjust", layer: "Adjustment — Grade", vsel: 0 }],
+    ["composite", { tag: "vis0", layer: "Shape — Mask_Path", vsel: 0 }],
+    ["composite", { tag: "matte", layer: "Shape — Map Route", vsel: 0 }],
+    ["composite", { tag: "solo-out", vsel: 0, closed: ["Masks", "Effects"] }],
+    ["composite", { tag: "eco", open: ["Masks", "Effects"] }],
+    ["composite", { tag: "ec", closed: ["Transform"] }],
+    ["animate", { tag: "graph-audio", layer: "Audio — VO_take3", vsel: 0, graphScoped: true }],
+    ["animate", { tag: "graph-footage", layer: "Footage — hero_001", vsel: 1, graphScoped: true }],
+  ];
+  for (const [stage, expect] of cases) {
+    const q = expect.layer ? `&layer=${enc(expect.layer)}` : "";
+    const solo = expect.tag === "solo-out" ? `&solo=${enc("Audio — VO_take3")}` : "";
+    const ec = expect.tag === "eco" ? "&eco=mk,fx" : expect.tag === "ec" ? "&ec=tr" : "";
+    await check(`${BASE}/app.html?stage=${stage}${q}${solo}${ec}`, stage, expect);
   }
 }
 

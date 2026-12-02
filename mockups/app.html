@@ -154,10 +154,16 @@ const TOOL = TOOL_ALL.includes(Q.get('tool')) ? Q.get('tool') : 'hand';
 const PLAYING = ['1', 'true'].includes((Q.get('play') || '').toLowerCase());
 /* effect controls の連続量 slider。既定 off。?eslider=1 で数値行に mini slider を出す。 */
 const ESLIDER = ['1', 'true'].includes(Q.get('eslider') || '');
-/* Effect Controls の折りたたみ。?ec=st,tr,mk のように section key を
-   カンマ区切りで指定する。既定は全開。s-head click で toggle。 */
-const EC_ALL = ['st', 'tr', 'mk'];
-const EC_CLOSED = new Set((Q.get('ec') || '').split(',').map(s => s.trim()).filter(k => EC_ALL.includes(k)));
+/* Effect Controls の折りたたみ。既定で開く section は ?ec=key、
+   既定で閉じる詳細 section は ?eco=key で個別に開く。
+   s-head click は現在状態を反転して対応する param へ畳む。 */
+const EC_CLOSED = new Set((Q.get('ec') || '').split(',').map(s => s.trim()).filter(Boolean));
+const EC_OPEN = new Set((Q.get('eco') || '').split(',').map(s => s.trim()).filter(Boolean));
+/* 既定で閉じる(詳細へ段階的に到達する)section の key。
+   これ以外の section key は既定で開く。 */
+const EC_SHUT = new Set(['mk', 'fx']);
+const ecIsOpen = (key) => EC_SHUT.has(key) ? EC_OPEN.has(key) : !EC_CLOSED.has(key);
+const ecClosedCount = () => EC_CLOSED.size + [...EC_SHUT].filter(k => !EC_OPEN.has(k)).length;
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -561,7 +567,7 @@ const viewerMenu = SIGNAL_IA.has(VARIANT) ? `
    tab 名 + close × + dirty dot、右端に lock glyph と panel-menu ≡。
    tab click で ?ctab= を更新し、active tab と URL を一致させる。 */
 const compTabs = `
-<div class="tabstrip">
+<div class="tabstrip vtabs">
   ${CTABS.map(name => `<div class="tab${name === CTAB ? ' active' : ''}${name === 'Lower_Third' ? ' dirty' : ''}" data-ctab="${name}">${name}<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>`).join('')}
   <span class="tspace"></span>
   ${viewerMenu}
@@ -596,9 +602,11 @@ const viewerXf = (t = PLAYHEAD_T) => ({
   dy: propValueAt('positiony', t) - 540,
   rot: AORIENT ? motionAngle(t) : 0,
   fin: VQ !== 'draft',
-  /* solo が 1 つでも立っていれば、作品はその層だけを映す。
-     背景と他の層は消え、viewer は comp の地だけを見せる。 */
-  solo: LAYERS.some(l => l.solo),
+  /* solo / visibility は layer 名で comp-art へ渡す。描画群と layer の
+     対応は comp-art.js 側が持ち、ここでは LAYERS の状態をそのまま渡す。
+     solo が 1 つでも立っていれば作品はその層だけを映す。 */
+  soloName: (LAYERS.find(l => l.solo) || {}).name || '',
+  hidden: LAYERS.filter(l => l.vis === 0).map(l => l.name),
 });
 
 /* viewer は領域いっぱいに広がり、frame はその中で 16:9 に収まる。
@@ -629,15 +637,41 @@ const vselBox = (t = PLAYHEAD_T) => {
   return `left:${(x0 / 1920 * 100).toFixed(2)}%;top:${(y0 / 1080 * 100).toFixed(2)}%;`
        + `width:${((x1 - x0) / 1920 * 100).toFixed(2)}%;height:${((y1 - y0) / 1080 * 100).toFixed(2)}%`;
 };
+/* 選択 overlay は「選択中の layer が viewer に描かれている範囲」だけを
+   示す。comp art の描画群と layer の対応(comp-art.js の LAYER_ART)に
+   合わせ、art を持たない layer(audio・null・adjustment・未描画の
+   shape/precomp)では overlay を出さない。Title は評価 transform を
+   受ける動的対象、footage/lower third は作品に描かれた静的 bounds。 */
+const LAYER_VIEW = {
+  'Text — Title': { dyn: true },
+  'Footage — hero_001': { box: [0, 0, 1920, 1080] },
+  'Shape — Lower Third': { box: [120, 840, 660, 955] },
+};
+const vselStyle = (l, t = PLAYHEAD_T) => {
+  const v = LAYER_VIEW[l.name];
+  if (!v) return '';
+  if (v.dyn) return vselBox(t);
+  const [x0, y0, x1, y1] = v.box;
+  return `left:${(x0 / 1920 * 100).toFixed(2)}%;top:${(y0 / 1080 * 100).toFixed(2)}%;`
+       + `width:${((x1 - x0) / 1920 * 100).toFixed(2)}%;height:${((y1 - y0) / 1080 * 100).toFixed(2)}%`;
+};
 /* view-layout の複数 view では primary(先頭)だけが overlay を持つ。
    vsel は id を持つため 1 箇所にだけ出す。 */
-const vselOverlay = (authoring) => authoring ? `<div class="vsel" id="vsel" style="${vselBox()}">
+const vselOverlay = (authoring) => {
+  /* 選択 layer が viewer に描かれていない(solo 対象外・vis:0)なら
+     overlay を出さない。見えない対象の枠だけが浮くと、overlay が
+     「いま編集している対象」を示さなくなる。 */
+  const l = SELECTED_LAYER;
+  const drawn = !(l.vis === 0) && !(SOLO_ACTIVE && !l.solo);
+  const style = authoring && drawn ? vselStyle(l) : '';
+  return style ? `<div class="vsel" id="vsel" style="${style}">
       <div class="vmove"></div>
       <div class="vrot"></div>
       <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
       <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
       <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
     </div>` : '';
+};
 
 /* guides は comp frame に対する割合で引く。action safe は 90%、
    title safe は 80%、center cross は中央 1 本ずつ。選択枠や keyframe の
@@ -698,7 +732,7 @@ const viewer = (authoring = true) => `
     const frames = Array.from({ length: n }, (_, i) => `<div class="frame"${n === 1 && VZOOM ? ` style="height:${(88 * VZOOM / 100).toFixed(1)}cqh"` : ''}${(n === 1 || i === 0) && authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
       ${i === 0 && authoring && GUIDES ? guidesOverlay() : ''}
       ${i === 0 && authoring && VROI ? '<div class="roi"><span class="roi-tag">ROI</span></div>' : ''}
-      ${i === 0 && authoring && (VPATH || VTAN) ? vpathOverlay() : ''}
+      ${i === 0 && authoring && (VPATH || VTAN) && !GRAPH_SCOPED ? vpathOverlay() : ''}
       ${i === 0 ? vselOverlay(authoring) : ''}
       ${n > 1 ? `<span class="vtag">${labels[i]}</span>` : ''}
     </div>`).join('');
@@ -711,12 +745,15 @@ const viewer = (authoring = true) => `
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
 </div>`;
 
-/* Effect Controls の section。?ec= で閉じた key を指定し、s-head click で
-   toggle する。閉じた section は body を描画しない。 */
-const ecSection = (key, title, body) => {
-  const open = !EC_CLOSED.has(key);
-  return `<div class="section">
-    <div class="s-head" data-ec="${key}"><svg class="twirl${open ? ' open' : ''}" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">${title}</span></div>
+/* Effect Controls の section。開閉は ecIsOpen が担う
+   (既定 open は ?ec=、既定 shut は ?eco= で個別に切替)。
+   CURRENT_V3 以外の variant は §1.15 時点の「全開・?ec= で閉じる」
+   再現を維持する。閉じた section は body を描画しない。 */
+const ecSection = (key, title, body, defOpen) => {
+  const dOpen = CURRENT_V3 ? (defOpen ?? !EC_SHUT.has(key)) : true;
+  const open = CURRENT_V3 ? (dOpen ? !EC_CLOSED.has(key) : EC_OPEN.has(key)) : !EC_CLOSED.has(key);
+  return `<div class="section${open ? '' : ' collapsed'}">
+    <div class="s-head" data-ec="${key}" data-shut="${CURRENT_V3 && !dOpen ? 1 : 0}"><svg class="twirl${open ? ' open' : ''}" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">${title}</span></div>
     ${open ? `<div class="s-body">${body}</div>` : ''}
   </div>`;
 };
@@ -728,7 +765,7 @@ const effectHead = CURRENT_V2 ? `
 <div class="panel-head"><span class="title">Effect Controls</span><span class="spacer"></span>
   <button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>
 </div>` : `
-<div class="tabstrip">
+<div class="tabstrip etabs">
   <div class="tab active">Effect Controls</div>
   <div class="tab">Text</div>
   <div class="tab">Effects</div>
@@ -736,51 +773,122 @@ const effectHead = CURRENT_V2 ? `
   <div class="tab">Info</div>
 </div>`;
 /* §1.16: inspector の property 行は label → keyframe affordance →
-   value の順に読ませる。DOM は従来の 3 要素のまま、見た目の並びは
-   ui.css の flex order が担う(CURRENT_V3 scope)。値セルは枠を持たず、
-   編集可能な面だけ hover/focus で浮かせる。 */
-const propV3 = (label, valueHtml, affix = '') =>
-  `<div class="prop"><span class="p-stopwatch${affix}">${affix ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span><span class="p-label">${label}</span>${valueHtml}</div>`;
+   value の順に読ませる。affordance は keyframe 状態だけを担い、
+   「keyable だが未キー」は細い diamond、「keyable でない」は空白、
+   「keyed」は塗り潰し icon で区別する。値の見た目は type ごとに
+   変え、入力面(数値・vec・text・choice・color)と表示専用 readout
+   (pv-read)を形で分ける。編集できる値だけ .editable を持ち、
+   hover/focus で操作面が現れる。 */
+const inspRow = (label, valueHtml, cls = '', affix = '') =>
+  `<div class="prop${cls ? ` ${cls}` : ''}"><span class="p-stopwatch${affix}">${affix.includes('on') ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span><span class="p-label">${label}</span>${valueHtml}</div>`;
 
-/* Transform は全 layer が共有する骨格。2 次元値は軸ラベル付きの
-   pv-vec、Scale は X/Y 連動(link)を示す。値は選択 layer の種類で
-   keyed / read-only が変わる。 */
-const inspTransformV3 = (l) => {
-  const dyn = l.name === 'Text — Title';
-  const tp = l.groups?.[0]?.props || [];
-  const keyed = (n) => tp.some(p => p.name === n && p.sw) || (dyn && ['Position', 'Scale', 'Opacity'].includes(n));
-  const posV = dyn ? [Math.round(propValueAt('position', PLAYHEAD_T)), Math.round(propValueAt('positiony', PLAYHEAD_T))]
-                   : (tp.find(p => p.name === 'Position')?.v || '960, 540').split(',').map(s => s.trim());
-  const scaleV = dyn ? Math.round(propValueAt('scale', PLAYHEAD_T)) : 100;
-  const opV = dyn ? Math.round(propValueAt('opacity', PLAYHEAD_T)) : 100;
-  const k = (on) => on ? ' on' : '';
-  return ecSection('tr', 'Transform', `
-      ${propV3('Anchor Point', pvVec([['960'], ['540']]))}
-      ${propV3('Position', pvVec([[posV[0]], [posV[1]]], keyed('Position')), k(keyed('Position')))}
-      ${propV3('Scale', pvVec([[`${scaleV}`, '%'], [`${scaleV}`, '%']], keyed('Scale'), '', true), k(keyed('Scale')))}
-      ${propV3('Rotation', pvNum('0', '°'))}
-      ${propV3('Opacity', pvNum(`${opV}`, '%', keyed('Opacity')), k(keyed('Opacity')))}
-      ${propV3('Parent', l.parent ? pvChoice(l.parent) : pvChoice('None'))}`);
+/* mock 上で実際に値を書き換えられる編集面。編集エンジンは持たず、
+   contenteditable で「ここは入力できる」という状態だけを再現する。 */
+const pvE = (txt) => `<span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">${txt}</span>`;
+
+/* LAYERS[].groups[].props の型付き descriptor を inspector の値へ変換する。
+   t: vec|num|pct|choice|text|color|read、keyable:false は keyframe
+   affordance を出さない、ro:true は値を表示専用にする。 */
+const propValue = (p, v, keyed, edit) => {
+  switch (p.t) {
+    case 'vec': {
+      const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
+      return pvVec(pairs, keyed, '', !!p.link, edit);
+    }
+    case 'num': case 'pct': {
+      const unit = p.t === 'pct' ? '%' : (p.u || '');
+      const inner = `${p.sl && ESLIDER ? pslider(p.sl) : ''}${edit ? pvE(v) : v}`;
+      return pvNum(inner, unit, keyed, '', edit);
+    }
+    case 'choice': return pvChoice(v, keyed);
+    case 'text': return pvText(edit ? pvE(v) : v, keyed, '', edit);
+    case 'color': return pvColor(v, v);
+    default: return pvRead(v);
+  }
 };
 
-/* layer の種類ごとの固有 section。inspector は「その対象を編集する
-   ために必要な情報」だけを出し、他 layer と同じ項目の複製にしない。 */
-const inspKindV3 = (l) => {
-  if (l.name === 'Text — Title') return `
-  ${ecSection('st', 'Source Text', `
-      ${propV3('Text', pvText('FIELD NOTES'))}
-      ${propV3('Font', pvChoice('Inter Bold'))}
-      ${propV3('Size', pvNum('96', 'px'))}
-      ${propV3('Fill', pvColor('#e8e9ec', '#E8E9EC'))}`)}
+const inspProp = (p, l) => {
+  /* Text — Title の Transform は playhead 時刻の評価値を出す。
+     curve を持つのはこの layer の Position/Scale/Opacity だけなので、
+     他の layer の同名 property に Title の値を流用しない。 */
+  const dyn = l.name === 'Text — Title' && ['Position', 'Scale', 'Opacity'].includes(p.name);
+  let v = p.v;
+  if (dyn) {
+    if (p.name === 'Position') v = `${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`;
+    else if (p.name === 'Scale') v = `${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%`;
+    else v = `${Math.round(propValueAt('opacity', PLAYHEAD_T))}`;
+  }
+  const keyed = !!(p.kf && p.kf.length) || !!p.sw;
+  const keyable = !!p.keyable;
+  const affix = !keyable || p.ro ? '' : keyed ? ' on' : ' keyable';
+  /* keyframe 可否と編集可否は別の軸。Text/Font のような
+     keyframe 対象でない property も値は編集できる。 */
+  const edit = !p.ro && ['num', 'pct', 'vec', 'text'].includes(p.t);
+
+  return inspRow(p.name, propValue(p, v, keyed, edit), `i3${dyn ? ' dyn' : ''}`, affix);
+};
+
+/* kind 固有の補助 section。値は fixture に存在するものだけを出す。
+   In/Out/Duration はタイムラインの bar と同じ時刻モデルから導く。 */
+const LAYER_SRC = {
+  'Footage — hero_001': 'hero_001.mov', 'Footage — broll_042': 'broll_042.mov',
+  'Audio — VO_take3': 'VO_take3.wav', 'Audio — ambient_loop': 'ambient_loop.mp3',
+  'Precomp — Titles_Seq': 'Titles_Seq', 'Solid — Warm Grade': 'Warm Grade',
+  'Null — TitleRig': 'TitleRig',
+};
+const kindSections = (l) => {
+  const src = LAYER_SRC[l.name];
+  const out = [];
+  if (l.kind === 'v') out.push(ecSection('src', 'Footage', `
+      ${inspRow('Source', pvChoice(src), '', '')}
+      ${inspRow('In', pvRead(axisLabel(l.in)), '', '')}
+      ${inspRow('Out', pvRead(axisLabel(l.out)), '', '')}
+      ${inspRow('Duration', pvRead(axisLabel(l.out - l.in)), '', '')}
+      ${inspRow('Stretch', pvNum(`${pslider(0)}${pvE(`${l.stretch ?? 100}`)}`, '%', false, '', true), '', '')}`));
+  if (l.kind === 'n') out.push(ecSection('rig', 'Rig', `
+      ${inspRow('Controls', pvChoice('Title, Lower Third'), '', '')}
+      ${inspRow('Method', pvChoice('Null Object'), '', '')}`));
+  if (l.kind === 'p' || l.name.startsWith('Precomp')) out.push(ecSection('src', 'Source', `
+      ${inspRow('Comp', pvChoice(src), '', '')}`));
+  if (l.matte) out.push(ecSection('mt', 'Matte', `
+      ${inspRow('Track Matte', pvRead(l.matte), '', '')}`));
+  return out.join('');
+};
+
+/* layer の内容 section。groups の Transform 以外を先に(内容→
+   変換の順)、Transform は最後に置いて Parent 行を内側に足す。
+   既定 open は「内容を理解するのに必要な section」だけで、
+   Masks/Effects のような詳細は既定 shut にして段階的に開く。 */
+const inspSections = (l) => {
+  const groups = [...(l.groups || [])];
+  const tr = groups.findIndex(g => g.name === 'Transform');
+  const ordered = tr >= 0 ? [...groups.filter((_, i) => i !== tr), groups[tr]] : groups;
+  const body = ordered.map((g) => {
+    const isTr = g.name === 'Transform';
+    const primary = !isTr && (l.kind === 't' ? g.name === 'Source Text'
+      : ['g', 'a', 's'].includes(l.kind));
+    const props = g.props.map(p => inspProp(p, l)).join('');
+    const inner = isTr
+      ? `${props}${inspRow('Parent', pvChoice(l.parent || 'None'), '', '')}`
+      : props;
+    return ecSection(isTr ? 'tr' : `g-${g.name.toLowerCase().replace(/\s+/g, '-')}`, g.name, inner, isTr || primary);
+  }).join('');
+  return kindSections(l) + body + (l.name === 'Text — Title' ? titleFx(l) : '');
+};
+
+/* Text — Title の Masks/Effects は fixture の mask/effect 定義から描く。
+   既定 shut の詳細 section。 */
+const titleFx = (l) => `
   ${ecSection('mk', 'Masks', `
       <div class="effect-head" style="padding:0">
         <input type="checkbox" checked><span class="ename">Mask 1</span>
         <span class="spacer"></span>
         <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-mask"/></svg></span>
       </div>
-      ${propV3('Path', pvChoice('Rectangle'))}
-      ${propV3('Opacity', pvNum(`${pslider(100)}100`, '%'))}
-      ${propV3('Expansion', pvNum(`${pslider(0)}0`, 'px'))}`)}
+      ${inspRow('Path', pvChoice('Rectangle'), '', '')}
+      ${inspRow('Opacity', pvNum(`${pslider(100)}${pvE('100')}`, '%', false, '', true), '', '')}
+      ${inspRow('Expansion', pvNum(`${pslider(0)}${pvE('0')}`, 'px', false, '', true), '', '')}`)}
+  ${ecSection('fx', 'Effects', `
   <div class="effect-head">
     <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
     <span class="spacer"></span>
@@ -788,29 +896,8 @@ const inspKindV3 = (l) => {
     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
   </div>
   <div class="prop-row-block">
-    ${propV3('Blurriness', pvNum(`${pslider(24)}12.0`, '', true), ' on')}
-  </div>`;
-  if (l.kind === 'v') return ecSection('src', 'Footage', `
-      ${propV3('Source', pvChoice('hero_001.mov'))}
-      ${propV3('In', pvRead(axisLabel(l.in)))}
-      ${propV3('Out', pvRead(axisLabel(l.out)))}
-      ${propV3('Duration', pvRead(axisLabel(l.out - l.in)))}
-      ${propV3('Stretch', pvNum(`${l.stretch ?? 100}`, '%'))}`);
-  if (l.kind === 'n') return ecSection('rig', 'Rig', `
-      ${propV3('Controls', pvChoice('Title, Lower Third'))}
-      ${propV3('Method', pvChoice('Null Object'))}`);
-  if (l.kind === 'a') return ecSection('aud', 'Audio', `
-      ${propV3('Source', pvChoice('VO_take3.wav'))}
-      ${propV3('Level', pvNum('0', 'dB'))}
-      ${propV3('Pan', pvNum('0'))}`);
-  if (l.name.startsWith('Adjustment')) return ecSection('fx', 'Grade', `
-      ${propV3('Exposure', pvNum(`${pslider(50)}0.0`, 'EV'))}
-      ${propV3('Contrast', pvNum(`${pslider(50)}0`, ''))}
-      ${propV3('Saturation', pvNum(`${pslider(50)}0`, ''))}`);
-  if (l.name.startsWith('Precomp')) return ecSection('src', 'Source', `
-      ${propV3('Comp', pvChoice('Titles_Seq'))}`);
-  return '';
-};
+    ${inspRow('Blurriness', pvNum(`${pslider(24)}${pvE('12.0')}`, '', true, '', true), ' i3', ' on')}
+  </div>`)}`;
 
 const effectControls = () => {
   if (!CURRENT_V3) return `${effectHead}
@@ -859,8 +946,7 @@ const effectControls = () => {
     <span class="spacer"></span>
     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-twirl"/></svg></span>
   </div>
-  ${inspKindV3(l)}
-  ${inspTransformV3(l)}
+  ${inspSections(l)}
 </div>`;
 };
 
@@ -989,56 +1075,93 @@ const reviewPanel = reviewPanelHtml({
    kind: g = graphic 系(text/shape/adjustment/null), v = video, a = audio
    ops : vis / solo / lock / shy / parent / matte — レイヤー行の操作列。
          AE と同じく種類を問わず同じ位置に置く。 */
+/* property の型。timeline の prop row と inspector の値セルは
+   同じこの記述から描く(§1.16: 同一プロパティの意味を共有)。
+   t: vec(2 軸)|num|pct|choice|text|color|read
+   keyable: keyframe を打てるか。false の prop に stopwatch を出さない
+   ro:     読み取り専用(pv-read、編集面を持たない)
+   sw/kf:  keyframe switch と keyframe 時刻(keyed の根拠) */
+const XF = (over = {}) => {
+  /* kf を持つ prop は sw(keyframe switch on)も立てる。
+     timeline の pwatch・Transfer lit 判定は sw を見る。 */
+  const sw = (kf, explicit) => explicit ?? (kf ? 1 : 0);
+  return { name:'Transform', open:!!over.open, props:[
+    { name:'Anchor Point', v:over.anchor ?? '960, 540', t:'vec', keyable:1 },
+    { name:'Position', v:over.pos ?? '960, 540', t:'vec', keyable:1,
+      sw:sw(over.posKf, over.posSw), kf:over.posKf },
+    { name:'Scale', v:over.scale ?? '100%, 100%', t:'vec', keyable:1, link:1,
+      sw:sw(over.scaleKf, over.scaleSw), kf:over.scaleKf },
+    { name:'Rotation', v:over.rot ?? '0', t:'num', u:'°', keyable:1,
+      sw:sw(over.rotKf, over.rotSw), kf:over.rotKf },
+    { name:'Opacity', v:over.opacity ?? '100', t:'pct', keyable:1,
+      sw:sw(over.opKf, over.opSw), kf:over.opKf },
+  ]};
+};
+const AUD = () => ({ name:'Audio', open:false, props:[
+  { name:'Level', v:'0.0', t:'num', u:' dB', keyable:1 },
+  { name:'Pan', v:'0', t:'num', keyable:1 },
+]});
+
 const LAYERS = [
-  { kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4 },
-  { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0 },
-  { kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4 },
+  { kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4,
+    groups:[{ name:'Grade', open:false, props:[
+      { name:'Exposure', v:'0.0', t:'num', u:'EV', keyable:1, sl:50 },
+      { name:'Contrast', v:'0', t:'num', keyable:1, sl:50 },
+      { name:'Saturation', v:'0', t:'num', keyable:1, sl:50 },
+    ]}]},
+  { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0,
+    groups:[{ name:'Vignette', open:false, props:[
+      { name:'Amount', v:'35', t:'num', u:'%', keyable:1, sl:35 },
+      { name:'Midpoint', v:'50', t:'num', u:'%', keyable:1, sl:50 },
+      { name:'Size', v:'60', t:'num', u:'%', keyable:1, sl:60 },
+    ]}]},
+  { kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4,
+    groups:[XF()]},
   { kind:'g', icon:'i-type',  name:'Text — Title', label:1,         cls:'selected', in:0.6, out:3.4,
     parent:'Null — TitleRig',
     groups:[
-      { name:'Transform', open:true, props:[
-        { name:'Anchor Point', v:'960, 540' },
-        { name:'Position', sw:1, kf:[0.6, 1.8, 2.6, 3.4], v:'1,120, 540' },
-        { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'100%' },
-        { name:'Rotation', v:'0°' },
-        { name:'Opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
-      ]},
-      { name:'Text', open:false, props:[
-        { name:'Source Text', v:'FIELD NOTES' }, { name:'Font', v:'Archivo' },
-        { name:'Size', v:'42' }, { name:'Fill', v:'#E8E9EC' },
+      XF({ open:true,
+        posSw:1, posKf:[0.6, 1.8, 2.6, 3.4],
+        scaleSw:1, scaleKf:[0.6, 1.2, 2.0, 2.8, 3.4],
+        opSw:1, opKf:[0.6, 1.0] }),
+      { name:'Source Text', open:false, props:[
+        { name:'Text', v:'FIELD NOTES', t:'text', keyable:0 },
+        { name:'Font', v:'Archivo', t:'choice', keyable:0 },
+        { name:'Size', v:'42', t:'num', u:'px', keyable:1 },
+        { name:'Fill', v:'#E8E9EC', t:'color', keyable:0 },
       ]},
     ]},
   { kind:'g', icon:'i-shape', name:'Shape — Lower Third', label:4,  in:0.4,  out:3.0,
     parent:'Null — TitleRig', kf:[{p:0.4}],
-    groups:[
-      { name:'Transform', open:false, props:[
-        { name:'Anchor Point', v:'960, 540' },
-        { name:'Position', sw:1, kf:[0.4, 1.6], v:'960, 810' },
-        { name:'Scale', v:'100%' }, { name:'Rotation', v:'0°' },
-        { name:'Opacity', v:'100%' },
-      ]},
-    ]},
+    groups:[XF({ pos:'960, 810', posKf:[0.4, 1.6] })]},
   { kind:'g', icon:'i-shape', name:'Shape — Map Route', label:5,    in:0.8,  out:3.6,
-    matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}] },
-  { kind:'g', icon:'i-shape', name:'Shape — Mask_Path', label:6,    in:0.8,  out:3.6, vis:0 },
+    matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}],
+    groups:[XF()]},
+  { kind:'g', icon:'i-shape', name:'Shape — Mask_Path', label:6,    in:0.8,  out:3.6, vis:0,
+    groups:[XF()]},
   { kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', label:7, in:0.2,  out:3.8,
-    kf:[{p:0.2},{p:0.8}] },
+    kf:[{p:0.2},{p:0.8}],
+    groups:[XF()]},
   { kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1,   in:0.2,  out:3.8,
     kf:[{p:0.3,sel:true},{p:0.7}],
     groups:[
-      { name:'Transform', open:true, props:[
-        { name:'Anchor Point', v:'960, 540' },
-        { name:'Position', sw:1, kf:[0.2, 2.2], v:'960, 540' },
-        { name:'Scale', v:'100%' }, { name:'Rotation', v:'0°' },
-        { name:'Opacity', sw:1, kf:[0.2, 1.0], v:'100%' },
-      ]},
+      XF({ open:true,
+        posSw:1, posKf:[0.2, 2.2],
+        opSw:1, opKf:[0.2, 1.0] }),
     ]},
-  { kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1, stretch:50 },
+  { kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1, stretch:50,
+    groups:[XF()]},
   { kind:'g', icon:'i-grid',  name:'Solid — Warm Grade', label:2,   in:0,    out:4, lock:1,
-    kf:[{p:0.5}] },
+    kf:[{p:0.5}],
+    groups:[XF(),
+      { name:'Contents', open:false, props:[
+        { name:'Color', v:'#4A3B2E', t:'color', keyable:0 },
+      ]}]},
   { kind:'a', icon:'i-audio', name:'Audio — VO_take3', label:3,     in:0.2,  out:3.7,
-    kf:[{p:0.6}] },
-  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9, stretch:75 },
+    kf:[{p:0.6}],
+    groups:[AUD()]},
+  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9, stretch:75,
+    groups:[AUD()]},
 ];
 /* Solo は既定状態ではなく操作状態として再現する。通常の composite 画像は
    全層を映し、?solo=<layer name> の時だけ対象層へ solo を立てる。 */
@@ -1064,6 +1187,17 @@ if (CURRENT_V3 && SEL_NAME) {
   }
 }
 const SELECTED_LAYER = LAYERS.find(l => l.cls === 'selected') || LAYERS[0];
+
+/* Graph Editor / motion path の curve は Text — Title の transform
+   だけが fixture を持つ。選択 layer が違う時に Title の curve を
+   そのまま編集対象として見せると、path・graph・direct manipulation が
+   選択と別の対象を編集しているように読める(外部レビュー指摘)。
+   scoped の間は curve を描かず、選択 layer の keyed property を
+   channel 一覧として示す。値を捏造しない。 */
+const GRAPH_SCOPED = CURRENT_V3 && SELECTED_LAYER.name !== GRAPH_PROPS[propKey].layer;
+const layerKeyedProps = (l) => (l.groups || []).flatMap(g =>
+  g.props.filter(p => (p.kf && p.kf.length) || p.sw)
+       .map(p => ({ group: g.name, ...p })));
 const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec);
 
 /* ROWS は ui-kit の tlBuildRows が組む。head 列と track 列が共有する
@@ -1075,7 +1209,12 @@ const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec)
 const TL_PROP_KEYS = { 'Text — Title': { Position:'position', Scale:'scale', Opacity:'opacity' } };
 const tlPropValue = (l, p) => {
   const key = TL_PROP_KEYS[l.name]?.[p.name];
-  if (!key) return p.v || '';
+  if (!key) {
+    /* inspector と同じ prop 記述から表示値を導く。単位は型が担う
+       (pct は %, num は u)ので timeline でも同じ値に見える */
+    const unit = p.t === 'pct' ? '%' : (p.u || '');
+    return `${p.v || ''}${p.t === 'vec' ? '' : unit}`;
+  }
   const v = propValueAt(key, PLAYHEAD_T);
   return key === 'position' ? `${Math.round(v)}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}` : `${Math.round(v)}%`;
 };
@@ -1120,9 +1259,10 @@ const tlCore = (graph = false, collapsed = false) => {
           </div>
         </div>`}
     <div class="tl-foot">
-      ${CURRENT_V2 && graph ? `
+      ${CURRENT_V2 && graph ? (GRAPH_SCOPED ? `
+      <span class="num">${SELECTED_LAYER.name} · curve は mock 未定義</span>` : `
       <span class="num">${GRAPH_PROPS[propKey].layer} · ${GRAPH_PROPS[propKey].group} · ${GRAPH_PROPS[propKey].name}</span>
-      <span class="num">${GRAPH_PROPS[propKey].pts.length} keyframes</span>` : `
+      <span class="num">${GRAPH_PROPS[propKey].pts.length} keyframes</span>`) : `
       <button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
       <button class="btn sm${TLXFER ? ' active' : ''}" data-tlxfer aria-pressed="${TLXFER}" title="Transfer controls"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
       <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In / Out / Duration / Stretch"><svg><use href="icons.svg#i-time"/></svg>Timing</button>
@@ -1190,7 +1330,10 @@ const timeline = (graph = false, collapsed = false, fluid = false) => {
       <button class="${graph ? 'active' : ''}"><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
     </div>
     <span class="spacer"></span>
-    ${graph ? `
+    ${graph ? (GRAPH_SCOPED ? `
+    <span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>
+      <span class="num">${SELECTED_LAYER.name} — curve 未定義</span>
+    </span>` : `
     <span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>
       <select class="gsel" id="sel-prop" title="Graph target property">
         ${Object.entries(GRAPH_PROPS).map(([k,p]) =>
@@ -1203,7 +1346,7 @@ const timeline = (graph = false, collapsed = false, fluid = false) => {
     </div>
     ${SIGNAL_IA.has(VARIANT) ? '' : `<select class="gsel" id="sel-interp" title="Selected keyframe interpolation">
       ${INTERPS.map(i => `<option value="${i}"${i === graphInterp() ? ' selected' : ''}>${i === 'bezier' ? 'Auto Bezier' : i === 'ease' ? 'Ease Ease' : i[0].toUpperCase() + i.slice(1)}</option>`).join('')}
-    </select>`}` : ''}
+    </select>`}`) : ''}
     ${SIGNAL_IA.has(VARIANT) ? '' : `<button class="btn sm${SNAP ? ' active' : ''}" data-snap aria-pressed="${SNAP}"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>`}
     ${tlMenu}
   </div>
@@ -1211,10 +1354,33 @@ const timeline = (graph = false, collapsed = false, fluid = false) => {
 </div>`;
 };
 
+/* 選択 layer に curve が無い時の graph 表示。Title の curve を
+   別対象のものとして見せず、その layer が実際に持つ keyed property
+   を channel 一覧にして「ここで編集できる対象」を示す。
+   curve の形は fixture に無いので描かない(値を捏造しない)。 */
+const graphScoped = (l) => {
+  const keyed = layerKeyedProps(l);
+  return `<div class="graph" style="flex:1;position:relative">
+    <div class="g-channels" role="list" aria-label="Animated properties">
+      ${keyed.length ? keyed.map(p =>
+        `<span class="gc na" role="listitem" title="${l.name} · ${p.group} · ${p.name}">
+          <span class="gc-dot"></span><span class="gc-name">${p.name}</span>
+          <span class="gc-val">${p.v}</span>
+        </span>`).join('')
+      : `<span class="gc na" role="listitem"><span class="gc-name">${l.name} — keyframe を持つ property はありません</span></span>`}
+    </div>
+    <div class="g-plot"><div class="g-empty">
+      <span class="num">${l.name}</span>
+      <span class="g-empty-note">この layer の curve は mock では未定義です。Text — Title を選択すると編集できます。</span>
+    </div></div>
+  </div>`;
+};
+
 /* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
    値軸は対象プロパティの値域、横軸は time(s)。目盛は等間隔で、値ラベルは mono。
    speed mode では縦軸を |dv/dt| に置き換える。 */
 const graphEditor = () => {
+  if (GRAPH_SCOPED) return graphScoped(SELECTED_LAYER);
   const prop = GRAPH_PROPS[propKey];
   const UNIT = prop.unit;
   const owner = LAYERS.find(l => l.name === prop.layer);
@@ -1526,7 +1692,7 @@ const filmstrip = (dur, kind = 'ridge') => {
 const statusbar = `
 <div class="statusbar">
   <span class="num">${axisLabel(PLAYHEAD_T)}</span><span>${FPS} fps</span><span>1920×1080</span>${CURRENT_V2 ? `<span>Preview: ${VZOOM ? `${VZOOM}%` : 'Fit'}</span>` : '<span>Preview: Fit</span>'}<span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : ''}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">Timing Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${CURRENT_V3 ? (ecClosedCount() ? `<span class="aid">EC ${ecClosedCount()} Closed</span>` : '') : (EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : '')}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : '<span class="aid warn">Transfer Off</span>'}${TLIODS ? '' : '<span class="aid warn">Timing Off</span>'}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: ${stage === 'finish' ? 'Social_Cut' : SELECTED_LAYER.name}</span>
@@ -1925,9 +2091,13 @@ document.querySelector('[data-psearch]')?.addEventListener('change', e =>
   nav({ q: e.target.value.trim() }));
 document.querySelectorAll('[data-ec]').forEach(h =>
   h.addEventListener('click', () => {
-    const next = new Set(EC_CLOSED);
+    /* 既定 open の section は ?ec=(closed)、既定 shut は ?eco=(open)
+       へ現在状態を反転して畳む。 */
+    const shut = h.dataset.shut === '1';
+    const setName = shut ? 'eco' : 'ec';
+    const next = new Set(shut ? EC_OPEN : EC_CLOSED);
     if (next.has(h.dataset.ec)) next.delete(h.dataset.ec); else next.add(h.dataset.ec);
-    nav({ ec: [...next].join(',') });
+    nav({ [setName]: [...next].join(','), [shut ? 'ec' : 'eco']: shut ? [...EC_CLOSED].join(',') : [...EC_OPEN].join(',') });
   }));
 document.querySelectorAll('[data-tool]').forEach(b =>
   b.addEventListener('click', () => nav({ tool: b.dataset.tool === 'hand' ? '' : b.dataset.tool })));
@@ -2234,7 +2404,7 @@ if (PLAYING) {
       el.outerHTML = compArt('app', viewerXf(pt));
     });
     const vs = document.getElementById('vsel');
-    if (vs) vs.style.cssText = vselBox(pt);
+    if (vs) vs.style.cssText = vselStyle(SELECTED_LAYER, pt);
     /* motion path の現在地 cursor は path 範囲内の時刻だけに出す。
        初期時刻が範囲外だと要素自体が無いため、tick 側で出し入れする。
        Effect Controls の keyed 値も同じ時刻で更新し、propValueAt に
@@ -2257,12 +2427,16 @@ if (PLAYING) {
       } else if (cur) cur.remove();
     }
     document.querySelectorAll('.prop').forEach(row => {
+      /* v3 inspector の行は .i3 を持ち、うち .dyn は Text — Title の
+         評価値を表示する行だけ。curve を持たない他 layer の同名
+         property に Title の値を流用しない。 */
+      if (row.classList.contains('i3') && !row.classList.contains('dyn')) return;
       const val = row.querySelector('.p-value.keyed');
       if (!val) return;
       const lbl = row.querySelector('.p-label')?.textContent;
       if (lbl === 'Position') writeValue(val, `${Math.round(propValueAt('position', pt))}`, `${Math.round(propValueAt('positiony', pt))}`);
       else if (lbl === 'Scale') writeValue(val, `${Math.round(propValueAt('scale', pt))}`, `${Math.round(propValueAt('scale', pt))}`);
-      else if (lbl === 'Opacity') writeValue(val, `${Math.round(propValueAt('opacity', pt))}%`);
+      else if (lbl === 'Opacity') writeValue(val, `${Math.round(propValueAt('opacity', pt))}`);
     });
     const label = axisLabel(pt);
     if (statusTc) statusTc.textContent = label;

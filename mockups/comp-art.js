@@ -23,10 +23,28 @@
     const xf = o.xf || {};
     const xs = xf.s ?? 1, xo = xf.o ?? 1, xd = xf.dx ?? 0, yd = xf.dy ?? 0,
           rot = xf.rot ?? 0;
-    /* solo: AE と同じく、solo された層以外は作品から消える。
-       背景・ロワーサード・slate は全て非 solo 層なので、
-       solo 中は地だけが残る。vig・grain は仕上げなので残す。 */
-    const bgOp = xf.solo ? 0 : 1, fgOp = xf.solo ? 0 : 1;
+    /* solo / visibility は layer 単位で効く。作品の各描画群がどの
+       layer に属するかをここで対応付け、app が渡す状態
+       (xf.soloName / xf.hidden)で個別に減光する。
+       solo 中は solo された層の描画群だけが残り、vis:0 の層は
+       solo の有無に関わらず消える。音声・null・adjustment の
+       solo では絵を持たない層なので作品は地だけになる。
+       fin(vig・grain)は仕上げの描画群で、それぞれ
+       Adjustment — Vignette / Adjustment — Grade に属する。 */
+    const LAYER_ART = {
+      bg: 'Footage — hero_001', lock: 'Text — Title',
+      lower: 'Shape — Lower Third',
+      vig: 'Adjustment — Vignette', grain: 'Adjustment — Grade',
+    };
+    const soloName = xf.soloName || '';
+    const hidden = xf.hidden || [];
+    const artOp = (key) => {
+      const name = LAYER_ART[key];
+      if (hidden.includes(name)) return 0;
+      if (soloName && name !== soloName) return 0;
+      return 1;
+    };
+    const bgOp = artOp('bg'), lockOp = artOp('lock'), fgOp = artOp('lower');
     /* fin: preview quality。draft では仕上げの grain・vignette を
        省き、status bar の Quality 表記と実際の描画を一致させる。 */
     const fin = xf.fin ?? true;
@@ -67,7 +85,7 @@
       <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer></filter>
   </defs>
 
-  <g opacity="${bgOp}">
+  <g data-art="bg" opacity="${bgOp}">
   <rect width="1920" height="1080" fill="url(#sky-${uid})"/>
   <rect width="1920" height="1080" fill="url(#sun-${uid})"/>
 
@@ -82,7 +100,7 @@
        (Text — Title の Transform)の評価値をそのまま反映する。
        値と絵が別モデルだと、graph が 126% でも絵が 100% のままに
        見える(外部レビューで実測された矛盾)。 -->
-  <g font-family="Inter, -apple-system, sans-serif" opacity="${xo}" transform="${xform}">
+  <g data-art="lock" font-family="Inter, -apple-system, sans-serif" opacity="${(xo * lockOp).toFixed(3)}" transform="${xform}">
     <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
     <text x="134" y="252" fill="#cfd6e2" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
     <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
@@ -95,7 +113,7 @@
   </g>
 
   <!-- ロワーサード -->
-  <g font-family="Inter, -apple-system, sans-serif" opacity="${fgOp}">
+  <g data-art="lower" font-family="Inter, -apple-system, sans-serif" opacity="${fgOp}">
     <rect x="134" y="856" width="6" height="86" fill="#5f8dff"/>
     <text x="166" y="900" fill="#f2f4f8" font-size="42" font-weight="650">Dr. Amara Reyes</text>
     <text x="166" y="936" fill="#98a2b3" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
@@ -105,13 +123,13 @@
        作品の continent に属する情報(エピソード番号)だけを焼き込み、
        timecode や解像度は viewer の chrome に任せる。
        作品を 2 回情報表示しない(どちらが現在の状態か曖昧になる)。 -->
-  <g font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6" opacity="${fgOp}">
+  <g data-art="lower" font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6" opacity="${fgOp}">
     <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
     <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
   </g>
 
-  ${fin ? `<rect width="1920" height="1080" fill="url(#vig-${uid})"/>
-  <rect width="1920" height="1080" filter="url(#grain-${uid})" opacity="0.55"/>` : ''}
+  ${fin ? `<rect data-art="vig" width="1920" height="1080" fill="url(#vig-${uid})" opacity="${artOp('vig')}"/>
+  <rect data-art="grain" width="1920" height="1080" filter="url(#grain-${uid})" opacity="${(0.55 * artOp('grain')).toFixed(3)}"/>` : ''}
 </svg>`;
   };
   global.STRATA_COMP_ART = compArt;

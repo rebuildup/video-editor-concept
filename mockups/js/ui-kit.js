@@ -24,19 +24,21 @@ const pslider = (pct) => (typeof ESLIDER !== 'undefined' && ESLIDER)
    link=true のとき末尾に連動 icon を置いて一括編集を示す。
    pv-read は編集できない値の枠なし readout — すべての値が同じ
    黒い矩形に見えると、編集可能かどうかが形から読めない。 */
-const pvNum = (inner, unit = '', keyed = false, attrs = '') =>
-  `<span class="p-value pv-num${keyed ? ' keyed' : ''}"${attrs}>${inner}${unit ? `<span class="pv-unit">${unit}</span>` : ''}</span>`;
+const pvNum = (inner, unit = '', keyed = false, attrs = '', edit = false) =>
+  `<span class="p-value pv-num${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}"${attrs}>${inner}${unit ? `<span class="pv-unit">${unit}</span>` : ''}</span>`;
 const pvChoice = (inner, keyed = false, attrs = '') =>
   `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${inner}</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span>`;
-const pvText = (inner, keyed = false, attrs = '') =>
-  `<span class="p-value pv-text${keyed ? ' keyed' : ''}"${attrs}>${inner}</span>`;
+const pvText = (inner, keyed = false, attrs = '', edit = false) =>
+  `<span class="p-value pv-text${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}"${attrs}>${inner}</span>`;
 const pvColor = (swatch, label) =>
-  `<span class="p-value pv-color"><span class="pv-swatch" style="background:${swatch}"></span><span class="pv-hex">${label}</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span>`;
-const pvVec = (pairs, keyed = false, attrs = '', link = false) => {
+  `<span class="p-value pv-color editable"><span class="pv-swatch" style="background:${swatch}"></span><span class="pv-hex">${label}</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span>`;
+/* edit=true のとき各軸の数値を contenteditable にし、mockup 上で
+   実際に値を書き換えられる状態を作る(編集エンジンは持たない)。 */
+const pvVec = (pairs, keyed = false, attrs = '', link = false, edit = false) => {
   const cells = pairs.map(([v, u], i) =>
-    `<span class="pv-v" data-ax="${i === 0 ? 'x' : 'y'}"><span class="pv-vn">${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`);
+    `<span class="pv-v" data-ax="${i === 0 ? 'x' : 'y'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`);
   if (link) cells.push(`<span class="pv-link" title="Linked">${svgIcon('i-link', 9)}</span>`);
-  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}"${attrs} title="X/Y — drag to scrub">${cells.join('')}</span>`;
+  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}"${attrs} title="X/Y — drag to scrub">${cells.join('')}</span>`;
 };
 const pvRead = (inner, attrs = '') =>
   `<span class="p-value pv-read"${attrs}><span>${inner}</span></span>`;
@@ -45,14 +47,22 @@ const pvRead = (inner, attrs = '') =>
    playhead 追従と viewer ドラッグの readout が共用する。 */
 const writeValue = (val, ...vals) => {
   const vns = val.querySelectorAll('.pv-vn');
-  if (vns.length) vns.forEach((n, i) => { if (vals[i] !== undefined) n.textContent = vals[i]; });
-  else val.textContent = vals.join(', ');
+  if (vns.length) { vns.forEach((n, i) => { if (vals[i] !== undefined) n.textContent = vals[i]; }); return; }
+  /* .pv-e(編集面)や .pv-unit(単位)を壊さず数値部だけを更新する。
+     textContent 丸ごとの置き換えは span 構造を失わせる。 */
+  const ed = val.querySelector('.pv-e');
+  if (ed) { if (vals[0] !== undefined) ed.textContent = vals[0]; return; }
+  const unit = val.querySelector('.pv-unit');
+  const node = [...val.childNodes].find(n => n.nodeType === 3);
+  if (unit && node) { node.textContent = vals.join(', '); return; }
+  val.textContent = vals.join(', ');
 };
 
-/* prop row。affix|label|value の 3 列 grid は ui.css の .prop が担い、
-   ここでは行の構造だけを組み立てる。affix は 'keyed' | 'blank'。 */
+/* prop row。affix|label|value の 3 列構造は ui.css の .prop が担い、
+   ここでは行の構造だけを組み立てる。affix は 'keyed' | 'keyable' | 'blank'。
+   'keyable' は keyframe を打てるが未キーの行で、細い diamond を出す。 */
 const propRow = (label, valueHtml, affix = 'blank') =>
-  `<div class="prop"><span class="p-stopwatch${affix === 'keyed' ? ' on' : ''}">${affix === 'keyed' ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span><span class="p-label">${label}</span>${valueHtml}</div>`;
+  `<div class="prop"><span class="p-stopwatch${affix === 'keyed' ? ' on' : affix === 'keyable' ? ' keyable' : ''}">${affix === 'keyed' ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span><span class="p-label">${label}</span>${valueHtml}</div>`;
 
 /* ---------- panel heads ---------- */
 const panelHead = (title, controls = '') =>
@@ -203,7 +213,7 @@ const tlHeadCell = (r, env) => {
       <span class="pname">${r.g.name}</span></div></div>`;
   if (r.type === 'prop')
     return `<div class="tl-row ${r.cls}${rowSoloCls(r.l, env)}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
-      <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
+      <span class="pwatch${r.p.sw ? ' on' : env.currentV3 && r.p.keyable ? ' keyable' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
       <span class="pname">${r.p.name}</span><span class="pval">${env.tlPropValue(r.l, r.p)}</span></div></div>`;
 };
 

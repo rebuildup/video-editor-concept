@@ -550,7 +550,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
         </div>
         <div class="splitter h"></div>
         <div class="panel" style="width:296px">
-          <div class="tabstrip">
+          <div class="tabstrip etabs">
             <div class="tab active">Effect Controls <span class="close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
             <div class="tab dirty">Preview</div>
             <div class="tab">Render Queue</div>
@@ -562,7 +562,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
         </div>
         <div class="splitter h"></div>
         <div class="panel" style="flex:1;min-width:0">
-          <div class="tabstrip">
+          <div class="tabstrip vtabs">
             <div class="tab active">Main_Comp</div>
           </div>
           <div class="viewer" style="flex:1;min-height:0">
@@ -679,6 +679,22 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           </div>
           <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
           <div class="g-axis-label g-axis-x">time (s)</div>
+        </div>
+      </div>
+    </div>
+    <div class="spec">
+      <div class="spec-label">graph — scoped channel / empty state(選択 layer に curve が無い時)</div>
+      <div class="specimen flush">
+        <div class="graph" style="height:200px;position:relative">
+          <div class="g-channels" role="list" aria-label="Animated properties">
+            <span class="gc na" role="listitem" title="Footage — hero_001 · Transform · Position"><span class="gc-dot"></span><span class="gc-name">Position</span><span class="gc-val">960, 540</span></span>
+            <span class="gc na" role="listitem" title="Footage — hero_001 · Transform · Opacity"><span class="gc-dot"></span><span class="gc-name">Opacity</span><span class="gc-val">100%</span></span>
+            <span class="gc na" role="listitem"><span class="gc-name">Audio — VO_take3 — keyframe を持つ property はありません</span></span>
+          </div>
+          <div class="g-plot"><div class="g-empty">
+            <span class="num">Footage — hero_001</span>
+            <span class="g-empty-note">この layer の curve は mock では未定義です。Text — Title を選択すると編集できます。</span>
+          </div></div>
         </div>
       </div>
     </div>
@@ -1051,7 +1067,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
               </div>
               <div class="splitter h"></div>
               <div class="center">
-                <div class="tabstrip">
+                <div class="tabstrip vtabs">
                   <div class="tab active">Title_Sequence<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
                   <div class="tab dirty">Lower_Third<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
                   <div class="tab">Social_Cut<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
@@ -1153,11 +1169,11 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                   <div class="section">
                     <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
                     <div class="s-body">
-                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span><span class="p-value pv-num">960, 540</span></div>
-                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value pv-num keyed">1,004, 486</span></div>
-                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value pv-num keyed">109%, 109%</span></div>
-                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span><span class="p-value pv-num">0<span class="pv-unit">°</span></span></div>
-                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span><span class="p-value pv-num keyed">100<span class="pv-unit">%</span></span></div>
+                      <div class="prop"><span class="p-stopwatch keyable"></span><span class="p-label">Anchor Point</span><span class="p-value pv-num pv-vec"><span class="pv-v" data-ax="x"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">960</span></span><span class="pv-v" data-ax="y"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">540</span></span></span></div>
+                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value pv-num pv-vec keyed"><span class="pv-v" data-ax="x"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">1,004</span></span><span class="pv-v" data-ax="y"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">486</span></span></span></div>
+                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value pv-num pv-vec keyed"><span class="pv-v" data-ax="x"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">109</span><i class="pv-unit">%</i></span><span class="pv-v" data-ax="y"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">109</span><i class="pv-unit">%</i></span><span class="pv-link" title="Linked"><svg width="9" height="9"><use href="icons.svg#i-link"/></svg></span></span></div>
+                      <div class="prop"><span class="p-stopwatch keyable"></span><span class="p-label">Rotation</span><span class="p-value pv-num editable"><span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">0</span><span class="pv-unit">°</span></span></div>
+                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span><span class="p-value pv-num keyed"><span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">100</span><span class="pv-unit">%</span></span></div>
                       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value pv-choice editable"><span>Null — TitleRig</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
                     </div>
                   </div>
@@ -1259,18 +1275,21 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     ...over,
   });
 
-  /* property-row specimen — app の Effect Controls と同じ propRow + 型付き値 */
+  /* property-row specimen — app の Effect Controls と同じ propRow + 型付き値。
+     §1.16: keyframe affordance は keyed(key icon)・keyable(細い diamond)・
+     非対象(空白)の 3 状態。値は入力面(editable/pv-e)と表示専用(pv-read)
+     を形で分ける */
   document.getElementById('cat-props').innerHTML = [
-    propRow('Anchor Point', CV2 ? pvVec([['960'], ['540']]) : pvNum('960, 540')),
-    propRow('Position', CV2 ? pvVec([['960'], ['540']], true) : pvNum('960, 540', '', true)),
+    propRow('Anchor Point', CV2 ? pvVec([['960'], ['540']]) : pvNum('960, 540'), 'keyable'),
+    propRow('Position', CV2 ? pvVec([['960'], ['540']], true, '', false, CV3) : pvNum('960, 540', '', true), 'keyed'),
     propRow('Scale', CV3 ? pvVec([['100', '%'], ['100', '%']], false, '', true)
-                      : CV2 ? pvVec([['100', '%'], ['100', '%']]) : pvNum('100%, 100%')),
-    propRow('Rotation', pvNum('0', '°')),
-    propRow('Opacity', pvNum('100', '%')),
-    propRow('Blurriness', pvNum('12.0', 'px', true)),
+                      : CV2 ? pvVec([['100', '%'], ['100', '%']]) : pvNum('100%, 100%'), 'keyed'),
+    propRow('Rotation', pvNum('0', '°'), 'keyable'),
+    propRow('Opacity', pvNum('100', '%'), 'keyed'),
+    propRow('Blurriness', pvNum('12.0', 'px', true), 'keyed'),
     propRow('Tint', pvColor('#e88aa0', '#E88AA0')),
     propRow('Resample', pvChoice('Bilinear')),
-    propRow('Layer Name', pvText('Hero Title')),
+    propRow('Layer Name', pvText('Hero Title', false, '', true)),
     propRow('In Point', pvRead('0:00:00:08')),
   ].join('');
 

@@ -49,7 +49,31 @@
 - **ピル化・カード化**: §1.16 が明示的に要求しない。行は radius 6px の面に留め、メニュー・浮遊面の radius-md 体系を壊さない。
 - **Figma 的な keyframe 廃止**: STRATA の制作モデルは時間変化が中核であり、keyframe affordance を削らない(§6 の注意を維持)。
 
-## 3. 参照の限界
+## 3. 実機観測(2026-12-03 追記)
+
+前稿は既存 baseline 文書の写像のみで、新しい実機観測を含まなかった。今回 Blender 5.2.2(LTS、このマシンに install 済み)を実際に起動して観測した。
+
+### 3.1 観測方法
+
+- `Blender.app` を `--python-expr` 付きで起動し、既定 scene の Cube に frame 1 / frame 30 へ Location の keyframe を 2 点挿入した状態で UI を表示させた
+- 画面全体を `screencapture` で取得し、Vision OCR で panel 名・property 名・値を照合した。画像証跡は `docs/verification/2026-12-03-strata-v16-r2/blender-5.2.2-observation.png`
+- Figma.app も起動を試みたが window が生成されず(サインイン要求と判断)、観測不能として記録する。AE / Cavalry の再観測は行っていない
+
+### 3.2 観測結果
+
+- **Outliner**: `ViewLayer / Scene / Collection / Camera / Cube / Light` の tree で、選択 object は行として識別される。行の選択面は文字色ではなく面の明度差で示される
+- **Properties > Object > Transform**: `Location` / `Rotation` / `Scale` がそれぞれ独立した disclosure 可能なまとまりで、各軸(X/Y/Z)が別フィールドに分かれる。Rotation は `0°`、Scale は `1.000` の単位付き数値、Location は `2 m / -1 m / 0.5 m` と挿入値がそのまま出る
+- **keyframe affordance**: Location の各軸フィールドの脇に keyframe diamond が付き、keyframe を持つ軸は filled、持たない軸は outline の diamond で区別される。「keyframe を打てるが未キー」と「キー済み」が同じ列で読める
+- 値フィールドは枠を持たない面で、単位(m / °)は値の右に従属する
+
+### 3.3 §1.16 への写像
+
+- Blender の「軸ごとの独立フィールド + 単位従属」は STRATA の `pv-vec`(X/Y 面分割 + `pv-unit`)と同じ構造であり、実機でも妥当性を確認した
+- diamond の filled/outline 2 状態は §1.16 の keyed/keyable 区別と同型。STRATA はこれに「keyframe 対象でない property = 空欄」の第 3 状態を加えた(Source / Parent 等)。Blender では transform 以外の property に diamond が出ないことでも同じ区別が確認できる
+- Outliner の選択が面の明度差であることは、§1.16 が左端 bar を廃して面+輪郭へ寄せた判断と一致する
+
+## 4. 参照の限界
 
 - 4 ツールとも公式ドキュメントは pixel 寸法・hex を公開していない(`pro-tool-ui-baseline.md` §0)。本分析は構造・配置・状態の判断に限定し、寸法の正当化には使わない。
 - Figma の W-H 間 lock icon の正確な形状・配置は未確認(§2.5)。STRATA では既存の `i-link` icon を流用した。
+- 今回の実機観測は Blender のみ。Figma は window が得られず未観測、AE / Cavalry は baseline 文書の記述を継続利用する。Blender の観測は transform property に限定され、text/color/choice 型の実機挙動は未確認である。
