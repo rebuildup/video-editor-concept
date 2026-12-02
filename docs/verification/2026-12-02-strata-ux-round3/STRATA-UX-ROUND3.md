@@ -26,7 +26,7 @@
 
 ## 採用内容(current への反映)
 
-- 空間: `current` は workbench 系 stage builder(全高 side rail + 中央 column)を使う。`app.html` の stage 選択で `current` を `wbStages` に接続し、Project 240px / EC 300px を `html[data-variant="current"]` スコープで適用。`?variant=focus` は round 2 構成の再現として baseStages のまま
+- 空間: `current` は workbench 系 stage builder(全高 side rail + 中央 column)を使う。`app.html` の stage 選択で `current` を `wbStages` に接続し、Project 240px / EC 300px と rail 内密度(pselect thumb 56×32・footage thumb 40×24・media 行 36px・panel-body 末尾余白 space-4)を `html[data-variant="current"]` スコープで適用 — 全て評価済みの rails 値であり、`?variant=rails` は current と同一描画になる。`?variant=focus` は round 2 構成の再現として baseStages のまま
 - chrome 階層: toolbar を chrome 面(panel head/tab strip と同じ作業帯)、statusbar を panel 面(読み取り帯)へ移し、menubar(app 面)との 3 段差を明確化。3 帯が同じ app 面+strong border で並ぶ均一さを解消
 - Timeline 操作列: ops を「レイヤー状態」(表示・solo・lock・shy)と「関係」(parent・matte)の 2 群に分け群間に hairline を追加(`ui-kit.js` の `tlLayerOps`)。parent/matte は対象を持たない layer で `na` class により沈め、「off」と「適用外」を区別
 - Inspector: keyed の値 well を accent 7% で染め、`.p-value` の字級を 2xs→xs に上げた。`pv-read` は従来どおり枠なし

@@ -1331,6 +1331,15 @@ body.variant-current .statusbar { font-size: var(--text-2xs); }
    (focus は round-2 構成の再現として baseStages のまま残す)。 */
 html[data-variant="current"] .main > .panel.project-panel { width: 240px !important; }
 html[data-variant="current"] .main > .right.panel { width: 300px !important; }
+/* 240px rail では既定の thumb・行高が窮屈なので、評価済みの rails 値を
+   そのまま採用する(pselect thumb 56×32 / footage thumb 40×24 /
+   media 行 36px / panel-body 末尾余白 space-4) */
+html[data-variant="current"] .project-panel .panel-body {
+  padding-bottom: var(--space-4);
+}
+html[data-variant="current"] .project-panel .pselect .thumb { width: 56px; height: 32px; }
+html[data-variant="current"] .footage.media { min-height: 36px; }
+html[data-variant="current"] .footage.media .thumb { width: 40px; height: 24px; }
 
 /* layer bar の分類色を一段持ち上げる。track は sunken へ沈めた
    ので、bar も panel-raised ではなく canvas と同じ sunken を

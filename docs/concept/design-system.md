@@ -465,7 +465,7 @@ round 2 の独立視覚レビューが「高さ再配分に留まり構成思想
 
 採用は **rails 構成**。DOM 実測で Project・EC の panel-body overflow が 57px/70px → 0 になり、全プロパティ・全素材項目が scroll なしで可視になることを確認した。track 領域は 1280px → 738px(4s comp で約 184px/s)に縮むが、layer bar・label・keyframe diamond は判読可能で、3 領域同時作業の質を優先した。なお finish/review stage は round 2 時点で既に同型の rail 構成を使っており、composite/animate をそれへ揃えた形になる。`deck` は EC が 480px でも 14 項目中 10 項目しか可視にならず(overflow 161px)、viewer 最大化と引き換えに 3 領域同時作業を損なうため不採用。focus・deck は `css/variants/` に再現差分として残し、rails は current と同一描画になる。
 
-- 空間: `?variant=current` は workbench 系 stage builder(全高 side rail + 中央 column)を使う。Project 240px / EC 300px は評価済みの rails 値をそのまま採用し、候補比較の計測値と現行を一致させた。旧配置の再現は `?variant=focus`
+- 空間: `?variant=current` は workbench 系 stage builder(全高 side rail + 中央 column)を使う。Project 240px / EC 300px と rail 内の密度差分(pselect thumb 56×32・footage thumb 40×24・media 行 36px)は評価済みの rails 値をそのまま採用し、候補比較の計測値と現行を一致させた。これにより `?variant=rails` は current と同一描画になる。旧配置の再現は `?variant=focus`
 - chrome 階層: toolbar を chrome 面(panel head/tab strip と同じ「作業帯」)、statusbar を panel 面(内容と同じ「読み取り帯」)へ移し、menubar(app 面)との 3 段差を明確化。menubar/toolbar/statusbar が同じ app 面+strong border で並ぶ均一さを解消
 - Timeline 操作列: ops を「レイヤー状態」(表示・solo・lock・shy)と「関係」(parent・matte)の 2 群に分け、群間に hairline を置く。parent/matte は対象を持たない layer で `na` として沈め、「off(切ってある)」と「適用外」を区別する
 - Inspector: keyed の値 well を accent で 7% 染め、値の字級を 2xs→xs に上げて「値が第一の情報」の階層を強めた。read-only(`pv-read`)は従来どおり枠なし
