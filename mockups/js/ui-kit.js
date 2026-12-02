@@ -1,0 +1,238 @@
+/* ui-kit.js — app.html(実画面)と system.html(catalog)が共有する
+   描画定義の正本。値セル・panel head・project 行・timeline 行を
+   ここに集約し、catalog 標本が実画面と構造・状態・寸法を
+   共有する経路を作る(§1.15 / Issue #352)。
+   timeline 系は実行時依存(t2p・値評価・art・flag)を env で注入し、
+   app は実データ、catalog は fixture で同じ関数を通す。 */
+
+const svgIcon = (id, px = 11) =>
+  `<svg style="width:${px}px;height:${px}px"><use href="icons.svg#${id}"/></svg>`;
+
+/* ---------- inspector values ---------- */
+/* ?eslider=1 のとき連続量の値セルに mini slider を添える。
+   baseline の「slider と数値入力は同一行」が根拠。keyframe の有無とは別系統。 */
+const pslider = (pct) => (typeof ESLIDER !== 'undefined' && ESLIDER)
+  ? `<span class="pslider"><i style="width:${pct}%"></i></span>` : '';
+
+/* PropertyRow の値セルは値の型を class で示す(design-system の
+   型付き値規約)。数値は pv-num、色は pv-color(swatch 先行)、
+   開ける選択は pv-choice + chevron、自由文は pv-text。
+   keyed は呼び出し側が ' keyed' を足す。
+   pv-vec は 2 次元値を X/Y に分かれた scrub 面として出す
+   (current v2: 単一文字列 "960, 540" ではどちら側を動かすかが読めない)。
+   pv-read は編集できない値の枠なし readout — すべての値が同じ
+   黒い矩形に見えると、編集可能かどうかが形から読めない。 */
+const pvNum = (inner, unit = '', keyed = false, attrs = '') =>
+  `<span class="p-value pv-num${keyed ? ' keyed' : ''}"${attrs}>${inner}${unit ? `<span class="pv-unit">${unit}</span>` : ''}</span>`;
+const pvChoice = (inner, keyed = false, attrs = '') =>
+  `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${inner}</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span>`;
+const pvText = (inner, keyed = false, attrs = '') =>
+  `<span class="p-value pv-text${keyed ? ' keyed' : ''}"${attrs}>${inner}</span>`;
+const pvColor = (swatch, label) =>
+  `<span class="p-value pv-color"><span class="pv-swatch" style="background:${swatch}"></span><span class="pv-hex">${label}</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span>`;
+const pvVec = (pairs, keyed = false, attrs = '') =>
+  `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}"${attrs} title="X/Y — drag to scrub">${pairs.map(([v, u]) =>
+    `<span class="pv-v"><span class="pv-vn">${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`).join('')}</span>`;
+const pvRead = (inner, attrs = '') =>
+  `<span class="p-value pv-read"${attrs}>${inner}</span>`;
+/* 値セルへの書き戻し。pv-vec は X/Y の .pv-vn を個別に更新し、
+   単一値は従来どおり textContent を置き換える。
+   playhead 追従と viewer ドラッグの readout が共用する。 */
+const writeValue = (val, ...vals) => {
+  const vns = val.querySelectorAll('.pv-vn');
+  if (vns.length) vns.forEach((n, i) => { if (vals[i] !== undefined) n.textContent = vals[i]; });
+  else val.textContent = vals.join(', ');
+};
+
+/* prop row。affix|label|value の 3 列 grid は ui.css の .prop が担い、
+   ここでは行の構造だけを組み立てる。affix は 'keyed' | 'blank'。 */
+const propRow = (label, valueHtml, affix = 'blank') =>
+  `<div class="prop"><span class="p-stopwatch${affix === 'keyed' ? ' on' : ''}">${affix === 'keyed' ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span><span class="p-label">${label}</span>${valueHtml}</div>`;
+
+/* ---------- panel heads ---------- */
+const panelHead = (title, controls = '') =>
+  `<div class="panel-head"><span class="title">${title}</span><span class="spacer"></span>${controls}</div>`;
+const panelMenuBtn = `<button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>`;
+
+/* ---------- project panel ---------- */
+/* signal 系の media 行。thumb + label-bar + fname/fmeta の構造は
+   実画面の一覧行と同じ。meta は呼び出し側が組み立てる。 */
+const thumbArt = (kind, variant) =>
+  kind === 'footage' && typeof window.STRATA_THUMB_ART === 'function'
+    ? window.STRATA_THUMB_ART(variant)
+    : `<svg style="width:${kind === 'footage' ? 18 : 14}px;height:${kind === 'footage' ? 18 : 14}px;color:var(--ink-tertiary)"><use href="icons.svg#${kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`;
+
+const footageMediaRow = (it, { selected = false, meta = '', attrs = '' } = {}) =>
+  `<div class="footage media${selected ? ' selected' : ''}"${attrs} style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span><span class="fbody"><span class="fname">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span></div>`;
+
+/* pselect(選択 item カード)。spec は current の技術メタ行。 */
+const pselectCard = (it, { showSpec = false } = {}) =>
+  `<div class="pselect">
+    <span class="thumb${it.kind === 'footage' ? ' art' : ''}" style="width:64px;height:36px">${thumbArt(it.kind, it.thumb)}</span>
+    <span class="meta"><span class="pname">${it.name}</span><span class="pmeta">${it.type} · ${it.size} · ${it.duration}</span>${showSpec && it.spec ? `<span class="pspec">${it.spec}</span>` : ''}</span>
+  </div>`;
+
+/* ---------- timeline rows ----------
+   env に必要な実行時依存:
+     t2p(sec)                 時刻→%(0-100)
+     tlPropValue(l, p)        property 行の現在値
+     filmstrip(dur, kind)     video bar の中身
+     waveformSvg()            audio bar の中身
+     layerMarkers             layer marker 配列
+     playheadT                現在 playhead 秒
+     currentV2 / signalIA     variant flag
+     timeEnd                  ruler の終端秒
+     axisLabel / iodT         時刻表記
+     compMarkers              comp marker 配列
+     graphSelIdx(l, p)        graph 対象 prop の選択 keyframe index、対象外は null
+                        */
+const TL_ROW_H = { g: 'h-g', n: 'h-g', v: 'h-v', a: 'h-a' };
+const TL_BAR_T = { g: 'graphic', n: 'null', v: 'video', a: 'audio' };
+
+/* ROWS: head 列と track 列が共有する唯一の行モデル。
+   layer 行の直下に、展開された group → property row が続く。
+   property row は名前・現在値・キーフレームを同一行に持ち、
+   独立した空白キーフレーム行は置かない(AE と同じ)。
+   collapsed=true は group を閉じた状態で行を組む。composite preset の
+   ように一覧性が要る場面で、展開 prop 行に押し出されて下位レイヤーが
+   見えなくなるのを防ぐ。review preset は展開状態を維持する。 */
+const tlBuildRows = (layers, collapsed = false) => {
+  const rows = [];
+  layers.forEach(l0 => {
+    const l = collapsed && l0.groups
+      ? { ...l0, groups: l0.groups.map(g => ({ ...g, open: false })) }
+      : l0;
+    rows.push({ type: 'layer', l, cls: TL_ROW_H[l.kind] });
+    if (collapsed) return;
+    (l.groups || []).forEach(g => {
+      rows.push({ type: 'group', l, g, cls: 'h-s' });
+      if (!g.open) return;
+      g.props.forEach(p => {
+        rows.push({ type: 'prop', l, p, cls: 'h-s' + (p.sel ? ' selected' : '') });
+      });
+    });
+  });
+  return rows;
+};
+
+/* layer 名の表示名。種別 prefix は ticon が担うので落とす。
+   データ上の l.name は変更しない — graph select・Effect Controls・
+   prop 対応表は完全名を参照する。 */
+const lDisp = (l) => {
+  const i = l.name.indexOf(' — ');
+  return i > 0 ? l.name.slice(i + 3) : l.name;
+};
+
+const tlOpCol = (icon, on, title) =>
+  `<span class="opcol${on ? ' on' : ''}" title="${title}"><svg><use href="icons.svg#${icon}"/></svg></span>`;
+const tlLayerOps = (l) => `<span class="ops">
+  ${tlOpCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
+  ${tlOpCol('i-solo', !!l.solo, 'Solo')}
+  ${tlOpCol('i-lock', !!l.lock, l.lock ? 'Unlock layer' : 'Lock layer')}
+  ${tlOpCol('i-shy', !!l.shy, 'Shy')}
+  ${tlOpCol('i-parent', !!l.parent, l.parent ? `Parent: ${l.parent}` : 'No parent')}
+  ${tlOpCol('i-mask', !!l.matte, l.matte || 'No track matte')}
+</span>`;
+const XFER_PROPS = [['i-pos', 'Position'], ['i-res', 'Scale'], ['i-rot', 'Rotation'], ['i-opacity', 'Opacity']];
+/* Transfer Controls は layer が持つ animatable prop のうち
+   実際に keyframe を持つものだけを lit にする(current v2)。
+   全 icon を常時 accent にすると「青い壁」になり、
+   keyframe 状態という本来の意味が読めなくなる。
+   variant は従来どおり全 lit。 */
+const tlXferOps = (l, env) => env.currentV2 ? (() => {
+  const keyed = new Set();
+  (l.groups || []).forEach(g => g.props.forEach(p => { if (p.sw) keyed.add(p.name); }));
+  return `<span class="xops">${XFER_PROPS.map(([ic, n]) =>
+    tlOpCol(ic, keyed.has(n), `${n}${keyed.has(n) ? ' — keyed' : ''}`)).join('')}</span>`;
+})() : `<span class="xops">
+  ${tlOpCol('i-pos', true, 'Position')}
+  ${tlOpCol('i-res', true, 'Scale')}
+  ${tlOpCol('i-rot', true, 'Rotation')}
+  ${tlOpCol('i-opacity', true, 'Opacity')}
+</span>`;
+const tlIodsCell = (l, env) => {
+  const stretch = l.stretch ?? 100;
+  const t = env.iodT;
+  return `<span class="iods" title="In ${t(l.in)}s · Out ${t(l.out)}s · Duration ${t(l.out - l.in)}s · Stretch ${stretch}%">
+    <span class="iod">${t(l.in)}</span><span class="iod">${t(l.out)}</span>
+    <span class="iod">${t(l.out - l.in)}</span><span class="iod">${stretch}</span>
+  </span>`;
+};
+
+const tlHeadCell = (r, env) => {
+  if (r.type === 'layer') {
+    const l = r.l;
+    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}" data-ctx="layer"><div class="head" style="width:100%">
+      <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
+      <span class="ticon">${svgIcon(l.icon)}</span>
+      <span class="lname" title="${l.name}">${lDisp(l)}</span>${tlLayerOps(l)}${tlXferOps(l, env)}${env.signalIA ? '' : tlIodsCell(l, env)}</div></div>`;
+  }
+  if (r.type === 'group')
+    return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
+      <span class="twirl${r.g.open ? ' open' : ''}">${svgIcon(r.g.open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
+      <span class="pname">${r.g.name}</span></div></div>`;
+  if (r.type === 'prop')
+    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
+      <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
+      <span class="pname">${r.p.name}</span><span class="pval">${env.tlPropValue(r.l, r.p)}</span></div></div>`;
+};
+
+const tlTrackCell = (r, env) => {
+  if (r.type === 'layer') {
+    const l = r.l, dur = l.out - l.in;
+    const barCls = `${l.cls ? ' ' + l.cls : ''}${l.kind === 'n' ? ' null' : ''}${l.vis === 0 ? ' dim' : ''}`;
+    const groupsOpen = env.currentV2 && (l.groups || []).some(g => g.open);
+    /* current v2: keyframe の集約 diamond は「その layer の keyframe が
+       どこにも展開表示されていない」時だけ bar に出す。
+       group が 1 つでも開いていれば prop row が keyframe を
+       持つので、bar 側は二重表示を避けて畳む。
+       groups を持たない layer は常に bar 集約で示す。
+       variant は従来どおり groups 無しの layer にだけ出す。 */
+    const kf = (l.kf && (env.currentV2 ? !groupsOpen : !l.groups))
+      ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
+      : '';
+    return `<div class="tl-row ${r.cls}${barCls}" data-ctx="layer"><div class="track">
+      <div class="layer-bar ${TL_BAR_T[l.kind]}${barCls}
+           style="left:${env.t2p(l.in)}%;width:${env.t2p(dur)}%;--lb:var(--label-${l.label})">
+        ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
+        ${l.kind === 'a' ? env.waveformSvg()
+          : l.kind === 'v' ? env.filmstrip(dur, l.name.includes('broll') ? 'forest' : 'ridge')
+          : ''}
+        ${l.kind !== 'n' ? `<span class="bar-label">${lDisp(l)}</span>` : ''}
+        ${(env.layerMarkers || []).filter(m => m.layer === l.name)
+          .map(m => `<i class="lmark" style="left:${((m.t - l.in) / dur * 100).toFixed(2)}%" title="${m.label}"></i>`).join('')}
+        ${kf}
+      </div>
+    </div></div>`;
+  }
+  if (r.type === 'prop' && r.p.kf) {
+    /* property row がキーフレームを内包する。graph editor の対象
+       property は graph と同じ選択 keyframe(?sel=)を映し、
+       それ以外は playhead に最も近い keyframe を選択表示する。
+       diamond 自体が keyframe の context menu 対象。
+       env.graphSelIdx(l, p) は graph 対象なら選択 index、
+       対象外なら null を返す。 */
+    const gi = env.graphSelIdx ? env.graphSelIdx(r.l, r.p) : null;
+    const selI = gi != null
+      ? Math.min(gi, r.p.kf.length - 1)
+      : r.p.kf.reduce((bi, t, i) =>
+          Math.abs(t - env.playheadT) < Math.abs(r.p.kf[bi] - env.playheadT) ? i : bi, 0);
+    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="track">${r.p.kf.map((t, i) =>
+      `<div class="kfd${i === selI ? ' sel' : ''}" data-ctx="kf" style="left:${env.t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
+  }
+  const ctx = r.type === 'group' ? 'group' : 'prop';
+  return `<div class="tl-row ${r.cls}" data-ctx="${ctx}"><div class="track"></div></div>`;
+};
+
+/* ruler の major/minor tick と comp marker。env は tlEnv と同じ。 */
+const tlRulerTicks = (env) => {
+  let out = '';
+  for (let s = 0; s <= env.timeEnd; s += 0.5) {
+    const major = Number.isInteger(s);
+    out += `<div class="tick${major ? ' major' : ''}" style="left:${env.t2p(s)}%">`
+         + (major ? `<span${s === env.timeEnd ? ' style="left:auto;right:0"' : ''}>${env.axisLabel(s)}</span>` : '') + `</div>`;
+  }
+  return out;
+};
+const tlCompMarkers = (env) => (env.compMarkers || []).map(m =>
+  `<div class="marker" style="left:${env.t2p(m.t)}%" title="${m.label}"><span>${m.label}</span></div>`).join('');

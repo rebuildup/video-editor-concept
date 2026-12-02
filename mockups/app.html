@@ -19,6 +19,7 @@
 <body>
 <div class="app" id="app"></div>
 <script src="comp-art.js"></script>
+<script src="js/ui-kit.js"></script>
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const Q = new URLSearchParams(location.search);
@@ -43,10 +44,8 @@ const SIGNAL_IA = new Set(['signal', 'slate', 'current']);
    CSS 側も body.variant-current で scope する。 */
 const CURRENT_V2 = VARIANT === 'current';
 /* panel-head は「タイトル + 操作」を持つ領域の頭(§5.4.1)。
-   単一内容の panel は TabStrip の代わりにこちらを使う。 */
-const panelHead = (title, controls = '') =>
-  `<div class="panel-head"><span class="title">${title}</span><span class="spacer"></span>${controls}</div>`;
-const panelMenuBtn = `<button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>`;
+   単一内容の panel は TabStrip の代わりにこちらを使う。
+   panelHead / panelMenuBtn の定義は共有モジュール js/ui-kit.js。 */
 /* viewer guides は制作中の基準枠で、通常の合成状態とは別の操作状態。
    review / output preview には出さない。 */
 const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
@@ -322,22 +321,6 @@ const propValueAt = (key, t) => {
 /* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
 const waveformSvg = () => window.STRATA_WAVEFORM();
 
-/* ルーラー: major は 1 秒ごと、minor は 0.5 秒ごとに等間隔で打つ */
-const rulerTicks = () => {
-  let out = '';
-  for (let s = 0; s <= TIME_END; s += 0.5) {
-    const major = Number.isInteger(s);
-    out += `<div class="tick${major ? ' major' : ''}" style="left:${t2p(s)}%">`
-         + (major ? `<span${s === TIME_END ? ' style="left:auto;right:0"' : ''}>${axisLabel(s)}</span>` : '') + `</div>`;
-  }
-  return out;
-};
-
-/* comp markers は ruler の時刻位置に diamond + label で出す注釈。
-   playhead・work area・snap とは別系統で、時刻だけを共有する。 */
-const compMarkers = () => COMP_MARKERS.map(m =>
-  `<div class="marker" style="left:${t2p(m.t)}%" title="${m.label}"><span>${m.label}</span></div>`).join('');
-
 const menubar = `
 <div class="menubar">
   <span class="mi">STRATA</span><span class="mi">File</span><span class="mi">Edit</span>
@@ -420,13 +403,13 @@ const toolbar = SIGNAL_IA.has(VARIANT) ? `
 /* footage のサムネイルと filmstrip のシーン art は comp-art.js の
    STRATA_THUMB_ART / STRATA_SCENE_INNER が正本(app と catalog で共有)。 */
 const PROJECT_ITEMS = [
-  { name:'hero_001.mov', kind:'footage', thumb:'ridge', type:'QuickTime', size:'1.8 GB', duration:'00:02:14', lc:'label-1' },
-  { name:'interview_a.mov', kind:'footage', thumb:'studio', type:'QuickTime', size:'4.2 GB', duration:'00:18:42', lc:'label-4' },
-  { name:'broll_042.mov', kind:'footage', thumb:'forest', type:'ProRes', size:'620 MB', duration:'00:00:58', lc:'label-6' },
-  { name:'ambient_loop.mp3', kind:'audio', type:'MP3', size:'9.6 MB', duration:'10:00', lc:'label-3' },
-  { name:'Title_Sequence', kind:'comp', type:'Comp', size:'—', duration:'0:00:04:00', lc:'label-2' },
-  { name:'Lower_Third', kind:'comp', type:'Comp', size:'—', duration:'0:00:03:00', lc:'label-5' },
-  { name:'Social_Cut', kind:'comp', type:'Comp', size:'—', duration:'0:00:06:00', lc:'label-7' },
+  { name:'hero_001.mov', kind:'footage', thumb:'ridge', type:'QuickTime', size:'1.8 GB', duration:'00:02:14', spec:'1920×1080 · 23.976 · H.264', lc:'label-1' },
+  { name:'interview_a.mov', kind:'footage', thumb:'studio', type:'QuickTime', size:'4.2 GB', duration:'00:18:42', spec:'3840×2160 · 23.976 · ProRes 422', lc:'label-4' },
+  { name:'broll_042.mov', kind:'footage', thumb:'forest', type:'ProRes', size:'620 MB', duration:'00:00:58', spec:'1920×1080 · 24 · ProRes 422', lc:'label-6' },
+  { name:'ambient_loop.mp3', kind:'audio', type:'MP3', size:'9.6 MB', duration:'10:00', spec:'48 kHz · Stereo · 320 kbps', lc:'label-3' },
+  { name:'Title_Sequence', kind:'comp', type:'Comp', size:'—', duration:'0:00:04:00', spec:'1920×1080 · 30 fps · 13 layers', lc:'label-2' },
+  { name:'Lower_Third', kind:'comp', type:'Comp', size:'—', duration:'0:00:03:00', spec:'1920×1080 · 30 fps · 4 layers', lc:'label-5' },
+  { name:'Social_Cut', kind:'comp', type:'Comp', size:'—', duration:'0:00:06:00', spec:'1080×1080 · 30 fps · 6 layers', lc:'label-7' },
 ];
 const PGROUPS = [['Footage', 'footage'], ['Audio', 'audio'], ['Comps', 'comp']];
 /* project panel の検索。?q=<text> で item 名を部分一致(大小無視)で絞る。
@@ -477,10 +460,11 @@ const pMetaText = (it) => ['type', 'size', 'duration']
   .filter(v => v && v !== '—')
   .join(' · ');
 const pRow = (it) => SIGNAL_IA.has(VARIANT)
-  ? (() => {
-      const meta = pMetaText(it);
-      return `<div class="footage media${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.kind === 'footage' ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fbody"><span class="fname">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span></div>`;
-    })()
+  ? footageMediaRow(it, {
+      selected: it.name === PSEL.name,
+      meta: pMetaText(it),
+      attrs: ` data-pitem="${it.name}"`,
+    })
   : `<div class="footage${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.thumb ? ' art' : ''}"${it.thumb ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.thumb ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fname">${it.name}</span>${PCOLSET.includes('type') ? `<span class="ftype">${it.type}</span>` : ''}${PCOLSET.includes('size') ? `<span class="fsize">${it.size}</span>` : ''}${PCOLSET.includes('duration') ? `<span class="fdur">${it.duration}</span>` : ''}</div>`;
 
 /* signal の List menu。sort は ?psort/?pdir、columns は ?pcols を更新する。
@@ -509,10 +493,7 @@ const projectPanel = `
     <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" data-psearch placeholder="Search" value="${PQRAW}"></div>
   </div>
   <div class="panel-body">
-    <div class="pselect">
-      <span class="thumb${PSEL.kind === 'footage' ? ' art' : ''}" style="width:64px;height:36px">${PSEL.kind === 'footage' ? STRATA_THUMB_ART(PSEL.thumb) : `<svg style="width:18px;height:18px;color:var(--ink-tertiary)"><use href="icons.svg#${PSEL.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span>
-      <span class="meta"><span class="pname">${PSEL.name}</span><span class="pmeta">${PSEL.type} · ${PSEL.size} · ${PSEL.duration}</span></span>
-    </div>
+    ${pselectCard(PSEL, { showSpec: CURRENT_V2 })}
     ${SIGNAL_IA.has(VARIANT) ? '' : `<div class="footage pcols" style="padding-left:22px"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span>${PCOLS_VIS.map(([k, label, cls]) => `<button class="pcol ${cls}${PSORT === k ? ' active' : ''}" data-psort="${k}" aria-pressed="${PSORT === k}">${label}${PSORT === k ? `<i class="pdir">${PDIR === 'desc' ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div>`}
     ${PGROUPS.map(([label, kind], gi) => {
       const items = psortItems(PITEMS_VIS.filter(i => i.kind === kind));
@@ -715,39 +696,6 @@ const viewer = (authoring = true) => `
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
 </div>`;
 
-/* ?eslider=1 のとき連続量の値セルに mini slider を添える。
-   baseline の「slider と数値入力は同一行」が根拠。keyframe の有無とは別系統。 */
-const pslider = (pct) => ESLIDER ? `<span class="pslider"><i style="width:${pct}%"></i></span>` : '';
-
-/* PropertyRow の値セルは値の型を class で示す(design-system の
-   型付き値規約)。数値は pv-num、色は pv-color(swatch 先行)、
-   開ける選択は pv-choice + chevron、自由文は pv-text。
-   keyed は呼び出し側が ' keyed' を足す。 */
-const pvNum = (inner, unit = '', keyed = false, attrs = '') =>
-  `<span class="p-value pv-num${keyed ? ' keyed' : ''}"${attrs}>${inner}${unit ? `<span class="pv-unit">${unit}</span>` : ''}</span>`;
-const pvChoice = (inner, keyed = false, attrs = '') =>
-  `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${inner}</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span>`;
-const pvText = (inner, keyed = false, attrs = '') =>
-  `<span class="p-value pv-text${keyed ? ' keyed' : ''}"${attrs}>${inner}</span>`;
-/* current v2: 2 次元値は X/Y に分かれた scrub 面として出す。
-   単一文字列 "960, 540" ではどちら側を動かすかが読めない。 */
-const pvVec = (pairs, keyed = false, attrs = '') =>
-  `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}"${attrs} title="X/Y — drag to scrub">${pairs.map(([v, u]) =>
-    `<span class="pv-v"><span class="pv-vn">${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`).join('')}</span>`;
-/* current v2: 編集できない値は枠を持たない readout にする。
-   すべての値が同じ黒い矩形に見えると、編集可能かどうかが
-   形から読めない。 */
-const pvRead = (inner, attrs = '') =>
-  `<span class="p-value pv-read"${attrs}>${inner}</span>`;
-/* 値セルへの書き戻し。pv-vec は X/Y の .pv-vn を個別に更新し、
-   単一値は従来どおり textContent を置き換える。
-   playhead 追従と viewer ドラッグの readout が共用する。 */
-const writeValue = (val, ...vals) => {
-  const vns = val.querySelectorAll('.pv-vn');
-  if (vns.length) vns.forEach((n, i) => { if (vals[i] !== undefined) n.textContent = vals[i]; });
-  else val.textContent = vals.join(', ');
-};
-
 /* Effect Controls の section。?ec= で閉じた key を指定し、s-head click で
    toggle する。閉じた section は body を描画しない。 */
 const ecSection = (key, title, body) => {
@@ -783,7 +731,7 @@ const effectControls = `${effectHead}
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span>${pvText('FIELD NOTES')}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Font</span>${pvChoice('Inter Bold')}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvNum('96', 'px')}</div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value pv-color"><span class="pv-swatch" style="background:#e8e9ec"></span><span class="pv-hex">#E8E9EC</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>`)}
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span>${pvColor('#e8e9ec', '#E8E9EC')}</div>`)}
   ${ecSection('tr', 'Transform', `
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span>${CURRENT_V2 ? pvVec([['960'], ['540']]) : pvNum('960, 540')}</div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span>${CURRENT_V2 ? pvVec([[`${Math.round(propValueAt('position', PLAYHEAD_T))}`], [`${Math.round(propValueAt('positiony', PLAYHEAD_T))}`]], true) : pvNum(`${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`, '', true)}</div>
@@ -918,11 +866,15 @@ ${CURRENT_V2 ? panelHead('Preview', panelMenuBtn) : '<div class="tabstrip"><div 
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span>${pvChoice(VQ === 'draft' ? 'Draft' : 'Best', false, ' data-vq-panel')}</div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvChoice(FPS, false, ' data-fps-panel')}</div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span>${CURRENT_V2 ? pvRead('Ready') : pvText('Ready')}</div>
-  <div class="row" style="margin-top:var(--space-2)">
+  <div class="row" style="margin-top:var(--space-2);padding:0 var(--space-2)">
+    ${CURRENT_V2 ? `
+    <button class="btn sm"><svg><use href="icons.svg#i-step-back"/></svg></button>
+    <button class="btn sm primary"><svg><use href="icons.svg#i-play"/></svg></button>
+    <button class="btn sm"><svg><use href="icons.svg#i-step-fwd"/></svg></button>` : `
     <button class="btn sm"><svg><use href="icons.svg#i-step-back"/></svg></button>
     <button class="btn sm primary"><svg><use href="icons.svg#i-play"/></svg></button>
     <button class="btn sm"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
-    <button class="btn sm"><svg><use href="icons.svg#i-pause"/></svg></button>
+    <button class="btn sm"><svg><use href="icons.svg#i-pause"/></svg></button>`}
   </div>
 </div>`;
 
@@ -942,6 +894,16 @@ ${CURRENT_V2 ? panelHead('Info', panelMenuBtn) : '<div class="tabstrip"><div cla
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvNum(FPS)}</div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span>${pvNum('13')}</div>`}
   </div>
+  ${CURRENT_V2 ? `
+  <div class="section" style="margin-top:var(--space-3)">
+    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Project Item</span></div>
+    <div class="s-body">
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Name</span>${pvRead(PSEL.name)}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Type</span>${pvRead(`${PSEL.type} · ${PSEL.kind}`)}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvRead(PSEL.duration)}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Spec</span>${pvRead(PSEL.spec || '—')}</div>
+    </div>
+  </div>` : ''}
 </div>`;
 
 /* タイムラインの content model。
@@ -952,9 +914,6 @@ ${CURRENT_V2 ? panelHead('Info', panelMenuBtn) : '<div class="tabstrip"><div cla
    kind: g = graphic 系(text/shape/adjustment/null), v = video, a = audio
    ops : vis / solo / lock / shy / parent / matte — レイヤー行の操作列。
          AE と同じく種類を問わず同じ位置に置く。 */
-const svgIcon = (id, px = 11) =>
-  `<svg style="width:${px}px;height:${px}px"><use href="icons.svg#${id}"/></svg>`;
-
 const LAYERS = [
   { kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4 },
   { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0 },
@@ -1013,76 +972,10 @@ if (SOLO_NAME) {
   const soloLayer = LAYERS.find(l => l.name === SOLO_NAME);
   if (soloLayer) soloLayer.solo = 1;
 }
-const ROW_H = { g:'h-g', n:'h-g', v:'h-v', a:'h-a' };
-const BAR_T = { g:'graphic', n:'null', v:'video', a:'audio' };
-
-/* レイヤー行の操作列。列の順序は docs/concept/product-definition.md
-   「レイヤー行の操作列」に従う。 */
-const opCol = (icon, on, title) =>
-  `<span class="opcol${on ? ' on' : ''}" title="${title}"><svg><use href="icons.svg#${icon}"/></svg></span>`;
-const layerOps = (l) => `<span class="ops">
-  ${opCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
-  ${opCol('i-solo', !!l.solo, 'Solo')}
-  ${opCol('i-lock', !!l.lock, l.lock ? 'Unlock layer' : 'Lock layer')}
-  ${opCol('i-shy', !!l.shy, 'Shy')}
-  ${opCol('i-parent', !!l.parent, l.parent ? `Parent: ${l.parent}` : 'No parent')}
-  ${opCol('i-mask', !!l.matte, l.matte || 'No track matte')}
-</span>`;
-
-/* Transfer Controls / IODS は AE の timeline footer toggle に対応する列。
-   switch 系の ops とは別 group として head の右端に並べる。
-   IODS の時刻は head 幅に収まるよう、timecode 時は秒小数、他 unit は axisLabel を使う。 */
-/* Transfer Controls は layer が持つ animatable prop のうち
-   実際に keyframe を持つものだけを lit にする。
-   全 icon を常時 accent にすると「青い壁」になり、
-   keyframe 状態という本来の意味が読めなくなる。 */
-const XFER_PROPS = [['i-pos', 'Position'], ['i-res', 'Scale'], ['i-rot', 'Rotation'], ['i-opacity', 'Opacity']];
-const xferOps = (l) => CURRENT_V2 ? (() => {
-  const keyed = new Set();
-  (l.groups || []).forEach(g => g.props.forEach(p => { if (p.sw) keyed.add(p.name); }));
-  return `<span class="xops">${XFER_PROPS.map(([ic, n]) =>
-    opCol(ic, keyed.has(n), `${n}${keyed.has(n) ? ' — keyed' : ''}`)).join('')}</span>`;
-})() : `<span class="xops">
-  ${opCol('i-pos', true, 'Position')}
-  ${opCol('i-res', true, 'Scale')}
-  ${opCol('i-rot', true, 'Rotation')}
-  ${opCol('i-opacity', true, 'Opacity')}
-</span>`;
 const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec);
-const iodsCell = (l) => {
-  const stretch = l.stretch ?? 100;
-  return `<span class="iods" title="In ${iodT(l.in)}s · Out ${iodT(l.out)}s · Duration ${iodT(l.out - l.in)}s · Stretch ${stretch}%">
-    <span class="iod">${iodT(l.in)}</span><span class="iod">${iodT(l.out)}</span>
-    <span class="iod">${iodT(l.out - l.in)}</span><span class="iod">${stretch}</span>
-  </span>`;
-};
 
-/* ROWS: head 列と track 列が共有する唯一の行モデル。
-   layer 行の直下に、展開された group → property row が続く。
-   property row は名前・現在値・キーフレームを同一行に持ち、
-   独立した空白キーフレーム行は置かない(AE と同じ)。 */
-/* collapsed=true は group を閉じた状態で行を組む。composite preset の
-   ように一覧性が要る場面で、展開 prop 行に押し出されて下位レイヤーが
-   見えなくなるのを防ぐ。review preset は展開状態を維持する。 */
-const buildRows = (collapsed = false) => {
-  const rows = [];
-  LAYERS.forEach(l0 => {
-    const l = collapsed && l0.groups
-      ? { ...l0, groups: l0.groups.map(g => ({ ...g, open: false })) }
-      : l0;
-    rows.push({ type:'layer', l, cls:ROW_H[l.kind] });
-    if (collapsed) return;
-    (l.groups || []).forEach(g => {
-      rows.push({ type:'group', l, g, cls:'h-s' });
-      if (!g.open) return;
-      g.props.forEach(p => {
-        rows.push({ type:'prop', l, p, cls:'h-s' + (p.sel ? ' selected' : '') });
-      });
-    });
-  });
-  return rows;
-};
-const ROWS = buildRows();
+/* ROWS は ui-kit の tlBuildRows が組む。head 列と track 列が共有する
+   唯一の行モデルで、catalog(system.html)も同じ関数を通す。 */
 
 /* timeline の現在値も propValueAt に一本化する。
    GRAPH_PROPS が対象とする Text — Title の transform だけ動的に評価し、
@@ -1095,87 +988,29 @@ const tlPropValue = (l, p) => {
   return key === 'position' ? `${Math.round(v)}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}` : `${Math.round(v)}%`;
 };
 
-/* timeline の表示名。種別は ticon が担うので "Type — " 接頭辞は
-   落とし、限られた head 幅を実名に使う(AE と同じ)。
-   データ上の l.name は変更しない — graph select・Effect Controls・
-   TL_PROP_KEYS は完全名を参照する。 */
-const lDisp = (l) => {
-  const i = l.name.indexOf(' — ');
-  return i > 0 ? l.name.slice(i + 3) : l.name;
+/* ui-kit の timeline 描画(tlBuildRows/tlHeadCell/tlTrackCell/
+   tlRulerTicks/tlCompMarkers)へ渡す実行時依存。
+   catalog(system.html)は同じ関数を fixture の env で通す。 */
+const TLENV = {
+  t2p, tlPropValue, waveformSvg,
+  /* filmstrip は後段で定義されるため呼び出し時に解決する */
+  filmstrip: (dur, kind) => filmstrip(dur, kind),
+  layerMarkers: LMARKERS ? LAYER_MARKERS : [],
+  graphSelIdx: (l, p) => TL_PROP_KEYS[l.name]?.[p.name] ? graphSelIdx() : null,
+  playheadT: PLAYHEAD_T, currentV2: CURRENT_V2, signalIA: SIGNAL_IA.has(VARIANT),
+  timeEnd: TIME_END, axisLabel, iodT, compMarkers: COMP_MARKERS,
 };
-
-const headCell = (r) => {
-  if (r.type === 'layer') {
-    const l = r.l;
-    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}" data-ctx="layer"><div class="head" style="width:100%">
-      <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
-      <span class="ticon">${svgIcon(l.icon)}</span>
-      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}${xferOps(l)}${SIGNAL_IA.has(VARIANT) ? '' : iodsCell(l)}</div></div>`;
-  }
-  if (r.type === 'group')
-    return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
-      <span class="twirl${r.g.open ? ' open' : ''}">${svgIcon(r.g.open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
-      <span class="pname">${r.g.name}</span></div></div>`;
-  if (r.type === 'prop')
-    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
-      <span class="pwatch${r.p.sw ? ' on' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
-      <span class="pname">${r.p.name}</span><span class="pval">${tlPropValue(r.l, r.p)}</span></div></div>`;
-};
-
-const trackCell = (r) => {
-  if (r.type === 'layer') {
-    const l = r.l, dur = l.out - l.in;
-    const barCls = `${l.cls ? ' ' + l.cls : ''}${l.kind === 'n' ? ' null' : ''}${l.vis === 0 ? ' dim' : ''}`;
-    /* current v2: keyframe の集約 diamond は「その layer の keyframe が
-       どこにも展開表示されていない」時だけ bar に出す。
-       group が 1 つでも開いていれば prop row が keyframe を
-       持つので、bar 側は二重表示を避けて畳む。
-       groups を持たない layer は常に bar 集約で示す。
-       variant は従来どおり groups 無しの layer にだけ出す。 */
-    const groupsOpen = CURRENT_V2 && (l.groups || []).some(g => g.open);
-    const kf = (l.kf && (CURRENT_V2 ? !groupsOpen : !l.groups))
-      ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
-      : '';
-    return `<div class="tl-row ${r.cls}${barCls}" data-ctx="layer"><div class="track">
-      <div class="layer-bar ${BAR_T[l.kind]}${barCls}"
-           style="left:${t2p(l.in)}%;width:${t2p(dur)}%;--lb:var(--label-${l.label})">
-        ${l.kind === 'n' ? '' : '<div class="trim l"></div><div class="trim r"></div>'}
-        ${l.kind === 'a' ? waveformSvg()
-          : l.kind === 'v' ? filmstrip(dur, l.name.includes('broll') ? 'forest' : 'ridge')
-          : ''}
-        ${l.kind !== 'n' ? `<span class="bar-label">${lDisp(l)}</span>` : ''}
-        ${LMARKERS ? LAYER_MARKERS.filter(m => m.layer === l.name)
-          .map(m => `<i class="lmark" style="left:${((m.t - l.in) / dur * 100).toFixed(2)}%" title="${m.label}"></i>`).join('') : ''}
-        ${kf}
-      </div>
-    </div></div>`;
-  }
-  if (r.type === 'prop' && r.p.kf) {
-    /* property row がキーフレームを内包する。graph editor の対象
-       property は graph と同じ選択 keyframe(?sel=)を映し、
-       それ以外は playhead に最も近い keyframe を選択表示する。
-       diamond 自体が keyframe の context menu 対象 */
-    const gkey = TL_PROP_KEYS[r.l.name]?.[r.p.name];
-    const selI = gkey
-      ? Math.min(graphSelIdx(), r.p.kf.length - 1)
-      : r.p.kf.reduce((bi, t, i) =>
-          Math.abs(t - PLAYHEAD_T) < Math.abs(r.p.kf[bi] - PLAYHEAD_T) ? i : bi, 0);
-    return `<div class="tl-row ${r.cls}" data-ctx="prop"><div class="track">${r.p.kf.map((t, i) =>
-      `<div class="kfd${i === selI ? ' sel' : ''}" data-ctx="kf" style="left:${t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
-  }
-  const ctx = r.type === 'group' ? 'group' : 'prop';
-  return `<div class="tl-row ${r.cls}" data-ctx="${ctx}"><div class="track"></div></div>`;
-};
+const ROWS = tlBuildRows(LAYERS);
 
 const tlCore = (graph = false, collapsed = false) => {
-  const rows = collapsed ? buildRows(true) : ROWS;
+  const rows = collapsed ? tlBuildRows(LAYERS, true) : ROWS;
   return `
   <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${graph || (!TLXFER && !TLIODS) ? '' : ' tl-wide'}" style="flex:1;min-height:0">
     <div class="tl-ruler"><div class="tl-corner"></div>
       <div class="tl-ticks">
-        ${rulerTicks()}
+        ${tlRulerTicks(TLENV)}
         <div class="workarea" style="left:${t2p(WA_IN)}%;right:${100 - t2p(WA_OUT)}%;top:0"></div>
-        ${MARKERS ? compMarkers() : ''}
+        ${MARKERS ? tlCompMarkers(TLENV) : ''}
         <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
       </div>
     </div>
@@ -1183,8 +1018,8 @@ const tlCore = (graph = false, collapsed = false) => {
     ${graph
       ? `<div style="flex:1;display:flex;flex-direction:column;min-height:0">${graphEditor()}</div>`
       : `<div class="tl-body">
-          <div class="tl-head">${rows.map(headCell).join('')}</div>
-          <div class="tl-rows-wrap"><div class="tl-rows">${rows.map(trackCell).join('')}</div>
+          <div class="tl-head">${rows.map(r => tlHeadCell(r, TLENV)).join('')}</div>
+          <div class="tl-rows-wrap"><div class="tl-rows">${rows.map(r => tlTrackCell(r, TLENV)).join('')}</div>
             <div class="playhead" style="left:${t2p(PLAYHEAD_T)}%"></div>
           </div>
         </div>`}
@@ -1365,11 +1200,15 @@ const graphEditor = () => {
       const k1 = (YS * tangents[i]) / XS;
       segs.push({ p0, p1: p, c2x: x1 - dx / 3, c2y: y1 - k1 * dx / 3,
         sel: i - 1 === selIdx });
-      /* 選択 keyframe の両側の接線: 出る側は c1、入る側は c2 */
-      if (i - 1 === selIdx)
-        tanLines.push([x0, y0, x0 + dx / 3, y0 + k0 * dx / 3]);
-      if (i === selIdx)
-        tanLines.push([x1, y1, x1 - dx / 3, y1 - k1 * dx / 3]);
+      /* 接線 stem。current は全 segment に引いて handle の孤立を防ぎ、
+         選択 keyframe の stem だけ label 色で強調する。
+         variant は従来どおり選択 keyframe の stem のみ。 */
+      if (CURRENT_V2 || i - 1 === selIdx)
+        tanLines.push({ x1: x0, y1: y0, x2: x0 + dx / 3, y2: y0 + k0 * dx / 3,
+          sel: i - 1 === selIdx });
+      if (CURRENT_V2 || i === selIdx)
+        tanLines.push({ x1: x1, y1: y1, x2: x1 - dx / 3, y2: y1 - k1 * dx / 3,
+          sel: i === selIdx });
       curve += ` C${(x0 + dx / 3).toFixed(2)},${(y0 + k0 * dx / 3).toFixed(2)} `
              + `${(x1 - dx / 3).toFixed(2)},${(y1 - k1 * dx / 3).toFixed(2)} ${x},${y}`;
     });
@@ -1486,6 +1325,7 @@ const graphEditor = () => {
       <select class="gsel" id="sel-interp" title="Selected keyframe interpolation">
         ${INTERPS.map(i => `<option value="${i}"${i === interp ? ' selected' : ''}>${i === 'bezier' ? 'Auto Bezier' : i === 'ease' ? 'Ease Ease' : i[0].toUpperCase() + i.slice(1)}</option>`).join('')}
       </select>
+      ${CURRENT_V2 ? `<span class="g-kf num">${(() => { const p = pts[selIdx]; return p ? `${tc(p.t)} · ${Math.round(p.v)}${UNIT}` : '—'; })()}</span>` : ''}
       <button class="btn sm${SNAP ? ' active' : ''}" data-snap aria-pressed="${SNAP}" title="Snap"><svg><use href="icons.svg#i-snap"/></svg></button>
       <span class="spacer"></span>
       <button class="btn sm icon${GFIT ? ' active' : ''}" data-gfit aria-pressed="${GFIT}" title="Fit graph to keyframes"><svg><use href="icons.svg#i-zoom"/></svg></button>
@@ -1536,8 +1376,9 @@ const graphEditor = () => {
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
         ${refCurve ? `<path class="g-ref" d="${refCurve}"/>` : ''}
         <path d="${curve}" fill="none" stroke="var(--gcol, var(--accent))" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-        ${tanLines.map(t =>
-          `<line x1="${t[0].toFixed(2)}" y1="${t[1].toFixed(2)}" x2="${t[2].toFixed(2)}" y2="${t[3].toFixed(2)}" stroke="var(--gcol, var(--accent))" stroke-width="1" opacity="0.55"/>`).join('')}
+        ${tanLines.map(t => CURRENT_V2
+          ? `<line class="g-stem${t.sel ? ' sel' : ''}" x1="${t.x1.toFixed(2)}" y1="${t.y1.toFixed(2)}" x2="${t.x2.toFixed(2)}" y2="${t.y2.toFixed(2)}"/>`
+          : `<line x1="${t.x1.toFixed(2)}" y1="${t.y1.toFixed(2)}" x2="${t.x2.toFixed(2)}" y2="${t.y2.toFixed(2)}" stroke="var(--gcol, var(--accent))" stroke-width="1" opacity="0.55"/>`).join('')}
         ${speedHandles}
       </svg>
       ${handles}
@@ -1628,7 +1469,7 @@ function stageReview(){
   <div class="splitter v"></div>
   <div class="panel" style="height:320px;flex:none">
     <div class="panel-head"><span class="title">Timeline — review</span></div>
-    ${tlCore(false)}
+    ${tlCore(false, CURRENT_V2)}
   </div>
   </div>${statusbar}`;
 }

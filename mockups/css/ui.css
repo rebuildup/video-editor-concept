@@ -1227,6 +1227,28 @@ body.variant-current .section > .s-head:hover {
   background: color-mix(in srgb, var(--bg-chrome) 45%, var(--bg-panel));
 }
 
+/* ==================== project / graph / review (§1.15 / Issue #352) ==================== */
+/* pselect の技術 spec 行。一覧行の meta(type/size/duration)と区別し、
+   「選択中の item の性質」を mono の第三階層で示す */
+body.variant-current .pselect .pspec {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .01em;
+}
+/* graph の bezier handle は全 segment に接線 stem を持たせ、
+   孤立した点に見えないようにする。選択 keyframe の stem は
+   label 色のまま、非選択は tertiary で一段沈める */
+body.variant-current .graph .g-stem { stroke: var(--ink-tertiary); stroke-width: 1; opacity: .3; }
+body.variant-current .graph .g-stem.sel { stroke: var(--gcol, var(--accent)); opacity: .55; }
+body.variant-current .graph .ghandle { opacity: .55; }
+body.variant-current .graph .ghandle.sel { opacity: 1; }
+/* 選択 keyframe の時刻・値 readout。g-bar の左群に置き、
+   graph の対象・mode は panel-head が既に担うのでここは値だけ */
+body.variant-current .graph .g-kf {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); padding: 0 var(--space-1);
+  border-left: 1px solid var(--line-hairline); margin-left: var(--space-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
