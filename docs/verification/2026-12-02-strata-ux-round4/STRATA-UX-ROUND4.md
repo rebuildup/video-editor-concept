@@ -4,6 +4,8 @@
 
 対象 SHA: branch `347` の HEAD commit(本書を含む。mockup・証跡は同一 working tree で撮影・検証した。PR #363 の head を正とする)。比較の「before」は PR #363 の round 3 時点 HEAD `15eedfc` を別 worktree で serve して同一 URL 条件で撮影した。
 
+> 追記(2026-12-03): 本書の残課題にあった長尺・高密度状態での時間軸評価と、収録 MP4 の内容検証は、最終候補の `2026-12-02-strata-final/STRATA-FINAL.md` 追記検証で実施済み。
+
 ## Review 回帰の解消(major 指摘)
 
 round 3 で `stageWorkbenchReview` が `tlCore(false)` を呼び、current で Title のプロパティが展開されたまま描画されていた。確認用の既定状態は折りたたみであり、`stageReview` と同じ `tlCore(false, CURRENT_V2)` に揃えた。`?tlopen=1` は review stage では解釈しない — review の timeline は「確認対象を欠落なく見せる」固定状態であり、展開操作は composite/animate の編集面が担う。
