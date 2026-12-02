@@ -1415,6 +1415,173 @@ body.variant-current .tl-row .head .opsep {
 }
 body.variant-current .tl-row .head .opcol.na { opacity: .4; }
 
+/* ==================== §1.16 production visual language ====================
+   current v3。選択・タブ・inspector を制作ツールの言語へ揃える。
+   focus / rails / deck は html[data-variant] が異なるためここでは
+   再現されず、§1.15 時点の構成を維持する。
+   すべて html[data-variant="current"] で scope する。 */
+
+/* ---------- selection: 面 + 明度 + 輪郭。左端ラインは使わない ---------- */
+/* list / tree / table / project media 行。選択は行自体を radius 付きの
+   面として持ち上げ、accent-line の内側輪郭で対象を閉じる。
+   margin で行を一段内側へ寄せ、選択面が panel 端に接しないようにする */
+html[data-variant="current"] .li,
+html[data-variant="current"] .ti,
+html[data-variant="current"] .tr,
+html[data-variant="current"] .footage {
+  margin: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+}
+html[data-variant="current"] .li.selected,
+html[data-variant="current"] .ti.selected,
+html[data-variant="current"] .tr.selected,
+html[data-variant="current"] .footage.selected {
+  box-shadow: inset 0 0 0 1px var(--selected-line);
+}
+html[data-variant="current"] .li.selected::before,
+html[data-variant="current"] .ti.selected::before,
+html[data-variant="current"] .tr.selected::before,
+html[data-variant="current"] .footage.selected::before {
+  content: none;
+}
+html[data-variant="current"] .li.selected:hover,
+html[data-variant="current"] .ti.selected:hover,
+html[data-variant="current"] .tr.selected:hover,
+html[data-variant="current"] .footage.selected:hover {
+  background: var(--selected-bg);
+}
+
+/* timeline: head 列は名前 chip、track 列は全幅の帯として選択を示す。
+   head は行と同じ radius で一段内側へ、track は lane 全体の面で
+   時間方向の連続性を保つ。左端 2px bar と ::before の印は外す */
+html[data-variant="current"] .tl-row.selected .head,
+html[data-variant="current"] .tl-row.soloed .head {
+  margin: 0 var(--space-1);
+  width: calc(100% - var(--space-2));
+  border-radius: var(--radius-sm);
+}
+html[data-variant="current"] .tl-row.selected .head {
+  box-shadow: inset 0 0 0 1px var(--selected-line);
+}
+html[data-variant="current"] .tl-row.selected .head::before,
+html[data-variant="current"] .tl-row.selected .track::before {
+  content: none;
+}
+/* solo は選択とは別の状態。選択の中立面+弱い輪郭と区別するため、
+   accent-soft の面と accent の輪郭で「いま solo 対象」を示す。
+   soloed が選択も兼ねる場合はこちらを優先する */
+html[data-variant="current"] .tl-row.soloed .head {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* graph channel の選択。raise 面 + accent-line の輪郭で、
+   channel 名と現在値の読み取り面を一段持ち上げる */
+html[data-variant="current"] .graph .g-channels .gc.sel {
+  background: var(--bg-selected);
+  border-color: var(--selected-line);
+}
+
+/* ---------- tabs: 下線ではなく丸みのある選択面 ---------- */
+/* active tab は角丸の上辺を持つ面として tab strip から一段浮き、
+   下辺は内容面へ続く。下線 accent は廃止する */
+html[data-variant="current"] .tabstrip .tab.active {
+  background: var(--bg-chrome);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  box-shadow:
+    inset 0 1px 0 var(--line-hairline),
+    inset 1px 0 0 var(--line-hairline),
+    inset -1px 0 0 var(--line-hairline);
+}
+/* 角丸の内側に tab の左右 border が食い込まないよう、
+   active の側面は inset shadow が担う */
+html[data-variant="current"] .tabstrip .tab.active {
+  border-right-color: transparent;
+}
+
+/* ---------- inspector: label → key → value の順、枠なし値面 ---------- */
+/* prop 行は固定 3 列 grid をやめ、flex の order で
+   label(1) → keyframe affordance(2) → value(3) の読み順にする。
+   keyframe の対応は「値のすぐ左」に置き、行の左端には固定しない */
+html[data-variant="current"] .prop {
+  display: flex; align-items: center; gap: var(--space-1);
+  min-height: 22px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  margin: 0 var(--space-1);
+}
+/* label は最小幅を持つ列として揃え、その右に keyframe affordance の
+   列を置く。長い label だけが列を押し広げ、短い label は同じ x に
+   収まるため、keyed 状態を縦に走査できる。
+   value は残りを吸収して右端に揃え、固定値幅は持たない */
+html[data-variant="current"] .prop .p-label {
+  order: 1; flex: 0 1 auto; min-width: var(--prop-label-min-w); max-width: 50%;
+}
+html[data-variant="current"] .prop .p-stopwatch {
+  order: 2; flex: none; width: var(--prop-affix-w); height: var(--prop-affix-w);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-tertiary); cursor: default;
+}
+html[data-variant="current"] .prop .p-stopwatch.on { color: var(--accent); }
+/* 値セルは黒い well の反復をやめ、枠・面を持たないテキスト列にする。
+   編集可能な値だけが hover / focus で操作面を持つ。
+   幅は内容なりで右端に揃え、固定値幅を前提にしない */
+html[data-variant="current"] .prop .p-value {
+  order: 3; flex: 0 1 auto; width: auto; max-width: 62%;
+  margin-left: auto;
+  height: auto; min-height: 18px;
+  justify-content: flex-end; gap: var(--space-1);
+  padding: 0 var(--space-1);
+  background: transparent; border: none; box-shadow: none;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono); font-size: var(--text-xs);
+  color: var(--ink-primary);
+}
+html[data-variant="current"] .prop .p-value:not(.pv-read):hover,
+html[data-variant="current"] .prop .p-value:not(.pv-read):focus-within {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+/* keyed の値から accent tint を外す。keyed は stopwatch の
+   key icon が担い、値の面は hover/focus の操作面に残す */
+html[data-variant="current"] .prop .p-value.keyed {
+  background: transparent; border: none;
+  color: var(--ink-primary);
+}
+/* read-only の値は編集可能な値と同じ面を持たず、
+   secondary の文字だけで「押せない」ことを示す */
+html[data-variant="current"] .prop .p-value.pv-read {
+  color: var(--ink-secondary); justify-content: flex-end;
+}
+/* pv-vec: X/Y の 2 面はそれぞれ独立した scrub 面。
+   面の先頭に小さな軸ラベルを置き、Scale のような連動値は
+   末尾の link icon で一括編集を示す */
+html[data-variant="current"] .prop .p-value.pv-vec { padding: 0; gap: 0; }
+html[data-variant="current"] .prop .p-value.pv-vec:hover {
+  background: transparent; box-shadow: none;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center;
+  justify-content: flex-end; gap: 2px;
+  padding: 0 var(--space-1); border-radius: var(--radius-xs);
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v::before {
+  content: attr(data-ax); flex: none;
+  font-size: var(--text-2xs); color: var(--ink-tertiary);
+  text-transform: uppercase;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v + .pv-v {
+  border-left: none; margin-left: 1px;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v:hover {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-link {
+  flex: none; display: inline-flex; align-items: center;
+  color: var(--ink-tertiary); padding: 0 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

@@ -20,6 +20,8 @@ const pslider = (pct) => (typeof ESLIDER !== 'undefined' && ESLIDER)
    keyed は呼び出し側が ' keyed' を足す。
    pv-vec は 2 次元値を X/Y に分かれた scrub 面として出す
    (current v2: 単一文字列 "960, 540" ではどちら側を動かすかが読めない)。
+   v3(§1.16)では軸ラベルを CSS の ::before で各面に添え、
+   link=true のとき末尾に連動 icon を置いて一括編集を示す。
    pv-read は編集できない値の枠なし readout — すべての値が同じ
    黒い矩形に見えると、編集可能かどうかが形から読めない。 */
 const pvNum = (inner, unit = '', keyed = false, attrs = '') =>
@@ -30,9 +32,12 @@ const pvText = (inner, keyed = false, attrs = '') =>
   `<span class="p-value pv-text${keyed ? ' keyed' : ''}"${attrs}>${inner}</span>`;
 const pvColor = (swatch, label) =>
   `<span class="p-value pv-color"><span class="pv-swatch" style="background:${swatch}"></span><span class="pv-hex">${label}</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span>`;
-const pvVec = (pairs, keyed = false, attrs = '') =>
-  `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}"${attrs} title="X/Y — drag to scrub">${pairs.map(([v, u]) =>
-    `<span class="pv-v"><span class="pv-vn">${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`).join('')}</span>`;
+const pvVec = (pairs, keyed = false, attrs = '', link = false) => {
+  const cells = pairs.map(([v, u], i) =>
+    `<span class="pv-v" data-ax="${i === 0 ? 'x' : 'y'}"><span class="pv-vn">${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`);
+  if (link) cells.push(`<span class="pv-link" title="Linked">${svgIcon('i-link', 9)}</span>`);
+  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}"${attrs} title="X/Y — drag to scrub">${cells.join('')}</span>`;
+};
 const pvRead = (inner, attrs = '') =>
   `<span class="p-value pv-read"${attrs}><span>${inner}</span></span>`;
 /* 値セルへの書き戻し。pv-vec は X/Y の .pv-vn を個別に更新し、
@@ -185,7 +190,9 @@ const tlHeadCell = (r, env) => {
   if (r.type === 'layer') {
     const l = r.l;
     const open = !!r.groupsOpen;
-    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}${rowSoloCls(l, env)}${rowSoloedCls(l)}" data-ctx="layer"><div class="head" style="width:100%">
+    /* currentV3(§1.16)では選択時に head を内側へ寄せるため、
+       inline の width:100% を出さず CSS の width に委ねる */
+    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}${rowSoloCls(l, env)}${rowSoloedCls(l)}" data-ctx="layer"><div class="head"${env.currentV3 ? '' : ' style="width:100%"'}>
       <span class="twirl${open ? ' open' : ''}">${svgIcon(open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
       <span class="lname" title="${l.name}">${lDisp(l)}</span>${tlLayerOps(l, env)}${tlXferOps(l, env)}${env.signalIA ? '' : tlIodsCell(l, env)}</div></div>`;

@@ -26,6 +26,9 @@ const PORT = opt("port", "8471");
 const ROOT = opt("root", "mockups");
 const VARIANT = opt("variant", "");
 const BASE = `http://localhost:${PORT}`;
+/* §1.16 の視覚言語は current だけに適用される。旧 variant は
+   §1.15 時点の構造を再現するため、契約も variant で分岐する */
+const V3 = VARIANT === "" || VARIANT === "current";
 
 type Failure = { stage: string; rule: string; detail: string };
 const failures: Failure[] = [];
@@ -73,15 +76,18 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
       return { x: +r.x.toFixed(2), major: el.classList.contains("major"), label: el.querySelector("span")?.textContent ?? null };
     });
 
-    /* property rows: the x of every value cell, grouped by owning panel */
+    /* property rows: the trailing edge of every value cell, grouped by
+       owning panel. §1.16 では値幅は内容なりで、揃うのは右端である */
     const props = [...document.querySelectorAll(".prop")].map((el) => {
       const v = el.querySelector(".p-value");
+      const label = el.querySelector(".p-label");
       const panel = el.closest(".panel, .right, .center");
       return {
         panel: panel ? (panel.querySelector(".tabstrip .tab.active")?.textContent?.trim()
           ?? panel.querySelector(".panel-head .title")?.textContent?.trim()
           ?? panel.className) : "?",
-        label: el.querySelector(".p-label")?.textContent?.trim() ?? null,
+        label: label?.textContent?.trim() ?? null,
+        labelBox: box(label),
         value: v ? box(v) : null,
         affix: el.querySelector(".p-stopwatch") ? box(el.querySelector(".p-stopwatch")) : null,
       };
@@ -142,6 +148,28 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
           labelScroll: label ? label.scrollWidth : 0,
         };
       }),
+      /* §1.16 selection surface: 選択対象は面+輪郭で示し、
+         左端ライン(::before bar)を既定表現にしない */
+      selSurfaces: [...document.querySelectorAll(
+        ".li.selected, .ti.selected, .tr.selected, .footage.selected, .tl-row.selected .head")]
+        .map((el) => ({
+          cls: el.className,
+          before: getComputedStyle(el, "::before").content,
+          ring: getComputedStyle(el).boxShadow,
+        })),
+      /* §1.16 tabs: active は丸みのある選択面。下線 accent は使わない */
+      activeTabs: [...document.querySelectorAll(".tabstrip .tab.active")]
+        .map((el) => ({
+          radius: getComputedStyle(el).borderTopLeftRadius,
+          shadow: getComputedStyle(el).boxShadow,
+        })),
+      /* §1.16 inspector: 値セルは枠を持たない。編集可能な値だけが
+         hover/focus で操作面を持つ */
+      valueChrome: [...document.querySelectorAll(".prop .p-value")].slice(0, 20)
+        .map((el) => ({
+          border: getComputedStyle(el).borderTopWidth,
+          bg: getComputedStyle(el).backgroundColor,
+        })),
       /* the viewer timecode must not sit inside the comp artwork */
       tcInsideFrame: (() => {
         const tc = document.querySelector(".viewer .tc");
@@ -198,25 +226,60 @@ for (const stage of ["composite", "animate", "finish", "review"]) {
       fail(stage, "ruler-grid", `major tick gaps uneven: ${gaps.join(", ")}`);
   }
 
-  /* --- rule: property value column shares one x within each panel --- */
+  /* --- rule: property values share one trailing edge within each panel.
+     §1.16 では値幅は内容なりなので、左端ではなく右端で揃える --- */
   const byPanel = new Map<string, number[]>();
   for (const p of m.props) {
     if (p.value?.x === undefined) continue;
     const list = byPanel.get(p.panel) ?? [];
-    list.push(p.value.x);
+    list.push(+(p.value.x + p.value.w).toFixed(2));
     byPanel.set(p.panel, list);
   }
-  for (const [panel, xs] of byPanel) {
-    const uniq = [...new Set(xs)];
-    if (uniq.length > 1)
-      fail(stage, "prop-columns", `panel "${panel}": value column x differs across rows: ${uniq.join(", ")}`);
+  for (const [panel, rs] of byPanel) {
+    /* サブピクセルの丸めを許容するため 0.6px 以内は同じ列とみなす */
+    const clusters: number[][] = [];
+    for (const r of rs) {
+      const c = clusters.find((g) => Math.abs(g[0] - r) <= 0.6);
+      if (c) c.push(r); else clusters.push([r]);
+    }
+    if (clusters.length > 1)
+      fail(stage, "prop-trail", `panel "${panel}": value trailing edge differs across rows: ${clusters.map((g) => g[0]).join(", ")}`);
   }
 
-  /* --- rule: keyframe affordance sits left of its label --- */
+  /* --- rule: keyframe affordance and label keep a readable order ---
+     v3(§1.16): label → affordance → value。旧 variant: affordance は値の左 */
   for (const p of m.props) {
-    if (!p.affix || !p.value) continue;
-    if (p.affix.x > p.value.x)
+    if (!p.affix || !p.value || !p.labelBox) continue;
+    if (V3) {
+      const labelRight = p.labelBox.x + p.labelBox.w;
+      const affixRight = p.affix.x + p.affix.w;
+      if (p.affix.x < labelRight - 0.6)
+        fail(stage, "prop-affix", `"${p.label}": affordance overlaps the label`);
+      if (affixRight > p.value.x + 0.6)
+        fail(stage, "prop-affix", `"${p.label}": affordance is right of the value`);
+    } else if (p.affix.x > p.value.x) {
       fail(stage, "prop-affix", `"${p.label}": affordance is right of the value`);
+    }
+  }
+
+  /* --- §1.16 rules: selection surface / tab shape / borderless values --- */
+  if (V3) {
+    for (const s of m.selSurfaces) {
+      if (s.before !== "none")
+        fail(stage, "selection-surface", `${s.cls}: selection still uses a ::before edge bar`);
+      if (!s.ring.includes("inset"))
+        fail(stage, "selection-surface", `${s.cls}: selection has no inset ring (${s.ring || "none"})`);
+    }
+    for (const t of m.activeTabs) {
+      if (t.radius === "0px")
+        fail(stage, "tab-shape", "active tab has no rounded selection surface");
+      if (t.shadow.includes("-2px"))
+        fail(stage, "tab-shape", "active tab still carries the underline accent");
+    }
+    for (const v of m.valueChrome) {
+      if (v.border !== "0px")
+        fail(stage, "value-chrome", `value cell still has a border (${v.border})`);
+    }
   }
 
   /* --- rule: a property row is affix | label | value, always three cells --- */
@@ -307,7 +370,7 @@ const stageSummaries = Object.entries(facts).map(([stage, m]: [string, any]) => 
   stage,
   rows: `${m.head.length} head / ${m.track.length} track`,
   rulerMajors: m.ruler.filter((r: any) => r.major).length,
-  propValueX: [...new Set(m.props.map((p: any) => p.value?.x))],
+  propTrail: [...new Set(m.props.map((p: any) => p.value ? +(p.value.x + p.value.w).toFixed(2) : null))],
   tabs: m.tabs.length,
 }));
 

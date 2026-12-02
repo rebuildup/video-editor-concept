@@ -1244,13 +1244,14 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      実行時依存(t2p・値評価・art)だけ fixture env で注入し、
      構造・状態・寸法の乖離を防ぐ(§1.15 / Issue #352)。 */
   const CV2 = ['current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT);
+  const CV3 = CAT_VARIANT === 'current';
   const catEnv = (over = {}) => ({
     t2p: s => s * 25,
     tlPropValue: (l, p) => p.v || '',
     filmstrip: (dur, kind) => window.STRATA_FILMSTRIP(kind, Math.max(6, Math.round(dur * 9))),
     waveformSvg: () => window.STRATA_WAVEFORM(),
     layerMarkers: [], graphSelIdx: () => null, playheadT: 1.68,
-    currentV2: CV2,
+    currentV2: CV2, currentV3: CV3,
     signalIA: ['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT),
     timeEnd: 4,
     axisLabel: s => `0:00:0${Math.floor(s)}:${String(Math.round((s % 1) * 24)).padStart(2, '0')}`,
@@ -1262,13 +1263,15 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   document.getElementById('cat-props').innerHTML = [
     propRow('Anchor Point', CV2 ? pvVec([['960'], ['540']]) : pvNum('960, 540')),
     propRow('Position', CV2 ? pvVec([['960'], ['540']], true) : pvNum('960, 540', '', true)),
-    propRow('Scale', CV2 ? pvVec([['100', '%'], ['100', '%']]) : pvNum('100%, 100%')),
+    propRow('Scale', CV3 ? pvVec([['100', '%'], ['100', '%']], false, '', true)
+                      : CV2 ? pvVec([['100', '%'], ['100', '%']]) : pvNum('100%, 100%')),
     propRow('Rotation', pvNum('0', '°')),
     propRow('Opacity', pvNum('100', '%')),
     propRow('Blurriness', pvNum('12.0', 'px', true)),
     propRow('Tint', pvColor('#e88aa0', '#E88AA0')),
     propRow('Resample', pvChoice('Bilinear')),
     propRow('Layer Name', pvText('Hero Title')),
+    propRow('In Point', pvRead('0:00:00:08')),
   ].join('');
 
   /* timeline specimen — app と同じ行モデル(tlBuildRows)から head/track を生成 */
