@@ -163,7 +163,13 @@ const EC_OPEN = new Set((Q.get('eco') || '').split(',').map(s => s.trim()).filte
    これ以外の section key は既定で開く。 */
 const EC_SHUT = new Set(['mk', 'fx']);
 const ecIsOpen = (key) => EC_SHUT.has(key) ? EC_OPEN.has(key) : !EC_CLOSED.has(key);
-const ecClosedCount = () => EC_CLOSED.size + [...EC_SHUT].filter(k => !EC_OPEN.has(k)).length;
+/* section の開閉状態は ecSection と同じ predicate で導く。
+   statusbar の閉じ数は「実際に描画される section」だけを数えるため、
+   layer に存在しない section(Masks/Effects 等)を数えない。 */
+const ecOpenState = (key, defOpen) => {
+  const dOpen = CURRENT_V3 ? (defOpen ?? !EC_SHUT.has(key)) : true;
+  return CURRENT_V3 ? (dOpen ? !EC_CLOSED.has(key) : EC_OPEN.has(key)) : !EC_CLOSED.has(key);
+};
 
 /* タイムラインの時刻モデル。
    ルーラー・layer bar・playhead・graph editor のすべてがこの 1 つの
@@ -568,7 +574,7 @@ const viewerMenu = SIGNAL_IA.has(VARIANT) ? `
    tab click で ?ctab= を更新し、active tab と URL を一致させる。 */
 const compTabs = `
 <div class="tabstrip vtabs">
-  ${CTABS.map(name => `<div class="tab${name === CTAB ? ' active' : ''}${name === 'Lower_Third' ? ' dirty' : ''}" data-ctab="${name}">${name}<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>`).join('')}
+  ${CTABS.map(name => `<div class="tab${name === CTAB ? ' active' : ''}${name === 'Lower_Third' ? ' dirty' : ''}" data-ctab="${name}" tabindex="0">${name}<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>`).join('')}
   <span class="tspace"></span>
   ${viewerMenu}
   <button class="icon-btn sm" title="Lock Panel" aria-label="Lock Panel"><svg><use href="icons.svg#i-lock"/></svg></button>
@@ -751,7 +757,7 @@ const viewer = (authoring = true) => `
    再現を維持する。閉じた section は body を描画しない。 */
 const ecSection = (key, title, body, defOpen) => {
   const dOpen = CURRENT_V3 ? (defOpen ?? !EC_SHUT.has(key)) : true;
-  const open = CURRENT_V3 ? (dOpen ? !EC_CLOSED.has(key) : EC_OPEN.has(key)) : !EC_CLOSED.has(key);
+  const open = ecOpenState(key, defOpen);
   return `<div class="section${open ? '' : ' collapsed'}">
     <div class="s-head" data-ec="${key}" data-shut="${CURRENT_V3 && !dOpen ? 1 : 0}"><svg class="twirl${open ? ' open' : ''}" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">${title}</span></div>
     ${open ? `<div class="s-body">${body}</div>` : ''}
@@ -836,68 +842,97 @@ const LAYER_SRC = {
   'Precomp — Titles_Seq': 'Titles_Seq', 'Solid — Warm Grade': 'Warm Grade',
   'Null — TitleRig': 'TitleRig',
 };
-const kindSections = (l) => {
-  const src = LAYER_SRC[l.name];
-  const out = [];
-  if (l.kind === 'v') out.push(ecSection('src', 'Footage', `
-      ${inspRow('Source', pvChoice(src), '', '')}
-      ${inspRow('In', pvRead(axisLabel(l.in)), '', '')}
-      ${inspRow('Out', pvRead(axisLabel(l.out)), '', '')}
-      ${inspRow('Duration', pvRead(axisLabel(l.out - l.in)), '', '')}
-      ${inspRow('Stretch', pvNum(`${pslider(0)}${pvE(`${l.stretch ?? 100}`)}`, '%', false, '', true), '', '')}`));
-  if (l.kind === 'n') out.push(ecSection('rig', 'Rig', `
-      ${inspRow('Controls', pvChoice('Title, Lower Third'), '', '')}
-      ${inspRow('Method', pvChoice('Null Object'), '', '')}`));
-  if (l.kind === 'p' || l.name.startsWith('Precomp')) out.push(ecSection('src', 'Source', `
-      ${inspRow('Comp', pvChoice(src), '', '')}`));
-  if (l.matte) out.push(ecSection('mt', 'Matte', `
-      ${inspRow('Track Matte', pvRead(l.matte), '', '')}`));
-  return out.join('');
-};
+/* prop 行を意味クラスタに分ける。keyframe を持つ(animated)property
+   は時間変化の操作群として先に置き、keyable だが未キー・非対象の
+   静的 property は後続クラスタに置く。クラスタ内では descriptor の
+   順を保ち、境界は hairline で示す(§5.4.3 の操作群・段階的展開)。 */
+const propCluster = (rows, anim) =>
+  rows.length ? `<div class="prop-cluster${anim ? ' anim' : ''}">${rows.join('')}</div>` : '';
 
-/* layer の内容 section。groups の Transform 以外を先に(内容→
-   変換の順)、Transform は最後に置いて Parent 行を内側に足す。
-   既定 open は「内容を理解するのに必要な section」だけで、
-   Masks/Effects のような詳細は既定 shut にして段階的に開く。 */
-const inspSections = (l) => {
+/* layer の内容 section を spec(key/title/body/defOpen)の列として
+   組み立てる。順序は「最も頻用の操作群を先に」: Transform を先頭、
+   続いて内容 group、kind 固有の metadata section、最後に詳細
+   (Masks/Effects)。statusbar の閉じ数もこの spec 列から導く。 */
+const ecSectionSpecs = (l) => {
+  const specs = [];
+  const src = LAYER_SRC[l.name];
+  /* groups: Transform を先頭にし、残りは descriptor の順を保つ */
   const groups = [...(l.groups || [])];
   const tr = groups.findIndex(g => g.name === 'Transform');
-  const ordered = tr >= 0 ? [...groups.filter((_, i) => i !== tr), groups[tr]] : groups;
-  const body = ordered.map((g) => {
+  const ordered = tr >= 0 ? [groups[tr], ...groups.filter((_, i) => i !== tr)] : groups;
+  for (const g of ordered) {
     const isTr = g.name === 'Transform';
     const primary = !isTr && (l.kind === 't' ? g.name === 'Source Text'
       : ['g', 'a', 's'].includes(l.kind));
-    const props = g.props.map(p => inspProp(p, l)).join('');
-    const inner = isTr
-      ? `${props}${inspRow('Parent', pvChoice(l.parent || 'None'), '', '')}`
-      : props;
-    return ecSection(isTr ? 'tr' : `g-${g.name.toLowerCase().replace(/\s+/g, '-')}`, g.name, inner, isTr || primary);
-  }).join('');
-  return kindSections(l) + body + (l.name === 'Text — Title' ? titleFx(l) : '');
-};
-
-/* Text — Title の Masks/Effects は fixture の mask/effect 定義から描く。
-   既定 shut の詳細 section。 */
-const titleFx = (l) => `
-  ${ecSection('mk', 'Masks', `
+    const anim = [], rest = [];
+    for (const p of g.props) {
+      const row = inspProp(p, l);
+      (p.kf?.length || p.sw ? anim : rest).push(row);
+    }
+    if (isTr) rest.push(inspRow('Parent', pvChoice(l.parent || 'None'), '', ''));
+    const body = propCluster(anim, true) + propCluster(rest, false);
+    specs.push({
+      key: isTr ? 'tr' : `g-${g.name.toLowerCase().replace(/\s+/g, '-')}`,
+      title: g.name, body, defOpen: isTr || primary,
+    });
+  }
+  /* kind 固有の metadata section。値は fixture に存在するものだけを
+     出し、In/Out/Duration は timeline の bar と同じ時刻モデルから導く */
+  if (l.kind === 'v') specs.push({ key:'src', title:'Footage', body:propCluster([
+      inspRow('Source', pvChoice(src), '', ''),
+      inspRow('In', pvRead(axisLabel(l.in)), '', ''),
+      inspRow('Out', pvRead(axisLabel(l.out)), '', ''),
+      inspRow('Duration', pvRead(axisLabel(l.out - l.in)), '', ''),
+      inspRow('Stretch', pvNum(`${pslider(0)}${pvE(`${l.stretch ?? 100}`)}`, '%', false, '', true), '', ''),
+    ], false), defOpen: undefined });
+  if (l.kind === 'n') specs.push({ key:'rig', title:'Rig', body:propCluster([
+      inspRow('Controls', pvChoice('Title, Lower Third'), '', ''),
+      inspRow('Method', pvChoice('Null Object'), '', ''),
+    ], false), defOpen: undefined });
+  if (l.kind === 'p' || l.name.startsWith('Precomp')) specs.push({ key:'src', title:'Source', body:propCluster([
+      inspRow('Comp', pvChoice(src), '', ''),
+    ], false), defOpen: undefined });
+  if (l.matte) specs.push({ key:'mt', title:'Matte', body:propCluster([
+      inspRow('Track Matte', pvRead(l.matte), '', ''),
+    ], false), defOpen: undefined });
+  /* Text — Title の Masks/Effects は fixture の mask/effect 定義から
+     描く。既定 shut の詳細 section。 */
+  if (l.name === 'Text — Title') {
+    specs.push({ key:'mk', title:'Masks', body:`
       <div class="effect-head" style="padding:0">
         <input type="checkbox" checked><span class="ename">Mask 1</span>
         <span class="spacer"></span>
         <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-mask"/></svg></span>
       </div>
-      ${inspRow('Path', pvChoice('Rectangle'), '', '')}
-      ${inspRow('Opacity', pvNum(`${pslider(100)}${pvE('100')}`, '%', false, '', true), '', '')}
-      ${inspRow('Expansion', pvNum(`${pslider(0)}${pvE('0')}`, 'px', false, '', true), '', '')}`)}
-  ${ecSection('fx', 'Effects', `
-  <div class="effect-head">
-    <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
-    <span class="spacer"></span>
-    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-reset"/></svg></span>
-    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
-  </div>
-  <div class="prop-row-block">
-    ${inspRow('Blurriness', pvNum(`${pslider(24)}${pvE('12.0')}`, '', true, '', true), ' i3', ' on')}
-  </div>`)}`;
+      ${propCluster([
+        inspRow('Path', pvChoice('Rectangle'), '', ''),
+        inspRow('Opacity', pvNum(`${pslider(100)}${pvE('100')}`, '%', false, '', true), '', ''),
+        inspRow('Expansion', pvNum(`${pslider(0)}${pvE('0')}`, 'px', false, '', true), '', ''),
+      ], false)}`, defOpen: undefined });
+    specs.push({ key:'fx', title:'Effects', body:`
+      <div class="effect-head">
+        <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
+        <span class="spacer"></span>
+        <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-reset"/></svg></span>
+        <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
+      </div>
+      ${propCluster([
+        inspRow('Blurriness', pvNum(`${pslider(24)}${pvE('12.0')}`, '', true, '', true), ' i3', ' on'),
+      ], true)}`, defOpen: undefined });
+  }
+  return specs;
+};
+
+const inspSections = (l) =>
+  ecSectionSpecs(l).map(s => ecSection(s.key, s.title, s.body, s.defOpen)).join('');
+
+/* statusbar の「EC N Closed」は実際に描画される section の閉じ数。
+   layer に存在しない section を数えると、Audio 選択時に
+   存在しない Masks/Effects の分まで表示されてしまう。 */
+const ecClosedCount = () => {
+  if (!CURRENT_V3) return EC_CLOSED.size;
+  return ecSectionSpecs(SELECTED_LAYER).filter(s => !ecOpenState(s.key, s.defOpen)).length;
+};
 
 const effectControls = () => {
   if (!CURRENT_V3) return `${effectHead}
@@ -2244,10 +2279,32 @@ if (QCTX && MENUS[QCTX]) {
   const box = document.getElementById('vsel');
   const frame = document.querySelector('.viewer .frame');
   if (!box || !frame) return;
-  const posReadout = [...document.querySelectorAll('.prop')].find(p =>
-    p.querySelector('.p-label')?.textContent === 'Position')?.querySelector('.p-value');
+  /* 直接操作の書き戻し先は「選択 layer の inspector に実在する
+     property」だけ。Title の初期位置(4%,14%)を全対象の基準に
+     すると Footage 等で誤値を書くため、基準値は layer ごとの
+     descriptor/dyn 評価から取り、操作量はドラッグ開始時の
+     box からの差分で求める。対応する prop が無い layer では
+     overlay 自体が出ない(vselStyle)のでここには来ない。 */
+  const ecProp = (name) =>
+    [...document.querySelectorAll('.ec .prop')]
+      .find(p => p.querySelector('.p-label')?.textContent === name)
+      ?.querySelector('.p-value');
+  const posReadout = ecProp('Position');
+  const rotReadout = ecProp('Rotation');
+  const scaleReadout = ecProp('Scale');
+  const xfProps = (SELECTED_LAYER.groups || []).find(g => g.name === 'Transform')?.props || [];
+  const xfVal = (n) => xfProps.find(p => p.name === n)?.v;
+  const pair = (v) => (v || '').split(',').map(s => parseFloat(s) || 0);
+  const dyn = SELECTED_LAYER.name === 'Text — Title';
+  const base = {
+    pos: dyn ? [propValueAt('position', PLAYHEAD_T), propValueAt('positiony', PLAYHEAD_T)]
+             : pair(xfVal('Position')),
+    rot: parseFloat(xfVal('Rotation')) || 0,
+    scale: dyn ? [propValueAt('scale', PLAYHEAD_T), propValueAt('scale', PLAYHEAD_T)]
+               : pair(xfVal('Scale')).map(v => v || 100),
+  };
 
-  let mode = null, start = null, orig = null, moved = false;
+  let mode = null, start = null, orig = null, startBox = null, moved = false;
   const pct = (e) => {
     const r = frame.getBoundingClientRect();
     return { x:(e.clientX - r.left)/r.width*100, y:(e.clientY - r.top)/r.height*100 };
@@ -2264,6 +2321,7 @@ if (QCTX && MENUS[QCTX]) {
              w:+box.style.width.replace('%',''), h:+box.style.height.replace('%',''),
              rot: +(box.dataset.rot || 0),
              cx:r.left + r.width/2, cy:r.top + r.height/2 };
+    startBox = { ...orig };
     start = { ...pct(e), ang:Math.atan2(e.clientY-orig.cy, e.clientX-orig.cx) };
     mode = m; moved = false;
     e.preventDefault();
@@ -2274,10 +2332,12 @@ if (QCTX && MENUS[QCTX]) {
         orig.l += p.x - start.x; orig.t += p.y - start.y;
         start.x = p.x; start.y = p.y;
       } else if (mode === 'rot') {
+        moved = true;
         const a = Math.atan2(ev.clientY-orig.cy, ev.clientX-orig.cx);
         orig.rot += (a - start.ang) * 180/Math.PI;
         start.ang = a;
       } else {
+        moved = true;
         const h = box.dataset.h || '';
         const dx = p.x - start.x, dy = p.y - start.y;
         if (h.includes('e')) orig.w += dx;
@@ -2292,13 +2352,25 @@ if (QCTX && MENUS[QCTX]) {
       apply();
     };
     const up = () => {
+      const wasMode = mode;
       mode = null;
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
-      /* 移動ドラッグの結果だけを comp px に換算して Position に反映する */
-      if (posReadout && orig && moved) {
-        const dxPx = (orig.l - 4) / 100 * 1920, dyPx = (orig.t - 14) / 100 * 1080;
-        writeValue(posReadout, `${Math.round(960 + dxPx)}`, `${Math.round(540 + dyPx)}`);
+      /* ドラッグ結果を対応する transform property へ書き戻す。
+         move→Position、rot→Rotation、resize→Scale(X/Y別)。
+         値は layer ごとの基準値+開始時 box からの差分で、
+         Title 固有の座標を他 layer へ流用しない */
+      if (!moved || !orig || !startBox) return;
+      if (wasMode === 'move' && posReadout) {
+        const dxPx = (orig.l - startBox.l) / 100 * 1920;
+        const dyPx = (orig.t - startBox.t) / 100 * 1080;
+        writeValue(posReadout, `${Math.round(base.pos[0] + dxPx)}`, `${Math.round(base.pos[1] + dyPx)}`);
+      } else if (wasMode === 'rot' && rotReadout) {
+        writeValue(rotReadout, `${Math.round((base.rot + orig.rot - startBox.rot) * 10) / 10}`);
+      } else if (wasMode === 'resize' && scaleReadout) {
+        const sx = base.scale[0] * orig.w / startBox.w;
+        const sy = base.scale[1] * orig.h / startBox.h;
+        writeValue(scaleReadout, `${Math.round(sx)}`, `${Math.round(sy)}`);
       }
     };
     document.addEventListener('pointermove', move);

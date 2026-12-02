@@ -89,21 +89,41 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     });
 
     /* property rows: the trailing edge of every value cell, grouped by
-       owning panel. §1.16 では値幅は内容なりで、揃うのは右端である */
+       its semantic unit (§5.4.3). 整列の単位は「操作群」であり、
+       prop-cluster → section → panel の順で最も近いまとまりを使う。
+       パネル全体を 1 列に固定するのではなく、同じ操作群の内部で
+       値が揃うことを検査する */
+    const clusterIdx = [...document.querySelectorAll(".prop-cluster")];
+    const grpOf = (el: Element) => {
+      const c = el.closest(".prop-cluster");
+      if (c) return `cluster:${clusterIdx.indexOf(c)}`;
+      const s = el.closest(".section");
+      if (s) return `section:${s.querySelector(".s-head .title")?.textContent?.trim() ?? ""}`;
+      const p = el.closest(".panel, .right, .center");
+      return `panel:${p ? (p.querySelector(".tabstrip .tab.active")?.textContent?.trim()
+        ?? p.querySelector(".panel-head .title")?.textContent?.trim()
+        ?? p.className) : "?"}`;
+    };
     const props = [...document.querySelectorAll(".prop")].map((el) => {
       const v = el.querySelector(".p-value");
       const label = el.querySelector(".p-label");
-      const panel = el.closest(".panel, .right, .center");
       return {
-        panel: panel ? (panel.querySelector(".tabstrip .tab.active")?.textContent?.trim()
-          ?? panel.querySelector(".panel-head .title")?.textContent?.trim()
-          ?? panel.className) : "?",
+        grp: grpOf(el),
         label: label?.textContent?.trim() ?? null,
         labelBox: box(label),
         value: v ? box(v) : null,
         affix: el.querySelector(".p-stopwatch") ? box(el.querySelector(".p-stopwatch")) : null,
       };
     });
+
+    /* §5.4.3 操作群クラスタ: animated(keyed)群と静的群の対応を DOM から読む */
+    const clusters = [...document.querySelectorAll(".prop-cluster")].map((c, i) => ({
+      idx: i,
+      anim: c.classList.contains("anim"),
+      section: c.closest(".section")?.querySelector(".s-head .title")?.textContent?.trim() ?? "",
+      rows: c.querySelectorAll(".prop").length,
+      onRows: c.querySelectorAll(".p-stopwatch.on").length,
+    }));
 
     const strips = [...document.querySelectorAll(".tabstrip")].map((strip) => ({
       /* 同じ列の strip をまとめる。列の id は右カラムのように祖先で決まる */
@@ -209,21 +229,49 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       })),
       keyableLabels: [...document.querySelectorAll(".prop .p-stopwatch.keyable")]
         .map((e) => e.closest(".prop")?.querySelector(".p-label")?.textContent?.trim() ?? ""),
-      /* tab の親子角丸: active は上辺だけ丸く、下辺は内容面へ
-         接する矩形。vtabs/etabs は strip の下罫線を ::after の
-         1px の面で受けて内容面と連続させる */
+      /* tab の親子輪郭: active tab が内容面へ連続するかを computed
+         style で読む。固定の角丸値ではなく「継ぎ目が見えない」ことが
+         契約。foot(::after)の面色が tab 直下の実面色と一致し、
+         tab 自身の面色もその面と同じであることを確認する */
       tabCorners: [...document.querySelectorAll(".tabstrip")].map((strip) => {
         const t = strip.querySelector(".tab.active");
         if (!t) return null;
         const cs = getComputedStyle(t);
         const foot = getComputedStyle(t, "::after");
+        /* strip の直下の実面色: 次 sibling を辿り、透明なら祖先へ */
+        let below: Element | null = strip.nextElementSibling;
+        let belowBg = "";
+        while (below) {
+          const bg = getComputedStyle(below).backgroundColor;
+          if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") { belowBg = bg; break; }
+          below = below.parentElement;
+        }
         return {
           strip: strip.className,
           tl: cs.borderTopLeftRadius, tr: cs.borderTopRightRadius,
           bl: cs.borderBottomLeftRadius, br: cs.borderBottomRightRadius,
-          footH: foot.height,
+          footH: foot.height, footBg: foot.backgroundColor,
+          tabBg: cs.backgroundColor, belowBg,
         };
       }).filter((x): x is NonNullable<typeof x> => x !== null),
+      /* §5.4.3 keyframe affordance の 3 状態を computed pseudo-element
+         で照合する。class 名の検査だけでは旧 CSS の :has() 規則が
+         非対象へ diamond を出し続ける退行を検出できない */
+      affixState: [...document.querySelectorAll(".ec .prop")].map((el) => {
+        const sw = el.querySelector(".p-stopwatch");
+        if (!sw) return null;
+        const cs = getComputedStyle(sw, "::before");
+        return {
+          label: el.querySelector(".p-label")?.textContent?.trim() ?? "",
+          cls: sw.className,
+          content: cs.content,
+          bw: parseFloat(cs.borderTopWidth) || 0,
+          hasIcon: !!sw.querySelector("svg"),
+        };
+      }).filter((x): x is NonNullable<typeof x> => x !== null),
+      /* 操作群クラスタの対応: anim 群は keyed(.on)行だけを含み、
+         静的群は keyed を含まない */
+      clusters,
     };
   });
 
@@ -266,16 +314,18 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       fail(stage, "ruler-grid", `major tick gaps uneven: ${gaps.join(", ")}`);
   }
 
-  /* --- rule: property values share one trailing edge within each panel.
-     §1.16 では値幅は内容なりなので、左端ではなく右端で揃える --- */
-  const byPanel = new Map<string, number[]>();
+  /* --- rule: property values share one trailing edge within each
+     semantic unit (§5.4.3). 整列の単位は操作群(prop-cluster /
+     section / panel の最も近いまとまり)であり、異なる群の値が
+     たまたま揃うことは要求しない --- */
+  const byGroup = new Map<string, number[]>();
   for (const p of m.props) {
     if (p.value?.x === undefined) continue;
-    const list = byPanel.get(p.panel) ?? [];
+    const list = byGroup.get(p.grp) ?? [];
     list.push(+(p.value.x + p.value.w).toFixed(2));
-    byPanel.set(p.panel, list);
+    byGroup.set(p.grp, list);
   }
-  for (const [panel, rs] of byPanel) {
+  for (const [grp, rs] of byGroup) {
     /* サブピクセルの丸めを許容するため 0.6px 以内は同じ列とみなす */
     const clusters: number[][] = [];
     for (const r of rs) {
@@ -283,7 +333,7 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       if (c) c.push(r); else clusters.push([r]);
     }
     if (clusters.length > 1)
-      fail(stage, "prop-trail", `panel "${panel}": value trailing edge differs across rows: ${clusters.map((g) => g[0]).join(", ")}`);
+      fail(stage, "prop-trail", `group "${grp}": value trailing edge differs across rows: ${clusters.map((g) => g[0]).join(", ")}`);
   }
 
   /* --- rule: keyframe affordance and label keep a readable order ---
@@ -316,14 +366,20 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       if (t.shadow.includes("-2px"))
         fail(stage, "tab-shape", "active tab still carries the underline accent");
     }
-    /* 親子角丸の整合: active tab は上辺だけが丸く、下辺は
-       内容面へ接する矩形。丸みが下辺へ回ると「接続タブ」ではなく
-       浮いたカードになる */
+    /* 親子輪郭の連続性: active tab は上辺を丸めた選択面で、その下辺は
+       内容面と同じ色の面(foot)で継ぎ目を消す。角丸の値そのものは
+       契約にしない — 親子関係から輪郭が連続することだけを見る */
     for (const t of m.tabCorners ?? []) {
-      if (t.bl !== "0px" || t.br !== "0px")
-        fail(stage, "tab-shape", `${t.strip}: active tab has rounded bottom corners (${t.bl}/${t.br})`);
-      if (/vtabs|etabs/.test(t.strip) && t.footH !== "1px")
-        fail(stage, "tab-shape", `${t.strip}: active tab does not continue into the content surface (foot=${t.footH})`);
+      if (t.tl === "0px" || t.tr === "0px")
+        fail(stage, "tab-shape", `${t.strip}: active tab has no rounded top corners`);
+      if (/vtabs|etabs/.test(t.strip)) {
+        if (t.footH !== "1px")
+          fail(stage, "tab-shape", `${t.strip}: active tab does not continue into the content surface (foot=${t.footH})`);
+        if (t.footBg && t.belowBg && t.footBg !== t.belowBg)
+          fail(stage, "tab-shape", `${t.strip}: tab foot color ${t.footBg} differs from content surface ${t.belowBg}`);
+        if (t.tabBg && t.belowBg && t.tabBg !== t.belowBg)
+          fail(stage, "tab-shape", `${t.strip}: tab face ${t.tabBg} differs from content surface ${t.belowBg}`);
+      }
     }
     /* keyframe affordance は keyable な property にだけ出す。
        Source/Parent/Text のような非対象へ diamond を出すと
@@ -331,6 +387,38 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     for (const label of m.keyableLabels ?? []) {
       if (NON_KEYABLE_LABELS.has(label))
         fail(stage, "keyable-affix", `"${label}" shows a keyframe diamond but is not keyframe-able`);
+    }
+    /* computed pseudo-element による 3 状態の照合。class だけでは
+       旧 :has() 規則など別経路の diamond を検出できない */
+    for (const a of m.affixState ?? []) {
+      const hasDiamond = a.content !== "none" && a.bw > 0;
+      if (a.cls.includes("keyable") && !hasDiamond)
+        fail(stage, "keyable-affix", `"${a.label}": keyable row shows no diamond (::before content=${a.content})`);
+      if ((a.cls.includes("on") || !a.cls.includes("keyable")) && hasDiamond)
+        fail(stage, "keyable-affix", `"${a.label}": non-keyable/keyed row shows a diamond (::before bw=${a.bw}px)`);
+      if (a.cls.includes("on") && !a.hasIcon)
+        fail(stage, "keyable-affix", `"${a.label}": keyed row has no key icon`);
+    }
+    /* 操作群クラスタ: anim 群は keyed 行だけ、静的群は keyed を含まず、
+       section 内では anim が先に来る(§5.4.3 の頻用操作の前面配置) */
+    const clusters = m.clusters ?? [];
+    for (const c of clusters) {
+      if (c.anim && c.onRows !== c.rows)
+        fail(stage, "prop-cluster", `${c.section}: anim cluster has ${c.onRows}/${c.rows} keyed rows`);
+      if (!c.anim && c.onRows !== 0)
+        fail(stage, "prop-cluster", `${c.section}: static cluster contains ${c.onRows} keyed rows`);
+    }
+    const bySection = new Map<string, { anim: boolean; idx: number }[]>();
+    for (const c of clusters) {
+      const list = bySection.get(c.section) ?? [];
+      list.push({ anim: c.anim, idx: c.idx });
+      bySection.set(c.section, list);
+    }
+    for (const [sec, list] of bySection) {
+      const animIdx = list.filter(c => c.anim).map(c => c.idx);
+      const restIdx = list.filter(c => !c.anim).map(c => c.idx);
+      if (animIdx.length && restIdx.length && Math.max(...animIdx) > Math.min(...restIdx))
+        fail(stage, "prop-cluster", `${sec}: static cluster precedes the animated cluster`);
     }
     /* 選択 layer の inspector はその layer 名を名乗る */
     if (expect.layer && m.ecName !== expect.layer)
@@ -480,6 +568,7 @@ const stageSummaries = Object.entries(facts).map(([stage, m]: [string, any]) => 
   rows: `${m.head.length} head / ${m.track.length} track`,
   rulerMajors: m.ruler.filter((r: any) => r.major).length,
   propTrail: [...new Set(m.props.map((p: any) => p.value ? +(p.value.x + p.value.w).toFixed(2) : null))],
+  propGroups: [...new Set(m.props.map((p: any) => p.grp))].length,
   tabs: m.tabs.length,
 }));
 
