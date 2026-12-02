@@ -2,7 +2,7 @@
 
 STRATA の画面は、プロのデスクトップアプリケーションとしての規律の上に組まれる。装飾的なテーマやメタファーを持たず、情報の階層と操作の状態を、色・境界・寸法・書体の体系で表現する。
 
-この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は全 variant が共有する baseline 契約を実装し、採用方向 `slate` の差分は `mockups/css/variants/slate.css` が実装する。文書を先に決め、実装が追従する。Slate の完成判定と次期設計の要求は §1.13 を正とする。
+この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は採用方向 current(コンポーネント体系)を実装し、`mockups/css/variants/` 以下は比較案の再現差分である。文書を先に決め、実装が追従する。コンポーネント体系の受入契約は §1.13、採用の記録は §1.14 を正とする。
 
 ## 0. 設計原則
 
@@ -394,6 +394,18 @@ AI Slop からの脱却は、無彩色化やレトロ・計測器風への回帰
 
 幾何検証は構造契約の証明であり、視覚品質の合格判定ではない。測定可能な不具合は DOM 等で裏取りするが、造形・情報設計・操作体系の不合理は視覚的・操作上の根拠で判定する。測定できないことを理由に棄却しない。外部レビュアーの利用枠・認証を進行条件にせず、利用可能なレビューや外部からの指摘を活用し、未実施は明記する。reviewer の approve 数・PR 数・Issue の close 数を完成条件にしない。
 
+### 1.14 採用方向 — current(コンポーネント体系)
+
+§1.13 の受入契約に基づく再構成を、`tokens.css`/`ui.css` の共有 baseline として採用する。既定 render(`?variant` 省略)は `current` であり、slate 以下の variant は `css/variants/` の再現差分として残す。比較の根拠と WebP は `docs/verification/2026-12-02-component-system/` に記録する。
+
+- token は 3 段の参照階層を持つ。基礎値(`--p-*`)→ 意味・役割(`--bg-*`/`--ink-*`/`--line-*`/`--accent`/semantic)→ 部品固有(`--btn-*`/`--menu-*`/`--input-*`/`--selected-*`/`--focus-ring` 等)。面・前景・境界・hover・pressed・selected・focus・disabled は意味で分離し、値が同じでも token を区別する。variant は役割 tier までを上書きし、部品 tier は共有のまま保つ
+- inspector の値は性質別の typed value で描く。`pv-num`(数値+単位分離)/`pv-color`(swatch+hex+eyedropper)/`pv-choice`(label+chevron)/`pv-text`(文字列)を `.p-value` の内側表現とし、3 列 grid の契約(§5.4.3)は変えない
+- timeline head の操作列は 16px cell・12px icon に整理する。`.tl-wide` の head 幅は current で 320px、signal 系 variant では 288px とし、操作の意味・順序は変えない
+- Project の素材行は `.footage.media`(thumb + `fbody` + `fmeta`)で、名前を一次情報・type/size/duration を副情報へ分ける
+- `system.html` は同じ token・部品・構造規約を使う品質評価面とし、旧ワークスペース標本を現行 markup へ揃えた。token 値・寸法・状態は `data-tok`/`data-space`/`data-type`/`data-radius` から導出する
+
+これらは §2–§5 の状態・格子・契約を置き換えない。geometry-check が保証する構造契約は variant 間で同一に保つ。
+
 ## 2. 汎用プリミティブ
 
 デスクトップアプリケーションとして必要な基本部品。すべて Foundations の token と状態規約に従う。
@@ -533,7 +545,7 @@ Tooltip は `--bg-overlay` の面に `--text-2xs` で表示し、対象要素の
 Effect Controls 内の 1 つのプロパティの行。label・value・stopwatch を持つ。
 
 - label は `--text-2xs` で左寄せ
-- value は `--font-mono` で右寄せ、`--text-xs`
+- value は性質別の typed value(`pv-num` / `pv-color` / `pv-choice` / `pv-text`。§1.14)で、列幅は §5.4.3 の固定 grid に従う
 - stopwatch はキーフラウを示す小さなアイコン
 - hover 時に `--bg-hover` を適用する
 
@@ -816,7 +828,7 @@ panel-foot  (任意, hairline 上境界)
 ```
 affix (--prop-affix-w = 16px 固定 | keyframe / stopwatch)
 label (minmax(96px, 1fr) | 10px secondary | ellipsis)
-value (--prop-value-w = 100px 固定 | mono 10px | 右揃え | sunken 面)
+value (--prop-value-w = 100px 固定 | typed value | pv-num/pv-color/pv-choice/pv-text)
 ```
 
 - **keyframe affordance はラベルの左**に置く。After Effects の Effect Controls と Cavalry の Attribute Editor が共通して採る配置で、「どの行がアニメーション対象か」を左端の記号で一意に読める。Figma には keyframe が無いため、この位置を Figma に寄せない
@@ -824,7 +836,7 @@ value (--prop-value-w = 100px 固定 | mono 10px | 右揃え | sunken 面)
 - 長い値(テキスト全文・フォント名)は **100px の中で ellipsis** にする。値列を広げる variant は作らない。値的整体を横に見たい場合は Info パネル等の KeyValue 表示へ移す
 - label が長くなっても value は動かない。affix 列は常幅 16px で、stopwatch がない行はその余地が空く
 - value の hover で `border-strong`、keyed は `accent-line` 枠 + `accent` 文字
-- 値・単位・比率・timecode は必ず mono。単位を含む値(`96 px`)も mono の中で完結させる。単位は常に値の近傍に置く(AE は suffix、Cavalry は prefix。どちらでもよいが混在させない)
+- 値の表示は性質別の typed value に分ける(§1.14)。数値・単位・比率・timecode は mono で桁揃えし、単位は `.pv-unit` として値の近傍に分離する(AE は suffix、Cavalry は prefix。どちらでもよいが混在させない)。色は swatch + mono の hex + eyedropper、選択は label + chevron、文字列・名前は sans の `pv-text` とする。mono を全値に強制しない
 
 ### 5.4.4 TimelineRow — head 列と track 列の同一契約
 
@@ -950,7 +962,7 @@ review 対象の WebP を PNG に復号し、**独立した headless Claude Code
 
 カタログに並べるもの:
 
-- Foundations: surface・line・ink・accent・semantic・label のスウォッチ、spacing、type scale、radius、icon
+- Foundations: token hierarchy(primitive → role → part の参照鎖)・surface・line・ink・accent・semantic・label のスウォッチ、spacing、type scale、radius、icon
 - 汎用プリミティブ: button・icon button・input・select・checkbox・radio・switch・slider・menu・context menu・panel・tabstrip・splitter・list・tree・table・tooltip・popover・dialog・progress・spinner・status dot・kbd・color swatch・empty state
 - 複合コンポーネント: section・property row・effect header — 制作ドメインの情報構造を持つ面
 - 映像制作固有: composition viewer・timeline(layer row・layer bar・keyframe diamond・graph editor・work area)・effect controls・effects & presets・preview・info・render queue・scopes・audio waveform・project panel・composition tabs
