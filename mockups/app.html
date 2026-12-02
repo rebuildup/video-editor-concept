@@ -1008,7 +1008,17 @@ const layerOps = (l) => `<span class="ops">
 /* Transfer Controls / IODS は AE の timeline footer toggle に対応する列。
    switch 系の ops とは別 group として head の右端に並べる。
    IODS の時刻は head 幅に収まるよう、timecode 時は秒小数、他 unit は axisLabel を使う。 */
-const xferOps = () => `<span class="xops">
+/* Transfer Controls は layer が持つ animatable prop のうち
+   実際に keyframe を持つものだけを lit にする。
+   全 icon を常時 accent にすると「青い壁」になり、
+   keyframe 状態という本来の意味が読めなくなる。 */
+const XFER_PROPS = [['i-pos', 'Position'], ['i-res', 'Scale'], ['i-rot', 'Rotation'], ['i-opacity', 'Opacity']];
+const xferOps = (l) => CURRENT_V2 ? (() => {
+  const keyed = new Set();
+  (l.groups || []).forEach(g => g.props.forEach(p => { if (p.sw) keyed.add(p.name); }));
+  return `<span class="xops">${XFER_PROPS.map(([ic, n]) =>
+    opCol(ic, keyed.has(n), `${n}${keyed.has(n) ? ' — keyed' : ''}`)).join('')}</span>`;
+})() : `<span class="xops">
   ${opCol('i-pos', true, 'Position')}
   ${opCol('i-res', true, 'Scale')}
   ${opCol('i-rot', true, 'Rotation')}
@@ -1073,10 +1083,10 @@ const lDisp = (l) => {
 const headCell = (r) => {
   if (r.type === 'layer') {
     const l = r.l;
-    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}" data-ctx="layer"><div class="head" style="width:100%">
+    return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}" data-ctx="layer"><div class="head" style="width:100%">
       <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
-      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}${xferOps()}${SIGNAL_IA.has(VARIANT) ? '' : iodsCell(l)}</div></div>`;
+      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}${xferOps(l)}${SIGNAL_IA.has(VARIANT) ? '' : iodsCell(l)}</div></div>`;
   }
   if (r.type === 'group')
     return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
@@ -1091,10 +1101,15 @@ const headCell = (r) => {
 const trackCell = (r) => {
   if (r.type === 'layer') {
     const l = r.l, dur = l.out - l.in;
-    const barCls = `${l.cls ? ' ' + l.cls : ''}${l.kind === 'n' ? ' null' : ''}`;
-    /* 展開中の layer は keyframe を property row に委ね、
-       bar 上の集約 diamond は出さない(AE と同じ) */
-    const kf = (!l.groups && l.kf)
+    const barCls = `${l.cls ? ' ' + l.cls : ''}${l.kind === 'n' ? ' null' : ''}${l.vis === 0 ? ' dim' : ''}`;
+    /* current v2: keyframe の集約 diamond は「その layer の keyframe が
+       どこにも展開表示されていない」時だけ bar に出す。
+       group が 1 つでも開いていれば prop row が keyframe を
+       持つので、bar 側は二重表示を避けて畳む。
+       groups を持たない layer は常に bar 集約で示す。
+       variant は従来どおり groups 無しの layer にだけ出す。 */
+    const groupsOpen = CURRENT_V2 && (l.groups || []).some(g => g.open);
+    const kf = (l.kf && (CURRENT_V2 ? !groupsOpen : !l.groups))
       ? l.kf.map(k => `<div class="kfd${k.sel ? ' sel' : ''}" style="left:${(k.p * 100).toFixed(2)}%"></div>`).join('')
       : '';
     return `<div class="tl-row ${r.cls}${barCls}" data-ctx="layer"><div class="track">
@@ -1150,10 +1165,13 @@ const tlCore = (graph = false, collapsed = false) => {
           </div>
         </div>`}
     <div class="tl-foot">
+      ${CURRENT_V2 && graph ? `
+      <span class="num">${GRAPH_PROPS[propKey].layer} · ${GRAPH_PROPS[propKey].group} · ${GRAPH_PROPS[propKey].name}</span>
+      <span class="num">${GRAPH_PROPS[propKey].pts.length} keyframes</span>` : `
       <button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
       <button class="btn sm${TLXFER ? ' active' : ''}" data-tlxfer aria-pressed="${TLXFER}" title="Transfer controls"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
       <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In/Out/Duration/Stretch"><svg><use href="icons.svg#i-time"/></svg>IODS</button>
-      ${SIGNAL_IA.has(VARIANT) && TLIODS ? `<span class="num iods-read" title="Selected layer timing">${(() => { const sl = LAYERS.find(l => l.cls === 'selected'); return sl ? `${lDisp(sl)} ${iodT(sl.in)}–${iodT(sl.out)} · ${iodT(sl.out - sl.in)} · ${sl.stretch ?? 100}%` : ''; })()}</span>` : ''}
+      ${SIGNAL_IA.has(VARIANT) && TLIODS ? `<span class="num iods-read" title="Selected layer timing">${(() => { const sl = LAYERS.find(l => l.cls === 'selected'); return sl ? `${lDisp(sl)} ${iodT(sl.in)}–${iodT(sl.out)} · ${iodT(sl.out - sl.in)} · ${sl.stretch ?? 100}%` : ''; })()}</span>` : ''}`}
       <span class="num">Frame Render Time: 13ms</span>
       <span class="num">Work Area ${axisLabel(WA_IN)}–${axisLabel(WA_OUT)}</span>
       <span class="spacer"></span>
