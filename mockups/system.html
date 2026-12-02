@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/variants/precision.css">
 <link rel="stylesheet" href="css/variants/workbench.css">
 <link rel="stylesheet" href="css/variants/signal.css">
+<link rel="stylesheet" href="css/variants/slate.css">
 <script src="comp-art.js"></script>
 <style>
   body { overflow: auto; }
@@ -21,12 +22,14 @@
 </head>
 <body>
 <script>
-/* app.html と同じく既定は選定方向の signal。比較用に
-   ?variant=baseline|editorial|precision|workbench|signal を受け付ける。 */
-const CAT_VARIANT = ['baseline', 'editorial', 'precision', 'workbench', 'signal']
+/* app.html と同じく既定は選定方向の slate。比較用に
+   ?variant=baseline|editorial|precision|workbench|signal|slate を受け付ける。
+   slate は signal の情報設計を共有するため variant-signal class も併せて付ける。 */
+const CAT_VARIANT = ['baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']
   .includes(new URLSearchParams(location.search).get('variant'))
-  ? new URLSearchParams(location.search).get('variant') : 'signal';
+  ? new URLSearchParams(location.search).get('variant') : 'slate';
 document.body.classList.add(`variant-${CAT_VARIANT}`);
+if (CAT_VARIANT === 'slate') document.body.classList.add('variant-signal');
 document.documentElement.dataset.variant = CAT_VARIANT;
 </script>
 <svg style="display:none"><use href="icons.svg#i-play"/></svg>

@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/variants/precision.css">
 <link rel="stylesheet" href="css/variants/workbench.css">
 <link rel="stylesheet" href="css/variants/signal.css">
+<link rel="stylesheet" href="css/variants/slate.css">
 <style>
   /* インデックスは「共通.Web のカード一覧」ではなく、app.html と同じ
      3 分割(ナビ rail / 作業面 / 検査 rail)の骨格を借りた index。
@@ -114,11 +115,12 @@
 </head>
 <body>
 <script>
-/* app.html / system.html と同じく既定は選定方向の signal。 */
-const IDX_VARIANT = ['baseline', 'editorial', 'precision', 'workbench', 'signal']
+/* app.html / system.html と同じく既定は選定方向の slate。 */
+const IDX_VARIANT = ['baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']
   .includes(new URLSearchParams(location.search).get('variant'))
-  ? new URLSearchParams(location.search).get('variant') : 'signal';
+  ? new URLSearchParams(location.search).get('variant') : 'slate';
 document.body.classList.add(`variant-${IDX_VARIANT}`);
+if (IDX_VARIANT === 'slate') document.body.classList.add('variant-signal');
 document.documentElement.dataset.variant = IDX_VARIANT;
 </script>
 <div class="idx">
@@ -143,7 +145,7 @@ document.documentElement.dataset.variant = IDX_VARIANT;
       <div class="foot">
         4 つのプリセットは同一のワークスペースの別表示であり、<br>
         工程ごとに別ページを持つ構成ではない。<br>
-        既定の視覚方向は signal。<code>?variant=baseline|editorial|precision|workbench|signal</code> で比較案を開ける。
+        既定の視覚方向は slate(signal の情報設計を継承)。<code>?variant=baseline|editorial|precision|workbench|signal|slate</code> で比較案を開ける。
       </div>
     </nav>
 

@@ -322,7 +322,7 @@ slate の原則は「**面は無彩色の明度階層で作り、色は意味の
 | 群 | token | 値 | 意図 |
 | --- | --- | --- | --- |
 | surface | `--bg-app` / `--bg-panel` / `--bg-raised` / `--bg-hover` / `--bg-sunken` / `--bg-overlay` | `#101114` / `#17181b` / `#1f2126` / `#27292e` / `#0b0c0e` / `#202329` | 青みを抜いた無彩色の明度階層。面は色を持たない |
-| control | `--bg-control` / `--bg-control-hover`(新規) | `var(--bg-raised)` / `var(--bg-hover)` | 操作部品の面を panel 面から分離する role。slate では raised/hover と同値だが契約として独立させる |
+| control | `--bg-control` / `--bg-control-hover` / `--bg-selected`(新規) | `var(--bg-raised)` / `var(--bg-hover)` / `#23262b` | 操作部品と選択行の面を panel 面から分離する role。hover とは別の段にして「選ばれている」を区別する |
 | line | `--line-hairline` / `--line-strong` | `rgba(255,255,255,0.08)` / `rgba(255,255,255,0.16)` | 無彩色の hairline。寒色 tint を外す |
 | ink | `--ink-primary` / `--ink-secondary` / `--ink-tertiary` | `#eceef2` / `#a2a6ad` / `#6d7278` | 無彩色の文字。階層は明度差で作る |
 | accent | `--accent` / `--accent-soft` / `--accent-line` | `#7aa2ff` / `rgba(122,162,255,0.15)` / `rgba(122,162,255,0.45)` | 彩度を抑えた青系 1 色。シアンの冷たさを抜く |
@@ -338,7 +338,7 @@ slate の原則は「**面は無彩色の明度階層で作り、色は意味の
 
 - **面と境界**: 境界は「面より一段明るい無彩色」の hairline 2 段(hairline/strong)のみ。面の色味・グラデーション・装飾的な影は使わない
 - **accent の用途を限定**: playhead・keyframe・選択・focus・現在時刻にだけ accent を使う。menu highlight・hover・panel 面・tab には accent を使わず、T3Code の `bg-accent`(muted surface)と同じ役割分担にする
-- **選択行**: `accent-soft` の全面 tint をやめ、`--bg-hover` と同系の中立な一段明るい面 + 左端 2px の accent bar + accent 文字にする。面で選択を主張しない
+- **選択行**: `accent-soft` の全面 tint をやめ、`--bg-selected` の中立な一段明るい面 + 左端 2px の accent bar + 主要文字の weight 強調にする。面で選択を主張せず、accent は bar・境界・keyed 値に限定する
 - **Button**: `--radius-sm`、bg-control 面 + hairline。hover は面の明度差のみ。`:active` は `scale(0.97)` + 90ms。`focus-visible` は 2px の inset ring(`--line-focus`)。disabled は `opacity: .55` で統一。primary は accent 面 + `--ink-inverse` 文字 + 上端 inset highlight(`0 1px rgb(255 255 255 / 0.14)`)
 - **IconButton**: transparent 既定、hover で `--bg-control-hover`、active(toggle)は accent-soft 面 + accent 文字 + hairline。group 内は `--control-h-sm` のまま
 - **Input/Select**: `--bg-sunken` 面 + hairline、focus で 2px ring。error は `--danger` の輪郭、warning は `--warning`

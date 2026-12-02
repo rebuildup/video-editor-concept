@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/variants/precision.css">
 <link rel="stylesheet" href="css/variants/workbench.css">
 <link rel="stylesheet" href="css/variants/signal.css">
+<link rel="stylesheet" href="css/variants/slate.css">
 <style>
   body { overflow: hidden; }
   .graphmini { position: absolute; inset: 0; }
@@ -20,14 +21,19 @@
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const Q = new URLSearchParams(location.search);
-/* 視覚設計案の比較用 variant。既定は選定方向の signal で、
+/* 視覚設計案の比較用 variant。既定は選定方向の slate で、
    baseline は r21 の構造・見た目を ?variant=baseline で再現する。
    variant ごとの差は CSS token/部品規約と、workbench のような
    panel 配置の違いに限定し、timeline/head-track/prop の行モデルは共有する。 */
-const VARIANT_NAMES = new Set(['baseline', 'editorial', 'precision', 'workbench', 'signal']);
-const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'signal';
+const VARIANT_NAMES = new Set(['baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']);
+const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'slate';
 document.body.classList.add(`variant-${VARIANT}`);
 document.documentElement.dataset.variant = VARIANT;
+/* slate は signal の情報設計を共有する採用方向。構造規約(配置・menu・
+   media 行・g-bar・head 幅)は signal.css が担い、slate.css が後読みで
+   token と造形だけを上書きする。DOM 分岐は SIGNAL_IA で判定する。 */
+if (VARIANT === 'slate') document.body.classList.add('variant-signal');
+const SIGNAL_IA = new Set(['signal', 'slate']);
 /* viewer guides は制作中の基準枠で、通常の合成状態とは別の操作状態。
    review / output preview には出さない。 */
 const GUIDES = ['1', 'true'].includes(Q.get('guides') || '');
@@ -344,7 +350,7 @@ const stageSeg = `
    のあとに stage seg を置き、transport は timeline panel-head、
    viewer/timeline の表示切替は各 panel の menu へ移した。
    menu 内の項目は同じ URL param を更新するため、機能契約は変わらない。 */
-const toolbar = VARIANT === 'signal' ? `
+const toolbar = SIGNAL_IA.has(VARIANT) ? `
 <div class="toolbar">
   <button class="icon-btn sm"><svg><use href="icons.svg#i-undo"/></svg></button>
   <button class="icon-btn sm"><svg><use href="icons.svg#i-redo"/></svg></button>
@@ -457,7 +463,7 @@ const pMetaText = (it) => ['type', 'size', 'duration']
   .map(k => it[k])
   .filter(v => v && v !== '—')
   .join(' · ');
-const pRow = (it) => VARIANT === 'signal'
+const pRow = (it) => SIGNAL_IA.has(VARIANT)
   ? (() => {
       const meta = pMetaText(it);
       return `<div class="footage media${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.kind === 'footage' ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fbody"><span class="fname">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span></div>`;
@@ -466,7 +472,7 @@ const pRow = (it) => VARIANT === 'signal'
 
 /* signal の List menu。sort は ?psort/?pdir、columns は ?pcols を更新する。
    Name は行のタイトルなので常に表示し、meta field だけを切り替える。 */
-const pMenu = VARIANT === 'signal' ? `
+const pMenu = SIGNAL_IA.has(VARIANT) ? `
     <span class="tmenu">
       <button class="icon-btn sm" data-pmenu title="List Options" aria-label="List Options"><svg><use href="icons.svg#i-menu"/></svg></button>
       <span class="menu pmenu">
@@ -494,7 +500,7 @@ const projectPanel = `
       <span class="thumb${PSEL.kind === 'footage' ? ' art' : ''}" style="width:64px;height:36px">${PSEL.kind === 'footage' ? STRATA_THUMB_ART(PSEL.thumb) : `<svg style="width:18px;height:18px;color:var(--ink-tertiary)"><use href="icons.svg#${PSEL.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span>
       <span class="meta"><span class="pname">${PSEL.name}</span><span class="pmeta">${PSEL.type} · ${PSEL.size} · ${PSEL.duration}</span></span>
     </div>
-    ${VARIANT === 'signal' ? '' : `<div class="footage pcols" style="padding-left:22px"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span>${PCOLS_VIS.map(([k, label, cls]) => `<button class="pcol ${cls}${PSORT === k ? ' active' : ''}" data-psort="${k}" aria-pressed="${PSORT === k}">${label}${PSORT === k ? `<i class="pdir">${PDIR === 'desc' ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div>`}
+    ${SIGNAL_IA.has(VARIANT) ? '' : `<div class="footage pcols" style="padding-left:22px"><span class="label-bar" style="visibility:hidden"></span><span class="thumb" style="visibility:hidden"></span>${PCOLS_VIS.map(([k, label, cls]) => `<button class="pcol ${cls}${PSORT === k ? ' active' : ''}" data-psort="${k}" aria-pressed="${PSORT === k}">${label}${PSORT === k ? `<i class="pdir">${PDIR === 'desc' ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div>`}
     ${PGROUPS.map(([label, kind], gi) => {
       const items = psortItems(PITEMS_VIS.filter(i => i.kind === kind));
       if (!items.length) return '';
@@ -515,7 +521,7 @@ const projectPanel = `
    それ以外は toggle。更新する URL param は toolbar 版と同じ。 */
 const vMenuItem = (param, label, on) =>
   `<button class="mitem" data-vm="${param}"><span class="check-slot">${on ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">${label}</span></button>`;
-const viewerMenu = VARIANT === 'signal' ? `
+const viewerMenu = SIGNAL_IA.has(VARIANT) ? `
   <span class="tmenu">
     <button class="icon-btn sm" data-vmenu title="Viewer Display" aria-label="Viewer Display"><svg><use href="icons.svg#i-views"/></svg></button>
     <span class="menu vmenu">
@@ -1040,7 +1046,7 @@ const headCell = (r) => {
     return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}" data-ctx="layer"><div class="head" style="width:100%">
       <span class="twirl${l.groups ? (l.groups.some(g => g.open) ? ' open' : '') : ''}">${svgIcon(l.groups && l.groups.some(g => g.open) ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
-      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}${xferOps()}${VARIANT === 'signal' ? '' : iodsCell(l)}</div></div>`;
+      <span class="lname" title="${l.name}">${lDisp(l)}</span>${layerOps(l)}${xferOps()}${SIGNAL_IA.has(VARIANT) ? '' : iodsCell(l)}</div></div>`;
   }
   if (r.type === 'group')
     return `<div class="tl-row h-s" data-ctx="group"><div class="head"><span style="width:18px"></span>
@@ -1117,7 +1123,7 @@ const tlCore = (graph = false, collapsed = false) => {
       <button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
       <button class="btn sm${TLXFER ? ' active' : ''}" data-tlxfer aria-pressed="${TLXFER}" title="Transfer controls"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
       <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In/Out/Duration/Stretch"><svg><use href="icons.svg#i-time"/></svg>IODS</button>
-      ${VARIANT === 'signal' && TLIODS ? `<span class="num iods-read" title="Selected layer timing">${(() => { const sl = LAYERS.find(l => l.cls === 'selected'); return sl ? `${lDisp(sl)} ${iodT(sl.in)}–${iodT(sl.out)} · ${iodT(sl.out - sl.in)} · ${sl.stretch ?? 100}%` : ''; })()}</span>` : ''}
+      ${SIGNAL_IA.has(VARIANT) && TLIODS ? `<span class="num iods-read" title="Selected layer timing">${(() => { const sl = LAYERS.find(l => l.cls === 'selected'); return sl ? `${lDisp(sl)} ${iodT(sl.in)}–${iodT(sl.out)} · ${iodT(sl.out - sl.in)} · ${sl.stretch ?? 100}%` : ''; })()}</span>` : ''}
       <span class="num">Frame Render Time: 13ms</span>
       <span class="num">Work Area ${axisLabel(WA_IN)}–${axisLabel(WA_OUT)}</span>
       <span class="spacer"></span>
@@ -1130,7 +1136,7 @@ const tlCore = (graph = false, collapsed = false) => {
    (navigator・markers・time unit)を panel-head へ集約する。 */
 const tMenuItem = (param, label, on) =>
   `<button class="mitem" data-tm="${param}"><span class="check-slot">${on ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">${label}</span></button>`;
-const tlMenu = VARIANT === 'signal' ? `
+const tlMenu = SIGNAL_IA.has(VARIANT) ? `
     <span class="tmenu">
       <button class="icon-btn sm" data-tlmenu title="Timeline Display" aria-label="Timeline Display"><svg><use href="icons.svg#i-time"/></svg></button>
       <span class="menu tlmenu">
@@ -1148,7 +1154,7 @@ const tlMenu = VARIANT === 'signal' ? `
 
 /* transport は時間を動かす操作なので timeline panel-head に置く。
    play/pause は再生状態を icon で示し、step は 1 frame ずつ動かす。 */
-const transport = VARIANT === 'signal' ? `
+const transport = SIGNAL_IA.has(VARIANT) ? `
     <span class="transport">
       <button class="icon-btn sm${PLAYING ? '' : ' active'}" data-play="0" title="Play"><svg><use href="icons.svg#i-play"/></svg></button>
       <button class="icon-btn sm${PLAYING ? ' active' : ''}" data-play="1" title="Pause"><svg><use href="icons.svg#i-pause"/></svg></button>
@@ -1177,10 +1183,10 @@ const timeline = (graph = false, collapsed = false) => `
       <button class="${gmode === 'value' ? 'active' : ''}" data-gmode="value">Value</button>
       <button class="${gmode === 'speed' ? 'active' : ''}" data-gmode="speed">Speed</button>
     </div>
-    ${VARIANT === 'signal' ? '' : `<select class="gsel" id="sel-interp" title="Selected keyframe interpolation">
+    ${SIGNAL_IA.has(VARIANT) ? '' : `<select class="gsel" id="sel-interp" title="Selected keyframe interpolation">
       ${INTERPS.map(i => `<option value="${i}"${i === graphInterp() ? ' selected' : ''}>${i === 'bezier' ? 'Auto Bezier' : i === 'ease' ? 'Ease Ease' : i[0].toUpperCase() + i.slice(1)}</option>`).join('')}
     </select>`}` : ''}
-    ${VARIANT === 'signal' ? '' : `<button class="btn sm${SNAP ? ' active' : ''}" data-snap aria-pressed="${SNAP}"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>`}
+    ${SIGNAL_IA.has(VARIANT) ? '' : `<button class="btn sm${SNAP ? ' active' : ''}" data-snap aria-pressed="${SNAP}"><svg><use href="icons.svg#i-snap"/></svg>Snap</button>`}
     ${tlMenu}
   </div>
   ${tlCore(graph, collapsed)}
@@ -1391,7 +1397,7 @@ const graphEditor = () => {
      右が表示(fit・options・props・auto-zoom)。描画領域の上の余白に
      収め、plot には重ねない。panel-head は「何を描くか」(target/mode)
      だけを担う。 */
-  const graphNav = VARIANT === 'signal' ? `
+  const graphNav = SIGNAL_IA.has(VARIANT) ? `
     <div class="g-bar">
       <button class="btn sm icon" data-ksel="-1" title="Previous keyframe"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
       <button class="btn sm icon" data-ksel="1" title="Next keyframe"><svg><use href="icons.svg#i-chev-r"/></svg></button>
