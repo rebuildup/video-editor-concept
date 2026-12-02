@@ -729,6 +729,24 @@ const pvChoice = (inner, keyed = false, attrs = '') =>
   `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${inner}</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span>`;
 const pvText = (inner, keyed = false, attrs = '') =>
   `<span class="p-value pv-text${keyed ? ' keyed' : ''}"${attrs}>${inner}</span>`;
+/* current v2: 2 次元値は X/Y に分かれた scrub 面として出す。
+   単一文字列 "960, 540" ではどちら側を動かすかが読めない。 */
+const pvVec = (pairs, keyed = false, attrs = '') =>
+  `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}"${attrs} title="X/Y — drag to scrub">${pairs.map(([v, u]) =>
+    `<span class="pv-v"><span class="pv-vn">${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`).join('')}</span>`;
+/* current v2: 編集できない値は枠を持たない readout にする。
+   すべての値が同じ黒い矩形に見えると、編集可能かどうかが
+   形から読めない。 */
+const pvRead = (inner, attrs = '') =>
+  `<span class="p-value pv-read"${attrs}>${inner}</span>`;
+/* 値セルへの書き戻し。pv-vec は X/Y の .pv-vn を個別に更新し、
+   単一値は従来どおり textContent を置き換える。
+   playhead 追従と viewer ドラッグの readout が共用する。 */
+const writeValue = (val, ...vals) => {
+  const vns = val.querySelectorAll('.pv-vn');
+  if (vns.length) vns.forEach((n, i) => { if (vals[i] !== undefined) n.textContent = vals[i]; });
+  else val.textContent = vals.join(', ');
+};
 
 /* Effect Controls の section。?ec= で閉じた key を指定し、s-head click で
    toggle する。閉じた section は body を描画しない。 */
@@ -767,9 +785,9 @@ const effectControls = `${effectHead}
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvNum('96', 'px')}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value pv-color"><span class="pv-swatch" style="background:#e8e9ec"></span><span class="pv-hex">#E8E9EC</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>`)}
   ${ecSection('tr', 'Transform', `
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span>${pvNum('960, 540')}</div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span>${pvNum(`${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`, '', true)}</div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span>${pvNum(`${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%`, '', true)}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span>${CURRENT_V2 ? pvVec([['960'], ['540']]) : pvNum('960, 540')}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span>${CURRENT_V2 ? pvVec([[`${Math.round(propValueAt('position', PLAYHEAD_T))}`], [`${Math.round(propValueAt('positiony', PLAYHEAD_T))}`]], true) : pvNum(`${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`, '', true)}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span>${CURRENT_V2 ? pvVec([[`${Math.round(propValueAt('scale', PLAYHEAD_T))}`, '%'], [`${Math.round(propValueAt('scale', PLAYHEAD_T))}`, '%']], true) : pvNum(`${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%`, '', true)}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span>${pvNum('0', '°')}</div>
       <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span>${pvNum(`${Math.round(propValueAt('opacity', PLAYHEAD_T))}`, '%', true)}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span>${pvChoice('Null — TitleRig')}</div>`)}
@@ -779,9 +797,9 @@ const effectControls = `${effectHead}
         <span class="spacer"></span>
         <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-mask"/></svg></span>
       </div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Path</span>${pvChoice('Rectangle')}</div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span>${pvNum(`${pslider(100)}100`, '%')}</div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span>${pvNum(`${pslider(0)}0`, 'px')}</div>`)}
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">${CURRENT_V2 ? 'Path' : 'Mask 1 — Path'}</span>${pvChoice('Rectangle')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">${CURRENT_V2 ? 'Opacity' : 'Mask 1 — Opacity'}</span>${pvNum(`${pslider(100)}100`, '%')}</div>
+      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">${CURRENT_V2 ? 'Expansion' : 'Mask 1 — Expansion'}</span>${pvNum(`${pslider(0)}0`, 'px')}</div>`)}
   <div class="effect-head">
     <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
     <span class="spacer"></span>
@@ -899,7 +917,7 @@ ${CURRENT_V2 ? panelHead('Preview', panelMenuBtn) : '<div class="tabstrip"><div 
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span>${pvChoice(VRES === 'full' ? 'Full' : VRES === 'half' ? 'Half' : 'Quarter', false, ' data-vres-panel')}</div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span>${pvChoice(VQ === 'draft' ? 'Draft' : 'Best', false, ' data-vq-panel')}</div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvChoice(FPS, false, ' data-fps-panel')}</div>
-  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span>${pvText('Ready')}</div>
+  <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span>${CURRENT_V2 ? pvRead('Ready') : pvText('Ready')}</div>
   <div class="row" style="margin-top:var(--space-2)">
     <button class="btn sm"><svg><use href="icons.svg#i-step-back"/></svg></button>
     <button class="btn sm primary"><svg><use href="icons.svg#i-play"/></svg></button>
@@ -912,11 +930,17 @@ const infoPanel = `
 ${CURRENT_V2 ? panelHead('Info', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Info</div></div>'}
 <div class="panel-body">
   <div class="prop-row-block">
+    ${CURRENT_V2 ? `
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span>${pvRead('Title_Sequence')}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvRead('1920×1080')}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvRead('0:00:04:00')}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvRead(FPS)}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span>${pvRead('13')}</div>` : `
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span>${pvText('Title_Sequence')}</div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvNum('1920×1080')}</div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvText('0:00:04:00')}</div>
     <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvNum(FPS)}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span>${pvNum('13')}</div>
+    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span>${pvNum('13')}</div>`}
   </div>
 </div>`;
 
@@ -1554,7 +1578,7 @@ function stageComposite(){
       ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel" style="width:320px;flex:none">${effectControls}</div>
+    <div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls}</div>
   </div>
   <div class="splitter v"></div>
   ${timeline(false, true)}
@@ -1569,7 +1593,7 @@ function stageAnimate(){
       ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel" style="width:320px;flex:none">${effectControls}</div>
+    <div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls}</div>
   </div>
   <div class="splitter v"></div>
   ${timeline(true)}
@@ -1629,12 +1653,12 @@ const wbShell = (center, right) => `
 function stageWorkbenchComposite(){
   return wbShell(
     wbCenter(`${compTabs}${viewer()}`, timeline(false, true)),
-    `<div class="right panel" style="width:320px;flex:none">${effectControls}</div>`);
+    `<div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls}</div>`);
 }
 function stageWorkbenchAnimate(){
   return wbShell(
     wbCenter(`${compTabs}${viewer()}`, timeline(true)),
-    `<div class="right panel" style="width:320px;flex:none">${effectControls}</div>`);
+    `<div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls}</div>`);
 }
 function stageWorkbenchFinish(){
   return wbShell(
@@ -2053,7 +2077,7 @@ if (QCTX && MENUS[QCTX]) {
       /* 移動ドラッグの結果だけを comp px に換算して Position に反映する */
       if (posReadout && orig && moved) {
         const dxPx = (orig.l - 4) / 100 * 1920, dyPx = (orig.t - 14) / 100 * 1080;
-        posReadout.textContent = `${Math.round(960 + dxPx)}, ${Math.round(540 + dyPx)}`;
+        writeValue(posReadout, `${Math.round(960 + dxPx)}`, `${Math.round(540 + dyPx)}`);
       }
     };
     document.addEventListener('pointermove', move);
@@ -2185,9 +2209,9 @@ if (PLAYING) {
       const val = row.querySelector('.p-value.keyed');
       if (!val) return;
       const lbl = row.querySelector('.p-label')?.textContent;
-      if (lbl === 'Position') val.textContent = `${Math.round(propValueAt('position', pt))}, ${Math.round(propValueAt('positiony', pt))}`;
-      else if (lbl === 'Scale') val.textContent = `${Math.round(propValueAt('scale', pt))}%, ${Math.round(propValueAt('scale', pt))}%`;
-      else if (lbl === 'Opacity') val.textContent = `${Math.round(propValueAt('opacity', pt))}%`;
+      if (lbl === 'Position') writeValue(val, `${Math.round(propValueAt('position', pt))}`, `${Math.round(propValueAt('positiony', pt))}`);
+      else if (lbl === 'Scale') writeValue(val, `${Math.round(propValueAt('scale', pt))}`, `${Math.round(propValueAt('scale', pt))}`);
+      else if (lbl === 'Opacity') writeValue(val, `${Math.round(propValueAt('opacity', pt))}%`);
     });
     const label = axisLabel(pt);
     if (statusTc) statusTc.textContent = label;
