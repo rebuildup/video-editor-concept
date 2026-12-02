@@ -905,7 +905,7 @@ ${CURRENT_V2 ? panelHead('Info', panelMenuBtn) : '<div class="tabstrip"><div cla
   ${CURRENT_V2 ? `
   <div class="section" style="margin-top:var(--space-3)">
     <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Project Item</span></div>
-    <div class="s-body pitem">
+    <div class="s-body">
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Name</span>${pvRead(PSEL.name)}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Type</span>${pvRead(`${PSEL.type} · ${PSEL.kind}`)}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvRead(PSEL.duration)}</div>
@@ -1477,7 +1477,7 @@ function stageReview(){
       ${compTabs}${viewer(false)}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>
+    <div class="right panel review-side" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>
   </div>
   <div class="splitter v"></div>
   <div class="panel" style="height:320px;flex:none">
@@ -1527,7 +1527,7 @@ function stageWorkbenchReview(){
         <div class="panel-head"><span class="title">Timeline — review</span></div>
         ${tlCore(false)}
       </div>`),
-    `<div class="right panel" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>`);
+    `<div class="right panel review-side" style="width:300px;flex:none">${previewPanel}<div class="panel-divider"></div>${infoPanel}</div>`);
 }
 
 const baseStages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};

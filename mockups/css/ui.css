@@ -1204,10 +1204,12 @@ body.variant-current .ec .prop:has(.p-value:not(.pv-read)) .p-stopwatch::before 
 /* :has() の詳細度が .on より高いため、keyed 行で diamond が
    key icon と二重に出ないよう明示的に打ち消す */
 body.variant-current .ec .prop .p-stopwatch.on::before { display: none; }
-/* Project Item の readout は固定幅の value 列に収まらない metadata が
-   多いので、この section だけ value 列を残り幅まで広げる */
-body.variant-current .s-body.pitem .prop {
-  grid-template-columns: var(--prop-affix-w) minmax(56px, 80px) minmax(0, 1fr);
+/* review stage の右カラム(Preview + Info)は 300px と狭く、
+   metadata 系の value が既定の 100px 列では早く切れる。
+   列内の全行で同一 grid にしないと value x がずれるため、
+   panel 単位ではなくカラム単位で value 列を広げる */
+body.variant-current .review-side .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(56px, 1fr) minmax(0, 1.4fr);
 }
 /* EC の select / vec value は固定 100px では 'Null — TitleRig' のような
    長い選択肢が切れるので、current だけ value 列を伸縮可能にする */
