@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="css/variants/workbench.css">
 <link rel="stylesheet" href="css/variants/signal.css">
 <link rel="stylesheet" href="css/variants/slate.css">
+<link rel="stylesheet" href="css/variants/focus.css">
+<link rel="stylesheet" href="css/variants/rails.css">
 <style>
   body { overflow: hidden; }
   .graphmini { position: absolute; inset: 0; }
@@ -27,22 +29,26 @@ const Q = new URLSearchParams(location.search);
    baseline は r21 の palette・寸法を ?variant=baseline で再現する。
    signal/slate は過去の比較案として残し、workbench のような
    panel 配置の違いに限定し、timeline/head-track/prop の行モデルは共有する。 */
-const VARIANT_NAMES = new Set(['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']);
+const VARIANT_NAMES = new Set(['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails']);
 const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'current';
 document.body.classList.add(`variant-${VARIANT}`);
 document.documentElement.dataset.variant = VARIANT;
 /* signal 系の情報設計を共有する variant。構造規約(配置・menu・
    media 行・g-bar・head 幅)は signal.css が担い、current は共有
    tokens.css/ui.css の部品規約をそのまま使う。DOM 分岐は SIGNAL_IA で判定する。 */
-if (['slate', 'signal', 'current'].includes(VARIANT)) document.body.classList.add('variant-signal');
+if (['slate', 'signal', 'current', 'focus', 'rails'].includes(VARIANT)) document.body.classList.add('variant-signal');
+/* focus / rails は current の部品体系・DOM 分岐の上に空間構成だけを
+   変える次期構成案(§1.15)。variant-current の面規則を共有し、
+   差分は各 variant css に閉じ込める。 */
+if (['focus', 'rails'].includes(VARIANT)) document.body.classList.add('variant-current');
 /* workbench は r21 palette を共有する。baseline.css の token と
    旧状態再現 rule を効かせるため variant-baseline も付ける。 */
 if (VARIANT === 'workbench') document.body.classList.add('variant-baseline');
-const SIGNAL_IA = new Set(['signal', 'slate', 'current']);
+const SIGNAL_IA = new Set(['signal', 'slate', 'current', 'focus', 'rails']);
 /* current の次期空間規則(§1.15 / Issue #349-)。variant は過去案の
    再現差分なので、DOM 構造の変更は current だけに出す。
    CSS 側も body.variant-current で scope する。 */
-const CURRENT_V2 = VARIANT === 'current';
+const CURRENT_V2 = ['current', 'focus', 'rails'].includes(VARIANT);
 /* panel-head は「タイトル + 操作」を持つ領域の頭(§5.4.1)。
    単一内容の panel は TabStrip の代わりにこちらを使う。
    panelHead / panelMenuBtn の定義は共有モジュール js/ui-kit.js。 */
@@ -126,6 +132,9 @@ const TLOPS = !['0', 'false', 'off'].includes((Q.get('tlops') || '').toLowerCase
    ?tlxfer=0 / ?tliod=0 で layer head の該当列を隠す(AE の footer toggle に対応)。 */
 const TLXFER = !['0', 'false', 'off'].includes((Q.get('tlxfer') || '').toLowerCase());
 const TLIODS = !['0', 'false', 'off'].includes((Q.get('tliod') || '').toLowerCase());
+/* composite の timeline を展開状態で描く。既定は collapsed(13 layer 行)。
+   ?tlopen=1 で group/prop 行を展開し、密度評価用の状態を再現する。 */
+const TLOPEN = ['1', 'true'].includes(Q.get('tlopen') || '');
 /* tool button の hidden-tools triangle。既定 on。?tools=0 で三角 cue を消す。 */
 const TOOLS = !['0', 'false', 'off'].includes((Q.get('tools') || '').toLowerCase());
 /* tool palette の選択 tool。?tool= で指定し、既定は Hand。
@@ -1085,8 +1094,14 @@ const transport = SIGNAL_IA.has(VARIANT) ? (CURRENT_V2 ? `
       <button class="icon-btn sm" data-step="1" title="Step Forward"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
     </span>`) : '';
 
-const timeline = (graph = false, collapsed = false) => `
-<div class="panel" style="flex:none;height:${graph ? 340 : 320}px;display:flex;flex-direction:column">
+const timeline = (graph = false, collapsed = false) => {
+  /* current は timeline へ縦を再配分する(§1.15 round 2 / focus 採用)。
+     focus / rails は評価済み構成案として同じ値を variant css に持つ。 */
+  const tlh = ['current', 'focus'].includes(VARIANT) ? (graph ? 340 : 380)
+    : VARIANT === 'rails' ? (graph ? 340 : 380)
+    : (graph ? 340 : 320);
+  return `
+<div class="panel" style="flex:none;height:${tlh}px;display:flex;flex-direction:column">
   <div class="panel-head" style="flex:none">
     <span class="title">Timeline</span>
     ${transport}
@@ -1114,6 +1129,7 @@ const timeline = (graph = false, collapsed = false) => `
   </div>
   ${tlCore(graph, collapsed)}
 </div>`;
+};
 
 /* Graph Editor: 対象プロパティ・軸の単位・数値目盛を必ず書く。
    値軸は対象プロパティの値域、横軸は time(s)。目盛は等間隔で、値ラベルは mono。
@@ -1435,7 +1451,7 @@ function stageComposite(){
     <div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls}</div>
   </div>
   <div class="splitter v"></div>
-  ${timeline(false, true)}
+  ${timeline(false, !TLOPEN)}
   </div>${statusbar}`;
 }
 
@@ -1506,7 +1522,7 @@ const wbShell = (center, right) => `
 
 function stageWorkbenchComposite(){
   return wbShell(
-    wbCenter(`${compTabs}${viewer()}`, timeline(false, true)),
+    wbCenter(`${compTabs}${viewer()}`, timeline(false, !TLOPEN)),
     `<div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls}</div>`);
 }
 function stageWorkbenchAnimate(){
@@ -1533,8 +1549,8 @@ function stageWorkbenchReview(){
 const baseStages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};
 const wbStages = {composite:stageWorkbenchComposite, animate:stageWorkbenchAnimate,
   finish:stageWorkbenchFinish, review:stageWorkbenchReview};
-const stages = VARIANT === 'workbench' ? wbStages : baseStages;
-const fallback = VARIANT === 'workbench' ? stageWorkbenchComposite : stageComposite;
+const stages = ['workbench', 'rails'].includes(VARIANT) ? wbStages : baseStages;
+const fallback = ['workbench', 'rails'].includes(VARIANT) ? stageWorkbenchComposite : stageComposite;
 document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage] || fallback)();
 
 /* head 列と track 列は別々の scroll container。行高が一致していても

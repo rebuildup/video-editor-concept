@@ -1281,6 +1281,36 @@ body.variant-current select.gsel {
   background-repeat: no-repeat; background-position: right 6px center;
 }
 
+/* ==================== workspace composition (§1.15 / Issue #347 round 2) ====================
+   focus 構成案の採用分。chrome を一段薄くし、timeline へ縦を再配分し、
+   layer 行を種別ごとに引き締める。文字・icon の字級は据え置き、
+   密度は行高と bar 高さで作る。panel の横幅配分は維持する
+   (絞ると一覧 truncate と EC の途中切れが実害になる)。
+   variant-focus / variant-rails は評価済みの構成案として
+   css/variants/ に残す。 */
+body.variant-current {
+  --menubar-h: 26px;
+  --toolbar-h: 32px;
+  --tl-row-h-graphic: 30px;
+  --tl-row-h-audio: 42px;
+  --tl-row-h-video: 54px;
+  --tl-row-h-sub: 17px;
+  --tl-bar-h-graphic: 24px;
+  --tl-bar-h-audio: 34px;
+  --tl-bar-h-video: 46px;
+}
+/* ops icon は cell 16px を維持したまま描画を 13px に上げ、
+   layer 名列の幅を削らずに細線つぶれを和らげる
+   (icons.svg 側でも stroke を 1.5 → 2 に強化済み) */
+body.variant-current .tl-row .head .opcol svg { width: 13px; height: 13px; }
+body.variant-current .tl-row.h-s .head .pname { font-size: var(--text-2xs); }
+body.variant-current .viewer .frame { box-shadow: 0 0 0 1px var(--line-strong); }
+body.variant-current .ec .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr)
+    minmax(108px, 1.2fr);
+}
+body.variant-current .statusbar { font-size: var(--text-2xs); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

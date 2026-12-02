@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="css/variants/workbench.css">
 <link rel="stylesheet" href="css/variants/signal.css">
 <link rel="stylesheet" href="css/variants/slate.css">
+<link rel="stylesheet" href="css/variants/focus.css">
+<link rel="stylesheet" href="css/variants/rails.css">
 <script src="comp-art.js"></script>
 <script src="js/ui-kit.js"></script>
 <style>
@@ -27,11 +29,15 @@
 /* app.html と同じく既定は現行の設計システム(current)。比較用に
    ?variant=current|baseline|editorial|precision|workbench|signal|slate を受け付ける。
    signal/slate は過去の比較案で、current は共有 tokens.css/ui.css を使う。 */
-const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']
+const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails']
   .includes(new URLSearchParams(location.search).get('variant'))
   ? new URLSearchParams(location.search).get('variant') : 'current';
 document.body.classList.add(`variant-${CAT_VARIANT}`);
-if (['signal', 'slate', 'current'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
+if (['signal', 'slate', 'current', 'focus', 'rails'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
+/* catalog の current も実画面と同じ面規則で描く。variant-current を
+   付けないと panel-head・prop grid・timeline 行が app と別の
+   baseline 面で出て、標本と実画面の見た目が乖離する(§1.15) */
+if (['current', 'focus', 'rails'].includes(CAT_VARIANT)) document.body.classList.add('variant-current');
 if (CAT_VARIANT === 'workbench') document.body.classList.add('variant-baseline');
 document.documentElement.dataset.variant = CAT_VARIANT;
 </script>

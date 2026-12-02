@@ -1,0 +1,30 @@
+/* rails variant — §1.15 構成案「左右の常設 rail + 中央 stage」。
+   workbench の空間構造(素材 rail 全高・center に viewer+timeline・
+   右に inspector)を current の部品体系・面規則の上で再現する比較案。
+   workbench.css は baseline palette 前提なので適用せず、
+   差分はこの file に閉じ込める。 */
+
+body.variant-rails {
+  /* center column 内の timeline へ回す縦を JS 側で 380px に設定済み。
+     ここでは rail の幅配分と stage の内側余白を調整する */
+}
+
+/* 素材 rail を一段絞り、stage の時間軸を広く取る */
+body.variant-rails .project-panel { width: 240px !important; }
+body.variant-rails .wbShell .right.panel,
+body.variant-rails .dock > .main > .right.panel { width: 300px !important; }
+
+/* center stage の内側を整える。viewer と timeline の間の
+   splitter はそのままに、comp tab strip を chrome 面へ揃える */
+body.variant-rails .center > .tabstrip {
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+/* rail の panel-body は全高になるため、検索・選択カードの
+   余白を詰めて一覧密度を上げる */
+body.variant-rails .project-panel .panel-body {
+  padding-bottom: var(--space-4);
+}
+body.variant-rails .project-panel .pselect .thumb { width: 56px; height: 32px; }
+body.variant-rails .footage.media { min-height: 36px; }
+body.variant-rails .footage.media .thumb { width: 40px; height: 24px; }

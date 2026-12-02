@@ -1,0 +1,49 @@
+/* focus variant — §1.15 構成案「計測器としての編集面」。
+   current の部品体系・面規則(variant-current)と panel 幅を共有し、
+   chrome の薄型化・timeline への縦の再配分・行密度の引き締めで
+   空間構成を変える比較案。panel の横幅は現行を維持する
+   (project/inspector を絞ると一覧の truncate と EC の途中切れが
+   実害として出ることが比較レビューで確認済み)。
+
+   - chrome を一段薄くし、timeline を 320 → 380px へ(JS 側)
+   - layer 行を種別ごとに引き締め、文字・icon は据え置きで
+     表示行数を増やす
+   - ops icon は icons.svg 側で stroke を 1.5 → 2 に太くした
+     (12px 描画での細線つぶれ対策)。cell 寸法は据え置き、
+     layer 名の可読幅を削らない */
+
+body.variant-focus {
+  --menubar-h: 26px;
+  --toolbar-h: 32px;
+  /* 行高は文字を変えずに密度を上げる。bar は行より一段低く保つ */
+  --tl-row-h-graphic: 30px;
+  --tl-row-h-audio: 42px;
+  --tl-row-h-video: 54px;
+  --tl-row-h-sub: 17px;
+  --tl-bar-h-graphic: 24px;
+  --tl-bar-h-audio: 34px;
+  --tl-bar-h-video: 46px;
+}
+
+/* ops icon の描画サイズだけ一段上げる。cell は 16px のままなので
+   layer 名列の幅は current と同じだけ確保される */
+body.variant-focus .tl-row .head .opcol svg { width: 13px; height: 13px; }
+/* prop / group の下位行も一段薄くし、展開時の占有を抑える */
+body.variant-focus .tl-row.h-s .head .pname { font-size: var(--text-2xs); }
+
+/* ---------- viewer / monitor ---------- */
+/* comp frame の外側余白を詰め、monitor としての面を引き締める */
+body.variant-focus .viewer .frame {
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+/* ---------- inspector ---------- */
+/* prop の value well は型で形を分ける規約(§1.14)を保ちつつ、
+   幅を 100 → 108px にして mono 値の余裕を作る */
+body.variant-focus .ec .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr)
+    minmax(108px, 1.2fr);
+}
+
+/* ---------- status bar ---------- */
+body.variant-focus .statusbar { font-size: var(--text-2xs); }
