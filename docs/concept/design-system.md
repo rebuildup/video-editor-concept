@@ -2,7 +2,7 @@
 
 STRATA の画面は、プロのデスクトップアプリケーションとしての規律の上に組まれる。装飾的なテーマやメタファーを持たず、情報の階層と操作の状態を、色・境界・寸法・書体の体系で表現する。
 
-この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は採用方向 current(コンポーネント体系)を実装し、`mockups/css/variants/` 以下は比較案の再現差分である。文書を先に決め、実装が追従する。コンポーネント体系の受入契約は §1.13、採用の記録は §1.14、実画面の造形・UX の受入条件は §1.15 を正とする。
+この文書は構造契約と採用視覚方向の正本である。`mockups/css/tokens.css` と `mockups/css/ui.css` は採用方向 current(コンポーネント体系)を実装し、`mockups/css/variants/` 以下は比較案の再現差分である。文書を先に決め、実装が追従する。コンポーネント体系の受入契約は §1.13、採用の記録は §1.14、実画面の造形・UX の受入条件は §1.15・§1.16 を正とする。次期候補では §1.16 を優先し、旧採用結果は比較ベースラインとして保つ。
 
 ## 0. 設計原則
 
@@ -200,7 +200,7 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 | `--radius-md` | 6px | パネル・カード・ダイアログ・メニュー |
 | `--radius-lg` | 10px | comp viewer・大きな面 |
 
-角丸は控えめにする。デスクトップアプリケーションの密度では、角丸は「部品の輪郭」を示すためだけに使い、装飾的な丸みは付けない。
+上表の数値は旧実装の基準値であり、次期候補の固定値ではない。角丸は部品の寸法・役割・隣接関係・内外の輪郭に対応する体系として設計する（§1.16）。操作面には整合した丸みを与え、連続した時間軸や描画面には精度・密度に適した輪郭を選ぶ。
 
 ### 1.7 アイコン
 
@@ -238,7 +238,7 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 | hover | `--bg-hover` + `--line-strong` | ポインタが乗っている |
 | focus | `--line-focus` の輪郭 | キーボードフォーカス |
 | active | `--accent-soft` + `--accent-line` | 押下中・ドラッグ中 |
-| selected | `--accent-soft` + `--accent` の左端 2px | 選択中 |
+| selected | 選択対象の面・明度・輪郭・文字を役割に応じて組み合わせる（§1.16） | 選択中 |
 | disabled | `--bg-panel` + `--ink-tertiary` | 操作不可 |
 | error | `--danger` の輪郭または文字 | エラー状態 |
 | warning | `--warning` の輪郭または文字 | 注意状態 |
@@ -490,6 +490,29 @@ round 4 の証跡は `docs/verification/2026-12-02-strata-ux-round4/` と最終�
 
 長尺 comp・高密度 keyframe・複数レイヤー展開状態での時間軸評価は 2026-12-03 に実施した。track 領域 738px は fixture の comp 尺(3–6 秒)では 123–246px/秒を確保するが、mockup が時間軸 zoom を持たないため comp 尺約 11.5 秒を超えると ruler の major label が衝突し、高密度 keyframe は約 60 秒で diamond の判読限界に達する。これは rails 構成の回帰ではなく mockup の未実装操作に起因する制約であり、head 列・既存の表示操作の有効性は維持される。実測値と評価画像は `docs/verification/2026-12-02-strata-final/STRATA-FINAL.md` 追記検証を正とする。
 
+### 1.16 制作ツール固有の視覚言語とプロパティUX
+
+2026-12-03 の利用者差戻し（#347、基準候補 `7be7417`）。§1.15 までの採用結果は比較ベースラインであり、最終受入ではない。映像ソフトの制作モデルに Web UI の既定表現を重ねるだけではなく、制作対象・操作・時間変化に適した現代的な視覚言語を成立させる。旧 variant の再現規約と採用履歴は保つが、次期候補の受入において本節を優先する。
+
+#### 視覚言語
+
+- 選択対象の左端ラインを汎用的な選択表現にしない。Project、Timeline、Graph channel、Render Queue 等の選択対象ごとに、対象の面・明度・輪郭・文字と周囲の関係から選択を読み取れるようにする。素材分類色、現在地、フォーカス、hover、押下、keyed、Solo はそれぞれ意味を区別する。機能上の境界・playhead・分類色の指標まで一律に排除しない。
+- 角ばったタブと下線主体のハイライトを再設計し、丸みのある選択面を採用する。タブ、ボタン、入力、リスト選択、複合部品、メニュー・浮遊面の角丸は、部品寸法・余白・親子関係に整合する体系で決める。固定の角丸値や全要素のカード化・ピル化は要求しない。
+- Web で実装しやすいという理由で表現を採用せず、映像制作での選択、連続操作、密度、視認性、直接操作の目的に基づく。時間軸・グラフ・描画面では連続性と精度を維持する。黒い小矩形の反復や均一な境界を避け、型別入力・役割別の面と階層を一体として設計する。
+
+#### プロパティとレイアウト
+
+- Figma 等の映像制作ソフト以外の制作ツールを実画面と操作体系から参照し、レイアウト、関連するプロパティの空間的配置、選択対象に応じた操作群、詳細の段階的展開を STRATA の制作モデルに翻訳する。外観の模倣ではなく、採用・不採用の理由を参照分析へ残す。
+- Inspector の固定 3 列・固定値幅・keyframe affordance の左端固定を次期設計の前提としない。頻用値、軸別操作、関連設定を適切にまとめ、詳細へ到達できること。選択対象の種類に適した構成を持ち、現在値、キー設定・軸の対応、読み取り専用状態を明確にする（§5.4.3）。
+- Timeline の階層展開は時間変化の把握に、Inspector の配置は値の編集に最適化してよい。ただし同一プロパティ・時刻・選択状態の意味を共有し、Timeline の head/track 対応を保持する。
+- Rails の採用を不変条件にしない。新しいプロパティ操作体系に照らして画面配分を再評価し、Viewer・Timeline・Inspector の作業領域を用途ごとに成立させる。長尺・高密度の既知の判読限界を考慮するが、未実装の時間軸 zoom や映像処理機能の追加は本差戻しの対象外。
+
+#### 受入
+
+代表 Composite の通常・選択・展開・値編集・メニュー状態を同じ制作データと viewport で基準候補と比較し、視覚言語と操作体系を一体として評価する。意味のある改善を採用し、全 stage と共有カタログへ反映する。固定列や旧選択表現に依存する契約検証は新しい構造と状態の保証へ改訂し、既存機能・時間・状態モデル・共有描画定義を維持する。既存の動画・長尺評価は基準候補の証跡として保全し、変更した状態だけ必要な検証を更新する。
+
+比較画像、参照分析、代表操作の状態遷移、部品の状態・サイズ・親子関係の実物、変更範囲の契約検証を証跡とする。新しいテーマや variant の量産、単純な CSS の丸角化、既存機能の削減を合格としない。利用者受入と release-class の承認境界は維持する。
+
 ## 2. 汎用プリミティブ
 
 デスクトップアプリケーションとして必要な基本部品。すべて Foundations の token と状態規約に従う。
@@ -554,7 +577,7 @@ MenuItem は `--bg-overlay` の面に `--text-xs` で表示し、shortcut は右
 | Toolbar | ツールバー | tool group・separator・spacer |
 | ToolGroup | ツールバー内の関連ツールのまとまり | default・active |
 
-Panel は `--bg-panel` を面に使い、header は `--panel-head-h` の高さで `--line-hairline` の下境界を持つ。Tab は `--bg-raised` を面に使い、active 時に `--accent` の下線を引く。
+Panel は `--bg-panel` を面に使い、header は `--panel-head-h` の高さで `--line-hairline` の下境界を持つ。Tab は丸みのある選択面で active を表現し、親面・隣接部品と輪郭を整合させる（§1.16）。
 
 ### 2.6 一覧・表
 
@@ -568,7 +591,7 @@ Panel は `--bg-panel` を面に使い、header は `--panel-head-h` の高さ�
 | TableRow | 表の 1 行 | default・hover・selected・disabled |
 | TableHeader | 表の見出し行 | sortable・sorted |
 
-ListItem・TreeItem・TableRow は `--row-h` の高さを持ち、selected 時に `--accent-soft` の面と `--accent` の左端 2px を適用する。TreeItem は展開/折りたたみの chevron を左端に持つ。
+ListItem・TreeItem・TableRow は `--row-h` の高さを持ち、selected は対象自体の面・明度・輪郭で示す。左端ラインを選択の既定表現にしない（§1.16）。TreeItem は展開/折りたたみの chevron を左端に持つ。
 
 ### 2.7 表示系
 
@@ -603,7 +626,7 @@ Tooltip は `--bg-overlay` の面に `--text-2xs` で表示し、対象要素の
 
 複数のパネルを tab で切り替える面。右カラムの Effect Controls・Effects & Presets・Preview・Info・Render Queue・Scopes がこれに該当する。
 
-- tab は `--bg-raised` を面に使い、active 時に `--accent` の下線
+- tab は親面と整合した丸みのある選択面で active を表現する
 - tab は閉じるボタンを持つ
 - tab は dirty 状態(未保存の変更)を示す点を持つ
 
@@ -629,7 +652,7 @@ Tooltip は `--bg-overlay` の面に `--text-2xs` で表示し、対象要素の
 Effect Controls 内の 1 つのプロパティの行。label・value・stopwatch を持つ。
 
 - label は `--text-2xs` で左寄せ
-- value は性質別の typed value(`pv-num` / `pv-color` / `pv-choice` / `pv-text`。§1.14)で、列幅は §5.4.3 の固定 grid に従う
+- value は性質別の typed value とし、配置は操作群の関係に応じて §5.4.3・§1.16 に従う
 - stopwatch はキーフラウを示す小さなアイコン
 - hover 時に `--bg-hover` を適用する
 
@@ -677,7 +700,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - 左端に layer type icon・操作列(visibility・solo・lock・shy・parent・matte)を持つ。操作列は種類を問わず同じ順序・同じ幅で置く
 - layer bar は `--track-h-*` の高さで、in/out・keyframe diamonds・waveform を含む
 - layer marker は keyframe diamond より一段小さい面持ちの diamond で、bar 上の注釈として置く(comp marker は ruler 上の別系統)
-- selected 時に `--accent-soft` の面と `--accent` の左端 2px
+- selected 時は対象の面・輪郭で示し、分類色や時間軸の対応を損なわない（§1.16）
 - hover 時に `--bg-hover` を適用する
 
 タイムラインの行は 2 段で構成する。
@@ -697,7 +720,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - in/out の端にトリムハンドルを持つ
 - keyframe diamonds を時間位置に表示する
 - audio レイヤーは waveform を表示する
-- selected 時に `--accent-soft` の面と `--accent` の左端 2px
+- selected 時は対象の面・輪郭で示し、分類色や時間軸の対応を損なわない（§1.16）
 
 #### KeyframeDiamond
 
@@ -828,14 +851,14 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - thumbnail(16:9 または 4:3)を左端に持つ
 - label 色を行頭の縦棒で示す
 - footage 名・duration・type icon を表示する
-- selected 時に `--accent-soft` の面と `--accent` の左端 2px
+- selected 時は対象の面・輪郭で示し、分類色や時間軸の対応を損なわない（§1.16）
 
 ### 4.11 CompositionTabs
 
 開いているコンポジションのタブ列。
 
 - `--bg-panel` を面に使う
-- tab は comp 名を表示し、active 時に `--accent` の下線を引く
+- tab は comp 名を表示し、active は丸みのある選択面で示す（§1.16）
 - tab は閉じるボタンを持つ
 - tab は dirty 状態を示す点を持つ
 
@@ -904,23 +927,17 @@ panel-foot  (任意, hairline 上境界)
 - 高さ `--tabstrip-h`(28px) 固定。**タブのラベルは 1 行に収める**。`white-space: nowrap` + `text-overflow: ellipsis` とし、折返さない
 - `max-width: 160px`。幅が足りないときは ellipsis で落とす
 - 列がパネル幅を超えるときは **横スクロール**する(`overflow-x: auto`、スクロールバーは隠す)。タブを 2 段に折り返さない
-- active は `--bg-app` の面 + `--accent` の下線 2px。dirty は warning の点(6px)。close は常に 10px 幅を保持し、ラベル幅を押し縮める
+- active は丸みのある選択面で示す。dirty と close は選択状態と識別できる独立した情報・操作として維持する
 - **1 つの列に、同じ名前の tab を 2 つの TabStrip へ置かない**。1 本の panel に 2 本の strip を置くのは許すが、その場合タブ名は重複させない(重複すると「どちらが有効なタブか」が読めなくなる)。重複は geometry-check の `tab-unique` 契約で検出する
 
-### 5.4.3 PropertyRow — 3 列固定格子
+### 5.4.3 プロパティの配置と整列
 
-```
-affix (--prop-affix-w = 16px 固定 | keyframe / stopwatch)
-label (minmax(96px, 1fr) | 10px secondary | ellipsis)
-value (--prop-value-w = 100px 固定 | typed value | pv-num/pv-color/pv-choice/pv-text)
-```
-
-- **keyframe affordance はラベルの左**に置く。After Effects の Effect Controls と Cavalry の Attribute Editor が共通して採る配置で、「どの行がアニメーション対象か」を左端の記号で一意に読める。Figma には keyframe が無いため、この位置を Figma に寄せない
-- **全行が同じ 3 列幅を持つ**。value 列は例外なく `--prop-value-w`(=100px)で、可変長だから値列を広げない。After Effects と同じ考え方であり、値を右揃えに揃える以上、列幅が一定でないと数値が縦に並ばない。100px は comp/layer 名のような識別子が主要な編集面で途中省略されないための下限
-- 長い値(テキスト全文・フォント名)は **100px の中で ellipsis** にする。値列を広げる variant は作らない。値的整体を横に見たい場合は Info パネル等の KeyValue 表示へ移す
-- label が長くなっても value は動かない。affix 列は常幅 16px で、stopwatch がない行はその余地が空く
-- value の hover で `border-strong`、keyed は `accent-line` 枠 + `accent` 文字
-- 値の表示は性質別の typed value に分ける(§1.14)。数値・単位・比率・timecode は mono で桁揃えし、単位は `.pv-unit` として値の近傍に分離する(AE は suffix、Cavalry は prefix。どちらでもよいが混在させない)。色は swatch + mono の hex + eyedropper、選択は label + chevron、文字列・名前は sans の `pv-text` とする。mono を全値に強制しない
+- Inspector はプロパティの意味・頻度・相互関係に応じて操作群を構成する。位置・スケール等の複数軸、関連する値、頻用操作と詳細設定に適した横配置・グループ・段階的展開を許容する。全パネルを単一の固定 3 列へ揃えることは要求しない。
+- 同じ種類の操作群の内部では入力・ラベル・単位の整列、余白、サイズを一貫させる。異なる操作群でも対応する値が誤読されず、長い値や名前に到達できること。
+- アニメーション可能なプロパティ・軸と keyframe affordance の対応、現在値、keyed/未設定/読み取り専用の識別を維持する。左端の固定位置は必須ではない。詳細展開によって頻用操作や時間変化の状態を隠さない。
+- 値は性質別に表現する。数値・単位・比率・timecode は必要に応じて桁を揃え、色・選択・文字列には用途に適した入力を使う。
+- Timeline の property 行は §5.4.4 の head/track 対応を維持する。Inspector の空間配置を Timeline の行構造へ強制しない。
+- 旧 current の固定 3 列とその geometry-check は既存実装の比較基準であり、次期構造を採用する際は新しい整列・状態対応を検査する契約へ更新する。
 
 ### 5.4.4 TimelineRow — head 列と track 列の同一契約
 
@@ -1013,8 +1030,8 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 - timeline の head 列と track 列が 1:1 で、行高が一致する
 - layer bar が行内に収まり、行の中央に揃う
 - **ルーラーの major 目盛が等間隔**である(1 本の時刻軸上の並び)
-- プロパティの value 列が、1 パネル内で全行同じ x にある
-- keyframe affordance が value より左にある
+- 同じ整列グループのプロパティ値が定義した grid に揃い、異なる配置の操作群も意図した整列・対応を保つ（旧 fixture の固定列検証は新構造の採用時に更新する）
+- keyframe affordance が対応するプロパティ・軸と一意に結び付き、他の操作と混同されない（旧 fixture の位置検証は新構造の採用時に更新する）
 - タブが折返さない
 - 不透明な comp の外側に checkerboard がない
 - graph editor が対象プロパティと両軸のラベル・目盛を持つ
