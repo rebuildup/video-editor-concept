@@ -906,6 +906,22 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .swatch-cell .swatch { width: 100%; height: 40px; border-color: var(--line-strong); }
 .swatch-cell .swatch-name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
 .swatch-cell .swatch-hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
+/* token hierarchy 標本。primitive → role → part の 1 チェーンを
+   1 行に並べ、各 tier の解決値を data-tok で実測する。
+   part tier は role と値が同じでも別名であることが読み取れるよう、
+   3 列を揃えて見せる。 */
+.tok-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4); }
+.tok-tiers .tok-head { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line-hairline); }
+.tok-cell { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.tok-cell .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none;
+  border: 1px solid var(--line-strong); }
+.tok-cell .tok-name { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tok-cell .tok-val { margin-left: auto; flex: none;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
 /* 間隔の標本。bar の長さは実際の px(1:1)で描く。
    4px / 8px は裸のままだと長さが読めないため、
    同じ高さの track を敷いて「どこで終わるか」を比較できるようにする。 */
