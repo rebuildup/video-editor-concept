@@ -1582,6 +1582,91 @@ html[data-variant="current"] .prop .p-value.pv-vec .pv-link {
   color: var(--ink-tertiary); padding: 0 2px;
 }
 
+/* effect の子 property は effect-head の見出しで既にまとまっている。
+   prop-row-block の横 padding で値の右端を一段内側へずらすと、
+   同じ panel 内で値の整列が 2 系統に分かれる(§5.4.3)。
+   v3 では横の余白を外し、下の余白だけ残す */
+html[data-variant="current"] .ec .prop-row-block {
+  padding: 0 0 var(--space-2);
+}
+
+/* ---------- keyframe affordance の 3 状態 ---------- */
+/* keyed(key icon)・keyable(細い diamond)・非対象(空白)を
+   stopwatch の中身で区別する。diamond は「keyframe を打てるが
+   現在キーを持たない」行にだけ出し、Source/Parent のような
+   keyframe 対象でない property には出さない */
+html[data-variant="current"] .prop .p-stopwatch.keyable::before {
+  content: ""; width: 7px; height: 7px;
+  border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+/* .pv-e は contenteditable の入力面。focus でキャレットが
+   出ることを除き、値の面は hover/focus-within の操作面に従う */
+html[data-variant="current"] .prop .p-value .pv-e { outline: none; }
+html[data-variant="current"] .prop .p-value .pv-e:focus {
+  background: var(--bg-hover); border-radius: var(--radius-xs);
+}
+
+/* ---------- graph: scoped channel と空状態 ---------- */
+/* 選択 layer に curve が無い時、channel は「編集対象」ではなく
+   「その layer が持つ keyed property の一覧」なので操作面を持たせず
+   一段沈める。sel 面・data-gp は付かない */
+html[data-variant="current"] .graph .g-channels .gc.na {
+  opacity: .55; cursor: default;
+}
+html[data-variant="current"] .g-empty {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: var(--space-1);
+  color: var(--ink-secondary); pointer-events: none;
+}
+html[data-variant="current"] .g-empty .num { font-size: var(--text-sm); color: var(--ink-primary); }
+html[data-variant="current"] .g-empty .g-empty-note { font-size: var(--text-xs); }
+
+/* ---------- tab: 親子の面の連続性と focus/選択の区別 ---------- */
+/* active tab は上辺だけでなく、strip の下罫線を自分の面で受けて
+   内容面へ続く接続タブにする。tab の下辺 1px を内容側の面色で
+   敷き、strip border が tab の下を横断しないようにする。
+   .vtabs は viewer(bg-sunken)の上、.etabs は panel body(bg-panel)
+   の上に載る tab strip で、active 面はそれぞれの内容面と同じ色に
+   して「tab が panel の一部」として読めるようにする */
+html[data-variant="current"] .tabstrip.vtabs .tab.active,
+html[data-variant="current"] .tabstrip.etabs .tab.active {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+html[data-variant="current"] .tabstrip.vtabs .tab.active {
+  background: var(--bg-sunken);
+}
+html[data-variant="current"] .tabstrip.vtabs .tab.active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--bg-sunken);
+}
+html[data-variant="current"] .tabstrip.etabs .tab.active {
+  background: var(--bg-panel);
+}
+html[data-variant="current"] .tabstrip.etabs .tab.active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--bg-panel);
+}
+/* 非 active tab は角丸を持たず strip の矩形のまま。
+   active だけが「浮いた面」なので、並びの中で対象が一目で分かる */
+html[data-variant="current"] .tabstrip .tab.active {
+  box-shadow:
+    inset 0 1px 0 var(--line-hairline),
+    inset 1px 0 0 var(--line-hairline),
+    inset -1px 0 0 var(--line-hairline);
+}
+/* focus は選択とは別の状態。keyboard focus は accent の内側輪郭で
+   示し、active 面(選択)の明度変化と混同しない */
+html[data-variant="current"] .tab:focus-visible {
+  outline: 1px solid var(--accent); outline-offset: -2px;
+}
+
+/* timeline の prop row も inspector と同じ 3 状態を共有する。
+   keyable(未キー)は細い diamond、keyed は key icon、非対象は空白 */
+html[data-variant="current"] .tl-row .head .pwatch.keyable::before {
+  content: ""; width: 6px; height: 6px;
+  border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
