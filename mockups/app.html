@@ -481,11 +481,20 @@ const psortItems = (items) => {
 /* signal の project 行はメディア行: 名前を一次情報にし、
    type/size/duration は行の下段へ降ろす。列の表示切替(?pcols=)は
    下段に出す field を選ぶ意味になり、sort は panel-head の menu が担う。 */
-const pMetaText = (it) => ['type', 'size', 'duration']
-  .filter(k => PCOLSET.includes(k))
-  .map(k => it[k])
-  .filter(v => v && v !== '—')
-  .join(' · ');
+const pMetaText = (it) => {
+  /* duration は行の右端に固定列として出す。meta 全体を 1 本の
+     文字列で流すと長い素材で末尾が clip され、asset 間で
+     duration を縦に比較できない(ai-slop-spec: 整列の甘さ)。 */
+  const lead = ['type', 'size']
+    .filter(k => PCOLSET.includes(k))
+    .map(k => it[k])
+    .filter(v => v && v !== '—')
+    .join(' · ');
+  const dur = PCOLSET.includes('duration') && it.duration && it.duration !== '—'
+    ? `<span class="fmeta-dur">${it.duration}</span>` : '';
+  const sep = lead && dur ? ' · ' : '';
+  return `${lead ? `<span class="fmeta-txt">${lead}</span>` : ''}${sep}${dur}`;
+};
 const pRow = (it) => SIGNAL_IA.has(VARIANT)
   ? footageMediaRow(it, {
       selected: it.name === PSEL.name,

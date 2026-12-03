@@ -5,30 +5,29 @@
     {
       "severity": "major",
       "pattern": "密度の均一さ",
-      "area": "Foundations の token hierarchy",
-      "finding": "対応するトークンを横に追うための手がかりが弱く、参照チェーンが三つの独立した一覧に見える。",
-      "evidence": "primitives、roles、parts の各列に、同じ行間で8組のスウォッチ、識別子、右寄せの値が並ぶ。たとえば --p-n4 から --bg-raised、--btn-bg へ視線を移す間に広い空白があり、対応する行は高さだけで示されている。"
+      "area": "Foundations token hierarchy",
+      "finding": "The primitive-to-role-to-part relationships are hard to trace across the table. Token names and resolved values compete for attention, and the rows offer little guidance for following a single chain.",
+      "evidence": "Each column places its token name at the far left and its value at the far right. The accent chain repeats the same blue swatch and #7aa2ff three times across nearly the full viewport."
     },
     {
       "severity": "minor",
-      "pattern": "均一 grid / カード化",
-      "area": "Foundations の surface、ink / accent / semantic、label、spacing",
-      "finding": "見本の形や数が異なる四つのグループを同じ幅の角丸面に収めたことで、各面のまとまりよりもカードの反復が目立つ。",
-      "evidence": "3段の大型スウォッチが並ぶ label と、短いバーが2段並ぶ spacing が同じ幅を占めている。上端は揃っているが、spacing の面は隣の色見本の中ほどで終わり、その下で列の流れが途切れる。"
+      "pattern": "hairline box の乱用",
+      "area": "Foundations token hierarchy",
+      "finding": "The horizontal rules reinforce each column as a separate list and add visual noise to the row relationships.",
+      "evidence": "A rule appears beneath every entry in all three columns and breaks at both column gutters. The aligned swatches and labels already establish a regular row rhythm."
     },
     {
       "severity": "minor",
       "pattern": "color の無自覚さ",
-      "area": "token hierarchy の値と spacing の寸法ラベル",
-      "finding": "見本と照合する数値の文字色が暗く、小さい字形も相まって拾い読みしづらい。",
-      "evidence": "各トークン列の右端にある16進値や RGBA 値、右側の spacing の 4px や 8px は、暗い面上の低コントラストなグレーで表示されている。"
+      "area": "Foundations reference panels",
+      "finding": "Small, muted text makes reference details harder to read at the rendered size.",
+      "evidence": "The hierarchy column labels and resolved values, the explanatory note beneath the hierarchy, and the pixel labels beneath the spacing bars are all faint against their panel surfaces."
     }
   ],
   "suggestions": [
-    "トークンの列間を詰め、行全体にごく薄い背景差をつけるなどして、三つの列を一つの参照チェーンとして追えるようにする。",
-    "色見本と寸法見本の幅をそれぞれの内容に合わせ、見出しと余白でグループの境界を示す。",
-    "トークンの値と寸法ラベルの文字色を一段明るくし、補足文との視覚的な差をつける。"
+    "Bring the three token tiers closer together and use a shared row treatment to make each reference chain easier to follow.",
+    "Give values and spacing labels stronger contrast and reserve the faintest text color for supporting notes."
   ],
-  "summary": "色見本は用途ごとに見分けやすい。最も大きな課題は、Foundations の参照表で、同じ行の三つのトークンを横に追いづらいこと。",
+  "summary": "The palette and spacing specimens are easy to distinguish. The main revision is to make each token chain read as a connected row and improve the legibility of its reference values.",
   "reviewer": "codex-cli"
 }

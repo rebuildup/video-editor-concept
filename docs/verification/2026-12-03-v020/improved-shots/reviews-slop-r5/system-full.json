@@ -1,0 +1,41 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Composite components and video-specific panels",
+      "finding": "The catalog grid leaves large gaps between related specimens and breaks the reading flow.",
+      "evidence": "The short Gaussian Blur specimen sits beside the tall Transform specimen with the right half of the section empty. Farther down, the tall Scopes panel leaves a large gap below Render Queue before the reader reaches the standalone Project panel."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Foundations color palettes",
+      "finding": "Both eight-swatch palettes break into a row of seven and a lone swatch, making the final item in each set look detached.",
+      "evidence": "Info wraps by itself beneath the ink and semantic colors. Label-8 wraps the same way beneath the footage colors."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Foundations token hierarchy and type scale",
+      "finding": "Low-contrast text makes the reference values difficult to scan.",
+      "evidence": "The right-aligned token values and the rows that identify type size and font family use small, dim gray text on charcoal surfaces. The swatches and type samples are much easier to pick out than the values they illustrate."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Timeline and Composite workspace filmstrips",
+      "finding": "The repeated thumbnail composition makes the footage read as a tiled texture and gives the eye few landmarks along the clip.",
+      "evidence": "Across both hero_001 filmstrips, consecutive cells show nearly the same angular ridge silhouette. Brightness changes are more apparent than changes in framing or subject position."
+    }
+  ],
+  "suggestions": [
+    "Group specimens by their natural proportions. Keep compact controls together and give Scopes a row sized to its plots.",
+    "Lay out each eight-swatch palette as a single even row or two balanced rows.",
+    "Raise the contrast of reference values and use filmstrip frames with a few distinct visual landmarks."
+  ],
+  "summary": "The Composite workspace has a clear focal point and readable panel structure. The catalog around it needs a more deliberate layout, stronger reference labels, and more distinguishable filmstrip frames.",
+  "reviewer": "codex-cli"
+}

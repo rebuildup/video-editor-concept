@@ -52,48 +52,61 @@
     return `
 <svg class="cart" viewBox="0 0 1920 1080" preserveAspectRatio="${o.fit || 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%;display:block">
   <defs>
+    <!-- 作品の空は「フィールドノートの図版」として組む。
+         紫→橙の滑らかな空は AI slop の gradient mesh として
+         繰り返し指摘されたため、紙地・罫線・彫り線の
+         naturalist plate に変える -->
     <linearGradient id="sky-${uid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#101a2b"/>
-      <stop offset="46%" stop-color="#2a3350"/>
-      <stop offset="74%" stop-color="#7d5560"/>
-      <stop offset="100%" stop-color="#d99a63"/>
-    </linearGradient>
-    <linearGradient id="ridge3-${uid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2b3550"/><stop offset="100%" stop-color="#1b2136"/>
-    </linearGradient>
-    <linearGradient id="ridge2-${uid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1d2438"/><stop offset="100%" stop-color="#131826"/>
-    </linearGradient>
-    <linearGradient id="ridge1-${uid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0e1220"/><stop offset="100%" stop-color="#080a12"/>
-    </linearGradient>
-    <radialGradient id="sun-${uid}" cx="0.68" cy="0.62" r="0.34">
-      <stop offset="0%" stop-color="#ffd9a3" stop-opacity="0.85"/>
-      <stop offset="45%" stop-color="#f0a36a" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#f0a36a" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="mist-${uid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e8c39a" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#e8c39a" stop-opacity="0.30"/>
+      <stop offset="0%" stop-color="#eae1cc"/>
+      <stop offset="100%" stop-color="#d8cbae"/>
     </linearGradient>
     <radialGradient id="vig-${uid}" cx="0.5" cy="0.48" r="0.78">
       <stop offset="55%" stop-color="#000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#000" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#3a3226" stop-opacity="0.32"/>
     </radialGradient>
     <filter id="grain-${uid}"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/>
       <feColorMatrix type="saturate" values="0"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer></filter>
+      <feComponentTransfer><feFuncA type="linear" slope="0.07"/></feComponentTransfer></filter>
   </defs>
 
   <g data-art="bg" opacity="${bgOp}">
   <rect width="1920" height="1080" fill="url(#sky-${uid})"/>
-  <rect width="1920" height="1080" fill="url(#sun-${uid})"/>
 
-  <!-- 遠景の稜線(大気遠近で 3 層) -->
-  <path fill="url(#ridge3-${uid})" d="M0,690 L180,612 L330,668 L520,588 L700,652 L880,600 L1060,664 L1240,606 L1420,660 L1620,614 L1800,668 L1920,628 L1920,1080 L0,1080 Z"/>
-  <path fill="url(#ridge2-${uid})" d="M0,778 L200,712 L380,766 L560,700 L760,762 L950,706 L1140,764 L1330,708 L1520,760 L1720,716 L1920,762 L1920,1080 L0,1080 Z"/>
-  <rect x="0" y="700" width="1920" height="120" fill="url(#mist-${uid})"/>
-  <path fill="url(#ridge1-${uid})" d="M0,872 L220,818 L420,864 L640,806 L860,860 L1080,810 L1300,858 L1520,814 L1740,858 L1920,824 L1920,1080 L0,1080 Z"/>
+  <!-- ノート罫線と製本の余白線。情報を運ぶ罫線なので装飾ではない -->
+  <g stroke="#8a7d63" stroke-width="1" opacity="0.16">
+    <line x1="0" y1="150" x2="1920" y2="150"/>
+    <line x1="0" y1="270" x2="1920" y2="270"/>
+    <line x1="0" y1="390" x2="1920" y2="390"/>
+    <line x1="0" y1="510" x2="1920" y2="510"/>
+    <line x1="0" y1="630" x2="1920" y2="630"/>
+    <line x1="0" y1="750" x2="1920" y2="750"/>
+    <line x1="0" y1="870" x2="1920" y2="870"/>
+    <line x1="0" y1="990" x2="1920" y2="990"/>
+  </g>
+  <line x1="176" y1="0" x2="176" y2="1080" stroke="#b0563a" stroke-width="1.6" opacity="0.5"/>
+
+  <!-- 稜線は塗りではなく彫り線。各層の輪郭と、そのすぐ下を
+       這う 1 本の等高線で「図版」の密度を作る。
+       起伏は不規則のまま — 等間隔の三角波はテンプレートに見える -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0,690 L150,642 L290,702 L470,592 L640,682 L830,608 L1010,692 L1180,602 L1360,672 L1560,618 L1740,694 L1920,638"
+      stroke="#8d8674" stroke-width="1.3" opacity="0.75"/>
+    <path d="M0,742 L210,700 L430,748 L660,694 L880,742 L1100,700 L1320,746 L1540,706 L1760,744 L1920,716"
+      stroke="#8d8674" stroke-width="1" opacity="0.5"/>
+    <path d="M0,778 L180,724 L360,772 L540,706 L730,768 L920,712 L1110,776 L1300,714 L1490,762 L1690,720 L1920,770"
+      stroke="#5f594c" stroke-width="1.8" opacity="0.85"/>
+    <path d="M0,812 L240,772 L470,816 L700,766 L930,810 L1160,772 L1390,814 L1620,774 L1920,806"
+      stroke="#5f594c" stroke-width="1.1" opacity="0.55"/>
+    <path d="M0,872 L200,822 L410,868 L620,812 L840,862 L1060,814 L1280,860 L1500,818 L1720,864 L1920,830"
+      stroke="#33302a" stroke-width="2.6"/>
+    <path d="M0,916 L260,884 L520,920 L780,880 L1040,916 L1300,884 L1560,918 L1920,896"
+      stroke="#33302a" stroke-width="1.4" opacity="0.6"/>
+  </g>
+
+  <!-- 太陽は放射グラデではなく図版の記号。rust の輪と中点だけ。
+       横棒を足すと crosshair/target に見えて状態色と混同する -->
+  <circle cx="1325" cy="360" r="44" fill="none" stroke="#b0563a" stroke-width="3"/>
+  <circle cx="1325" cy="360" r="5" fill="#b0563a"/>
   </g>
 
   <!-- 編集的なロックアップ。graph editor の対象 property
@@ -102,30 +115,30 @@
        見える(外部レビューで実測された矛盾)。 -->
   <g data-art="lock" font-family="Inter, -apple-system, sans-serif" opacity="${(xo * lockOp).toFixed(3)}" transform="${xform}">
     <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
-    <text x="134" y="252" fill="#cfd6e2" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
-    <text x="126" y="470" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
+    <text x="134" y="252" fill="#6f675a" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
+    <text x="126" y="470" fill="#211f1a" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
     <!-- アクセントは冒頭の rule とロワーサードの縦棒に集約する。
          wordmark の直後に置いた小さい矩形は、/reviews でも
          「編集ハンドルに見える」「不要な点のよう」と毎回指摘された。
          装飾を足すより、意味のある 2 箇所に絞る。 -->
-    <text x="126" y="662" fill="#f6f7f9" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
-    <text x="134" y="712" fill="#aab3c2" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
+    <text x="126" y="662" fill="#211f1a" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
+    <text x="134" y="712" fill="#57503f" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
   </g>
 
   <!-- ロワーサード -->
   <g data-art="lower" font-family="Inter, -apple-system, sans-serif" opacity="${fgOp}">
     <rect x="134" y="856" width="6" height="86" fill="#5f8dff"/>
-    <text x="166" y="900" fill="#f2f4f8" font-size="42" font-weight="650">Dr. Amara Reyes</text>
-    <text x="166" y="936" fill="#98a2b3" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
+    <text x="166" y="900" fill="#262019" font-size="42" font-weight="650">Dr. Amara Reyes</text>
+    <text x="166" y="936" fill="#6a6152" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
   </g>
 
   <!-- コーナー slate。
        作品の continent に属する情報(エピソード番号)だけを焼き込み、
        timecode や解像度は viewer の chrome に任せる。
        作品を 2 回情報表示しない(どちらが現在の状態か曖昧になる)。 -->
-  <g data-art="lower" font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#8b95a6" opacity="${fgOp}">
+  <g data-art="lower" font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#7a7264" opacity="${fgOp}">
     <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
-    <rect x="1512" y="168" width="274" height="1" fill="#ffffff" opacity="0.22"/>
+    <rect x="1512" y="168" width="274" height="1" fill="#33302a" opacity="0.35"/>
   </g>
 
   ${fin ? `<rect data-art="vig" width="1920" height="1080" fill="url(#vig-${uid})" opacity="${artOp('vig')}"/>
@@ -191,8 +204,13 @@
       pts.push([+(p * 100).toFixed(2), +(88 - v * 74).toFixed(2)]);
     }
     const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
+    /* scope の waveform は「線」ではなく信号の分布。trace の下を
+       低 alpha で満たし、計測面としての密度を持たせる */
+    const fill = pts.map(([x, y]) => `${x},${y}`).join(' ')
+      + ' ' + pts.slice().reverse().map(([x]) => `${x},100`).join(' ');
     const lower = pts.map(([x, y]) => `${x},${(100 - (88 - y) * 0.42).toFixed(2)}`).join(' ');
-    return `<polyline points="${line}" fill="none" stroke="var(--ok)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    return `<polygon points="${fill}" fill="var(--ok)" opacity="0.16"/>
+      <polyline points="${line}" fill="none" stroke="var(--ok)" stroke-width="1" vector-effect="non-scaling-stroke"/>
       <polyline points="${lower}" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity=".5" vector-effect="non-scaling-stroke"/>`;
   };
 
@@ -218,6 +236,11 @@
         const v = Math.max(0.06, Math.min(0.96, env * wob + nz * 0.13));
         pts.push(`${(x0 + 1 + p * (w - 2)).toFixed(2)},${(96 - v * 92).toFixed(2)}`);
       }
+      /* 各 lane の信号分布を下端まで薄く満たし、3 信号を
+         「重ねた chart」ではなく parade の面として読ませる */
+      const laneFill = pts.join(' ') + ' ' +
+        pts.slice().reverse().map(pt => pt.split(',')[0] + ',100').join(' ');
+      out += `<polygon points="${laneFill}" fill="${color}" opacity="0.10"/>`;
       out += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}"
         stroke-width="0.9" opacity=".9" vector-effect="non-scaling-stroke"/>`;
     });
@@ -300,7 +323,7 @@
    filmstrip のパノラマ(112 幅)で同じ構図を使う。
    app と catalog(system.html)で共有する。 */
 const SCENE_ART = {
-  ridge:  { layout:'ridge',    sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220', sunX:.69 },
+  ridge:  { layout:'ridge',    sky:['#eae1cc','#dcd1b8','#d8cbae'], ground:'#d8cbae', sun:'#b0563a', sil:'#33302a', sunX:.69 },
   studio:{ layout:'interior', sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18', sunX:.31 },
   forest: { layout:'grove',    sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412', sunX:.44 },
 };
@@ -351,22 +374,24 @@ const sceneInner = (kind, uid, w = 64) => {
     <circle cx="${X(56)}" cy="8" r="5" fill="${a.sun}" opacity="0.8"/>`;
   }
 
-  /* ridge: 風景。地平線・低い太陽・尾根と松のシルエット。
-     尾根の起伏は周期を避けて不規則にする — 等間隔の三角波は
-     「テンプレートの繰り返し」に見え、作品 preview の credibility を下げる */
+  /* ridge: 風景 = comp の背景 plate と同じ field-guide 図版。
+     hero_001 の thumbnail・filmstrip・comp 背景が同じ作品を
+     指すので、パレットだけでなく描画様式(紙地・彫り線)も揃える */
   const horizon = [[0,21],[9,15],[17,23],[27,13],[38,20],[47,12],[58,22],[64,16]];
-  const poly = horizon.map(p => `${X(p[0])},${p[1]}`).join(' L');
-  const pines = [[2,30],[16,33],[34,31],[48,34],[60,30]]
-    .map(([x, base]) =>
-      `<path d="M${X(x)},${base - 9} L${X(x - 2.6)},${base} L${X(x + 2.6)},${base} Z
-        M${X(x)},${base - 13} L${X(x - 2.2)},${base - 4} L${X(x + 2.2)},${base - 4} Z" fill="${a.sil}"/>`).join('');
+  const far = [[0,17],[14,12],[26,19],[40,11],[52,18],[64,13]];
+  const line = pts => pts.map(p => `${X(p[0])},${p[1]}`).join(' L');
   const birds = `<path d="M${X(20)},9 q1.4,-1.6 2.8,0 q1.4,-1.6 2.8,0 M${X(30)},6 q1.1,-1.3 2.2,0 q1.1,-1.3 2.2,0"
-    fill="none" stroke="${a.sil}" stroke-width="0.7"/>`;
+    fill="none" stroke="#5f594c" stroke-width="0.7"/>`;
+  const sx = (a.sunX * w).toFixed(1);
   return `${defs}${sky}
-    <circle cx="${(a.sunX * w).toFixed(1)}" cy="14" r="11" fill="url(#ts-${uid})"/>
-    <circle cx="${(a.sunX * w).toFixed(1)}" cy="14" r="3.2" fill="${a.sun}"/>
-    <path d="M${poly} L${w},36 L0,36 Z" fill="${a.ground}"/>
-    ${pines}${birds}`;
+    <g fill="none" stroke-linecap="round">
+      <path d="M${line(far)}" stroke="#8d8674" stroke-width="0.7" opacity="0.6"/>
+      <path d="M${line(horizon)}" stroke="#33302a" stroke-width="1.5"/>
+      <path d="M0,26 L64,24" stroke="#5f594c" stroke-width="0.6" opacity="0.5"/>
+    </g>
+    <circle cx="${sx}" cy="7" r="3.4" fill="none" stroke="#b0563a" stroke-width="0.9"/>
+    <circle cx="${sx}" cy="7" r="0.9" fill="#b0563a"/>
+    ${birds}`;
 };
 
 const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYMid slice"

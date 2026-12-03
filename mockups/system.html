@@ -52,7 +52,11 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   <!-- ============ FOUNDATIONS ============ -->
   <h2>Foundations</h2>
 
-  <div class="cat-grid">
+  <!-- Foundations は参照表が主内容。4 分割の小カードに押し込むと
+       token 鎖や type scale の可読性が落ちるため 2 列にする。
+       plates で specimen を一段沈め、実コンポーネントの標本と
+       面で区別する -->
+  <div class="cat-grid cols-2 plates">
     <div class="spec span-all">
       <div class="spec-label">token hierarchy — primitive → role → part</div>
       <div class="specimen">
@@ -90,7 +94,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     <div class="spec">
       <div class="spec-label">surface</div>
       <div class="specimen">
-        <div class="swatches">
+        <div class="swatches sw6">
           <div class="swatch-cell" data-tok="--bg-app"><div class="swatch"></div><span class="swatch-name">--bg-app</span><span class="swatch-hex"></span></div>
           <div class="swatch-cell" data-tok="--bg-panel"><div class="swatch"></div><span class="swatch-name">--bg-panel</span><span class="swatch-hex"></span></div>
           <div class="swatch-cell" data-tok="--bg-raised"><div class="swatch"></div><span class="swatch-name">--bg-raised</span><span class="swatch-hex"></span></div>
@@ -104,7 +108,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     <div class="spec">
       <div class="spec-label">ink / accent / semantic</div>
       <div class="specimen">
-        <div class="swatches">
+        <div class="swatches sw8">
           <div class="swatch-cell" data-tok="--ink-primary"><div class="swatch"></div><span class="swatch-name">ink-1</span><span class="swatch-hex"></span></div>
           <div class="swatch-cell" data-tok="--ink-secondary"><div class="swatch"></div><span class="swatch-name">ink-2</span><span class="swatch-hex"></span></div>
           <div class="swatch-cell" data-tok="--ink-tertiary"><div class="swatch"></div><span class="swatch-name">ink-3</span><span class="swatch-hex"></span></div>
@@ -120,7 +124,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     <div class="spec">
       <div class="spec-label">label — footage colors</div>
       <div class="specimen">
-        <div class="swatches">
+        <div class="swatches sw8">
           <div class="swatch-cell" data-tok="--label-1"><div class="swatch"></div><span class="swatch-name">label-1</span><span class="swatch-hex"></span></div>
           <div class="swatch-cell" data-tok="--label-2"><div class="swatch"></div><span class="swatch-name">label-2</span><span class="swatch-hex"></span></div>
           <div class="swatch-cell" data-tok="--label-3"><div class="swatch"></div><span class="swatch-name">label-3</span><span class="swatch-hex"></span></div>
@@ -578,7 +582,10 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   <!-- ============ COMPOSITES ============ -->
   <h2>複合コンポーネント</h2>
 
-  <div class="cat-grid">
+  <!-- 標本が 2 つしかない区画を 4 列 grid に置くと、
+       右半分が空いて「関連する標本が離れている」ように見える。
+       cols-2 で行を埋める -->
+  <div class="cat-grid cols-2">
     <div class="spec">
       <div class="spec-label">section / property-row</div>
       <div class="specimen" style="width:100%">
@@ -782,6 +789,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           <div class="frame" id="cat-vw-path">
             <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
           </div>
+          <div class="vstate">MOTION PATH</div>
           <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:02:06</div>
         </div>
@@ -789,11 +797,13 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           <div class="frame" id="cat-vw-tan">
             <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><line class="vpath-tan" x1="577.0" y1="523.0" x2="671.0" y2="449.0"/><line class="vpath-tan" x1="632.0" y1="468.0" x2="712.0" y2="408.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
           </div>
+          <div class="vstate">TANGENTS</div>
           <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:02:06</div>
         </div>
         <div class="viewer" style="flex:1;min-width:0;height:190px">
           <div class="frame" id="cat-vw-draft"></div>
+          <div class="vstate">DRAFT</div>
           <div class="res">Fit · 29.97</div>
           <div class="tc">0:00:01:20</div>
         </div>

@@ -4,45 +4,39 @@
   "slop_findings": [
     {
       "severity": "major",
-      "pattern": "state の未設計",
-      "area": "Viewer states strip",
-      "finding": "The motion-editing states are difficult to distinguish from ordinary preview frames.",
-      "evidence": "Authoring shows a blue selection box and handles. Motion path looks nearly identical to Draft, while Path + tangents rotates the title but shows no clearly readable path or tangent handles."
-    },
-    {
-      "severity": "minor",
-      "pattern": "placeholder 感",
-      "area": "Graph editor empty state",
-      "finding": "The empty graph reads like an unfinished demo.",
-      "evidence": "The sidebar names VO_take3 as having no keyframes, while the centered message names Footage — hero_001 and says its curve is undefined in the mock."
+      "pattern": "均一 grid / カード化",
+      "area": "Foundations and generic primitives",
+      "finding": "The repeated four-column card layout gives compact controls and multi-row references the same visual prominence, making the catalog harder to scan.",
+      "evidence": "The six spacing samples sit in a card as wide as the eight semantic color swatches. The icon-button specimen occupies the same column width as the adjacent five-state input specimen, with the same rounded background and heading treatment."
     },
     {
       "severity": "minor",
       "pattern": "color の無自覚さ",
-      "area": "Foundations and viewer-state captions",
-      "finding": "Reference labels are too dim for quick scanning.",
-      "evidence": "The primitives, roles, and parts headings, the spacing values, and the captions beneath the five viewer thumbnails use muted gray that recedes into the surrounding dark surfaces."
-    },
-    {
-      "severity": "minor",
-      "pattern": "均一 grid / カード化",
-      "area": "Generic primitives grid",
-      "finding": "Uniform card widths give small control samples the same visual footprint as more substantial examples.",
-      "evidence": "The icon-button sample occupies a full-width card in its column even though the controls cluster at the left edge. The adjacent input sample uses the same width for five controls that span the card."
+      "area": "Foundations → token hierarchy, spacing, and type scale",
+      "finding": "Low-contrast gray makes reference values harder to read at a glance.",
+      "evidence": "The right-aligned token values, spacing measurements, and type-scale size annotations are noticeably fainter than the neighboring names and samples, although readers need them to interpret each specimen."
     },
     {
       "severity": "minor",
       "pattern": "整列の甘さ",
-      "area": "Composite workspace, Effect Controls",
-      "finding": "The Source Text row squeezes the font label and value into columns too narrow to read.",
-      "evidence": "The font label renders as “F…” and the value as “Inter Bo…” on the same row as the fully visible Size label and 96 px value."
+      "area": "Generic primitives → menus",
+      "finding": "The Aids popup is visually grouped with the neighboring Position menu.",
+      "evidence": "The Aids trigger sits in the fourth column, while its open popup extends left into the third column. The two popup bodies sit almost edge to edge at the same height."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Workspace → Effect Controls → Source Text",
+      "finding": "The cramped font row obscures both the field label and the current font.",
+      "evidence": "The row shows a label beginning with “F” and a font value truncated to “Inter Bo…”. The adjacent Size label and value remain fully visible."
     }
   ],
   "suggestions": [
-    "Show the motion path and tangent handles with enough contrast to remain legible at the thumbnail size.",
-    "Use one layer name throughout the graph empty state and describe what the editor can do next.",
-    "Group compact button and tool samples on a shared surface, and give the font control enough width to display its label and value."
+    "Group compact related primitives in shared surfaces and give wider specimens space according to the content they need to show.",
+    "Raise the contrast of measurements and token values while keeping explanatory notes visually secondary.",
+    "Place the Aids trigger and its open menu on a shared left edge within the specimen.",
+    "Give the font control its own row so the label and selected face can be read in full."
   ],
-  "summary": "The workspace has a clear hierarchy around the viewer and timeline. The most consequential issue is that the catalog’s motion-editing examples do not visibly communicate the states they are meant to demonstrate.",
+  "summary": "The workspace, timeline, and graph editor convey a dense editing environment. The catalog needs clearer specimen hierarchy, more legible reference values, and tighter grouping between controls and their open menus.",
   "reviewer": "codex-cli"
 }

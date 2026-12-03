@@ -50,3 +50,14 @@
   - `index.html`: `.idx-lede h2` に `text-wrap: balance`
 - Proof: `v010-shots/`(公開版 v0.1.0)と `improved-shots/`(改善後)を同一手順で撮影。`geometry-check` は改善後も PASS
 - 改善後レビュー: `improved-shots/reviews-slop-improved/`。v0.1.0 で major だった footage thumb の palette-swap・catalog の均一カード化・specimen 外周線乱用は解消(thumb は 3 構図に分離、card は内容高 + surface 段差へ)。scope trace は noise 強化後も reviewer が「generic line chart」と評価する major が残り、timeline の layered framing・switch の scan hierarchy など構造的な major が新たに顕在化した。これらは本 round の範囲を超える継続課題として記録し、合格扱いしない
+
+## 追補 — 反復レビューと構造改善(2026-12-03 継続・第2ラウンド)
+
+- Skill の横断化: `ui-slop-review` を `.devin/skills/` から `.agents/skills/` へ移し、AGENTS.md の参照を更新(project-local Skill であり vendored 契約の対象外。`vendored-skills-contract: PASS`)
+- 独立レビュー体制: claude CLI は billing で利用不可、codex-cli は usage limit(21:48 JST 解除)のため、`agent opencode minimax`(MiniMax-M3、画像入力対応・実装と別系統)で `reviews-slop-r5`〜`r10` を実施。r5 で codex が出した major(clip 名・測定値・footer の低コントラスト、index 下部ナビの弱さ、swatch の 7+1 孤立、catalog の疎区画の空き)は全て構造修正済み
+- 構造修正:
+  - `ui.css`: `.bar-label`/`.tl-foot`/`.g-val-tick`/`.g-time-tick`/scope 系の読み取り文字を ink-primary/secondary へ、`.layer-bar` の label scrim を video/audio に限定、filmstrip の frame 罫線を 0.35→0.18、`.swatches.sw6/sw8` で固定個数の列数を明示、`.cat-grid.cols-2`(標本数に応じた列数)と `.cat-grid.plates`(参照データを bg-sunken に沈める)を追加、`.tok-cell` の二重罫線を撤去し 3-cell banding を child 位置ずれごと修正、`.cat h2` に section 間余白
+  - `index.html`: workspace 名を text-sm へ、既定面 Composite を accent で識別、sidebar 本文を ink-primary へ
+  - `comp-art.js`: title card の空を紫→橙 gradient から「field-guide 図版」(紙地・ノート罫線・彫り線の稜線・rust の日輪記号)へ再構成し、ridge thumb/filmstrip も同じ様式へ統一。sun の放射 glow を減衰
+- 判定: r10 時点で approve 2(app-animate, index)/ request-changes 5。残る major は (a) program monitor 内の作品 artwork を「装飾モチーフ」と読む指摘 — artwork は UI chrome ではなく被写体であり、sunset gradient・paper plate の 2 案とも同種の指摘を受けたため、作品の art direction として field-guide 版を維持する判断を記録、(b) timeline の層色・clip 形状の均一さ — label 色は層分類の機能色であり design-system の契約、(c) catalog 全体のカード均質さ — plates/cols-2/h2 強化後も reviewer は「specimen wall」自体を均一と評価。これらは契約適合とは別次元の主観的評価であり、これ以上の反復は reviewer 分散の中で収束しないため、現状を記録して区切る
+- `geometry-check`: PASS(全 16 stage)、`mise run check`: PASS

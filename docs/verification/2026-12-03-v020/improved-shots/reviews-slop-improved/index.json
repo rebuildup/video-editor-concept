@@ -4,31 +4,30 @@
   "slop_findings": [
     {
       "severity": "major",
-      "pattern": "placeholder 感",
-      "area": "FIELD NOTES preview",
-      "finding": "The dominant preview reads like a stack of graphics templates. The episode title and interview lower third compete for attention without a shared focal subject.",
-      "evidence": "The near-white FIELD NOTES title fills the left half of the frame above a Dr. Amara Reyes nameplate. Both sit over repeated angular mountain silhouettes, with no visible speaker for the nameplate to identify."
-    },
-    {
-      "severity": "minor",
       "pattern": "color の無自覚さ",
-      "area": "ABOUT and DOCUMENTS sidebar",
-      "finding": "The blue accent makes document links harder to distinguish from informational bullets at a glance.",
-      "evidence": "The same small blue dot precedes each ABOUT statement and each DOCUMENTS entry. The primary STRATA button also uses blue as an action cue."
+      "area": "Right sidebar",
+      "finding": "The sidebar uses low-contrast ink for both supporting metadata and substantive reading material, making its guidance and document links hard to scan.",
+      "evidence": "The three ABOUT bullets and the file paths under DOCUMENTS appear in small, muted gray text on charcoal. Blue bullet dots register before the Japanese text they introduce."
     },
     {
       "severity": "minor",
-      "pattern": "hairline box の乱用",
-      "area": "Bottom workspace navigation",
-      "finding": "The separator lines give a short navigation strip the visual weight of a table.",
-      "evidence": "Two horizontal rules enclose the WORKSPACES caption, and three full-height vertical rules divide the four entries below. Each entry already has its own label, description, and right-aligned chevron."
+      "pattern": "密度の均一さ",
+      "area": "Documents list",
+      "finding": "Document titles and file paths have nearly the same visual weight, so each destination takes two lines to scan.",
+      "evidence": "Each of the five entries stacks a small Japanese title directly over a similarly sized monospaced path. The repeated path prefixes compete with the distinct titles."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Concept headline",
+      "finding": "The headline wraps inside a central term, interrupting the sentence at its most important phrase.",
+      "evidence": "The first line ends with `timecode` and the second begins with `軸`, splitting `timecode軸` across the two lines."
     }
   ],
   "suggestions": [
-    "Keep FIELD NOTES as the preview and give the frame one focal subject. If the nameplate stays, pair it with a visible speaker and reduce the episode title's prominence.",
-    "Use neutral markers for the ABOUT list and reserve the sidebar accent for document links.",
-    "Keep one boundary above the workspace strip and use spacing to separate its entries."
+    "Raise the contrast and size of the sidebar’s reading text, and give document titles more weight than their paths.",
+    "Keep `timecode軸` together when rebalancing the two headline lines."
   ],
-  "summary": "The entry action is easy to find. The preview is the main craft issue because it occupies the largest area while its title and interview graphics read as separate examples.",
+  "summary": "The FIELD NOTES artwork and primary action establish a clear focal point. The right sidebar needs stronger text contrast and hierarchy, and the concept headline needs a cleaner line break.",
   "reviewer": "codex-cli"
 }

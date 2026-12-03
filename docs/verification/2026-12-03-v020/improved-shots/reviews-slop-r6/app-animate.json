@@ -1,0 +1,71 @@
+{
+  "image": "app-animate",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "Viewer / canvas center — behind the \"FIELD NOTES\" title card",
+      "finding": "The title card floats on a generic sunset-over-mountains gradient illustration whose soft glow and banded purple-to-amber ramp read as decorative stock backdrop rather than footage from a documentary edit.",
+      "evidence": "Center canvas shows a smooth violet-to-orange sky gradient with soft radial glow behind the mountains and smooth blurred ridge layers, with no grain, texture, or photographic detail; the same look appears as tiny thumbnails in the Project panel."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "Viewer — title card typography block",
+      "finding": "The hero text stack is an all-uppercase, widely letter-spaced display treatment applied to three consecutive lines at oversized scale, a default AI hero aesthetic rather than title-card craft.",
+      "evidence": "\"FIELD / NOTES\" set in huge tracked-out uppercase sans with even mechanical line spacing, plus \"NATURAL SCIENCE DOCUMENTARY\" and \"EPISODE 04 — TIMELINE\" also uppercase and letter-spaced."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Viewer — title card lower third and Effect Controls panel",
+      "finding": "Letter-spacing is applied indiscriminately to small metadata text so that short labels read as stylized display copy instead of quiet utility type.",
+      "evidence": "\"Dr. Amara Reyes\", \"MARINE BIOLOGIST · PACIFIC COAST\", and the SOURCE TEXT field value \"FIELD NOTES\" are all visibly tracked-out; the metadata line is nearly as loose as the display text."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Effect Controls panel (right column)",
+      "finding": "The property inspector is decomposed into a uniform stack of same-weight rows and collapsible chevron headers with identical spacing, giving no hierarchy between primary transform values and secondary controls.",
+      "evidence": "TRANSFORM, SOURCE TEXT, MASKS, EFFECTS appear as evenly weighted rows with identical chevrons and padding; MASKS and EFFECTS are empty collapsed headers occupying the same visual weight as populated sections."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Effect Controls — TRANSFORM block rows",
+      "finding": "Numeric value columns are ragged rather than aligned to a common value column, so the right-hand numbers do not form a single vertical read.",
+      "evidence": "Anchor Point shows X 960 / Y 540, Position shows X 960 / Y 540, Scale shows X 110% / Y 110% with the Y value pushed to the right edge and a link icon, while Rotation0° and Opacity 100 % sit at different x offsets."
+    },
+    {
+      "severity": "minor",
+      "pattern": "density の均一さ",
+      "area": "Graph editor — track list and legend",
+      "finding": "Every parameter row is given the same muted square-bullet treatment and weight, so the actively edited property is not distinguishable from the surrounding inactive ones.",
+      "evidence": "Legend lists Scale 110%, Position X 960px, Position Y 540px, Opacity 100% with identical dim gray bullets and identical text color despite only Scale being the edited property."
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "Left Project panel — Footage / Comps lists",
+      "finding": "Item states are limited to a single flat hover row plus tiny thumbnail chips, so there is no visible distinction for selected, unselected, and offline-looking media beyond a thin accent bar on one clip.",
+      "evidence": "\"hero_001.mov\" shows a yellow left edge bar and a small blue dot chip, \"broll_042.mov\" shows a green dot chip, and \"Title_Sequence\" shows an orange bar, with no difference in row fill, text weight, or icon between hover and selected."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Project panel — Footage rows and Viewer media labels",
+      "finding": "Asset names and metadata are generic patterned filler (\"hero_001.mov\", \"interview_a.mov\", \"broll_042.mov\", \"EP.04\") that read as generated dummy data rather than a considered sequence.",
+      "evidence": "All three footage items follow the same lowercase-type_### naming and all show truncated durations like \"00:02:14\", \"00:18:42\", \"00:05:58\" with repeated \"QuickTime ·\" prefixes."
+    }
+  ],
+  "suggestions": [
+    "Replace the flat gradient mountain backdrop with a grainy, low-contrast frame that suggests actual documentary footage, or desaturate it further so the title card carries the composition on its own.",
+    "Reserve tracked-out uppercase for one line only (e.g. the \"EPISODE 04 — TIMELINE\" strap) and set the title with tighter tracking and a real type scale so weight differences, not spacing, carry the hierarchy.",
+    "In Effect Controls, give populated sections a stronger header weight and collapsed sections (MASKS, EFFECTS) a visibly quieter row so empty areas do not compete with live values.",
+    "Align all property values to a single right-hand value column with the unit separated, and keep the linked Scale pair on the same baseline.",
+    "Differentiate graph-legend rows: make the edited property (Scale) brighter with a filled marker and demote the others to faint inactive labels."
+  ],
+  "summary": "The panel chrome reads as competent pro-tool density, but the viewer falls into two classic AI-slop defaults — a decorative gradient illustration with a tracked-out uppercase hero title, and a uniformly weighted, flatly rowed inspector with no state or hierarchy differentiation.",
+  "reviewer": "minimax-m3-opencode"
+}

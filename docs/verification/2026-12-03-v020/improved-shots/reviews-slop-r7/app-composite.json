@@ -1,0 +1,73 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "viewer panel — the title text block and lower-third overlay in the canvas",
+      "finding": "The canvas overlay leans on stacked decorative effects (a blue accent rule, a left vertical accent bar, a dark lower-third chip, letter-spaced eyebrow and kicker lines) that carry no data, producing the look of a marketing poster rather than a compositing preview.",
+      "evidence": "Above \"FIELD NOTES\" there is a short blue horizontal rule; to the left of \"Dr. Amara Reyes\" there is a tall blue vertical bar with a matching blue square bullet; the lower-third sits in a dark translucent slab with a hairline top edge."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "canvas title card — \"NATURAL SCIENCE DOCUMENTARY\", \"FIELD NOTES\", \"EPISODE 04 — TIDELINE\", lower third",
+      "finding": "Every text level in the canvas overlay is uppercase with wide letter-spacing and near-equal small size, so the hierarchy is flat and the eyebrows compete with the headline.",
+      "evidence": "\"NATURAL SCIENCE DOCUMENTARY\" (uppercase, tracked-out, small), \"EPISODE 04 — TIDELINE\" (uppercase, tracked-out, similar optical size), and \"MARINE BIOLOGIST · PACIFIC COAST\" (uppercase, tracked-out) all render at roughly the same cap height despite serving different roles."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "timeline track rows",
+      "finding": "Every timeline layer is a single flat full-width rounded rectangle in its own pastel hue, so all clips read as identical cards and the timeline has no visual weighting for the selected or important item.",
+      "evidence": "Grade, Vignette, Title, Lower Third, Map Route, Mask Path, Titles_Seq and hero_001 each appear as the same rounded bar shape spanning different widths but with a uniform 1px border and flat fill; Grade and Vignette are nearly full-width and equally loud."
+    },
+    {
+      "severity": "major",
+      "pattern": "color の無自覚さ",
+      "area": "timeline clip bars and layer name chips",
+      "finding": "Eight unrelated pastel hues are used as arbitrary layer identity colors, and the same hues repeat in both the row label chip and the bar, so hue carries decoration rather than meaning and the palette reads arbitrary.",
+      "evidence": "The row labels Grade (blue), Vignette (olive/tan), Title (steel blue), Lower Third (pink/red), Map Route (mint), Mask Path (lavender), Titles_Seq (olive-gold) and hero_001 (blue) each receive a distinct low-saturation pastel with no semantic or category relationship."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "layer row control clusters (right of each layer name)",
+      "finding": "The per-row control icons are rendered at visibly different visual weights and sizes within the same row, so the cluster reads as a set of mismatched glyphs rather than a coherent control strip.",
+      "evidence": "In the Title row the eye, lock, bell, download, gear, target, snap and circle glyphs show inconsistent stroke thickness and optical size, with the highlighted gear icon appearing visually heavier than the plain outline icons beside it."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "timeline layer name column",
+      "finding": "All layer rows carry the same dense run of eight control icons, giving every row identical visual weight and leaving no scan path to distinguish active or meaningful layers.",
+      "evidence": "Every one of the eight layer names in the left column is followed by the same full set of small icons at the same spacing and opacity."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "right panel — EFFECT CONTROLS rows",
+      "finding": "Numeric field values are right-aligned inconsistently across rows, with the X/Y pair in Position offset relative to the other rows' value column, breaking the vertical rhythm of the inspector.",
+      "evidence": "\"X 960 / Y 540\" in Position sits slightly right of the \"110 %\" values in Scale and the \"100 %\" in Opacity, so the right-hand value column does not form a clean vertical line."
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "application chrome — top-left toolbar and panel edges",
+      "finding": "Interactive controls are rendered in one undifferentiated state with no hover or pressed cues, making the toolbar and panels read as a static image.",
+      "evidence": "The two rows of toolbar icons at top-left are uniformly flat gray with no fill, tint, or elevation differentiating the active tool, and the PROJECT / EFFECT CONTROLS panel headers carry no focus or active treatment."
+    }
+  ],
+  "suggestions": [
+    "Reduce the canvas overlay decoration to one accent device (e.g. keep the blue rule, drop the vertical bar and its square bullet) so the preview reads as an edit, not a poster.",
+    "Reserve wide letter-spacing uppercase for one level only (the kicker) and set the eyebrow and credential line in mixed case at tighter tracking to open a real type hierarchy.",
+    "Group timeline bars by function rather than by arbitrary hue: use a single neutral fill for matte/utility layers, one accent for the selected layer, and a distinct treatment for footage.",
+    "Use color only for meaning — a reserved accent for selection, a warning hue for the locked/bell states — and keep the remaining layer bars neutral so color stops implying false categories.",
+    "Align the inspector value column on a single right edge and place the X/Y pairs in a fixed two-column sub-grid so the Transform block keeps its rhythm.",
+    "Give the toolbar a single clearly active tool state (filled or tinted icon plus a hairline underline) and one hover treatment so the chrome is not state-less.",
+    "Vary the layer-row control strip by relevance — show the full icon set only on the focused layer and a reduced set elsewhere — to create a scan path through the column."
+  ],
+  "summary": "The underlying pro-editor information design is credible and dense, but the rendered frame leans on decorative poster styling in the canvas, and the timeline flattens every layer into an equally weighted pastel card with arbitrary color.",
+  "reviewer": "minimax-m3-opencode"
+}

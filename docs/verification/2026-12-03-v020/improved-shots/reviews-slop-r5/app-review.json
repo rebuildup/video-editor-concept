@@ -1,0 +1,34 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "color の無自覚さ",
+      "area": "Timeline clip labels",
+      "finding": "Several clip names recede into their fills, making the timeline harder to scan at the rendered size.",
+      "evidence": "The labels inside the brown Vignette, purple Mask_Path, and olive Titles_Seq bars appear in muted gray. The Titles_Seq label is especially faint beside its brighter left trim edge and yellow keyframes."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Timeline time ruler",
+      "finding": "Boxing each timecode breaks the ruler into separate badges and adds a second layer of visual divisions.",
+      "evidence": "The 0:00:01:00, 0:00:02:00, and 0:00:03:00 labels each sit inside a dark rectangular box beside the ruler's existing vertical tick divisions."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Selected footage summary",
+      "finding": "The metadata wraps unevenly within the narrow text column beside the thumbnail.",
+      "evidence": "The hero_001.mov summary clips its first metadata line after “00:” and leaves “H.264” by itself on the third line."
+    }
+  ],
+  "suggestions": [
+    "Use a brighter neutral for clip names and keep the existing hues in the fills and keyframes.",
+    "Place timecodes directly on the ruler and align them with the major ticks.",
+    "Give the selected footage summary two deliberate metadata rows with breaks between complete fields."
+  ],
+  "summary": "The preview provides a clear focal point, and the dense workspace reads as a professional editor. Faint clip names are the clearest craft issue, with smaller distractions in the time ruler and footage summary.",
+  "reviewer": "codex-cli"
+}

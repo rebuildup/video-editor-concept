@@ -1038,6 +1038,12 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 - **列見出し・状態表示は読み取りに必要なコントラストを確保する**。timeline の `.tl-colhead .cg` のような走査用ラベルは `ink-secondary` 以上とし、tertiary に落とさない
 - **装飾 gradient は情報を運ばない限り使わない**。layer bar の label scrim のように可読性のための局所的な処理は許可するが、bar 全体を彩る gradient は分類色の tint 面(§5.8)で代替する
 - **文章の wrap は balance させる**。見出しが phrase の途中で折れるのを `text-wrap: balance` で防ぐ
+- **走査対象の文字は tertiary に落とさない**。clip 名・測定値・footer readout のように内容を読むための文字は `ink-primary`、それを補助する数値は `ink-secondary` までとし、`ink-tertiary` は装飾的な副情報に限る
+- **参照データと実コンポーネントを面で区別する**。catalog で token・色・尺度のような測定プレートを並べる区画は `.cat-grid.plates` で specimen を `bg-sunken` に沈め、操作子の標本(`bg-raised`)と figure/ground を分ける
+- **catalog の列数は標本数と内容に合わせる**。標本が少ない区画を 4 列 grid に置くと関連する標本が離れて見え、`cols-2` のように行を埋める列数を選ぶ。逆に参照表が主内容の区画は 4 分割をやめて内容の幅を取る
+- **固定個数の見本集合は列数を固定する**。`auto-fill` に任せると端数が次の段へ 1 個だけ落ち、palette の末尾が孤立した「迷子の swatch」になる。色数が決まっている集合は `sw6`/`sw8` のように列数を明示する
+- **既定の開場面は accent で識別する**。同じ面への入口が複数ある一覧(index の workspace 切替)では、既定の 1 つだけを `accent` で示し、残りは `ink-primary` に留める
+- **生成メディアの空・光は作品の grade として設計する**。title card の空を紫→橙の滑らかな ramp で塗ると「AI の gradient mesh」に見える。作品の色設計(teal-ink の空・低彩度の稜線・暖色の地平線)として stop を選び、光の強度は被写体より一段弱くする
 
 ## 5.5 視覚品質の検証経路
 
