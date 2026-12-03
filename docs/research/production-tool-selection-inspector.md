@@ -71,6 +71,7 @@
 - Blender の「軸ごとの独立フィールド + 単位従属」は STRATA の `pv-vec`(X/Y 面分割 + `pv-unit`)と同じ構造であり、実機でも妥当性を確認した
 - diamond の filled/outline 2 状態は §1.16 の keyed/keyable 区別と同型。STRATA はこれに「keyframe 対象でない property = 空欄」の第 3 状態を加えた(Source / Parent 等)。Blender では transform 以外の property に diamond が出ないことでも同じ区別が確認できる
 - Outliner の選択が面の明度差であることは、§1.16 が左端 bar を廃して面+輪郭へ寄せた判断と一致する
+- `Location` / `Rotation` / `Scale` が独立した意味のまとまりとして開示されることは、round 4 で採用した Inspector の意味 subgroup caption(`.pb-cap`: Placement/Shape/Appearance/Hierarchy)と同じ発想であり、実機参照としても裏付けがある
 
 ## 4. 参照の限界
 
