@@ -1,0 +1,48 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "state の未設計",
+      "area": "Viewer states strip",
+      "finding": "The motion-editing states are difficult to distinguish from ordinary preview frames.",
+      "evidence": "Authoring shows a blue selection box and handles. Motion path looks nearly identical to Draft, while Path + tangents rotates the title but shows no clearly readable path or tangent handles."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Graph editor empty state",
+      "finding": "The empty graph reads like an unfinished demo.",
+      "evidence": "The sidebar names VO_take3 as having no keyframes, while the centered message names Footage — hero_001 and says its curve is undefined in the mock."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Foundations and viewer-state captions",
+      "finding": "Reference labels are too dim for quick scanning.",
+      "evidence": "The primitives, roles, and parts headings, the spacing values, and the captions beneath the five viewer thumbnails use muted gray that recedes into the surrounding dark surfaces."
+    },
+    {
+      "severity": "minor",
+      "pattern": "均一 grid / カード化",
+      "area": "Generic primitives grid",
+      "finding": "Uniform card widths give small control samples the same visual footprint as more substantial examples.",
+      "evidence": "The icon-button sample occupies a full-width card in its column even though the controls cluster at the left edge. The adjacent input sample uses the same width for five controls that span the card."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Composite workspace, Effect Controls",
+      "finding": "The Source Text row squeezes the font label and value into columns too narrow to read.",
+      "evidence": "The font label renders as “F…” and the value as “Inter Bo…” on the same row as the fully visible Size label and 96 px value."
+    }
+  ],
+  "suggestions": [
+    "Show the motion path and tangent handles with enough contrast to remain legible at the thumbnail size.",
+    "Use one layer name throughout the graph empty state and describe what the editor can do next.",
+    "Group compact button and tool samples on a shared surface, and give the font control enough width to display its label and value."
+  ],
+  "summary": "The workspace has a clear hierarchy around the viewer and timeline. The most consequential issue is that the catalog’s motion-editing examples do not visibly communicate the states they are meant to demonstrate.",
+  "reviewer": "codex-cli"
+}

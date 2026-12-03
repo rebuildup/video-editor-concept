@@ -184,7 +184,10 @@
       const p = i / n;
       const env = Math.sin(p * Math.PI) * 0.62 + 0.38;
       const wob = 0.55 + 0.45 * Math.sin(p * 19.7) * Math.sin(p * 7.3 + 0.9);
-      const v = Math.max(0.06, Math.min(0.97, env * wob));
+      /* 実測 trace は滑らかな積配列ではなく高周波のうねりを持つ。
+         決定的な hash noise を足して「計測結果」に見せる */
+      const nz = (((i * 2654435761) >>> 8) % 1000) / 1000 - 0.5;
+      const v = Math.max(0.06, Math.min(0.97, env * wob + nz * 0.15));
       pts.push([+(p * 100).toFixed(2), +(88 - v * 74).toFixed(2)]);
     }
     const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
@@ -211,7 +214,8 @@
         const p = i / (n - 1);
         const env = Math.sin(p * Math.PI) * 0.5 + 0.42;
         const wob = 0.62 + 0.38 * Math.sin(p * 19.3 + li * 2.1) * Math.sin(p * 6.1 + li * 1.3);
-        const v = Math.max(0.06, Math.min(0.96, env * wob));
+        const nz = (((i * 2246822519 + li * 3266489917) >>> 8) % 1000) / 1000 - 0.5;
+        const v = Math.max(0.06, Math.min(0.96, env * wob + nz * 0.13));
         pts.push(`${(x0 + 1 + p * (w - 2)).toFixed(2)},${(96 - v * 92).toFixed(2)}`);
       }
       out += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}"
@@ -288,37 +292,81 @@
     return out;
   };
 /* footage のサムネイル。単色の塗りでは「画像」に読まれないため、
-   Tiny 版 Baxer の構図(地平線・光源・被写体のシルエット)を描く。
-   シーンの内側(ground / sun / silhouette)を width 可変で生成し、
-   サムネイル(64 幅)と filmstrip のパノラマ(112 幅)で同じ構図を使う。
+   素材ごとに構図の異なるシーンを描く。palette 違いの同一構図は
+   clip の識別子として機能しない(ai-slop-spec: placeholder 感)ため、
+   ridge=風景 / studio=インタビュー室内 / forest=林間 と
+   horizon・光源・シルエットのすべてを変える。
+   シーンの内側を width 可変で生成し、サムネイル(64 幅)と
+   filmstrip のパノラマ(112 幅)で同じ構図を使う。
    app と catalog(system.html)で共有する。 */
 const SCENE_ART = {
-  ridge:  { sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220', sunX:.69, forest:0 },
-  studio:{ sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18', sunX:.31, forest:0 },
-  forest: { sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412', sunX:.44, forest:1 },
+  ridge:  { layout:'ridge',    sky:['#2b3550','#7d5560','#d99a63'], ground:'#131826', sun:'#ffd9a3', sil:'#0e1220', sunX:.69 },
+  studio:{ layout:'interior', sky:['#3a3550','#4a3f55','#2a2438'], ground:'#1a1626', sun:'#c9b7ff', sil:'#100d18', sunX:.31 },
+  forest: { layout:'grove',    sky:['#26404a','#2e4a44','#3e4a2e'], ground:'#101c1a', sun:'#b8e0a8', sil:'#0a1412', sunX:.44 },
 };
 const sceneInner = (kind, uid, w = 64) => {
   const a = SCENE_ART[kind] || SCENE_ART.ridge;
   const X = v => (v * w / 64).toFixed(1);
-  const horizon = a.forest
-    ? [[0,24],[10,18],[22,24],[34,17],[48,23],[64,16]]
-    : [[0,22],[14,15],[26,21],[40,14],[52,20],[64,16]];
-  const poly = horizon.map(p => `${X(p[0])},${p[1]}`).join(' L');
-  const silhouettes = a.forest
-    ? `<path d="M${X(4)},36 L${X(11)},19 L${X(18)},36 Z M${X(24)},36 L${X(31)},17 L${X(38)},36 Z M${X(44)},36 L${X(51)},21 L${X(58)},36 Z" fill="${a.sil}"/>`
-    : `<path d="M${X(0)},36 L${X(0)},26 L${X(12)},26 L${X(17)},36 Z M${X(38)},36 L${X(38)},22 L${X(54)},22 L${X(58)},36 Z" fill="${a.sil}"/>`;
-  return `<defs><linearGradient id="tg-${uid}" x1="0" y1="0" x2="0" y2="1">
+  const defs = `<defs><linearGradient id="tg-${uid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${a.sky[0]}"/>
       <stop offset="55%" stop-color="${a.sky[1]}"/>
       <stop offset="100%" stop-color="${a.sky[2]}"/></linearGradient>
       <radialGradient id="ts-${uid}" cx="0.5" cy="0.5" r="0.5">
         <stop offset="0%" stop-color="${a.sun}" stop-opacity="0.95"/>
-        <stop offset="100%" stop-color="${a.sun}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="${w}" height="36" fill="url(#tg-${uid})"/>
-    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="11" fill="url(#ts-${uid})"/>
-    <circle cx="${(a.sunX * w).toFixed(1)}" cy="${a.forest ? 10 : 14}" r="3.2" fill="${a.sun}"/>
+        <stop offset="100%" stop-color="${a.sun}" stop-opacity="0"/></radialGradient></defs>`;
+  const sky = `<rect width="${w}" height="36" fill="url(#tg-${uid})"/>`;
+
+  if (a.layout === 'interior') {
+    /* interview: 室内。窓のキーライト・机・人物シルエット。
+       風景の地平線も太陽円も持たない構図にして ridge と別物にする */
+    const winX = X(6), winW = X(20), winY = 4, winH = 15;
+    return `${defs}${sky}
+    <rect x="${winX}" y="${winY}" width="${winW}" height="${winH}" fill="${a.sun}" opacity="0.5"/>
+    <rect x="${winX}" y="${winY}" width="${winW}" height="${winH}" fill="none"
+      stroke="${a.sil}" stroke-width="0.8"/>
+    <line x1="${winX + winW / 2}" y1="${winY}" x2="${winX + winW / 2}" y2="${winY + winH}"
+      stroke="${a.sil}" stroke-width="0.7"/>
+    <line x1="${winX}" y1="${winY + winH / 2}" x2="${winX + winW}" y2="${winY + winH / 2}"
+      stroke="${a.sil}" stroke-width="0.7"/>
+    <rect x="0" y="26" width="${w}" height="10" fill="${a.ground}"/>
+    <path d="M${X(38)},36 L${X(38)},24 Q${X(38)},20 ${X(42)},20 L${X(50)},20 Q${X(54)},20 ${X(54)},24 L${X(54)},36 Z"
+      fill="${a.sil}"/>
+    <circle cx="${X(46)}" cy="15" r="4.4" fill="${a.sil}"/>
+    <rect x="${X(30)}" y="30" width="${X(16)}" height="2.4" fill="${a.sil}" opacity="0.85"/>`;
+  }
+
+  if (a.layout === 'grove') {
+    /* broll: 林間。地平線を持たず、幹の縦構図と木漏れ日で構成する */
+    const trunks = [[4,30,3],[12,34,2.6],[20,27,3.4],[30,35,2.4],[40,29,3],[50,33,2.8],[58,28,3.2]]
+      .map(([x, top, bw]) =>
+        `<rect x="${X(x)}" y="${top}" width="${(bw * w / 64).toFixed(1)}" height="${36 - top}"
+          fill="${a.sil}"/>`).join('');
+    const shafts = [[14,0.10],[34,0.07],[52,0.12]]
+      .map(([x, op]) =>
+        `<polygon points="${X(x)},0 ${X(x + 7)},0 ${X(x + 13)},36 ${X(x + 5)},36"
+          fill="${a.sun}" opacity="${op}"/>`).join('');
+    return `${defs}${sky}${shafts}
+    <rect x="0" y="30" width="${w}" height="6" fill="${a.ground}"/>
+    ${trunks}
+    <circle cx="${X(56)}" cy="8" r="5" fill="${a.sun}" opacity="0.8"/>`;
+  }
+
+  /* ridge: 風景。地平線・低い太陽・尾根と松のシルエット。
+     尾根の起伏は周期を避けて不規則にする — 等間隔の三角波は
+     「テンプレートの繰り返し」に見え、作品 preview の credibility を下げる */
+  const horizon = [[0,21],[9,15],[17,23],[27,13],[38,20],[47,12],[58,22],[64,16]];
+  const poly = horizon.map(p => `${X(p[0])},${p[1]}`).join(' L');
+  const pines = [[2,30],[16,33],[34,31],[48,34],[60,30]]
+    .map(([x, base]) =>
+      `<path d="M${X(x)},${base - 9} L${X(x - 2.6)},${base} L${X(x + 2.6)},${base} Z
+        M${X(x)},${base - 13} L${X(x - 2.2)},${base - 4} L${X(x + 2.2)},${base - 4} Z" fill="${a.sil}"/>`).join('');
+  const birds = `<path d="M${X(20)},9 q1.4,-1.6 2.8,0 q1.4,-1.6 2.8,0 M${X(30)},6 q1.1,-1.3 2.2,0 q1.1,-1.3 2.2,0"
+    fill="none" stroke="${a.sil}" stroke-width="0.7"/>`;
+  return `${defs}${sky}
+    <circle cx="${(a.sunX * w).toFixed(1)}" cy="14" r="11" fill="url(#ts-${uid})"/>
+    <circle cx="${(a.sunX * w).toFixed(1)}" cy="14" r="3.2" fill="${a.sun}"/>
     <path d="M${poly} L${w},36 L0,36 Z" fill="${a.ground}"/>
-    ${silhouettes}`;
+    ${pines}${birds}`;
 };
 
 const thumbArt = (kind) => `<svg viewBox="0 0 64 36" preserveAspectRatio="xMidYMid slice"

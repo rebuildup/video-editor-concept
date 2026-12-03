@@ -37,3 +37,16 @@
 - catalog 適用: `geometry-check.mts` が `system.html` を 16 番目の stage `catalog` として検査するよう拡張(`viewport-fit` のみ免除 — catalog は縦積み一覧のため)。ruler は `.tl-ticks` 単位、PropertyRow の整列単位は `.spec/.specimen` を最短の操作面として扱う。current で PASS、defect2 で `catalog` 含む 201 violations を検出(`defect-frames.txt`)
 - 原寸画像比較: `defect-frames/` に 1600x900 / DSF1 の lossless WebP を保存。`defect-app-composite` vs `clean-app-composite`、`defect-system-full` vs `clean-system-full`(catalog の注入は fold 以下のため full-page で比較)
 - ADR-0007: 専用 Skill の代替導入を再評価し、新規導入なし(visual-review は watch、functional-aesthetics-review は未 release、unslop は installable Skill ではない)を記録
+
+## 追補 — AI Slop 評価と造形改善(2026-12-03 継続)
+
+- Skill: aude-skills を v0.15.2 へ更新(v0.15.1→v0.15.2 の差分は未採用の worktree-workflow のみ。採用 12 Skill の内容は不変)。`skills update` が pack 全件を誤って追加したため、未採用 14 Skill を lock と `.agents/skills/` から除去し直した
+- 専用 Skill: `.devin/skills/ui-slop-review/SKILL.md` を project-local に作成し、AGENTS.md の能力表へ登録。判定基準は `scripts/quality/ai-slop-spec.md`
+- 独立評価: v0.1.0(tag `v0.1.0` の worktree)の全実画像 7 枚を codex-cli で slop-spec 評価 → `v010-shots/reviews-slop/*.json`。major 4 件(footage thumbnail の palette-swap、scope trace の illustrative 感、catalog の均一カード化、specimen 外周線の乱用)と minor 複数を抽出
+- 正本化: `design-system.md` §5.8.1「造形品質(AI Slop)の判定基準」を追加
+- 実装改善:
+  - `comp-art.js`: footage thumb を ridge(風景)/studio(室内)/forest(林間)の別構図へ。scope waveform/parade に決定的 hash noise を付与
+  - `ui.css`: `.cat-grid` を `align-items: start` + 内容高へ、`.cat .specimen` を `bg-raised` + 外周線撤去、`.tl-colhead .cg` を `ink-secondary` へ、`.layer-bar` border alpha を 38%→30%
+  - `index.html`: `.idx-lede h2` に `text-wrap: balance`
+- Proof: `v010-shots/`(公開版 v0.1.0)と `improved-shots/`(改善後)を同一手順で撮影。`geometry-check` は改善後も PASS
+- 改善後レビュー: `improved-shots/reviews-slop-improved/`。v0.1.0 で major だった footage thumb の palette-swap・catalog の均一カード化・specimen 外周線乱用は解消(thumb は 3 構図に分離、card は内容高 + surface 段差へ)。scope trace は noise 強化後も reviewer が「generic line chart」と評価する major が残り、timeline の layered framing・switch の scan hierarchy など構造的な major が新たに顕在化した。これらは本 round の範囲を超える継続課題として記録し、合格扱いしない

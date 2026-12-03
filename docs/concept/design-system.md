@@ -1028,6 +1028,17 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 - **PropertyRow の任意要素は固定 slot の内側に置く**。affix は 16px の 3 状態 slot(空白 / keyable diamond / keyed icon)で、値セルは型 modifier(`pv-num` / `pv-choice` / `pv-text` / `pv-color` / `pv-vec` / `pv-read`)が内側 affordance(unit・編集面・軸 label・link・swatch・hex・eyedrop・chevron・mini slider)を収める。これらの出し入れで行高・label の左端・affix 列・値の右端を動かさない。`pv-read` は編集 affordance を一切持たない。`.pg-rows` の subgrid 列系が inspector の共有列で、`.ppair` の各 cell も label → affix → value の順を保つ
 - 選択・tab・inspector 値は §1.16 の面 + 輪郭の言語を使い、左端ラインや下線 accent で代替しない
 
+### 5.8.1 造形品質(AI Slop)の判定基準
+
+§5.8 は機械的に検査できる契約を定める。ここでは rendered 画像を独立に評価したときに抽出された「AI 生成 UI に典型的な造形の失敗」を、再発しない規則として正本化する。判定基準の詳細は `scripts/quality/ai-slop-spec.md`、v0.1.0 全画像の評価結果は `docs/verification/2026-12-03-v020/v010-shots/reviews-slop/` にある。
+
+- **識別子としてのメディアは構図で差をつける**。thumbnail・filmstrip・scope trace のような生成メディアは、palette 違いの同一構図では clip・信号を識別できない。footage は ridge(風景)/ studio(室内)/ forest(林間)で horizon・光源・シルエットをすべて変え、scope trace は決定的な高周波 noise を持つ実測らしい波形にする
+- **catalog の specimen は内容高を持つ**。`.cat-grid` は `align-items: start` とし、高さの違う標本に同じ footprint を強制しない。疎な例が空白を抱え、密な例の階層が flatten される均一カード化を避ける
+- **specimen の境界は surface の段差で示す**。全標本に同じ四辺罫線を引くと「枠の中の枠」になり、小さな操作子まで panel と同じ視覚重量を持つ。`.cat .specimen` は `bg-raised` + radius + 余白で境界を作り、外周線を持たない
+- **列見出し・状態表示は読み取りに必要なコントラストを確保する**。timeline の `.tl-colhead .cg` のような走査用ラベルは `ink-secondary` 以上とし、tertiary に落とさない
+- **装飾 gradient は情報を運ばない限り使わない**。layer bar の label scrim のように可読性のための局所的な処理は許可するが、bar 全体を彩る gradient は分類色の tint 面(§5.8)で代替する
+- **文章の wrap は balance させる**。見出しが phrase の途中で折れるのを `text-wrap: balance` で防ぐ
+
 ## 5.5 視覚品質の検証経路
 
 DOM 幾何の測定だけでは視覚品質は判定できない。本 project の visual-review は次の 3 段構えで、**いずれも quota に依存しない経路**を正とする。

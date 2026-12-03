@@ -1,0 +1,26 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "Graph editor toolbar",
+      "finding": "Repeated rounded outlines make the toolbar visually busy and give secondary commands similar emphasis to the active editing controls.",
+      "evidence": "The navigation arrows, curve icon, Auto Bezier selector, and the cluster from zoom through Auto-Zoom each have their own rounded container in the same narrow row."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Graph editor property list",
+      "finding": "Right-aligning each property and value as a single unit makes the property names and their square markers harder to scan.",
+      "evidence": "The markers for Scale, Position X, Position Y, and Opacity shift horizontally with the length of each row. The two Position rows share a left edge, while Scale and Opacity begin farther right."
+    }
+  ],
+  "suggestions": [
+    "Group the graph toolbar’s icon commands on a shared surface and keep distinct outlines for selectors and active toggles.",
+    "Align the property markers and names in a fixed left column and put the numeric values in a right-aligned column."
+  ],
+  "summary": "The composition preview, selected layer bounds, and active scale curve establish a clear visual hierarchy. The findings are localized to the graph editor controls.",
+  "reviewer": "codex-cli"
+}

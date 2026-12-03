@@ -1,0 +1,34 @@
+{
+  "image": "system",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "密度の均一さ",
+      "area": "Foundations の token hierarchy",
+      "finding": "対応するトークンを横に追うための手がかりが弱く、参照チェーンが三つの独立した一覧に見える。",
+      "evidence": "primitives、roles、parts の各列に、同じ行間で8組のスウォッチ、識別子、右寄せの値が並ぶ。たとえば --p-n4 から --bg-raised、--btn-bg へ視線を移す間に広い空白があり、対応する行は高さだけで示されている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "均一 grid / カード化",
+      "area": "Foundations の surface、ink / accent / semantic、label、spacing",
+      "finding": "見本の形や数が異なる四つのグループを同じ幅の角丸面に収めたことで、各面のまとまりよりもカードの反復が目立つ。",
+      "evidence": "3段の大型スウォッチが並ぶ label と、短いバーが2段並ぶ spacing が同じ幅を占めている。上端は揃っているが、spacing の面は隣の色見本の中ほどで終わり、その下で列の流れが途切れる。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "token hierarchy の値と spacing の寸法ラベル",
+      "finding": "見本と照合する数値の文字色が暗く、小さい字形も相まって拾い読みしづらい。",
+      "evidence": "各トークン列の右端にある16進値や RGBA 値、右側の spacing の 4px や 8px は、暗い面上の低コントラストなグレーで表示されている。"
+    }
+  ],
+  "suggestions": [
+    "トークンの列間を詰め、行全体にごく薄い背景差をつけるなどして、三つの列を一つの参照チェーンとして追えるようにする。",
+    "色見本と寸法見本の幅をそれぞれの内容に合わせ、見出しと余白でグループの境界を示す。",
+    "トークンの値と寸法ラベルの文字色を一段明るくし、補足文との視覚的な差をつける。"
+  ],
+  "summary": "色見本は用途ごとに見分けやすい。最も大きな課題は、Foundations の参照表で、同じ行の三つのトークンを横に追いづらいこと。",
+  "reviewer": "codex-cli"
+}

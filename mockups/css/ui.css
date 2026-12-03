@@ -447,7 +447,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    10 個のアイコンが並ぶだけで種別が読めない状態を解消する。 */
 .tl-colhead { display: flex; align-items: flex-end; height: 100%; padding: 0 var(--space-1) 2px; }
 .tl-colhead .cg { font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-tertiary); letter-spacing: .03em; }
+  color: var(--ink-secondary); letter-spacing: .03em; }
 /* 幅は実測した ops(120px)/xops(77px)に合わせる。ラベルの右端を
    各アイコン群の右端へ揃え、どの見出しがどの列か読めるようにする。 */
 .tl-colhead .cg-ops { margin-left: auto; width: 120px; text-align: right; }
@@ -588,7 +588,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .layer-bar { position: absolute; top: 50%; transform: translateY(-50%);
   height: var(--tl-bar-h-graphic);
   background: color-mix(in srgb, var(--lb, var(--accent)) 26%, var(--bg-raised));
-  border: 1px solid color-mix(in srgb, var(--lb, var(--accent)) 38%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lb, var(--accent)) 30%, transparent);
   border-radius: 3px; display: flex; align-items: center; overflow: hidden; }
 .layer-bar.video { height: var(--tl-bar-h-video); }
 .layer-bar.audio { height: var(--tl-bar-h-audio); }
@@ -913,7 +913,10 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
   font-weight: 600; }
 .cat .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .cat .col { display: flex; flex-direction: column; gap: var(--space-2); }
-.cat .specimen { background: var(--bg-app); border: 1px solid var(--line-hairline); border-radius: var(--radius-md);
+/* specimen の境界は四辺罫線ではなく surface の段差で示す。
+   全標本に同じ外周線を引くと「枠の中の枠」になり、
+   小さな操作子まで panel と同じ視覚重量を持つ(ai-slop-spec)。 */
+.cat .specimen { background: var(--bg-raised); border: 0; border-radius: var(--radius-md);
   padding: var(--space-3); }
 .cat .specimen.dark { background: var(--bg-panel); }
 .cat .specimen.flush { padding: 0; overflow: hidden; }
@@ -923,15 +926,17 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
    radio 群が行をまたいで分断されないようにする。 */
 .cat .ctl-group { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: nowrap; }
 .cat .spec { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.cat .spec .specimen { flex: 1; }
+.cat .spec .specimen { flex: none; }
 /* specimen 内の比較軸ラベル。spec-label より一段弱く、行の意味だけを示す */
 .cat .cat-sub { font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); letter-spacing: .02em; }
 /* カタログの並びは明示 grid。multi-column だと段内で下端が揃わず、
-   「同じ行の標本」を縦に比較できない。grid の stretch で行内の
-   card 下端を揃え、余白は specimen 内部が吸収する。 */
+   「同じ行の標本」を縦に比較できない。行内の下端揃えは stretch ではなく
+   各 specimen が内容高を持つ形で実現する — 高さの違う標本に
+   同じ footprint を強制すると疎な例まで空白を抱え、
+   密な例の階層が flatten される(ai-slop-spec: 均一 grid / カード化)。 */
 .cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4); align-items: stretch; grid-auto-flow: dense; }
+  gap: var(--space-4); align-items: start; grid-auto-flow: dense; }
 .cat-grid.wide { grid-template-columns: minmax(0, 1fr); }
 .cat-grid > * { min-width: 0; }
 .cat-grid.wide > *, .cat-grid > .span-all { grid-column: 1 / -1; }

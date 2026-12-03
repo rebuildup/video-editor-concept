@@ -1,0 +1,34 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "color の無自覚さ",
+      "area": "Timeline layer bars",
+      "finding": "The selected Title layer has to compete with several equally prominent layer colors, making it harder to follow from its row label to its keyframes.",
+      "evidence": "The selected Title bar and the full-width Grade bar use similar slate-blue fills. The pink Lower Third, cyan Map Route, and yellow Titles_Seq bars also have bright edges and keyframes that draw the eye away from the selection."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Timeline clip labels",
+      "finding": "Nested label boxes add a second set of edges inside the clip bars and interrupt the horizontal rhythm of the tracks.",
+      "evidence": "Grade, Vignette, Title, Lower Third, Map Route, Mask_Path, and Titles_Seq each begin with a dark rectangular label inset inside an already outlined bar."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Timeline switch columns",
+      "finding": "Adjacent switches vary enough in stroke weight and visual size to make the control grid feel uneven.",
+      "evidence": "In the Title and Lower Third rows, the dashed square and dotted circle read as faint fragments beside the heavier lock, crosshair, and half-filled circle."
+    }
+  ],
+  "suggestions": [
+    "Lower the fill and edge contrast of unselected bars while retaining their layer colors. Use the blue already visible on the Title selection and canvas handles to carry focus through the row.",
+    "Set clip names directly on the bars with consistent left padding and sufficient text contrast.",
+    "Give the timeline switch glyphs a shared optical size and stroke weight, with distinct contrast for inactive and active controls."
+  ],
+  "summary": "The canvas, project bin, and inspector read as a coherent editing workspace. The timeline needs a clearer selection hierarchy and quieter clip and switch styling.",
+  "reviewer": "codex-cli"
+}
