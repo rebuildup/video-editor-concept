@@ -1,0 +1,57 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "PROJECTパネル左上のツールバー（選択/Zurichアイコン、拡大鏡、回転、矩形、ペン、自由変形アイコン）",
+      "finding": "ツールアイコンの視覚重量が一定でなく、線幅と図形サイズにばらつきがある。",
+      "evidence": "undo/redo アイコンは細線、拡大鏡は少し太く、矩形・ペン・自由変形はさらに大きい bounding box で並んでおり、一列の optic line が揃っていない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Graph パネルの左端チャート凡例（Scale 110% / Position X 960px / Position Y 540px / Opacity 100%）",
+      "finding": "凡例行の折れ線スウォッチ（小さな色付き矩形）が文字サイズに対して小さく、線として読めにくい。",
+      "evidence": "4つのスウォッチはすべて 4〜5px 四方の色塊で、折れ線グラフ上の線分Marker  Unlike the bright blue curve markers, they read as decorative dots rather than series keys."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Effect Controls の TRANSFORM セクション（Anchor Point / Position / Scale / Rotation / Opacity 行）",
+      "finding": "左側ラベルのベースラインと右側値行的ベースラインが数pxずれており、ラベル列の垂直リズムが崩れている。",
+      "evidence": "\"Anchor Point\" と \"Position\"、\"Scale\" の行と \"Rotation\"、\"Opacity\" の行で数値群がわずかに上下して見える。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Effect Controls > SOURCE TEXT > Text フィールド（\"FIELD NOTES\"）",
+      "finding": "テキスト入力値が右端に寄せられた小さな等幅テキストで、本文の hierarchy から游离した tertiary ink として扱われている。",
+      "evidence": "\"FIELD NOTES\" は 10px 程度の等幅・淡いグレーで、主入力項目であるはずの値が最も目立たない要素になっている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "キャンバス内 \"NATURAL SCIENCE DOCUMENTARY\" / \"EPISODE 04 — TIMELINE\"",
+      "finding": "キャンバス内 tracking の広い uppercase ラベルが複数箇所で機械的に均一に配置され、hierarchical difference がない。",
+      "evidence": "上部の \"NATURAL SCIENCE DOCUMENTARY\"、右上の \"EP.04\"、下部の \"EPISODE 04 — TIMELINE\"、さらに \"MARINE BIOLOGY · PACIFIC COAST\" が全て同程度の wide letter-spacing で並ぶ。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "Effect Controls 右上パネルのソート/メニュー（三本線アイコン）とヘッダーの角丸ピル（Compose / Animate / Finish / Review）",
+      "finding": "装飾的なアイコン群と角丸ピルが、意味のない container として reinforcement されている。",
+      "evidence": "\"EFFECT CONTROLS\" ヘッダー右端の三本線（三つの角丸ピル状の Contained items）と、段切りの \"EFFECT CONTROLS\" タイトル行に同種の三本線が存在し、装飾が二重化されている。"
+    }
+  ],
+  "suggestions": [
+    "Graph 凡例のスウォッチを実際の折れ線片と同じ長さ・線幅にして、グラフ上の Marker と視覚的に一致させる。",
+    "Effect Controls の左ラベル列と右値列で font-size と baseline を統一し、行高を等間隔に揃える。",
+    "キャンバス内の tracking 広い小文字ラベルに hierarchy を作り（例: \"EP.04\" はより小さく強く tracking、subtitle は track を詰める）、同じ書式が4箇所に並ばないようにする。",
+    "Source Text の入力値を本文サイズ相当に上げ、フォーカス時のみ accent が出る状態にすると、主入力項目の視認性が上がる。",
+    "ツールバーアイコンを 1 系統の stroke width と 18px grid に揃える。"
+  ],
+  "summary": "Mocks は情報密度・面構成・階層が明瞭で、Slop パターンの重大な該当は無く、アイコン・typography・整列の微細な不揃いのみ Improve 余地がある。",
+  "reviewer": "minimax-m3-opencode"
+}

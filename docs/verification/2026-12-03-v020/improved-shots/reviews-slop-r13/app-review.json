@@ -1,0 +1,73 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "timeline panel (TIMELINE — REVIEW) lower area",
+      "finding": "Every timeline track is rendered as an identically styled rounded pill in its own flat pastel hue, so eight tracks flatten into one uniform band of same-weight chips with no hierarchy between the reviewed layers and the rest.",
+      "evidence": "Rows Grade/Vignette/TitleRig are flat desaturated blue/olive bars, Title/Lower Third/Map Route/Mask Path are saturated rounded pills, Titles Seq is olive — all share the same radius, height and corner treatment despite differing importance."
+    },
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "timeline panel, left track-header column",
+      "finding": "Each track header repeats an identical row of five monochrome glyph icons (eye, lock, tag, arrow, etc.) at equal spacing and equal weight, reading as decorative noise rather than functional affordances.",
+      "evidence": "The 8 track headers each show the same eye/lock/chain/arrow/half-moon glyph cluster with no variation in state, size or emphasis across all rows."
+    },
+    {
+      "severity": "major",
+      "pattern": "密度の均一さ",
+      "area": "right inspector column (PREVIEW / REVIEW / WORK AREA)",
+      "finding": "All right-panel rows carry the same bold label + right-aligned value structure at uniform vertical rhythm, giving the panel a uniform visual weight with no scan path between the most important settings (Resolution, Quality) and the review metadata below.",
+      "evidence": "'Resolution / Full', 'Quality / Best', 'Frame Rate / 30', 'Cache / Ready' sit at identical weight and spacing to 'In / Out / Duration' rows further down."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "right inspector panel section separators",
+      "finding": "Panel sections are delimited by full-width hairlines plus uppercase micro-labels in boxes rather than by spacing and surface contrast, so every band looks like a bordered table cell.",
+      "evidence": "'REVIEW', 'WORK AREA', 'PREVIEW' sit inside thin 1px horizontal rules spanning the column, with 'MARKERS 3' boxed below."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "preview canvas title card and left project panel headers",
+      "finding": "Letter-spaced uppercase micro-labels appear at three different tracking widths and sizes across the same screen, so the wide-tracking treatment reads as a default style rather than a deliberate hierarchy.",
+      "evidence": "'NATURAL SCIENCE DOCUMENTARY' over the canvas and 'EP. 04' use very wide tracking, while 'PROJECT', 'Switches', 'Transform' in the app chrome use noticeably tighter tracking at smaller size."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "timeline panel track clips",
+      "finding": "Pastel hues are assigned per track without semantic meaning, and the one meaningful state color (the blue selection bar for the Title track) is visually weaker than the decorative fills around it.",
+      "evidence": "Lower Third is salmon, Map Route teal, Mask Path purple, Titles Seq olive, all at similar saturation; the selected Title clip's brighter blue is not the strongest accent on screen."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "timeline panel clip markers and preview transport controls",
+      "finding": "Diamond and square clip markers vary in size and stroke weight between rows, and the transport buttons mix a filled blue play button with thin outline neighbours, leaving icon visual weight unmatched.",
+      "evidence": "'Title' row diamonds are noticeably larger than 'Lower Third's single small diamond, 'Map Route' uses squares of different size, and the preview transport shows a solid blue play triangle beside outlined skip icons."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "left PROJECT panel media bin",
+      "finding": "The media bin is filled with plausible-but-arbitrary data — random truncated timecodes, file sizes, and duplicated technical metadata — that reads as generated dummy content rather than a considered sample set.",
+      "evidence": "'hero_001.mov' appears twice in Footage with conflicting durations (00:02:14 vs 00:00:58 for a different file name) and every row repeats 'QuickTime · 1.8 GB · 1920×1080 · 23.976 · H.264'."
+    }
+  ],
+  "suggestions": [
+    "Group timeline tracks into two tiers (active review layers vs supporting) using surface elevation and whitespace instead of giving all eight rows equal rounded chip treatment.",
+    "Reduce the repeated header icon cluster to the two or three controls that actually change per track, and let inactive rows drop to a muted weight.",
+    "Introduce a clear typographic scale in the right inspector: primary settings in the same weight, secondary metadata demoted to regular weight with reduced contrast.",
+    "Replace section hairlines with spacing and a subtle surface step between the preview controls, markers, and work-area groups.",
+    "Give the selection state real accent authority — a saturated highlight on the active clip and playhead, with the decorative track fills desaturated.",
+    "Normalize clip marker glyphs to one size and stroke, and align transport controls to a single optical size.",
+    "Trim media-bin metadata to the fields that change between items so the bin reads as curated rather than templated."
+  ],
+  "summary": "The layout is information-dense and largely competent, but the timeline and inspector fall into AI-slop patterns — uniform rounded track chips, repeated decorative icon rows, and even-weight label/value panels — that flatten hierarchy and keep the screen from reading as a designed professional tool.",
+  "reviewer": "minimax-m3-opencode"
+}

@@ -578,9 +578,9 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row.solo-muted .head:hover, .tl-row.solo-muted .track:hover { opacity: .62; }
 .tl-row.soloed .head { box-shadow: inset 2px 0 0 var(--accent); }
 .tl-row.selected .head, .tl-row.selected .track { background: var(--selected-bg); }
-.tl-row.selected .head::before, .tl-row.selected .track::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
-  background: var(--selected-bar); }
+/* 選択の意味は row 面と clip の accent border が既に担う。
+   head/track 両方に 2px の inset bar を重ねると「選択のための
+   もう 1 枚の枠」になるため置かない(ai-slop-spec: 多重枠) */
 /* layer bar は「行高より薄く、label color で塗る」。
    Cavalry の Time Editor が layer bar に label colour を継承するのと同じ考え方で、
    未選択の layer でも「ここが素材である」ことが読めるようにする。
@@ -926,6 +926,9 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .cat { counter-reset: catsec; }
 .cat h3 { font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); color: var(--ink-primary);
   font-weight: 600; }
+/* grid 内の小見出し。even variant が子の margin を 0 に戻すため、
+   ここで区画の切れ目としての上余白だけを戻す */
+.cat-grid > h3.span-all { margin-top: var(--space-4); }
 .cat .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .cat .col { display: flex; flex-direction: column; gap: var(--space-2); }
 /* specimen の境界は四辺罫線ではなく surface の段差で示す。
@@ -1454,10 +1457,14 @@ html[data-variant="current"] .footage.media .thumb { width: 40px; height: 24px; 
    26%/38% の淡い tint では暗いまま沈んでいた */
 body.variant-current .layer-bar {
   background: color-mix(in srgb, var(--lb, var(--accent)) 36%, var(--bg-sunken));
-  border-color: color-mix(in srgb, var(--lb, var(--accent)) 58%, transparent);
+  /* 全 clip に同じ色の輪郭を引くと「同じ形・同じ枠の chip の
+     反復」に見える。輪郭は selected の accent border が担い、
+     非選択は面の色差だけで読ませる(ai-slop-spec: 選択階層) */
+  border-color: transparent;
 }
 body.variant-current .layer-bar.selected {
   background: color-mix(in srgb, var(--lb, var(--accent)) 50%, var(--bg-sunken));
+  border-color: var(--accent);
 }
 /* ops 列の分類。状態群(eye/solo/lock/shy)と関係群(parent/matte)の
    間に hairline を置き、適用外の op は na でさらに沈める */

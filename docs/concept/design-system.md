@@ -1044,6 +1044,11 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 - **固定個数の見本集合は列数を固定する**。`auto-fill` に任せると端数が次の段へ 1 個だけ落ち、palette の末尾が孤立した「迷子の swatch」になる。色数が決まっている集合は `sw6`/`sw8` のように列数を明示する
 - **既定の開場面は accent で識別する**。同じ面への入口が複数ある一覧(index の workspace 切替)では、既定の 1 つだけを `accent` で示し、残りは `ink-primary` に留める
 - **生成メディアの空・光は作品の grade として設計する**。title card の空を紫→橙の滑らかな ramp で塗ると「AI の gradient mesh」に見える。作品の色設計(teal-ink の空・低彩度の稜線・暖色の地平線)として stop を選び、光の強度は被写体より一段弱くする
+- **catalog の長い標本列は小見出しで区切る**。1 つの `cat-grid` に 10 個以上の標本が並ぶと、機能の異なる標本(操作子・一覧・overlay・feedback)が同じ重さで連続し「均質な specimen wall」に見える。`h3.span-all` で意味のある束に分け、見出し自体は小さく保って標本の階層を侵食しない
+- **選択は 1 つの手段で示す**。timeline row の選択を「面の明度 + 2px inset bar + clip の accent border」のように重ねると、選択のためだけのもう 1 枚の枠になる。面(`--bg-selected`)と clip の accent border が意味を担うなら、行端の inset bar は置かない(Solo の `box-shadow` inset のような別機能の手段は対象外)
+- **作品内のタイポグラフィは書体・case・tracking で階層を分ける**。title card の kicker・見出し・byline をすべて uppercase + 広い letter-spacing にすると、サイズ差だけが階層の手がかりになり「機械的に tracking した文字の反復」に見える。役割の違う行は mono / sentence case / 通常 tracking へ振り分ける
+- **作品内の記号は被写体の文脈に接地させる**。空の中央に浮く円環は reticle・target marker と読まれ「目的不明の装飾」になる。太陽・月のような図版の記号は地平線・稜線など被写体の構造に接する位置へ置き、奥行きは輪郭線の反復ではなく面(霞の斜面)と線(彫り線)の役割分担で作る
+- **入口ページの hero headline は type scale の上限を超えてよい**。index の h2 を scale 最大値に留めると artwork・本文・補足 rail と同じ視覚重みに flatten される。主張の大きさが役割である箇所では scale 外のサイズを取り、focal を 1 つ作る
 
 ## 5.5 視覚品質の検証経路
 

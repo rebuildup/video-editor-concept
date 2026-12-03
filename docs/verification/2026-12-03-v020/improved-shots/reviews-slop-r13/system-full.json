@@ -1,0 +1,66 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "uniform-rounded-rectangle-panels",
+      "area": "whole canvas — Foundations, AFX Templates, Render, Media Browser sections",
+      "finding": "Nearly every container is the same soft-cornered, faintly bordered dark rectangle with identical internal padding, so the sheet reads as a wall of interchangeable cards rather than distinct functional regions.",
+      "evidence": "Dozens of panels across the Foundations table row, the AFX Templates grid, and the Render queue share one card treatment; only the dark-gray fill and thin border differ, with no change in corner radius, border weight, or elevation."
+    },
+    {
+      "severity": "major",
+      "pattern": "uniform-color-swatch-row",
+      "area": "Foundations — color palette rows",
+      "finding": "A long strip of evenly sized, evenly spaced saturated color chips is laid out as a decorative band with no grouping, hierarchy, or semantic structure.",
+      "evidence": "Two rows of 9–10 identical rounded squares (blue, teal, mint, orange, red, violet…) each carry a tiny identical caption beneath, all with the same dimensions and gaps."
+    },
+    {
+      "severity": "major",
+      "pattern": "rainbow-gradient-decoration",
+      "area": "Foundations — small preview tiles; Media Browser / audio scope thumbnails",
+      "finding": "Non-semantic rainbow and multi-hue gradient fills are used as filler texture in tiles that should carry information.",
+      "evidence": "The row of ~8 tiny dark tiles in the 'waveform / color' area and several scope thumbnails are filled with saturated magenta/green/blue gradient blobs unrelated to any labeled data."
+    },
+    {
+      "severity": "major",
+      "pattern": "uniform-rounded-rectangle-panels",
+      "area": "Effects tiles strip (FIELD NOTES x5) and Asset Browser thumbnails",
+      "finding": "Tile rows are built by repeating an identical card frame with only the artwork and a tiny label changed, producing mechanical duplication without visual rhythm or a focal point.",
+      "evidence": "Five consecutive 'FIELD NOTES' tiles are identically proportioned, identically bordered and identically captioned; the asset browser row repeats the same five-frame sequence."
+    },
+    {
+      "severity": "minor",
+      "pattern": "fake-dense-data-table",
+      "area": "Foundations — token tables; Motion / Presets tables; Template list",
+      "finding": "Filler tables present many near-identical rows of plausible-looking but unreadable metadata, giving an impression of completeness that the resolution cannot support.",
+      "evidence": "Tables list dense gray text at ~5px across dozens of columns and rows, with no legible hierarchy distinguishing header from body."
+    },
+    {
+      "severity": "minor",
+      "pattern": "indiscriminate-icon-rows",
+      "area": "Foundations — dense grid of small glyphs; top navigation bars",
+      "finding": "Rows of tiny, visually interchangeable icon glyphs are laid out on a uniform lattice as if icons alone carried meaning.",
+      "evidence": "A wide band of ~20 identical-weight, identical-color small symbols sits above the AFX Templates section, with a similar repeated glyph strip in the toolbar."
+    },
+    {
+      "severity": "minor",
+      "pattern": "uniform-rounded-rectangle-panels",
+      "area": "Effects timeline / motion curve area",
+      "finding": "Panels, buttons, and curve widgets all sit on the same elevated rounded surface with the same hairline border, so interactive and informational elements are not visually separated.",
+      "evidence": "The curve editor, the left parameter list, and the transport buttons above them share an identical fill and border weight with no hierarchy between them."
+    }
+  ],
+  "suggestions": [
+    "Reduce the page to a small number of strongly differentiated surface types (e.g. one recessed work area, one raised tool surface, one flat list region) so structure comes from composition rather than from repeating one card style.",
+    "Break the uniform color-chip band into semantic groups (primary, accent, semantic states, neutrals) with labeled headings and deliberate spacing, and drop chips that carry no design decision.",
+    "Replace gradient-filled decorative tiles with real information — a representative waveform, a labeled thumbnail, or a single intentionally hero example — and give at most one tile per row elevated treatment.",
+    "Vary the effects/asset tile row with a designed rhythm: one larger hero frame followed by smaller secondary frames, so repetition reads as a sequence rather than a copy-paste grid.",
+    "Increase the legible type scale in tables and cut the column count to the fields that matter; drop filler rows instead of simulating density.",
+    "Use a consistent icon treatment (stroke weight, size, color) but group icons by function with separators and labels rather than a single flat lattice.",
+    "Make curve editors and transport controls visually distinct from data lists through fill, border, or inset treatment so interactivity is legible."
+  ],
+  "summary": "The sheet shows competent, consistent dark-editor craft in individual panels, but at full-page scale it degenerates into a repetitive grid of identical rounded cards, swatch bands, and gradient filler with no compositional hierarchy.",
+  "reviewer": "minimax-m3-opencode"
+}

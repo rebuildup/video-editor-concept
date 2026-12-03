@@ -1,0 +1,49 @@
+{
+  "image": "app-finish",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "project panel left — media item metadata rows",
+      "finding": "媒体 metamorphic data行が全て同じ weight・同じ字Cpu間隔で並ぶため、情報の重要度差が視覚的に消えている。",
+      "evidence": "hero_001.mov / interview_a.mov / broll_042.mov の \"QuickTime · 1.8 GB · 00:\" 行と \"ProRes · 62 · 00:00:58\" 行が全て同一の薄い grey、等幅、同一 letter-spacing で 1px 差の視認差しかない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "top-left toolbar row",
+      "finding": "ツールバーアイコン群で線幅・サイズ・視覚重量がそろっておらず、一部アイコンは実線、他は細線アイコンの混在になっている。",
+      "evidence": "undo/redo の円矢印は太線、選択ツールは細いアウトライン、magnifier は線アイコンなのに 3 分割の矩形アイコンは中実で、連続した列の中で重みが bluntly に変わる。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "left panel — Comps section rows",
+      "finding": "Comps セクションの comp 行で、duration ラベル (00:00:04:00) の右端が各行で揃わず、列の右境界が段積みになっている。",
+      "evidence": "Title_Sequence の 00:00:04:00 は panel 右端から 20px 程度空くが、Lower_Third の 00:00:03:00 はさらに右へ寄り、Social_Cut の 00:00:06:00 はまた別位置で揃っている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "状態色と装飾色の混同",
+      "area": "project panel — asset type icons and status dots",
+      "finding": "機能識別子であるべき type/status アイコンが、装飾的な色 dot と同一視認 weight で並ばれ、区別の根拠を失っている。",
+      "evidence": "broll_042.mov の左に緑色の丸 dot、comp 行の左に黄色・黄色・灰色の縦 bar が並ぶが、bar の色は機能 (render / active / inactive) なのか brand 装飾なのか判別できない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "均一 grid / カード化",
+      "area": "scopes panel bottom (Vectorscope / Waveform / RGB Parade / Histogram)",
+      "finding": "4 つの scope が同一Nagenerator  hart box の等間隔 4 分割に詰められ、強調すべき scope と補助 scope の比重差が失われている。",
+      "evidence": "4 つの scope タイトルが等幅の 4 列に同間隔で並び、vectorscope は 100px 幅の小さな円盤として左端の余白に埋もれている。"
+    }
+  ],
+  "suggestions": [
+    "Scopes の 4 分割は等幅を保ちつつ、Vectorscope だけ幅を enlarge するか、Histogram のみ active な scope を heighlight すると走査導線が生まれる。",
+    "project panel の metadata 行で duration のみ tabular / slightly brighter にして、file size・codec・resolution を一段 dim に落とすと重要度が読める。",
+    "render queue の pause / cancel ボタンと queue 行の blue progress bar が同系の青で、progress 側の hierarchy を落到 consider。",
+    "toolbar の icons は 1 系統の stroke (1.5px) と 16px grid に統一し、選択中 tool だけ fill で handle すると重量が揃う。"
+  ],
+  "summary": "全体として密度・情報量・階層の作り込みは本物で、PROGRAM 画面の実質的アートディレクション品質は高い; 残る指摘は左パネルと scope 領域の局所的な typography 統一・整列精度・アイコン重量のabrication に関する軽微な改善余地のみ。",
+  "reviewer": "minimax-m3-opencode"
+}

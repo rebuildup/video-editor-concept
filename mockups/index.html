@@ -33,7 +33,7 @@
      帯の高さを取るのが作品で、右に本文を置く。 */
   .idx-art { display: flex; align-items: center; gap: var(--space-6);
     width: 100%; flex: 1 1 auto; min-height: 320px;
-    background: var(--bg-sunken); padding: var(--space-6);
+    background: var(--bg-sunken); padding: var(--space-6) var(--space-4);
     border-bottom: 1px solid var(--line-hairline);
     container-type: size; }
   /* artwork は帯に収まる最大の 16:9 にする。幅 60% 固定だと縦に長い
@@ -48,8 +48,11 @@
   .idx-lede { flex: 1; min-width: 0; }
   .idx-lede .kicker { font-family: var(--font-mono); font-size: var(--text-2xs);
     letter-spacing: .14em; color: var(--accent); text-transform: uppercase; }
-  .idx-lede h2 { margin: var(--space-2) 0 0; font-size: var(--text-xl); line-height: 1.3;
-    font-weight: 600; color: var(--ink-primary); letter-spacing: -0.01em;
+  /* hero の h2 は type scale の上を外れて主張の大きさを取る。
+     scale 内の最大値(text-xl)では artwork・本文・sidebar と
+     同じ視覚重みに見え、「焦点が無い」と指摘された */
+  .idx-lede h2 { margin: var(--space-2) 0 0; font-size: 30px; line-height: 1.32;
+    font-weight: 650; color: var(--ink-primary); letter-spacing: -0.015em;
     text-wrap: balance; }
   .idx-lede p { margin: var(--space-3) 0 0; font-size: var(--text-sm); line-height: 1.8;
     color: var(--ink-secondary); max-width: 62ch; }
@@ -77,8 +80,10 @@
     border-right: 1px solid var(--line-hairline); min-width: 0; }
   .idx-switch-grid a:last-child { border-right: none; }
   .idx-switch-grid a .name { font-size: var(--text-sm); font-weight: 600; color: var(--ink-primary); }
-  /* 既定の開場面だけ accent で示す。4 面が完全に同じ強さで並ぶと
-     「どこから始まるか」が読めない */
+  /* 既定の開場面は名前色だけでなく面でも示す。
+     4 面が完全に同じ強さで並ぶと「どこから始まるか」が読めず、
+     名前の色差だけでは selection として弱い */
+  .idx-switch-grid a.cur { background: var(--accent-soft); }
   .idx-switch-grid a.cur .name { color: var(--accent); }
   .idx-switch-grid a .role { font-size: var(--text-2xs); color: var(--ink-secondary);
     line-height: 1.5; padding-right: var(--space-4); text-wrap: pretty; }
@@ -92,13 +97,20 @@
   /* 右: 閲覧者向けの補足。内部の検証履歴や正本リストは置かない */
   .idx-side { width: 300px; flex: none; border-left: 1px solid var(--line-hairline);
     background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
-  .idx-side .sec { border-bottom: 1px solid var(--line-hairline); }
+  /* 区切りは罫線ではなく余白と小見出しで作る。
+     各 section の下端に hairline を引くと、項目のグルーピングが
+     線に依存した「罫線で仕切られた一覧」に見える */
+  .idx-side .sec + .sec { margin-top: var(--space-6); }
   .idx-side .sec .head { height: var(--panel-head-h); display: flex; align-items: center;
-    padding: 0 var(--panel-head-pad); font-size: var(--text-2xs); font-weight: 600;
+    padding: 0 var(--space-4); font-size: var(--text-2xs); font-weight: 600;
     letter-spacing: .08em; color: var(--ink-secondary); text-transform: uppercase; }
-  .idx-side ul { list-style: none; margin: 0; padding: 0 var(--panel-head-pad) var(--space-3); }
-  .idx-side li { padding: 5px 0 5px 12px; font-size: var(--text-2xs); color: var(--ink-primary);
-    position: relative; line-height: 1.7; }
+  .idx-side ul { list-style: none; margin: 0; padding: 0 var(--space-4) var(--space-3); }
+  /* 補足項目は secondary に沈め、最初の 1 項目(公開物である旨)だけを
+     primary + weight で立てる。3 項目が同じ重さで並ぶと
+     走査の導線ができない */
+  .idx-side li { padding: 5px 0 5px 12px; font-size: var(--text-2xs);
+    color: var(--ink-secondary); position: relative; line-height: 1.7; }
+  .idx-side li.lead { color: var(--ink-primary); font-weight: 500; }
   .idx-side li::before { content: ""; position: absolute; left: 0; top: 11px;
     width: 3px; height: 3px; border-radius: 50%; background: var(--accent); }
   .idx-side li code { display: block; overflow-wrap: anywhere; }
@@ -180,7 +192,7 @@ document.documentElement.dataset.variant = IDX_VARIANT;
       <div class="sec">
         <div class="head">About</div>
         <ul>
-          <li>このモックアップはコンセプトデザインの公開物であり、動作する編集ソフトウェアではない。</li>
+          <li class="lead">このモックアップはコンセプトデザインの公開物であり、動作する編集ソフトウェアではない。</li>
           <li>画面はすべて静的なモックアップ。映像処理・レンダリング・制作データの永続編集は行わない。</li>
           <li>FIELD NOTES はサンプル作品。すべてのワークスペースで同じコンポジションを共有する。</li>
         </ul>

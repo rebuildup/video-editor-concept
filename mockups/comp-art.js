@@ -85,14 +85,23 @@
   </g>
   <line x1="176" y1="0" x2="176" y2="1080" stroke="#b0563a" stroke-width="1.6" opacity="0.5"/>
 
-  <!-- 稜線は塗りではなく彫り線。各層の輪郭と、そのすぐ下を
-       這う 1 本の等高線で「図版」の密度を作る。
+  <!-- 太陽は図版の記号であり、稜線の稜と接する位置に置く。
+       空の中央に浮く輪は reticle/target に見えるため、
+       起伏の稜線の直上に半分沈めて「昇る太陽」として読ませる。
+       横棒を足すと crosshair に見えて状態色と混同する -->
+  <circle cx="1325" cy="598" r="42" fill="none" stroke="#b0563a" stroke-width="3"/>
+  <circle cx="1325" cy="598" r="5" fill="#b0563a"/>
+
+  <!-- 稜線は塗りではなく彫り線。最遠景だけは輪郭線ではなく
+       霞んだ斜面の面にして aerial perspective を作り、
+       中景・近景は彫り線の等高線で描く。6 本の平行な折れ線は
+       「等間隔の機械的な線香」として指摘されたため、
+       奥行きは面と線の役割分担で表す。
        起伏は不規則のまま — 等間隔の三角波はテンプレートに見える -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M0,690 L150,642 L290,702 L470,592 L640,682 L830,608 L1010,692 L1180,602 L1360,672 L1560,618 L1740,694 L1920,638"
-      stroke="#8d8674" stroke-width="1.3" opacity="0.75"/>
-    <path d="M0,742 L210,700 L430,748 L660,694 L880,742 L1100,700 L1320,746 L1540,706 L1760,744 L1920,716"
-      stroke="#8d8674" stroke-width="1" opacity="0.5"/>
+    <!-- 遠景: 2 本の等高線の間を薄い面で満たした霞の斜面 -->
+    <path d="M0,690 L150,642 L290,702 L470,592 L640,682 L830,608 L1010,692 L1180,602 L1360,672 L1560,618 L1740,694 L1920,638 L1920,716 L1760,744 L1540,706 L1320,746 L1100,700 L880,742 L660,694 L430,748 L210,700 L0,742 Z"
+      fill="#cfc4ab" stroke="none" opacity="0.85"/>
     <path d="M0,778 L180,724 L360,772 L540,706 L730,768 L920,712 L1110,776 L1300,714 L1490,762 L1690,720 L1920,770"
       stroke="#5f594c" stroke-width="1.8" opacity="0.85"/>
     <path d="M0,812 L240,772 L470,816 L700,766 L930,810 L1160,772 L1390,814 L1620,774 L1920,806"
@@ -102,11 +111,6 @@
     <path d="M0,916 L260,884 L520,920 L780,880 L1040,916 L1300,884 L1560,918 L1920,896"
       stroke="#33302a" stroke-width="1.4" opacity="0.6"/>
   </g>
-
-  <!-- 太陽は放射グラデではなく図版の記号。rust の輪と中点だけ。
-       横棒を足すと crosshair/target に見えて状態色と混同する -->
-  <circle cx="1325" cy="360" r="44" fill="none" stroke="#b0563a" stroke-width="3"/>
-  <circle cx="1325" cy="360" r="5" fill="#b0563a"/>
   </g>
 
   <!-- 編集的なロックアップ。graph editor の対象 property
@@ -114,22 +118,29 @@
        値と絵が別モデルだと、graph が 126% でも絵が 100% のままに
        見える(外部レビューで実測された矛盾)。 -->
   <g data-art="lock" font-family="Inter, -apple-system, sans-serif" opacity="${(xo * lockOp).toFixed(3)}" transform="${xform}">
-    <rect x="134" y="196" width="72" height="4" fill="#5f8dff"/>
-    <text x="134" y="252" fill="#6f675a" font-size="26" letter-spacing="9.5" font-weight="600">NATURAL SCIENCE DOCUMENTARY</text>
+    <!-- kicker は本文と同じ sans で tracking を広げると
+         「機械的に letter-spacing しただけの見出し」と見える。
+         図版のラベルとして mono + ほぼ通常 tracking に落とし、
+         階層を size ではなく書体と case で分ける -->
+    <text x="134" y="252" fill="#6f675a" font-family="'IBM Plex Mono', ui-monospace, monospace"
+      font-size="24" letter-spacing="2" font-weight="500">NATURAL SCIENCE DOCUMENTARY</text>
     <text x="126" y="470" fill="#211f1a" font-size="216" font-weight="800" letter-spacing="-9">FIELD</text>
-    <!-- アクセントは冒頭の rule とロワーサードの縦棒に集約する。
-         wordmark の直後に置いた小さい矩形は、/reviews でも
-         「編集ハンドルに見える」「不要な点のよう」と毎回指摘された。
-         装飾を足すより、意味のある 2 箇所に絞る。 -->
+    <!-- アクセントはロワーサードの縦棒 1 本に集約する。
+         kicker 前の rule・wordmark 直後の矩形・EP.04 の下線罫は
+         「文字の周囲の意味のない細線」として繰り返し指摘された -->
     <text x="126" y="662" fill="#211f1a" font-size="216" font-weight="800" letter-spacing="-9">NOTES</text>
-    <text x="134" y="712" fill="#57503f" font-size="30" letter-spacing="4.2">EPISODE 04 — TIDELINE</text>
+    <text x="134" y="712" fill="#57503f" font-size="30" letter-spacing="1.2">EPISODE 04 — TIDELINE</text>
   </g>
 
   <!-- ロワーサード -->
   <g data-art="lower" font-family="Inter, -apple-system, sans-serif" opacity="${fgOp}">
     <rect x="134" y="856" width="6" height="86" fill="#5f8dff"/>
     <text x="166" y="900" fill="#262019" font-size="42" font-weight="650">Dr. Amara Reyes</text>
-    <text x="166" y="936" fill="#6a6152" font-size="26" letter-spacing="2.2">MARINE BIOLOGIST · PACIFIC COAST</text>
+    <!-- byline は uppercase + 広い tracking をやめ、
+         kicker と同じ mono で小さく置く。役割の違う行が
+         「同じ tracked caps の反復」に見えないようにする -->
+    <text x="166" y="936" fill="#6a6152" font-family="'IBM Plex Mono', ui-monospace, monospace"
+      font-size="22" letter-spacing="0.5">Marine biologist · Pacific coast</text>
   </g>
 
   <!-- コーナー slate。
@@ -138,7 +149,6 @@
        作品を 2 回情報表示しない(どちらが現在の状態か曖昧になる)。 -->
   <g data-art="lower" font-family="'IBM Plex Mono', ui-monospace, monospace" fill="#7a7264" opacity="${fgOp}">
     <text x="1786" y="150" text-anchor="end" font-size="26" letter-spacing="2">EP.04</text>
-    <rect x="1512" y="168" width="274" height="1" fill="#33302a" opacity="0.35"/>
   </g>
 
   ${fin ? `<rect data-art="vig" width="1920" height="1080" fill="url(#vig-${uid})" opacity="${artOp('vig')}"/>

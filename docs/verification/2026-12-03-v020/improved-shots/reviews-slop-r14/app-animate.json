@@ -1,0 +1,42 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Program Monitor の 콤포标题 \"FIELD NOTES\" と \"NATURAL SCIENCE DOCUMENTARY\"",
+      "finding": "全ての caps ラベルと大見出しが等幅の字間・等しい tracking で均一に扱われ、階層以外のComposableなタイポグラフィ変化がない。",
+      "evidence": "\"NATURAL SCIENCE DOCUMENTARY\"、\"EPISODE 04 — TIDELINE\"、\"EP.04\"、そして\"FIELD NOTES\"が全て同じ等幅 uppercase mono スタイルで、 Titles と tiny labels だけがweightとサイズで区別される。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "左側 Project パネルの clip サムネイルと Audio 行",
+      "finding": "異なる pictogram andatory が同一のサムネイル枠に押し込まれ、アイコンの視覚重量と枠サイズが揃っていない。",
+      "evidence": "Footage 内は mountain/wave/portrait の異なる絵記号が同じ 24px 枠で描かれ、Audio 行の speaker アイコンは枠 Rappeler なく左端بحだ位置に浮いている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Program Monitor 左下の lower-third テキストブロック (\"Dr. Amara Reyes\" / \"Marine biologist · Pacific coast\")",
+      "finding": "テキストブロックの左端はガイド線から仅かにずれており、Vertical な accent 線とテキストのベースラインが揃っていない。",
+      "evidence": "垂直アクセント線が x≈466 を走るのに対し、\"Dr. Amara Reyes\" の \"D\" の左端はそれより数px右で始まり、二行目 \"Marine biologist\" はさらに左へ Registry している。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "Effect Controls パネル右側 (TRANSFORM / SOURCE TEXT 内の全行)",
+      "finding": "すべての値行が同じ高さと重さで並ぶため、注目すべき値と補助的な値が同列に配列され、スキャン導線が作られていない。",
+      "evidence": "Anchor Point、Position、Scale、Rotation、Opacity、Parent の各行が X/Y ペアと数値だけが同等のグレーで並び、強調されるべき \"X 960 / Y 540\" だけが突出していない。"
+    }
+  ],
+  "suggestions": [
+    "Program Monitor の大見出しは専用 display face(または optical size を持つ variable font)へ切り替え、caps tracking の均一さを崩す。",
+    "Footage のサムネイル pictogram を統一定格の monoline セットに置き換え、サイズ・stroke 幅を統一する。",
+    "lower-third のアクセント線とテキストは同一の左端グリッドにスナップさせ、二行目はサイズ差だけでなく tracking でも差を出す。",
+    "Effect Controls では編集中のパラメータ(例: Scale 110%)を値の weight と small-caps label で明示的に強調し、他行と視覚重心を分ける。"
+  ],
+  "summary": "情報密度と配備に破綻はなく_VIDEO 編集 UI として読めるが、Hostile typography の均一さ・アイコン規格の緩さ・若干の整列ずれが!」見えるため approve 相当の軽微指摘のみとする。",
+  "reviewer": "minimax-m3-opencode"
+}

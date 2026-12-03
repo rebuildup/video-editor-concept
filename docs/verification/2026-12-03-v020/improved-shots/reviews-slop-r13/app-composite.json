@@ -1,0 +1,72 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "Viewer canvas, beige title card (center)",
+      "finding": "The title card background is filled with layered translucent mountain silhouettes and a dotted sun disc that carry no functional meaning, producing generic \"gradient illustration\" filler rather than a designed frame.",
+      "evidence": "Behind the \"FIELD NOTES\" title, three overlapping cream/tan mountain ranges and an outlined circle with scattered dots are drawn across the lower-right of the 16:9 frame; these read as stock decorative scenery."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Layers panel (left of timeline)",
+      "finding": "Every layer row is an identical rounded, filled chip with the same outline, radius, and weight, so the hierarchy of Grade, Vignette, TitleRig, Title, Lower Third, Map Route, Mask Path, Titles_Seq, hero_001 is flattened.",
+      "evidence": "Rows from \"Grade\" down to \"hero_001\" all appear as the same pill-shaped rectangle with the same faint border; only the selected \"Title\" row is tinted blue, and every other row carries the same icon cluster of eye, lock, link and chevrons."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "Timeline layer stack and clip names (lower half)",
+      "finding": "Layer and clip labels are all set in the same uppercase micro-type with wide letter-spacing, so no reading hierarchy exists between track names and the labels printed inside the colored clips.",
+      "evidence": "\"GRADE\", \"VIGNETTE\", \"TITLERIG\", \"TITLE\", \"LOWER THIRD\", \"MAP ROUTE\", \"MASK PATH\", \"TITLES_SEQ\", \"HERO_001\" appear in tracked-out uppercase, and the clip chips repeat them in uppercase on the colored bars."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Timeline clip bars (Grades/Vignette/Title/Lower Third/Map Route/Mask Path/Titles_Seq)",
+      "finding": "The timeline uses seven unrelated saturated hues (amber, olive, blue, maroon, teal, purple, yellow) as decoration on otherwise identical bars, mixing state-like colors with purely ornamental ones.",
+      "evidence": "Bars appear in gold, olive-green, steel blue, dusty red, teal, purple and mustard with no legend or semantic mapping; the blue \"Title\" bar and the pink diamond in \"Lower Third\" hint at selection but sit alongside purely decorative hues."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Layer header icon rows (left of timeline)",
+      "finding": "The per-row icon cluster ends at a column whose vertical alignment drifts against the right-hand eye/track icons, and rows are not optically aligned to the clip bars they govern.",
+      "evidence": "Each layer row shows a sequence of small glyphs (eye, lock, link, arrow, target, plus, expand, clock) whose column positions sit a few pixels off from the row below, and the row labels do not line up with the corresponding clip bars in the track area."
+    },
+    {
+      "severity": "minor",
+      "pattern": "density の均一さ",
+      "area": "Effect Controls panel (right)",
+      "finding": "The inspector gives equal visual weight to every numeric field, so the hierarchy between an active transform value and boilerplate fill/mask/effect sections is not readable at a glance.",
+      "evidence": "Anchor Point, Position, Scale, Rotation, Opacity, Parent all share the same label-plus-two-field row treatment, and \"MASKS\" and \"EFFECTS\" are collapsed rows with the same chrome as the expanded transform block."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Project panel media entries and viewer title card",
+      "finding": "Metadata is filler of the \"1.8 GB / 00:…\" and \"episode\" variety, with the title card reading like a template sample rather than a resolved piece.",
+      "evidence": "Entries show truncated values such as \"QuickTime · 1.8 GB · 00…\", \"1920×1080 · 23,976 · H.264\", and the card itself reads \"NATURAL SCIENCE DOCUMENTARY / FIELD NOTES / EPISODE 04 — TIDELINE / Dr. Amara Reyes\" with generic subtitle and credit lines."
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "Project panel item \"hero_001.mov\" and tab strip",
+      "finding": "Selection state is shown only by a blue outline on one project item, while active tab, hover, and disabled affordances are visually indistinguishable, leaving most of the UI reading as a single-state image.",
+      "evidence": "The top \"hero_001.mov\" tile has a blue border and dark fill, but the \"Lower_Third\" tab shows only a tiny colored dot to signal activity, and adjacent tabs, inactive rows, and the \"#E8E9EC\" fill chip all look equally inert."
+    }
+  ],
+  "suggestions": [
+    "Strip the mountain-range silhouettes and dotted sun from the title card; let the beige field, grid, and type carry the frame so the viewer canvas shows an art-directed composition instead of decorative scenery.",
+    "Differentiate layer rows by role — group effects (Grade, Vignette) with a collapsed section, give selected rows a stronger tint and a leading accent bar, and let inactive rows recede in contrast rather than repeating the same chip.",
+    "Reserve one accent hue for selection and one for state; use neutral surface steps for the remaining tracks and encode meaning (type, audio, image) with restrained iconography instead of seven decorative hues.",
+    "Set track names in sentence case at normal tracking, keep the uppercase tracked style only for the card's own eyebrow text, and give clip labels a smaller size than row labels so the two levels separate.",
+    "Give the Effect Controls panel a clear hierarchy: expand Transform by default, group related fields, and let Masks and Effects read as collapsed, lower-emphasis sections.",
+    "Add a visible state layer to the project panel and tabs — hover, selected, and disabled states should differ in surface, border, and icon treatment."
+  ],
+  "summary": "The mockup is dense and legible, but the viewer title card is padded with generic decorative scenery and the timeline/inspector repeat identical pill rows, tracked-out uppercase labels, and unrelated accent hues, giving it the uniform, decoration-first character of AI-generated UI.",
+  "reviewer": "minimax-m3-opencode"
+}

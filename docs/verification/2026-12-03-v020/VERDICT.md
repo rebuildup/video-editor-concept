@@ -61,3 +61,17 @@
   - `comp-art.js`: title card の空を紫→橙 gradient から「field-guide 図版」(紙地・ノート罫線・彫り線の稜線・rust の日輪記号)へ再構成し、ridge thumb/filmstrip も同じ様式へ統一。sun の放射 glow を減衰
 - 判定: r10 時点で approve 2(app-animate, index)/ request-changes 5。残る major は (a) program monitor 内の作品 artwork を「装飾モチーフ」と読む指摘 — artwork は UI chrome ではなく被写体であり、sunset gradient・paper plate の 2 案とも同種の指摘を受けたため、作品の art direction として field-guide 版を維持する判断を記録、(b) timeline の層色・clip 形状の均一さ — label 色は層分類の機能色であり design-system の契約、(c) catalog 全体のカード均質さ — plates/cols-2/h2 強化後も reviewer は「specimen wall」自体を均一と評価。これらは契約適合とは別次元の主観的評価であり、これ以上の反復は reviewer 分散の中で収束しないため、現状を記録して区切る
 - `geometry-check`: PASS(全 16 stage)、`mise run check`: PASS
+
+## 追補 — 反復レビュー第3ラウンド(r11〜r14、2026-12-03 継続)
+
+- 独立レビュー: `agent opencode minimax`(MiniMax-M3)で `reviews-slop-r11`〜`r14` を実施。malformed JSON を含む log は regex salvage で verdict/findings を復元し `_salvaged` を付記(app-review r12、system-full r14)
+- 構造修正:
+  - `comp-art.js`: title card を再構成。kicker/byline を mono + sentence case + 通常 tracking へ分け、「uppercase + 広い tracking の反復」を解消。太陽の輪を稜線の稜に接地させ reticle 誤読を解消。遠景を「2 本の等高線の間を満たす霞の斜面」に変え、6 本の平行折れ線を面+線の奥行き表現へ。kicker 前 rule・EP.04 下線罫を撤去し accent を lower-third の縦棒 1 本へ集約
+  - `index.html`: `.idx-art` の水平 padding を space-4 へ揃え、sidebar の section 区切りを hairline から余白+小見出しへ変更、About 項目を secondary に沈め lead のみ primary+weight、hero h2 を scale 外の 30px/650 へ、既定 workspace を `accent-soft` 面で識別
+  - `ui.css`: `.cat-grid` 内に `h3.span-all` の小見出しを追加できるよう余白規則を整備(primitives を 操作子/一覧・表/overlay・feedback・menus/chrome、制作固有を 編集面/パネル に区分)。current variant の `.layer-bar` の一律色付き border を撤去し、輪郭は selected の accent border のみが担う
+  - `system.html`: primitives・制作固有の長い標本列に h3 小見出しを挿入
+- 判定の推移: r11 approve 2 / r12 approve 3(app-review は salvage) / r13 approve 3(index・system が新規 approve) / r14 approve 3(app-animate・app-finish・app-review)。request-changes の major は以下の 3 系統に収束し、ラウンドごとに対象が回転する = reviewer 分散が支配的:
+  1. program monitor 内 artwork の「装飾」評価 — 同一 artwork が app-finish/app-review で approve・app-composite/index で request-changes と揺れる。被写体であり UI chrome ではない。sunset gradient・field-guide plate・aerial-perspective 版の 3 案で同種指摘が継続するため、作品の art direction として現行版を維持
+  2. timeline の層バー・track の均一さ — label 色は層分類の機能色(design-system §5.8 の契約)。非選択 bar の一律 border は撤去済み。8 track が同じ bar 高さで並ぶのは NLE の標準構造
+  3. catalog の specimen wall 均質さ — h3 区分・plates・cols-2 適用後も「カタログであること」自体が均質に見える。component catalog の性質上の残件として記録
+- `geometry-check`: PASS(全 16 stage)、`mise run check`: PASS
