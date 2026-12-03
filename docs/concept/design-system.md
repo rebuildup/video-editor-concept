@@ -908,7 +908,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 ### 5.4.0 共通前提
 
 - すべての内側余白は `--panel-pad`(8px)、head の水平余白は `--panel-head-pad`(8px) の **1 値だけ**を使う。場面ごとに 6px や 10px を作らない
-- 高さは「役割」で決める。Panel head は 32px、TabStrip は 28px、Toolbar は 40px、Menubar は 28px。**この 4 値は入れ替えない**
+- 高さは「役割」で決める。Panel head / TabStrip / Toolbar / Menubar は `--panel-head-h` / `--tabstrip-h` / `--toolbar-h` / `--menubar-h` の token に従う。current は density 差分として `--menubar-h: 26px` / `--toolbar-h: 32px` を使い、variant は同じ役割 token を上書きできる。**役割どうしの高さを入れ替えない**
 - 幅を持つ列(値列・affix 列)は `token` 側で 1 回だけ決め、全行が同じ x に揃う。行ごとに `width` を上書きしない
 - 1 画面・1 パネル内で、同じ役割の要素は同じ高さ・同じ余白・同じ境界を持つ。差異は「意味の差」にのみ許す
 
