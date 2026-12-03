@@ -835,12 +835,12 @@ const inspPropParts = (p, l) => {
   return { v, keyed, keyable, affix, edit, dyn };
 };
 
-/* ---- Inspector 操作体系(§1.16/§5.4.3 採用構造: blocks) ----
+/* ---- Inspector 操作体系(§1.16/§5.4.3 採用構造: surfaces) ----
    .pg-rows の subgrid で [label | affix | X | Y] の列系を共有し、
    vec の X/Y を列位置へ対応付ける。vec の .p-value は
    display:contents にして .pv-v を列 item にし、link icon は
    Y 面の内側へ畳む。scalar は列 3-5 を占める。
-   EC_BLOCKS/EC_PAIRS が意味 subgroup の caption と同行配置を担う。 */
+   EC_UNITS/EC_PAIRS が意味 unit の面(.pu)と同行配置を担う。 */
 const pgVec = (v, keyed, link, edit) => {
   const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
   const fields = pairs.map(([val, u], i) =>
@@ -859,9 +859,10 @@ const inspPropGrid = (p, l) => {
   return inspRow(p.name, valueHtml, `i3${dyn ? ' dyn' : ''}`, affix);
 };
 
-/* blocks: 意味 subgroup(Placement/Shape/…)に caption を付け、
-   同じ .pg-rows の列系を全 block で共有する。関連する値は
-   .ppair として 1 行に並べる(Font+Size のような同じ文脈の値) */
+/* surfaces: 意味の共通する項目の組(Anchor+Position 等)を面(.pu)で
+   まとめ、単独項目は素の行にする。同じ .pg-rows の列系を全行で
+   共有する。関連する値は .ppair として 1 行に並べる
+   (Font+Size のような同じ文脈の値) */
 const inspPairCell = (p, l) => {
   const { v, keyed, affix, edit } = inspPropParts(p, l);
   return `<span class="ppc"><span class="p-label">${p.name}</span><span class="p-stopwatch${affix}">${affix.includes('on') ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span>${propValue(p, v, keyed, edit)}</span>`;
@@ -869,56 +870,82 @@ const inspPairCell = (p, l) => {
 const inspPair = (l, a, b) =>
   `<div class="prop ppair">${inspPairCell(a, l)}${inspPairCell(b, l)}</div>`;
 
-/* group ごとの意味 block 割当。ここに無い group は caption 無しの
-   .pg-rows として描く(列系は同じ) */
-const EC_BLOCKS = {
-  'Transform': [['Placement', ['Anchor Point', 'Position']],
-                 ['Shape', ['Scale', 'Rotation']],
-                 ['Appearance', ['Opacity']],
-                 ['Hierarchy', ['Parent']]],
-  'Source Text': [['Content', ['Text']],
-                  ['Style', ['Font', 'Size', 'Fill']]],
+/* group ごとの意味 unit 割当。意味の共通する項目だけを面(.pu)で
+   まとめ、単独項目には面も見出しも付けない(round 4/5 レビュー:
+   項目名から自明な群に caption を重ねると密度を損なう)。
+   ここに無い group は caption 無しの .pg-rows として描く */
+const EC_UNITS = {
+  'Transform': [
+    { surface: true, names: ['Anchor Point', 'Position'] },
+    { surface: true, names: ['Scale', 'Rotation'] },
+    { names: ['Opacity'] },
+    { names: ['Parent'] },
+  ],
+  'Source Text': [
+    { names: ['Text'] },
+    { surface: true, names: ['Font', 'Size', 'Fill'] },
+  ],
 };
-/* 同じ文脈で同行に置く prop の組。blocks でだけ .ppair になる */
+/* 同じ文脈で同行に置く prop の組。意味の共通する値だけを対象にし、
+   無関係な scalar 同士を横に並べて意味対応を曍めない */
 const EC_PAIRS = { 'Source Text': [['Font', 'Size']] };
 
 const ecPropsGrid = (props, l) =>
   `<div class="pg-rows">${props.map(p => inspPropGrid(p, l)).join('')}</div>`;
 
-const ecPropsBlocks = (groupName, props, l) => {
-  const blocks = EC_BLOCKS[groupName];
-  if (!blocks) return ecPropsGrid(props, l);
+/* unit 内の prop 列を HTML へ。pair 対象が連続していれば .ppair にまとめる */
+const ecEmitCells = (cells, groupName, l) => {
+  const out = [];
+  for (let i = 0; i < cells.length; i++) {
+    const p = cells[i];
+    const pair = (EC_PAIRS[groupName] || []).find(([a]) => a === p.name);
+    if (pair && cells[i + 1] && cells[i + 1].name === pair[1]) {
+      out.push(inspPair(l, p, cells[i + 1]));
+      i++;
+    } else {
+      out.push(inspPropGrid(p, l));
+    }
+  }
+  return out.join('');
+};
+
+/* unit 割当を prop descriptor へ解決する。戻り値は
+   { surface, cells } の列で、未割当 prop は末尾の { cells } へ */
+const ecResolveUnits = (groupName, props) => {
+  const units = EC_UNITS[groupName];
+  if (!units) return [{ cells: props }];
   const byName = new Map(props.map(p => [p.name, p]));
   const used = new Set();
   const out = [];
-  for (const [cap, names] of blocks) {
-    out.push(`<div class="pb-cap">${cap}</div>`);
+  for (const u of units) {
     const cells = [];
-    for (const n of names) {
+    for (const n of u.names) {
       const p = byName.get(n);
       if (!p || used.has(n)) continue;
       used.add(n);
       cells.push(p);
     }
-    /* pair 対象が連続していれば 1 行にまとめる */
-    for (let i = 0; i < cells.length; i++) {
-      const p = cells[i];
-      const pair = (EC_PAIRS[groupName] || []).find(([a, b]) => a === p.name);
-      if (pair && cells[i + 1] && cells[i + 1].name === pair[1]) {
-        out.push(inspPair(l, p, cells[i + 1]));
-        i++;
-      } else {
-        out.push(inspPropGrid(p, l));
-      }
-    }
+    if (cells.length) out.push({ surface: u.surface, cells });
   }
-  /* block 割当に無い prop は末尾へ */
   const rest = props.filter(p => !used.has(p.name));
-  for (const p of rest) out.push(inspPropGrid(p, l));
+  if (rest.length) out.push({ cells: rest });
+  return out;
+};
+
+/* unit 割当を prop descriptor へ解決する。意味の共通する項目の
+   列だけを面で包み、未割当・単独項目は素の行にする */
+const ecPropsUnits = (groupName, props, l) => {
+  const resolved = ecResolveUnits(groupName, props);
+  if (resolved.length === 1 && !resolved[0].surface) return ecPropsGrid(props, l);
+  const out = [];
+  for (const u of resolved) {
+    const inner = ecEmitCells(u.cells, groupName, l);
+    out.push(u.surface ? `<div class="pu">${inner}</div>` : inner);
+  }
   return `<div class="pg-rows">${out.join('')}</div>`;
 };
 
-const ecGroupBody = (groupName, props, l) => ecPropsBlocks(groupName, props, l);
+const ecGroupBody = (groupName, props, l) => ecPropsUnits(groupName, props, l);
 
 /* kind 固有の補助 section。値は fixture に存在するものだけを出す。
    In/Out/Duration はタイムラインの bar と同じ時刻モデルから導く。 */

@@ -304,10 +304,13 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       }).filter((x): x is NonNullable<typeof x> => x !== null),
       /* 空間配置の列証拠: .pg-rows ごとの X/Y/affix 列位置 */
       axisCols,
-      /* 意味 subgroup caption と同行配置の構造 */
+      /* 意味 unit の面構造: .pg-rows 直下の .pu surface と行構成 */
       propBlocks: [...document.querySelectorAll(".ec .pg-rows")].map((g, i) => ({
         idx: i,
-        caps: [...g.querySelectorAll(":scope > .pb-cap")].map((c) => c.textContent?.trim() ?? ""),
+        caps: [...g.querySelectorAll(":scope > .pb-cap")].length,
+        units: [...g.querySelectorAll(":scope > .pu")].map((u) => ({
+          rows: u.querySelectorAll(":scope > .prop, :scope > .prop.ppair").length,
+        })),
         pairs: g.querySelectorAll(".prop.ppair").length,
         rows: g.querySelectorAll(":scope > .prop").length,
       })),
@@ -469,12 +472,13 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
           fail(stage, "prop-affix-col", `grid ${g.idx}: affix column drifts across rows (${ac.join(", ")})`);
       }
     }
-    /* 意味 subgroup: caption は行を先導し、pair は 2 セルを持つ */
+    /* 意味 unit: caption は出さず、面は 2 項目以上の意味群だけを包む */
     for (const b of m.propBlocks ?? []) {
-      if (b.caps.length && b.rows === 0)
-        fail(stage, "prop-block", `grid ${b.idx}: captions with no property rows`);
-      for (const c of b.caps)
-        if (!c) fail(stage, "prop-block", `grid ${b.idx}: empty subgroup caption`);
+      if (b.caps)
+        fail(stage, "prop-block", `grid ${b.idx}: caption headings are not used; units are surfaces`);
+      for (const u of b.units)
+        if (u.rows < 2)
+          fail(stage, "prop-block", `grid ${b.idx}: surface wraps a single row (${u.rows})`);
     }
     /* 選択 layer の inspector はその layer 名を名乗る */
     if (expect.layer && m.ecName !== expect.layer)
