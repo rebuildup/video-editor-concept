@@ -1738,6 +1738,22 @@ html[data-variant="current"] .tab:focus-visible {
   outline: 1px solid var(--accent); outline-offset: -2px;
 }
 
+/* ---------- 装飾枠・構造線(§5.8) ----------
+   current では group 分けを余白・面で示し、内容を持たない縦罫線を
+   置かない。許可される線は列境界・時刻目盛・playhead/snap/workarea・
+   制御面の内側境界(.toolgroup / .pv-vec)だけである。 */
+html[data-variant="current"] .tl-row .head .ops::before,
+html[data-variant="current"] .tl-row .head .xops::before {
+  content: none;
+}
+html[data-variant="current"] .tl-row .head .opsep { display: none; }
+html[data-variant="current"] .tl-row .head .ops .opsep + .opcol { margin-left: var(--space-1); }
+html[data-variant="current"] .tl-row .head .xops { margin-left: var(--space-1); }
+html[data-variant="current"] .graph .g-bar .g-sep { display: none; }
+html[data-variant="current"] .graph .g-kf { border-left: none; }
+html[data-variant="current"] .tabstrip .tab { border-right: none; }
+html[data-variant="current"] .seg button + button { border-left: none; }
+
 /* timeline の prop row も inspector と同じ 3 状態を共有する。
    keyable(未キー)は細い diamond、keyed は key icon、非対象は空白 */
 html[data-variant="current"] .tl-row .head .pwatch.keyable::before {

@@ -177,10 +177,46 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       return { padLeft: cs.paddingLeft, padRight: cs.paddingRight };
     });
 
+    /* §5.8 decorative-lines: current bans decorative vertical rules. Check the
+       known decorative hooks directly; functional lines (ticks, playhead,
+       column borders, control surfaces) are intentional and not scanned. */
+    const decorativeLines: string[] = [];
+    const bannedVertical: [string, string][] = [
+      [".tl-row .head .ops::before", "pseudo"],
+      [".tl-row .head .xops::before", "pseudo"],
+      [".tl-row .head .opsep", "el"],
+      [".iods", "el"],
+      [".graph .g-bar .g-sep", "el"],
+      [".graph .g-kf", "el"],
+      [".tabstrip .tab", "el"],
+      [".seg button + button", "el"],
+    ];
+    const px = (v: string) => parseFloat(v) || 0;
+    const transparent = (c: string) => !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
+    for (const [sel, kind] of bannedVertical) {
+      const base = sel.replace(/::(before|after)$/, "");
+      const pseudo = sel.includes("::") ? sel.slice(sel.indexOf("::")) : "";
+      for (const el of document.querySelectorAll(base)) {
+        const cs = kind === "pseudo" ? getComputedStyle(el, pseudo as any) : getComputedStyle(el);
+        const w = px(cs.width), h = px(cs.height);
+        const bw = px(cs.borderLeftWidth), br = px(cs.borderRightWidth);
+        const painted = kind === "pseudo"
+          ? cs.content !== "none" && cs.content !== "normal" &&
+            (((w > 0 && w <= 2) || (bw > 0 && bw <= 2) || (br > 0 && br <= 2)) && h >= 8)
+          : cs.display !== "none" &&
+            (((bw > 0 && cs.borderLeftStyle !== "none") || (br > 0 && cs.borderRightStyle !== "none")) ||
+             ((w <= 2) && h >= 8 && !transparent(cs.backgroundColor)));
+        if (painted) decorativeLines.push(`${kind}:${base}${pseudo}`);
+      }
+    }
+
     return {
       head, track, bars, ruler, props, tabs, bodies, strips,
       doc: { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight },
       graph: box(document.querySelector(".graph")),
+      decorativeLines,
+      tlHead: box(document.querySelector(".tl-head")),
+      tlCorner: box(document.querySelector(".tl-corner")),
       /* the ruler playhead and the graph playhead must be the same instant,
          so they must land on the same x */
       rulerPlayhead: box(document.querySelector(".tl-ticks .playhead")),
@@ -499,6 +535,8 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       if (v.border !== "0px")
         fail(stage, "value-chrome", `value cell still has a border (${v.border})`);
     }
+    for (const d of m.decorativeLines ?? [])
+      fail(stage, "decorative-lines", d);
   }
 
   /* --- rule: a property row is affix | label | value, always three cells --- */
@@ -617,6 +655,50 @@ if (V3) {
     const solo = expect.tag === "solo-out" ? `&solo=${enc("Audio — VO_take3")}` : "";
     const ec = expect.tag === "eco" ? "&eco=mk,fx" : expect.tag === "ec" ? "&ec=tr" : "";
     await check(`${BASE}/app.html?stage=${stage}${q}${solo}${ec}`, stage, expect);
+  }
+}
+
+/* §5.8 optional-geometry: current の timeline optional column は固定 slot。
+   表示 toggle で head 幅・行高・head/track 対応が動かないことを測る。 */
+if (V3) {
+  const measure = async (q: string) => {
+    await page.goto(`${BASE}/app.html?stage=composite${VARIANT ? `&variant=${VARIANT}` : ""}${q}`, { waitUntil: "load" });
+    await page.waitForTimeout(300);
+    return page.evaluate(() => {
+      const box = (el: Element | null) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) };
+      };
+      const rows = (sel: string) => [...document.querySelectorAll(sel)].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { y: +r.y.toFixed(2), h: +r.height.toFixed(2) };
+      });
+      return {
+        headW: box(document.querySelector(".tl-head"))?.w ?? null,
+        cornerW: box(document.querySelector(".tl-corner"))?.w ?? null,
+        head: rows(".tl-head .tl-row"),
+        track: rows(".tl-rows .tl-row"),
+      };
+    });
+  };
+  const base: any = await measure("");
+  for (const q of ["&tlops=0", "&tlxfer=0", "&tliod=0", "&tlops=0&tlxfer=0&tliod=0"]) {
+    const m2: any = await measure(q);
+    const tag = q.replaceAll("&", " ").trim();
+    if (m2.headW !== base.headW || m2.cornerW !== base.cornerW)
+      fail("composite", "optional-geometry", `${tag}: head width ${m2.headW}/${m2.cornerW} vs ${base.headW}/${base.cornerW}`);
+    if (m2.head.length !== base.head.length || m2.track.length !== base.track.length)
+      fail("composite", "optional-geometry", `${tag}: row count ${m2.head.length}/${m2.track.length} vs ${base.head.length}/${base.track.length}`);
+    m2.head.forEach((r: any, i: number) => {
+      const b: any = base.head[i];
+      if (b && (Math.abs(r.y - b.y) > 0.6 || Math.abs(r.h - b.h) > 0.6))
+        fail("composite", "optional-geometry", `${tag}: head row ${i} moved y ${b.y}->${r.y} h ${b.h}->${r.h}`);
+      const bt: any = base.track[i];
+      const rt: any = m2.track[i];
+      if (bt && rt && (Math.abs(rt.y - bt.y) > 0.6 || Math.abs(rt.h - bt.h) > 0.6))
+        fail("composite", "optional-geometry", `${tag}: track row ${i} moved y ${bt.y}->${rt.y} h ${bt.h}->${rt.h}`);
+    });
   }
 }
 

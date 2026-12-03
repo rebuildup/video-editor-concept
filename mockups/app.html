@@ -1378,8 +1378,13 @@ const ROWS = tlBuildRows(LAYERS);
 
 const tlCore = (graph = false, collapsed = false) => {
   const rows = collapsed ? tlBuildRows(LAYERS, true) : ROWS;
+  /* §5.8: current の timeline head 幅は optional column の有無で変えない。
+     graph は head/track を持たない別 mode なので従来の幅を維持する。 */
+  const wideCls = CURRENT_V3
+    ? (graph ? '' : ' tl-wide')
+    : (graph || (!TLXFER && !TLIODS) ? '' : ' tl-wide');
   return `
-  <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${graph || (!TLXFER && !TLIODS) ? '' : ' tl-wide'}" style="flex:1;min-height:0">
+  <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${wideCls}" style="flex:1;min-height:0">
     <div class="tl-ruler"><div class="tl-corner">${CURRENT_V2 && !graph ? `
       <div class="tl-colhead" title="Layer switches · Transform controls">
         <span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span>

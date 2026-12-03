@@ -875,6 +875,8 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - `--bg-app` を面に使う
 - MenuBar・Toolbar・DockArea・(optional)StatusBar で構成する
 - DockArea は Panel を配置する領域で、splitter でサイズを変更できる
+- 装飾枠・機能のない縦罫線を置かない。線は測定可能な境界・状態・操作対象を示す時だけ引く(§5.8)
+- 任意要素の表示切替で行高・列位置・領域幅を変えない。固定 slot の内側で出し入れする(§5.8)
 
 ### 5.2 Workspace Presets
 
@@ -1014,6 +1016,16 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 | Viewer + Artwork | comp の内側に焼き込む情報は、**作品に属する情報だけ**にする。timecode や解像度は viewer の chrome の領域で、作品には入れない(どちらが現在の状態か曖昧になる) |
 | Panel + PropertyRow | Section の内側に置く PropertyRow と Section の外側に置く単独 PropertyRow は同じ余白を持つ(`--panel-pad`)。両者が同じ段落で並んでも段差が出ない |
 
+### 5.8 装飾枠・構造線・任意要素の占有規則
+
+見た目の「区切り」と「構造の境界」を分ける。装飾は情報を増やさず、線を増やすほど階層は読みにくくなる。
+
+- **縦の hairline は測定可能な境界だけに使う**。許可するのは、列境界(`.tl-head` / `.tl-corner` の `border-right`、`.splitter`、`.idx-side`)、時間軸の目盛・境界(`.tl-ticks .tick`、`.g-time-tick`、`.g-val-tick`、`.workarea`、`.playhead`、`.snap-guide`、`.g-bound`)、制御面の内側境界(`.toolgroup`、`.pv-vec .pv-v`)に限る。これらは位置・時刻・操作対象を断定する
+- **内容や状態を持たない 1px の縦線・枠は禁止**。操作群の前後だけを区切る `::before` / `.g-sep` / `.opsep` / `.iods` の `border-left`、値 readout の左 `border-left`、tab の右 `border-right`、seg 内部の `border-left` は装飾である。group 分けは余白・面・radius で示し、線は「どこまでが同じ列・時刻・操作か」を断定するときだけ引く
+- **任意要素は固定 slot の内側で出し入れする**。表示 toggle・検索・sort・列選択・keyframe 状態・section 展開は、既存の行高・列 x・panel 幅・head/track 対応を変えない。幅が要る列は常時確保するか、領域全体の layout mode として明示的に切り替える。URL param で `--head-w` のような列幅が暗黙に変わる再配置は禁止
+- **current の timeline head 幅は optional column の有無で変えない**。ops / xops / iods は固定幅の slot として扱い、非表示時も列位置を保つ。幅を返す場合は timeline 全体の layout mode として別契約にする
+- 選択・tab・inspector 値は §1.16 の面 + 輪郭の言語を使い、左端ラインや下線 accent で代替しない
+
 ## 5.5 視覚品質の検証経路
 
 DOM 幾何の測定だけでは視覚品質は判定できない。本 project の visual-review は次の 3 段構えで、**いずれも quota に依存しない経路**を正とする。
@@ -1039,6 +1051,8 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 - 不透明な comp の外側に checkerboard がない
 - graph editor が対象プロパティと両軸のラベル・目盛を持つ
 - 同じ列の 2 つの TabStrip が同じ名前の tab を持たない(`tab-unique`)
+- current で装飾用の縦罫線・枠が描かれない(`decorative-lines`)
+- current で timeline の optional column 表示切替が head 幅・行高・head/track 対応を変えない(`optional-geometry`)
 
 この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。
 
