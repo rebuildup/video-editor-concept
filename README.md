@@ -1,38 +1,74 @@
-# video-editor-concept
+# STRATA
 
-映像制作ソフトウェアのコンセプトデザイン。
+レイヤーベースの映像制作ソフトウェアの UI/UX コンセプト。
 
-対象は長尺自然科学ドキュメンタリー(自然・野生動物・地形・営み)のポストプロダクション環境「STRATA」。After Effects に近い**レイヤー・コンポジション・キーフレームを中核とするコンポジティング環境**として設計する。見た目を作る前に、制作という仕事の仕様(領域・工程・機能・操作体系)を定義し、その仕様から情報設計とデザインシステムを導出し、到達すべきベースラインを実際に操作できる画面として作る。
+モーショングラフィックス、コンポジティング、アニメーションを、コンポジション・レイヤー・キーフレームを中心とする一つの制作環境として設計した。カット編集を主とする NLE ではなく、映像の積層と時間変化を扱う制作ツールを想定している。
 
-本 project が作るのは**動くソフトウェアではなくコンセプト成果物**である。正本は `docs/concept/` の設計文書と `mockups/` の静的 HTML/CSS 画面モック(再設計中)。
+![STRATA — Composite ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/composite-default.png)
 
-## Structure
+## Workspaces
+
+### Animate
+
+キーフレームとグラフエディター。コンポジションを確認しながら、プロパティの時間変化を扱う。
+
+![Animate — Graph Editor](docs/verification/2026-12-03-strata-v16-r5/after/animate-graph.png)
+
+### Finish
+
+色の確認、出力プレビュー、レンダーキューと出力設定。
+
+![Finish — Scopes and Render Queue](docs/verification/2026-12-03-strata-v16-r4/after/app-finish.png)
+
+### Review
+
+作品の確認に集中するプレビュー、マーカー、ワークエリア。
+
+![Review — Preview and Markers](docs/verification/2026-12-03-strata-v16-r4/after/app-review.png)
+
+## Properties & interaction
+
+選択レイヤーの種類に応じた Inspector と、関連するプロパティのグループ化。時間軸上の編集と値の操作を分けながら、キーフレームの状態を共有する設計。
+
+![Effect Controls — Effects 展開](docs/verification/2026-12-03-strata-v16-r5/after/expand-effects.png)
+
+[映像レイヤー](docs/verification/2026-12-03-strata-v16-r5/after/footage.png) · [音声レイヤー](docs/verification/2026-12-03-strata-v16-r5/after/audio.png) · [入力フォーカス](docs/verification/2026-12-03-strata-v16-r5/after/focus-editable.png)
+
+## Design system
+
+色、文字、余白、角丸、操作状態、プロパティ入力、映像制作固有の部品を共有するコンポーネント体系。
+
+![STRATA — Component Catalog](docs/verification/2026-12-03-strata-v16-r5/after/system-cat-props.png)
+
+- [デザインシステム](docs/concept/design-system.md)
+- [制作領域と機能定義](docs/concept/product-definition.md)
+- [情報設計](docs/concept/information-architecture.md)
+
+## Explore the concept
+
+静的 HTML/CSS/JavaScript のモックアップをローカルで閲覧できる。
+
+```bash
+python3 -m http.server 8000 -d mockups
+```
+
+ブラウザーで [localhost:8000](http://localhost:8000/) を開くと、ワークスペースやコンポーネントカタログを確認できる。
+
+- [操作デモ](docs/verification/2026-12-02-strata-final/operations.mp4)
+- [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
+
+掲載画像は採用案の実レンダリング。Finish・Review は一つ前の設計ラウンド、動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。
+
+本プロジェクトの成果物はコンセプトデザインであり、実用の映像編集アプリケーションではない。映像処理・レンダリングエンジン、制作データへの永続的な編集、長尺タイムラインのズームなどは実装対象外または未実装。
+
+## Repository
 
 | Path | 内容 |
 | --- | --- |
-| `docs/concept/` | コンセプト正本(vision・製作領域と機能・情報設計) |
-| `docs/research/` | 既存コンポジティングツールの baseline 分析 |
-| `docs/adr/` | 決定記録 |
-| `mockups/` | 画面モック(静的 HTML/CSS/JS)。再設計に伴い現在は空 |
-| `.agents/skills/` | project-local Agent Skills(vendored、`skills-lock.json` で pin) |
-| `quality/profile.json` | project 固有の quality gate 定義 |
+| `docs/concept/` | コンセプト・機能定義・情報設計・デザインシステム |
+| `docs/research/` | 制作ツールの参照分析 |
+| `docs/adr/` | 設計判断 |
+| `docs/verification/` | 実画像・比較・操作証跡 |
+| `mockups/` | 画面モックアップ・コンポーネントカタログ |
 
-## 進め方
-
-工程は次の順で進む。前の段が未確定のまま次へ進まない。
-
-1. 領域・工程・機能・操作体系を定義する(`docs/concept/product-definition.md`)
-2. 既存コンポジティングツールの実際の画面と操作体系からベースラインを確定する(`docs/research/compositing-baseline.md`)
-3. 機能定義から情報設計と画面構造を導く(`docs/concept/information-architecture.md`)
-4. デザインシステムをゼロから設計し、コンポーネントカタログで検証する(Issue #49・#50)
-5. デザインシステムに従い、ベースラインのプロトタイプを作る(Issue #51)
-
-## Develop
-
-```bash
-mise install
-bun install
-mise run check
-```
-
-AI agent との作業規約は `AGENTS.md` が正本。Skill の導入版・固定 revision は `skills-lock.json` を参照。
+開発環境のセットアップと検証は `mise install`、`bun install`、`mise run check`。作業規約は [AGENTS.md](AGENTS.md) を参照。
