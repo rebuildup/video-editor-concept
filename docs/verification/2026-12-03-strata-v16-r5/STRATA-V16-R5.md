@@ -107,6 +107,8 @@ geometry-check の改訂内容(意味構造の契約として維持・更新):
 | hover(編集可能値) | [after/hover-editable](after/hover-editable.png) |
 | focus(編集面) | [after/focus-editable](after/focus-editable.png) |
 | catalog 標本 | [after/system-cat-props](after/system-cat-props.png) |
+| finish | [after/app-finish](after/app-finish.png)(#378 の公開用補完。同一 working tree・同一条件で後日撮影) |
+| review | [after/app-review](after/app-review.png)(同上) |
 
 構造比較の 3 候補の実寸画像は [proto/](proto/) を参照。
 

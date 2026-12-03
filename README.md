@@ -18,13 +18,13 @@
 
 色の確認、出力プレビュー、レンダーキューと出力設定。
 
-![Finish — Scopes and Render Queue](docs/verification/2026-12-03-strata-v16-r4/after/app-finish.png)
+![Finish — Scopes and Render Queue](docs/verification/2026-12-03-strata-v16-r5/after/app-finish.png)
 
 ### Review
 
 作品の確認に集中するプレビュー、マーカー、ワークエリア。
 
-![Review — Preview and Markers](docs/verification/2026-12-03-strata-v16-r4/after/app-review.png)
+![Review — Preview and Markers](docs/verification/2026-12-03-strata-v16-r5/after/app-review.png)
 
 ## Properties & interaction
 
@@ -57,7 +57,7 @@ python3 -m http.server 8000 -d mockups
 - [操作デモ](docs/verification/2026-12-02-strata-final/operations.mp4)
 - [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
 
-掲載画像は採用案の実レンダリング。Finish・Review は一つ前の設計ラウンド、動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。
+掲載画像は採用案 R5 の実レンダリング。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。v0.1.0 の公開範囲とバージョン対応は [ADR-0006](docs/adr/ADR-0006.md) を参照。
 
 本プロジェクトの成果物はコンセプトデザインであり、実用の映像編集アプリケーションではない。映像処理・レンダリングエンジン、制作データへの永続的な編集、長尺タイムラインのズームなどは実装対象外または未実装。
 

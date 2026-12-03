@@ -1,0 +1,30 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Timeline (bottom row)",
+      "finding": "The bottom visible layer row (hero_001) is vertically clipped at the bottom edge of the timeline area, cutting off the lower part of its bar instead of centering the bar inside its row with clearance.",
+      "evidence": "On the 9th row (hero_001), the rounded bottom border of the footage bar and the lower portion of its filmstrip thumbnails are cut off by the horizontal divider above the timeline footer (Switches / + Transfer / Timing), leaving the hero_001 bar label flush against the divider unlike rows 1–8 above it."
+    },
+    {
+      "severity": "major",
+      "area": "Timeline (layer stack)",
+      "finding": "No audio layer or audio waveform with visible peaks and troughs is present in the visible timeline stack, despite being required for the app-composite preset.",
+      "evidence": "The nine visible timeline rows (Grade, Vignette, TitleRig, Title, Lower Third, Map Route, Mask_Path, Titles_Seq, hero_001) show adjustment, null, text, precomp, shape, and footage bars only; ambient_loop.mp3 appears in the Project panel Audio folder but no audio track or waveform appears in the timeline."
+    },
+    {
+      "severity": "minor",
+      "area": "Effect Controls (TRANSFORM group)",
+      "finding": "Sibling property rows within the TRANSFORM group do not maintain consistent horizontal alignment across their value boxes.",
+      "evidence": "In EFFECT CONTROLS > TRANSFORM, the X and Y labels and shaded value boxes on the Scale row (X 110 %, Y 110 %) are visibly shifted left relative to the X 960 and Y 540 boxes on Anchor Point and Position directly above, while the Rotation (0 °) and Opacity (100 %) boxes extend further right than the Y 540 boxes."
+    }
+  ],
+  "suggestions": [
+    "In the Project panel preview block for hero_001.mov, the metadata line '1920x1080 · 23.976 ·' ends with a dangling separator dot before 'H.264' wraps to the next line, and footage durations in the list truncate aggressively ('0...' / '00:0...'); tightening metadata formatting would improve legibility.",
+    "Give the active comp viewer tab (Title_Sequence) a more clearly rounded selection surface matching the Composite and Layers active tabs so the active state reads with equal clarity.",
+    "needs-verification: at 1600x900 1x resolution, the 4th and 5th icons under Timeline > Switches (downward tray/arrow and dotted circle) are too small to confirm whether they unmistakably depict their intended layer switches."
+  ],
+  "summary": "Strong overall layout, viewer title-card realism, and timeline ruler/playhead alignment, but changes are requested due to the clipped hero_001 bottom timeline row, missing visible audio waveform layer, and sideways value drift in the Effect Controls TRANSFORM group."
+}

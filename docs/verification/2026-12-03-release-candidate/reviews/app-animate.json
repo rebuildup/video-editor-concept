@@ -1,0 +1,17 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Right rail — Effect Controls (TRANSFORM group)",
+      "finding": "Sibling X/Y value pairs drift horizontally within the TRANSFORM group: Scale's X and Y fields sit visibly left of Anchor Point and Position, and Anchor Point/Position stop short of the right edge used by Scale, Rotation, Opacity, and Parent.",
+      "evidence": "In Effect Controls under TRANSFORM, the 'X' and 'Y' labels on the Scale row ('X 110 %  Y 110 %' plus the link icon) are shifted left compared to the vertically aligned 'X 960  Y 540' pairs on Anchor Point and Position above it, while '540' on those two rows ends left of the right-aligned edge shared by Scale's link icon, Rotation ('0 °'), Opacity ('100 %'), and Parent ('Null — TitleRig')."
+    }
+  ],
+  "suggestions": [
+    "In the Project panel preview block at top-left, avoid leaving a trailing middot at the end of '1920×1080 · 23.976 ·' when 'H.264' wraps onto the next line, and consider a slightly more compact metadata format in the Footage list so durations do not truncate to '0...' or '00:0...'.",
+    "In the Comp viewer tab strip, slightly increase the surface contrast of the active 'Title_Sequence' rounded tab background so it separates more clearly from the inactive 'Lower_Third' and 'Social_Cut' tabs."
+  ],
+  "summary": "The Animate preset layout, finished title-card viewer, and fully labeled and playhead-synced Graph editor satisfy the structural and visual-craft contracts cleanly, with only a minor horizontal offset on the Scale X/Y fields inside Effect Controls."
+}

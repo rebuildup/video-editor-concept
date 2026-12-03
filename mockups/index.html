@@ -53,6 +53,7 @@
   .idx-nav .foot { margin-top: auto; padding: var(--space-2) var(--panel-head-pad);
     border-top: 1px solid var(--line-hairline); font-size: var(--text-2xs);
     color: var(--ink-tertiary); line-height: 1.7; }
+  .idx-nav .foot code { overflow-wrap: anywhere; }
 
   /* 中央: コンセプトの主張と、到達できる画面 */
   .idx-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -137,7 +138,7 @@ document.documentElement.dataset.variant = IDX_VARIANT;
       <div class="head">Screens</div>
       <div class="list">
         <div class="grp">Application</div>
-        <a href="app.html?stage=composite"><span class="n">01</span><span class="t">Composite<em>合成。viewer と Effect Controls と全幅 timeline</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
+        <a href="app.html?stage=composite"><span class="n">01</span><span class="t">Composite<em>合成。Project rail・viewer+timeline の中央 column・Effect Controls rail</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
         <a href="app.html?stage=animate"><span class="n">02</span><span class="t">Animate<em>アニメーション。graph editor が timeline を置き換える</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
         <a href="app.html?stage=finish"><span class="n">03</span><span class="t">Finish<em>仕上げ。scope 帯と render queue。timeline は無い</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
         <a href="app.html?stage=review"><span class="n">04</span><span class="t">Review<em>検品。Preview / Info と再生用の timeline</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
@@ -147,7 +148,7 @@ document.documentElement.dataset.variant = IDX_VARIANT;
       <div class="foot">
         4 つのプリセットは同一のワークスペースの別表示であり、<br>
         工程ごとに別ページを持つ構成ではない。<br>
-        既定は現行の設計システム(current、signal の情報設計を継承)。<code>?variant=current|baseline|editorial|precision|workbench|signal|slate</code> で比較案を開ける。
+        既定は現行の設計システム(current、signal の情報設計を継承)。app.html / system.html では <code>?variant=current|baseline|editorial|precision|workbench|signal|slate|focus|rails|deck</code> で比較案を開ける。
       </div>
     </nav>
 
@@ -197,7 +198,7 @@ document.documentElement.dataset.variant = IDX_VARIANT;
       <div class="sec">
         <div class="head">Verification</div>
         <div class="kv"><span>Geometry gate</span><b class="ok">PASS</b></div>
-        <div class="kv"><span>Visual review</span><b>r21</b></div>
+        <div class="kv"><span>Visual review</span><b>release candidate</b></div>
         <div class="kv"><span>Viewport</span><b>1600×900</b></div>
         <div class="kv"><span>Frame rate</span><b>29.97 fps</b></div>
       </div>
@@ -207,6 +208,7 @@ document.documentElement.dataset.variant = IDX_VARIANT;
         <div class="kv"><span>r11–r15 外部レビュー</span><b>landing 済み</b></div>
         <div class="kv"><span>r16–r18 label/keyframe</span><b>landing 済み</b></div>
         <div class="kv"><span>r19–r21 catalog/視覚</span><b>landing 済み</b></div>
+        <div class="kv"><span>v16 R1–R5 §1.16</span><b>採用 R5</b></div>
         <div class="kv"><span>記録</span><b>docs/verification/</b></div>
       </div>
     </aside>

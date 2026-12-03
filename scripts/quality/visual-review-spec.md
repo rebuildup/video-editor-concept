@@ -7,9 +7,12 @@ canonical source for the structural rules is
 report where the screenshot departs from it.
 
 Layout contract (critical):
-- Menubar top, toolbar below, then main row (left Project panel | center comp
-  viewer | right tabbed panel column), timeline spanning the FULL width at
-  bottom. The timeline must NOT be squeezed into a narrow right-edge column.
+- Menubar top, toolbar below, then main row: left Project rail | center
+  column | right rail. The center column stacks the comp viewer tab strip,
+  the viewer, and (where the preset has one) a bottom strip — timeline or
+  scopes band. The timeline is NOT required to span the full window width;
+  the adopted rails layout keeps it inside the center column. A squeezed or
+  missing bottom strip where the preset defines one is a defect.
 - Panels separated by 1px hairlines; splitters visible between regions.
 - All content within 1600x900 viewport; no unintended clipping or overflow.
 
@@ -22,14 +25,17 @@ Structural contract (critical — this is what recurs):
   that is a defect.
 - Timeline: the playhead is one vertical line, and it lines up with the
   same instant in the ruler, the layer bars and the viewer timecode.
-- Property rows: the value column is one fixed width, right-aligned, and
-  every row's value starts at the same x. Values must not shift sideways
-  from row to row.
-- Property rows: the keyframe/stopwatch affordance is to the LEFT of the
-  label, not to the right of the value.
-- Property rows: long values ellipsize inside the column; they must not
-  widen the column or spill over the panel edge.
-- Tabs: one line each, never wrapped onto a second line.
+- Property rows (canonical: design-system.md §5.4.3 / §1.16): alignment is
+  defined per operation group, not by one fixed 3-column grid. Within a
+  group, labels, values, units and the keyframe affordance must line up
+  consistently; values must not drift sideways between sibling rows of the
+  same group. The keyframe affordance sits in the group's shared affix
+  column next to the values — its exact x is NOT required to be left of the
+  label. Long values ellipsize inside their column; they must not widen the
+  column or spill over the panel edge.
+- Tabs: one line each, never wrapped onto a second line. The active tab is
+  shown by a rounded selection surface (design-system.md §5.4.2 / §1.16),
+  not by an underline.
 - Comp viewer: no checkerboard behind an opaque composition. The checkerboard
   means transparency, so it must not appear as a background texture.
 - Graph editor (Animate preset): states which property it is graphing, and
@@ -39,8 +45,10 @@ Structural contract (critical — this is what recurs):
 Visual craft:
 - Consistent 4px spacing rhythm; aligned edges; no cramped or floating
   elements.
-- State expression: selected rows show accent tint + left accent bar; active
-  tabs show accent underline; keyframed values show accent-colored mono text.
+- State expression: selection is expressed per target type via surface,
+  lightness and outline (design-system.md §1.16) — distinguish selected,
+  hover, pressed, keyed and solo states; do not expect one identical
+  left-edge bar on every kind of row.
 - Typography: sans for labels, mono tabular for timecode/numeric values;
   legible at 11-13px.
 - Layer bars in timeline show trim handles and keyframe diamonds; audio shows
@@ -69,17 +77,17 @@ the intentional dark pro-tool aesthetic.
 The four screens are **presets**, and they deliberately differ. Judge each
 against its own preset definition, not against a single layout:
 
-| Preset | What replaces the bottom timeline | What is in the right column |
+| Preset | Bottom strip of the center column | Right rail |
 | --- | --- | --- |
-| Composite | Timeline (full width) | Effect Controls / Text / Effects / Preview / Info |
+| Composite | Timeline | Effect Controls (inspector) |
 | Animate | Timeline in **graph** mode (the layer stack is replaced by the graph, not shown alongside it) | Effect Controls, focused on the animated property |
-| Finish | Scopes band in the centre column — **no timeline by design** | Render Queue / Info |
-| Review | Timeline (full width) | Preview / Info |
+| Finish | Scopes band — **no timeline by design** | Render Queue |
+| Review | Timeline with layer groups collapsed by default (prop rows hidden, layer bars remain) | Preview / Markers / Work Area |
 
-So "there is no full-width timeline" is a defect only on Composite and
-Review, and "there is no Effect Controls" is a defect only on Composite and
-Animate. Flagging a preset for not containing a panel its own definition
-excludes is a scope error, not a design defect — do not report it.
+So "there is no timeline or scopes strip" is a defect only where the preset
+defines one, and "there is no Effect Controls" is a defect only on
+Composite and Animate. Flagging a preset for not containing a panel its own
+definition excludes is a scope error, not a design defect — do not report it.
 
 What *is* in scope everywhere: the panels that are present must be built to
 the same structural contracts as the app screens, and the composition must
