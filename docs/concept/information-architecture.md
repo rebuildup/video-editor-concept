@@ -22,17 +22,29 @@ STRATA は 1 つの application である。工程ごとに別ページを用意
 │          │                                               │  Render Queue     │
 │          │                                               │  Scopes           │
 ├──────────┴───────────────────────────────────────────────┴───────────────────┤
-│ F Timeline — layer/property rows(keyframe 内包)・graph editor・work area        │
+│ F 時間帯 — layer/property rows(keyframe 内包)・graph editor・work area        │
+│   (Finish ではこの位置が Scopes に置き換わる。§1.1)                            │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
 パネルは dock 可能であり、ユーザーは配置を変えられる。上記は既定の配置であり、固定ではない。ただし次の 3 つの面は常に存在する。
 
 - **D Composition viewer**: 現在のコンポジションの結果を表示する。時間と選択に連動する
-- **F Timeline**: 現在のコンポジションの層構造と時間変化を表示する。D と同じ時間軸を共有する
 - **C Project panel**: プロジェクトの素材とコンポジションの一覧。常にアクセス可能
+- **時間帯**: 下段の作業帯。既定では F Timeline(現在のコンポジションの層構造と時間変化。D と同じ時間軸を共有する)だが、ワークスペースが Finish の時は Scopes(waveform・vectorscope・histogram)に置き換わる。時間軸の表示そのものが作業目的で入れ替わる面であり、パネルの有無ではなく内容が変わる
 
-E のタブは作業対象によって内容が変わる。レイヤーを選べば Effect Controls、エフェクトを探せば Effects & Presets、出力を決めれば Render Queue が前面に出る。
+### 1.1 ワークスペースと時間帯の対応
+
+STRATA のワークスペース(Composite / Animate / Finish / Review)は別ページではなく、同じプロジェクトと同じ時間軸を保ったままパネルの表示と内容を変える面である。時間帯の内容はワークスペースごとに次のように対応する。
+
+| ワークスペース | 時間帯の内容 |
+| --- | --- |
+| Composite | Timeline(layer bars / keyframes / work area) |
+| Animate | Timeline + graph editor(graph mode) |
+| Finish | Scopes(waveform・vectorscope・histogram)。Timeline は表示しない |
+| Review | 再生用の Timeline(プレビューとワークエリアの確認に限定) |
+
+E のタブは作業対象によって内容が変わる。レイヤーを選べば Effect Controls、エフェクトを探せば Effects & Presets、出力を決めれば Render Queue が前面に出る。Scopes は E のタブとしても存在し得るが、Finish では時間帯そのものが Scopes になる。
 
 ### なぜ工程をページにしないか
 
@@ -136,7 +148,7 @@ STRATA は 4 つの独立した状態を同時に持つ。
 | コンポジションの結果 | D Composition viewer | 見え方はビューアで確かめる |
 | エフェクトの一覧 | E Effects & Presets | 適用可能な処理の一覧 |
 | 書き出し状態 | E Render Queue | キューの進行と結果 |
-| 色の客観的情報 | E Scopes | 色の判断は scope で行う |
+| 色の客観的情報 | Scopes(E タブまたは Finish の時間帯。§1.1) | 色の判断は scope で行う |
 | 素材の一覧 | C Project panel | 検索と分類の対象 |
 
 ## 6. 主要タスクの経路
@@ -195,7 +207,7 @@ STRATA は 4 つの独立した状態を同時に持つ。
 | Shape Layer | D Composition、E Effect Controls |
 | Text Layer | D Composition、E Effect Controls |
 | Trim Paths | E Effect Controls |
-| Scopes | E Scopes |
+| Scopes | E Scopes / Finish の時間帯(§1.1) |
 | Color effects | E Effects & Presets、E Effect Controls |
 | Audio levels | E Effect Controls |
 | Waveform | F Timeline |

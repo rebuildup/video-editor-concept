@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="css/variants/slate.css">
 <style>
   /* インデックスは「共通.Web のカード一覧」ではなく、app.html と同じ
-     3 分割(ナビ rail / 作業面 / 検査 rail)の骨格を借りた index。
+     3 分割(ナビ rail / 作業面 / 説明 rail)の骨格を借りた index。
      同じ画面文法を持つことで、この概念が 1 つの製品だと分かる。 */
   .idx { display: flex; flex-direction: column; height: 100vh; background: var(--bg-app); }
   .idx-head { display: flex; align-items: center; gap: var(--space-3); height: 40px;
@@ -53,7 +53,6 @@
   .idx-nav .foot { margin-top: auto; padding: var(--space-2) var(--panel-head-pad);
     border-top: 1px solid var(--line-hairline); font-size: var(--text-2xs);
     color: var(--ink-tertiary); line-height: 1.7; }
-  .idx-nav .foot code { overflow-wrap: anywhere; }
 
   /* 中央: コンセプトの主張と、到達できる画面 */
   .idx-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -80,21 +79,36 @@
     font-weight: 600; color: var(--ink-primary); letter-spacing: -0.01em; }
   .idx-lede p { margin: var(--space-3) 0 0; font-size: var(--text-sm); line-height: 1.8;
     color: var(--ink-secondary); max-width: 62ch; }
-  .idx-side .dest { padding: 0 var(--panel-head-pad) var(--space-3); display: flex;
-    flex-direction: column; }
-  .idx-side .dest a { display: grid; align-items: center; gap: var(--space-2);
-    grid-template-columns: auto 1fr auto; padding: 5px 0; text-decoration: none;
-    border-bottom: 1px solid var(--line-hairline); color: var(--ink-primary); }
-  .idx-side .dest a:hover .name { color: var(--accent); }
-  .idx-side .dest .name { font-size: var(--text-xs); font-weight: 600; }
-  .idx-side .dest .kind { font-family: var(--font-mono); font-size: var(--text-2xs);
-    color: var(--ink-tertiary); }
-  .idx-side .dest .arrow { color: var(--ink-tertiary); }
-  .idx-side .dest a:hover .arrow { color: var(--accent); }
-  .idx-side .dest em { grid-column: 1 / -1; font-style: normal; font-size: var(--text-2xs);
-    color: var(--ink-tertiary); margin-top: -2px; }
+  .idx-lede .cta { display: flex; align-items: center; gap: var(--space-3);
+    margin-top: var(--space-4); flex-wrap: wrap; }
+  .idx-lede .cta a.btn { display: inline-flex; align-items: center; gap: var(--space-2);
+    height: 30px; padding: 0 var(--space-4); border-radius: var(--radius-md);
+    background: var(--accent); color: var(--on-accent); font-size: var(--text-xs);
+    font-weight: 600; text-decoration: none; }
+  .idx-lede .cta a.btn:hover { filter: brightness(1.08); }
+  .idx-lede .cta a.btn:focus-visible { outline: 2px solid var(--line-focus); outline-offset: 2px; }
+  .idx-lede .cta a.ghost { font-size: var(--text-xs); color: var(--ink-secondary);
+    text-decoration: none; }
+  .idx-lede .cta a.ghost:hover { color: var(--accent); }
+  .idx-lede .cta a.ghost:focus-visible { outline: 1px solid var(--line-focus); outline-offset: 2px; }
+  .idx-lede .cta .note { font-size: var(--text-2xs); color: var(--ink-tertiary); }
 
-  /* 右: 正本文書と検証の証跡 */
+  /* ワークスペース切替: 同じコンポジションの別の面。
+     app の stage tab と同じ文法で、中央 stage の下に置く。 */
+  .idx-switch { flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
+  .idx-switch a { display: flex; flex-direction: column; gap: 2px;
+    padding: var(--space-3) var(--space-4); text-decoration: none;
+    border-right: 1px solid var(--line-hairline); min-width: 0; }
+  .idx-switch a:last-child { border-right: none; }
+  .idx-switch a .name { font-size: var(--text-xs); font-weight: 600; color: var(--ink-primary); }
+  .idx-switch a .role { font-size: var(--text-2xs); color: var(--ink-tertiary);
+    line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .idx-switch a:hover { background: var(--bg-hover); }
+  .idx-switch a:hover .name { color: var(--accent); }
+  .idx-switch a:focus-visible { outline: 1px solid var(--line-focus); outline-offset: -1px; }
+
+  /* 右: 閲覧者向けの補足。内部の検証履歴や正本リストは置かない */
   .idx-side { width: 300px; flex: none; border-left: 1px solid var(--line-hairline);
     background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
   .idx-side .sec { border-bottom: 1px solid var(--line-hairline); }
@@ -103,16 +117,30 @@
     letter-spacing: .08em; color: var(--ink-tertiary); text-transform: uppercase; }
   .idx-side ul { list-style: none; margin: 0; padding: 0 var(--panel-head-pad) var(--space-3); }
   .idx-side li { padding: 5px 0 5px 12px; font-size: var(--text-2xs); color: var(--ink-secondary);
-    position: relative; }
+    position: relative; line-height: 1.7; }
   .idx-side li::before { content: ""; position: absolute; left: 0; top: 11px;
     width: 3px; height: 3px; border-radius: 50%; background: var(--accent); }
-  .idx-side li code { display: block; }
-  .idx-side li em { display: block; font-style: normal; color: var(--ink-tertiary); }
+  .idx-side li code { display: block; overflow-wrap: anywhere; }
   .idx-side code { font-family: var(--font-mono); color: var(--ink-primary); }
-  .idx-side .kv { display: flex; justify-content: space-between; gap: var(--space-2);
-    padding: 3px var(--panel-head-pad); font-size: var(--text-2xs); color: var(--ink-secondary); }
-  .idx-side .kv b { font-family: var(--font-mono); font-weight: 500; color: var(--ink-primary); }
-  .idx-side .kv b.ok { color: var(--ok); }
+
+  /* 狭い viewport では 3 分割を縦に積む。app.html 側は desktop 前提の
+     ままだが、入口ページだけは閲覧者の環境差を吸収する。 */
+  @media (max-width: 1100px) {
+    .idx { height: auto; min-height: 100vh; }
+    .idx-main { flex-direction: column; }
+    .idx-nav { width: auto; border-right: none;
+      border-bottom: 1px solid var(--line-hairline); }
+    .idx-side { width: auto; border-left: none;
+      border-top: 1px solid var(--line-hairline); }
+    .idx-art { min-height: 0; }
+  }
+  @media (max-width: 640px) {
+    .idx-head .sub { display: none; }
+    .idx-switch { grid-template-columns: 1fr 1fr; }
+    .idx-switch a { border-bottom: 1px solid var(--line-hairline); }
+    .idx-switch a:nth-child(2n) { border-right: none; }
+    .idx-switch a:nth-last-child(-n+2) { border-bottom: none; }
+  }
 </style>
 </head>
 <body>
@@ -130,12 +158,12 @@ document.documentElement.dataset.variant = IDX_VARIANT;
   <header class="idx-head">
     <span class="mark">STRATA</span>
     <h1>Concept Mockups</h1>
-    <span class="sub">レイヤー / コンポジション型の映像制作環境 — 設計資料であり shipping 製品ではない</span>
+    <span class="sub">レイヤー / コンポジション型の映像制作環境 — コンセプトデザイン</span>
   </header>
 
   <div class="idx-main">
     <nav class="idx-nav">
-      <div class="head">Screens</div>
+      <div class="head">Workspaces</div>
       <div class="list">
         <div class="grp">Application</div>
         <a href="app.html?stage=composite"><span class="n">01</span><span class="t">Composite<em>合成。Project rail・viewer+timeline の中央 column・Effect Controls rail</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
@@ -146,9 +174,9 @@ document.documentElement.dataset.variant = IDX_VARIANT;
         <a href="system.html"><span class="n">05</span><span class="t">Component Catalog<em>デザインシステムの全部品と各状態</em></span><svg class="chev" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
       </div>
       <div class="foot">
-        4 つのプリセットは同一のワークスペースの別表示であり、<br>
-        工程ごとに別ページを持つ構成ではない。<br>
-        既定は現行の設計システム(current、signal の情報設計を継承)。app.html / system.html では <code>?variant=current|baseline|editorial|precision|workbench|signal|slate|focus|rails|deck</code> で比較案を開ける。
+        4 つのワークスペースは同一のコンポジションの別表示であり、<br>
+        工程ごとに別ページを持つ構成ではない。timecode 軸と選択状態は<br>
+        ワークスペースを切り替えても引き継がれる。
       </div>
     </nav>
 
@@ -159,57 +187,44 @@ document.documentElement.dataset.variant = IDX_VARIANT;
         <div class="kicker">Concept</div>
         <h2>編集・合成・書き出しを、同じ timecode 軸の上で 1 つの制作環境として扱う</h2>
         <p>STRATA は、モーショングラフィックス・映像合成・アニメーションを横断する
-          汎用的なレイヤー / コンポジション型の制作環境である。完成形が時間の上に
-          積み上げられた層である制作を対象とし、FIELD NOTES はそのサンプルのひとつである。
-          工程ごとにページを分けず、
-          工程が変わっても timecode 軸と選択状態を引き継ぐ。構造の内部を正本として固定し、
-            見た目の独自性は、その上の層として加える。</p>
+          汎用的なレイヤー / コンポジション型の制作環境のコンセプトである。
+          完成形が時間の上に積み上げられた層である制作を対象とし、FIELD NOTES は
+          そのサンプルのひとつである。工程が変わっても timecode 軸と選択状態を
+          引き継ぐ。構造の内部を正本として固定し、見た目の独自性はその上の層として加える。</p>
+        <div class="cta">
+          <a class="btn" href="app.html">STRATA を開く<svg style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg></a>
+          <a class="ghost" href="system.html">Component Catalog を見る</a>
+          <span class="note">静的モックアップ。実際の映像処理は行わない</span>
+        </div>
         </div>
       </div>
+      <nav class="idx-switch" aria-label="ワークスペース切替">
+        <a href="app.html?stage=composite"><span class="name">Composite</span><span class="role">レイヤーとプレビューを中心とする既定の制作面</span></a>
+        <a href="app.html?stage=animate"><span class="name">Animate</span><span class="role">タイムラインとグラフエディターで時間変化を編集</span></a>
+        <a href="app.html?stage=finish"><span class="name">Finish</span><span class="role">スコープとレンダーキューで確認と出力設定</span></a>
+        <a href="app.html?stage=review"><span class="name">Review</span><span class="role">マーカーとワークエリアで作品の確認に集中</span></a>
+      </nav>
     </main>
 
     <aside class="idx-side">
       <div class="sec">
-        <div class="head">Destinations</div>
-        <div class="dest">
-          <a href="app.html">
-            <span class="name">Application</span><span class="kind">app.html</span>
-            <svg class="arrow" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg>
-            <em>4 プリセットのワークスペース</em>
-          </a>
-          <a href="system.html">
-            <span class="name">Component Catalog</span><span class="kind">system.html</span>
-            <svg class="arrow" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg>
-            <em>デザインシステムの全部品</em>
-          </a>
-        </div>
+        <div class="head">About</div>
+        <ul>
+          <li>このモックアップはコンセプトデザインの公開物であり、動作する編集ソフトウェアではない。</li>
+          <li>画面はすべて静的な HTML/CSS/JavaScript。映像処理・レンダリング・制作データの永続編集は対象外。</li>
+          <li>FIELD NOTES はサンプル作品。すべてのワークスペースで同じコンポジションを共有する。</li>
+        </ul>
       </div>
       <div class="sec">
-        <div class="head">Canonical</div>
+        <div class="head">Documents</div>
         <ul>
+          <li>README.md<em>作品紹介と閲覧手順</em></li>
           <li><code>docs/concept/vision.md</code><em>ビジョン</em></li>
           <li><code>docs/concept/product-definition.md</code><em>領域・機能・操作体系</em></li>
           <li><code>docs/concept/information-architecture.md</code><em>画面構成</em></li>
           <li><code>docs/concept/design-system.md</code><em>デザインシステム</em></li>
-          <li><code>docs/research/compositing-baseline.md</code><em>構造 baseline</em></li>
-          <li><code>docs/research/pro-tool-ui-baseline.md</code><em>プロツール実画面</em></li>
+          <li><code>docs/adr/ADR-0006.md</code><em>v0.1.0 の公開契約</em></li>
         </ul>
-      </div>
-      <div class="sec">
-        <div class="head">Verification</div>
-        <div class="kv"><span>Geometry gate</span><b class="ok">PASS</b></div>
-        <div class="kv"><span>Visual review</span><b>release candidate</b></div>
-        <div class="kv"><span>Viewport</span><b>1600×900</b></div>
-        <div class="kv"><span>Frame rate</span><b>29.97 fps</b></div>
-      </div>
-      <div class="sec">
-        <div class="head">Review rounds</div>
-        <div class="kv"><span>r5–r7 構造契約</span><b>10 findings</b></div>
-        <div class="kv"><span>r11–r15 外部レビュー</span><b>landing 済み</b></div>
-        <div class="kv"><span>r16–r18 label/keyframe</span><b>landing 済み</b></div>
-        <div class="kv"><span>r19–r21 catalog/視覚</span><b>landing 済み</b></div>
-        <div class="kv"><span>v16 R1–R5 §1.16</span><b>採用 R5</b></div>
-        <div class="kv"><span>記録</span><b>docs/verification/</b></div>
       </div>
     </aside>
   </div>
@@ -218,7 +233,7 @@ document.documentElement.dataset.variant = IDX_VARIANT;
 <script src="comp-art.js"></script>
 <script>
   /* カタログ(app.html / system.html)と同じ作品を共有する。
-     インデックスだけ別の絵اصرにしない。 */
+     インデックスだけ別の絵合わせにしない。 */
   document.getElementById('art').innerHTML = window.STRATA_COMP_ART({ uid: 'idx', fit: 'xMidYMid meet' });
 </script>
 </body>
