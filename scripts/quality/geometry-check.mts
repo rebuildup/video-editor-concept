@@ -11,10 +11,11 @@
  * geometry check is a precondition for visual review, not a substitute.
  *
  * Usage:
- *   bun scripts/quality/geometry-check.mts [--port 8471] [--root mockups]
+ *   bun scripts/quality/geometry-check.mts [--port 8471] [--root mockups] [--facts out.json]
  */
 
 import { chromium } from "playwright";
+import { writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -25,6 +26,7 @@ const opt = (name: string, fallback: string) => {
 const PORT = opt("port", "8471");
 const ROOT = opt("root", "mockups");
 const VARIANT = opt("variant", "");
+const FACTS = opt("facts", "");
 const BASE = `http://localhost:${PORT}`;
 /* §1.16 の視覚言語は current だけに適用される。旧 variant は
    §1.15 時点の構造を再現するため、契約も variant で分岐する */
@@ -742,6 +744,8 @@ if (V3) {
 }
 
 await browser.close();
+
+if (FACTS) writeFileSync(FACTS, JSON.stringify(facts, null, 2) + "\n");
 
 /* ---- report ---- */
 const stageSummaries = Object.entries(facts).map(([stage, m]: [string, any]) => ({

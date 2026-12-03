@@ -1,0 +1,29 @@
+# v0.2.0 #388 判定文書
+
+対象は branch `388` / PR #389。契約は `docs/concept/design-system.md` §5.8 と §5.4.0/§5.5、検出系は `scripts/quality/geometry-check.mts`。
+
+## 判定
+
+- `mise run check`: PASS
+- `bun run check:geometry`(current): PASS — `geometry-after.txt`
+- `bun scripts/quality/geometry-check.mts --variant baseline`: PASS
+- 欠陥注入(`/tmp/mockups-defect`): FAIL(期待どおり)— `defect-injection.txt`。`decorative-lines` と `optional-geometry` を検出
+- 変更前 mockups(`2e2564b`)へ現行 contract を適用: FAIL(期待どおり)— `geometry-before-check.txt`。101 violations。`decorative-lines` と `optional-geometry: head width 240/240 vs 320/320` を含む
+- 座標実測: `geometry-facts-before.json` / `geometry-facts.json`(15 stages)
+
+## 独立視覚レビュー
+
+- `scripts/quality/visual-review.sh`(claude CLI)は auth 失効で全件 `unverified`(`after/reviews/`)
+- `codex-cli` の read-only 独立レビューを `after/reviews-codex/` に保存。結果は 6 approve、`system-full` のみ minor request-changes
+- `system-full` の指摘は DOM 実測で font label 非 truncate を確認。graph 末尾時刻ラベルの右揃えは plot 端 overflow 回避の既存対策(`app.html`)と一致する
+
+## 画像
+
+- before: `docs/verification/2026-12-03-v020/before/`
+- after: `docs/verification/2026-12-03-v020/after/`
+
+## 残課題
+
+- claude CLI auth 復旧後に `visual-review.sh` を再実行して `after/reviews/` を更新する
+- `system-full` の minor 指摘は full-page capture の判読限界と既存 overflow 対策が主因。必要なら catalog specimen の時刻ラベルを micro tweak する
+- Impeccable は ADR-0007 で不採用(責務重複・routing 迂回・security audit)
