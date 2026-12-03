@@ -1024,6 +1024,8 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 - **内容や状態を持たない 1px の縦線・枠は禁止**。操作群の前後だけを区切る `::before` / `.g-sep` / `.opsep` / `.iods` の `border-left`、値 readout の左 `border-left`、tab の右 `border-right`、seg 内部の `border-left` は装飾である。group 分けは余白・面・radius で示し、線は「どこまでが同じ列・時刻・操作か」を断定するときだけ引く
 - **任意要素は固定 slot の内側で出し入れする**。表示 toggle・検索・sort・列選択・keyframe 状態・section 展開は、既存の行高・列 x・panel 幅・head/track 対応を変えない。幅が要る列は常時確保するか、領域全体の layout mode として明示的に切り替える。URL param で `--head-w` のような列幅が暗黙に変わる再配置は禁止
 - **current の timeline head 幅は optional column の有無で変えない**。ops / xops / iods は固定幅の slot として扱い、非表示時も列位置を保つ。幅を返す場合は timeline 全体の layout mode として別契約にする
+- **四辺を閉じる枠は操作面と媒体に限る**。button / input / select / menu / popover / dialog / tooltip / checkbox / switch / slider / swatch / thumbnail / specimen / layer bar / graph keyframe marker / viewer chrome(timecode・resolution・state・transport)・計測プレート(scope plot・graph readout)のように、押せる・選べる・時間範囲・計測対象を持つ対象は四辺の枠や内側輪郭を持てる。readout・section・group の面・選択状態・tab は四辺枠で囲まず、面 + radius + 余白 + 内側リング(inset ring)で関係を示す。`.p-value` の静止状態は枠も面も持たず、編集可能な値だけが hover / focus または `.pv-e` / `.pv-v` の内側リングで操作面を示す
+- **PropertyRow の任意要素は固定 slot の内側に置く**。affix は 16px の 3 状態 slot(空白 / keyable diamond / keyed icon)で、値セルは型 modifier(`pv-num` / `pv-choice` / `pv-text` / `pv-color` / `pv-vec` / `pv-read`)が内側 affordance(unit・編集面・軸 label・link・swatch・hex・eyedrop・chevron・mini slider)を収める。これらの出し入れで行高・label の左端・affix 列・値の右端を動かさない。`pv-read` は編集 affordance を一切持たない。`.pg-rows` の subgrid 列系が inspector の共有列で、`.ppair` の各 cell も label → affix → value の順を保つ
 - 選択・tab・inspector 値は §1.16 の面 + 輪郭の言語を使い、左端ラインや下線 accent で代替しない
 
 ## 5.5 視覚品質の検証経路
@@ -1052,6 +1054,8 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 - graph editor が対象プロパティと両軸のラベル・目盛を持つ
 - 同じ列の 2 つの TabStrip が同じ名前の tab を持たない(`tab-unique`)
 - current で装飾用の縦罫線・枠が描かれない(`decorative-lines`。既知の装飾 hook に加え、機能 allowlist にない細い縦線を DOM 全体から検出する)
+- current で操作面・媒体・選択面の allowlist にない要素へ四辺を閉じる枠が描かれない(`decorative-frames`)
+- `pv-read` が編集 affordance(contenteditable・`.editable`・入力面・chevron・eyedrop・slider・link)を持たない(`pv-read`)
 - current で timeline の optional column 表示切替が head 幅・行高・head/track 対応を変えない(`optional-geometry`)
 
 この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。

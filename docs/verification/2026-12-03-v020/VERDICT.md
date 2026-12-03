@@ -27,3 +27,11 @@
 - claude CLI auth 復旧後に `visual-review.sh` を再実行して `after/reviews/` を更新する
 - `system-full` の minor 指摘は full-page capture の判読限界と既存 overflow 対策が主因。必要なら catalog specimen の時刻ラベルを micro tweak する
 - Impeccable は ADR-0007 で不採用(責務重複・routing 迂回・security audit)
+
+## 追補 — 四辺枠・PropertyRow 任意要素契約(2026-12-03 継続)
+
+- 契約: design-system §5.8 に四辺枠(操作面・媒体・viewer chrome・計測プレートのみ)と PropertyRow 任意要素の固定 slot 規則を追加。§5.5.1 に `decorative-frames` / `pv-read` 検査を登録
+- 検出: `geometry-check.mts` に `decorative-frames`(全要素+pseudo の四辺枠を allowlist 走査)と `pv-read`(read-only 値の編集 affordance 禁止)を追加。`value-chrome` は四辺 border を検査
+- 実測: `geometry-facts.json` を更新。`bun scripts/quality/geometry-check.mts` PASS
+- 欠陥注入: `/tmp/mockups-defect2` で `.section` 四辺枠・`.p-value` 枠復活・`pv-read` への chevron/`editable` 混入を注入し、`defect-frames.txt` が `pv-read` / `decorative-frames` / `value-chrome` を検出することを確認
+- ADR-0007: 専用 Skill の代替導入を再評価し、新規導入なし(visual-review は watch、functional-aesthetics-review は未 release、unslop は installable Skill ではない)を記録

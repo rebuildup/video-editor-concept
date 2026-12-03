@@ -251,11 +251,50 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       }
     }
 
+    /* §5.8 decorative-frames: a painted perimeter frame is reserved for
+       bounded controls, media and selection surfaces. Readouts, sections
+       and grouped surfaces convey structure with surface + radius +
+       spacing or an inset ring, never a four-sided hairline. */
+    const decorativeFrames: string[] = [];
+    const FRAME_ALLOW = /(?:^|\s)(?:btn|input|select|seg|toolgroup|kbd|swatch|check|radio|switch|slider|spinner|progress|popover|menu|dialog|tooltip|ctxmenu|gsel|thumb|specimen|layer-bar|tl-nav-[\w-]+|gpt|ghandle|lmark|kfd|trim|workarea|playhead|snap-guide|tick|g-time-tick|g-val-tick|g-min-tick|g-bound|splitter|tsep|vrot|pv-swatch|pv-e|pv-vn|p-stopwatch|pwatch|keyable|tab|scope|cart|vpath|vsel|vroi|roi|frame|viewer|comp|status-dot|label-bar|aid|gc|vh|res|tc|transport|vstate|g-readout|scope-plot)(?=\s|$)/;
+    const allowedFrame = (el: Element) =>
+      FRAME_ALLOW.test(typeof el.className === "string" ? el.className : "") ||
+      !!el.closest("button,input,select,textarea,[contenteditable],.editable,.menu,.popover,.dialog");
+    const framePaint = (cs: CSSStyleDeclaration) => {
+      const sides = ["Top", "Right", "Bottom", "Left"] as const;
+      return sides.every((s) =>
+        px(cs[`border${s}Width` as keyof CSSStyleDeclaration] as string) > 0 &&
+        cs[`border${s}Style` as keyof CSSStyleDeclaration] !== "none" &&
+        !transparent(cs[`border${s}Color` as keyof CSSStyleDeclaration] as string));
+    };
+    for (const el of document.querySelectorAll("*")) {
+      if (allowedFrame(el)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") continue;
+      if (framePaint(cs)) { decorativeFrames.push(`el:${sig(el)}`); continue; }
+      for (const pseudo of ["::before", "::after"] as const) {
+        const pcs = getComputedStyle(el, pseudo);
+        if (!pcs.content || pcs.content === "none" || pcs.content === "normal" || pcs.opacity === "0") continue;
+        if (framePaint(pcs)) decorativeFrames.push(`pseudo:${sig(el, pseudo)}`);
+      }
+    }
+
+    /* §5.8 PropertyRow optional elements: pv-read is a display-only
+       value. It must not carry any editing affordance. */
+    const readOnly = [...document.querySelectorAll(".p-value.pv-read")].map((el) => ({
+      label: el.closest(".prop")?.querySelector(".p-label")?.textContent?.trim() ?? "",
+      editable: el.classList.contains("editable"),
+      ce: !!el.querySelector("[contenteditable], .pv-e"),
+      afford: !!el.querySelector(".pslider, .eyedrop, .pv-link, .pv-swatch, svg"),
+    }));
+
     return {
       head, track, bars, ruler, props, tabs, bodies, strips,
       doc: { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight },
       graph: box(document.querySelector(".graph")),
       decorativeLines,
+      decorativeFrames,
+      readOnly,
       tlHead: box(document.querySelector(".tl-head")),
       tlCorner: box(document.querySelector(".tl-corner")),
       /* the ruler playhead and the graph playhead must be the same instant,
@@ -306,10 +345,13 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       /* §1.16 inspector: 値セルは枠を持たない。編集可能な値だけが
          hover/focus で操作面を持つ */
       valueChrome: [...document.querySelectorAll(".prop .p-value")].slice(0, 20)
-        .map((el) => ({
-          border: getComputedStyle(el).borderTopWidth,
-          bg: getComputedStyle(el).backgroundColor,
-        })),
+        .map((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            border: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].join("/"),
+            bg: cs.backgroundColor,
+          };
+        }),
       /* the viewer timecode must not sit inside the comp artwork */
       tcInsideFrame: (() => {
         const tc = document.querySelector(".viewer .tc");
@@ -573,11 +615,17 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       if (s && !s.open) fail(stage, "ec-disclosure", `"${title}" should be open`);
     }
     for (const v of m.valueChrome) {
-      if (v.border !== "0px")
-        fail(stage, "value-chrome", `value cell still has a border (${v.border})`);
+      if (v.border !== "0px/0px/0px/0px")
+        fail(stage, "value-chrome", `value cell still has a frame (${v.border})`);
+    }
+    for (const r of m.readOnly ?? []) {
+      if (r.editable || r.ce || r.afford)
+        fail(stage, "pv-read", `"${r.label}": read-only value carries an editing affordance`);
     }
     for (const d of m.decorativeLines ?? [])
       fail(stage, "decorative-lines", d);
+    for (const d of m.decorativeFrames ?? [])
+      fail(stage, "decorative-frames", d);
   }
 
   /* --- rule: a property row is affix | label | value, always three cells --- */
