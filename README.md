@@ -10,7 +10,7 @@
 
 ## 同じ選択、同じ時間。作業に応じて面が変わる
 
-STRATA の画面は一つのコンポジションと選択状態を共有し、作業領域が目的ごとに切り替わる。下の4点は同じ作品から切り取った部分拡大で、キーフレームの状態はどの面でも同じものを指す。全景と実際の画面遷移はモックアップで確認できる。
+STRATA の画面は一つのコンポジションと選択状態を共有し、作業領域が目的ごとに切り替わる。下の4点は同じ作品・同じ再生位置から切り取った部分拡大で、対象の選択と時間はすべての面で共有される。キーフレームの編集状態は Timeline・Graph・Inspector の間で同じものを指し、Scopes はその共有状態を色で確認するための面である。全景と実際の画面遷移はモックアップで確認できる。
 
 ### Timeline — 時間軸の編集
 
@@ -18,13 +18,15 @@ STRATA の画面は一つのコンポジションと選択状態を共有し、�
 
 ![Timeline 領域の部分拡大](docs/media/readme/detail-timeline.png)
 
-全景: [Animate ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/animate-graph.png) / モックアップ `mockups/app.html?stage=animate`
+全景: [Composite ワークスペース](docs/media/readme/hero-composite.png) / モックアップ `mockups/app.html?stage=composite`
 
 ### Graph — 値の時間変化
 
 選択したプロパティのカーブを、タイムラインとは別の面で編集する。
 
 ![Graph 領域の部分拡大](docs/media/readme/detail-graph.png)
+
+全景: [Animate ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/animate-graph.png) / モックアップ `mockups/app.html?stage=animate`
 
 ### Scopes — 色の確認
 
@@ -79,8 +81,6 @@ python3 -m http.server 8000
 - [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
 
 掲載画像は採用案 R5 の実レンダリングとそこからの部分切り出し。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。v0.1.0 の公開範囲とバージョン対応は [ADR-0006](docs/adr/ADR-0006.md) を参照。
-
-本プロジェクトの成果物はコンセプトデザインであり、実用の映像編集アプリケーションではない。
 
 ## Repository
 
