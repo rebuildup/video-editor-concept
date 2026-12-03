@@ -1,0 +1,66 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "program monitor center-right (above the title block, right of \"FIELD NOTES\")",
+      "finding": "A decorative red circle with a horizontal rule and no functional or semantic role floats over the waveform background, reading as an arbitrary graphic ornament.",
+      "evidence": "A thin red ring with a red horizontal line through its center sits at roughly x=910,y=250, disconnected from any label, marker, or layout element."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "program monitor title card (upper-left of canvas)",
+      "finding": "The title card stacks two uppercase letter-spaced lines of hierarchy plus a third spaced-out uppercase subtitle, using uniform tracking and near-identical letterforms rather than a designed type hierarchy.",
+      "evidence": "\"NATURAL SCIENCE DOCUMENTARY\" (widely tracked caps) sits directly above the massive \"FIELD NOTES\", and \"EPISODE 04 — TIDELINE\" repeats the same wide-tracked caps treatment; all three lines share one typeface with no contrast of weight or case."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "program monitor title card, secondary lines",
+      "finding": "Secondary information is set in a muted warm grey on cream that is low-contrast and hue-shifted toward the background, so it reads as decoration rather than information.",
+      "evidence": "\"EPISODE 04\" at top-right and \"MARINE BIOLOGIST · PACIFIC COAST\" under the name are both a pale taupe on the cream field, with the subtitle especially close in value to the panel behind it."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "program monitor title card left edge",
+      "finding": "The blue accent rules are not aligned with each other or with the text column they are meant to anchor, producing a fractional misalignment at the optical edge.",
+      "evidence": "The short blue rule above \"NATURAL SCIENCE DOCUMENTARY\" starts at a different x than the blue vertical bar left of \"Dr. Amara Reyes\", and neither coincides with the canvas' left content edge."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "timeline track header column (row control icons, x≈390-555)",
+      "finding": "The per-row control buttons repeat nine near-identical glyphs at mixed stroke weights and optical sizes, with no consistent baseline or icon grid, so the row controls look assembled rather than designed.",
+      "evidence": "Eye, lock, and round-icon glyphs differ visibly in size and stroke thickness, and the diamond/split/move/fit cluster at the right of each row header is not optically aligned to the eye/lock cluster it mirrors across rows."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "timeline body (all track rows)",
+      "finding": "Every track row carries the same visual weight, with no row height, separator, or label scale variation to distinguish the selected Title row from the rest, weakening the scan path.",
+      "evidence": "Grade, Vignette, TitleRig, Title, Lower Third, Map Route, Mask Path and Titles Seq rows all present equal-height colored bars of similar saturation and identical row-label typography."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "left project panel media list",
+      "finding": "The media list is filled with a repeating synthetic pattern of asset types and generic label text that reads as generated dummy data rather than a plausible project.",
+      "evidence": "\"hero_001.mov\", \"interview_a.mov\", \"broll_042.mov\", \"ambient_loop.mp3\" each show the same two-line QuickTime/ProRes/format-duration block, and the thumbnail column repeats one identical waveform glyph for both mov assets."
+    }
+  ],
+  "suggestions": [
+    "Reduce the title card to two type roles: let the small line above the title carry the tracked-caps treatment only once, and set the episode and credit lines in sentence case at a tighter tracking with a darker ink so hierarchy reads as contrast rather than as four separate tracked lines.",
+    "Give the red ring-and-rule ornament a job — tie it to a marker, a focus ring, or a waveform anchor — or remove it; as an isolated decoration it competes with the actual title hierarchy.",
+    "Raise the contrast of the tertiary lines (\"EP.04\", \"MARINE BIOLOGIST · PACIFIC COAST\") to a darker warm grey so they read as information instead of tinting into the cream.",
+    "Align the short blue rule, the vertical blue bar, and the left edge of the title text on one x so the accent reads as a single system.",
+    "Normalize the timeline row-control glyphs to one icon grid with consistent stroke weight and optical size, and re-check the diamond/split/fit cluster alignment row to row.",
+    "Give the selected track (Title) a real state distinction — a brighter label, an indented header, or a differentiated row surface — and vary the bar luminance so the timeline has a scan path rather than eight equal-weight rows.",
+    "Make the media list entries visibly different in kind (distinct thumbnail treatment for the video, the interview clip, and the b-roll, a different waveform for the audio asset) so the panel reads as a real project rather than templated rows."
+  ],
+  "summary": "The mockup is dense and credibly tool-like, but the program monitor's title card leans on stacked tracked-caps lines, a decorative red ornament, and low-contrast tertiary ink — the same AI-default typography and ornament habits the spec targets.",
+  "reviewer": "minimax-m3-opencode"
+}

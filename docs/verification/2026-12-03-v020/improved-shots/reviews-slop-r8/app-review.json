@@ -1,0 +1,72 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "Preview/program monitor (center canvas), title card",
+      "finding": "The program image leans on a soft teal-to-amber vertical gradient sky with a heavy vignette haze that reads as a generic AI-generated gradient backdrop rather than graded footage.",
+      "evidence": "Behind \"FIELD NOTES\" the sky is a smooth teal→cream gradient with blurred glow; the same haze is applied over the mountain range so all edges look softened and painterly."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Right inspector panel (PREVIEW / REVIEW / WORK AREA) and left Project panel",
+      "finding": "Every inspector block is stacked as an identically styled dark section with the same uppercase micro-heading and hairline separators, flattening the hierarchy so markers, settings and work-area read with equal weight.",
+      "evidence": "\"PREVIEW\", \"REVIEW\", \"WORK AREA\" are three same-format sections with the same small-caps label, right-aligned values and thin bottom rules, none visually subordinate to another."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "Program monitor title card",
+      "finding": "The title card uses over-wide letterspaced uppercase for the eyebrow, the episode line and the speaker credential all at similar spacing and size, producing a templated AI-poster typographic rhythm.",
+      "evidence": "\"NATURAL SCIENCE DOCUMENTARY\", \"EPISODE 04 — TIDELINE\" and \"MARINE BIOLOGIST · PACIFIC COAST\" are all uppercase, letterspaced and set in the same small size, while the headline is the only element with weight contrast."
+    },
+    {
+      "severity": "major",
+      "pattern": "色 the 無自覚さ",
+      "area": "Timeline track rows (center bottom)",
+      "finding": "Track clips are each given an unrelated saturated hue (blue, brown, pink, teal, purple, olive) with no legend or semantic mapping, so color carries no information and competes with the blue playhead and selection state.",
+      "evidence": "Title=periwinkle, Lower Third=dusty pink, Map Route=teal, Mask Path=purple, Titles Seq=olive, plus Grade and Vignette in blue and tan, all at similar chroma."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Left Project panel item rows and Comp rows",
+      "finding": "Files and comps are separated by thin vertical accent bars and hairline rows rather than by spacing, so grouping depends on rules instead of surface and rhythm.",
+      "evidence": "A2px yellow bar runs down the left edge of the selected hero_001.mov and the Comps group, and a vertical rule separates the timeline track header column from the clip area."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Timeline track header icon column and top toolbar",
+      "finding": "Small line icons in the track header mix stroke weights and optical sizes — some are outlined circles and diamonds, others filled, and some render at visibly different heights against the same10px label.",
+      "evidence": "In the Grade/Vignette/Title rows the eye, lock, effect and diamond icons vary in thickness and apparent size, and the top-left toolbar icons are drawn noticeably heavier than the track-header glyphs."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "Program monitor overlay text and footer strip",
+      "finding": "Metadata in the monitor and the app footer carry roughly identical small grey type, so nothing on screen is emphasized and the scan path flattens.",
+      "evidence": "\"1920×1080 · 30 fps\", \"Fit\", \"OUTPUT PREVIEW\", the timecode chip and the bottom status bar items are all the same 10–11px grey with similar tracking."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Project panel media rows and Markers list",
+      "finding": "Asset metadata reads as generated filler — truncated paths, uniform '00:02:14'-style durations, and a 'H.264' codec line with no real differentiation between items.",
+      "evidence": "hero_001.mov shows \"QuickTime · 1.8 GB · 00:…\" / \"1920×1080 · 23,976 · H.264\" while broll_042.mov shows \"ProRes · 62… · 00:00:58\" with the duration column visibly clipped."
+    }
+  ],
+  "suggestions": [
+    "Replace the gradient sky with a flatter, deliberately graded image (solid or two-tone field plus hard-edged silhouettes) so the monitor reads as a designed title card rather than a generated backdrop.",
+    "Collapse the right panel into fewer, clearly nested groups: let PREVIEW settings sit as one continuous surface and reserve a bordered/raised container for REVIEW markers and WORK AREA.",
+    "Vary the title-card type scale: keep the wide tracking only for the eyebrow, and set the episode line and credential at normal spacing and smaller size so the hierarchy is weight-and-size rather than uniform caps.",
+    "Map timeline clip colors to a small semantic palette (e.g. video=neutral grey, audio=one hue, adjustment=one accent) and reserve saturation for the selected clip and playhead.",
+    "Adjust the 'hero_001.mov' and 'broll_042.mov' rows so their metadata columns do not clip mid-word, and give the asset list at least one piece of data that differs meaningfully per item.",
+    "Give the footer status strip slightly stronger separation from the panel edge so it does not read as one continuous grey band of labels."
+  ],
+  "summary": "The mockup has strong information density and convincing tool chrome, but the program monitor's gradient-haze artwork, uniformly stacked inspector sections, poster-like caps typography, and arbitrary per-track colors read as recognizable AI-slop patterns.",
+  "reviewer": "minimax-m3-opencode"
+}

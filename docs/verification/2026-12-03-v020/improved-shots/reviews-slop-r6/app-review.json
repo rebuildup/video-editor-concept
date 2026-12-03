@@ -1,0 +1,57 @@
+{
+  "image": "app-review",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "均一 grid / カード化",
+      "area": "左側 PROJECT パネル (Footage / Audio / Comps ツリー)",
+      "finding": "全アセット行が同じ高さ・同じ角丸・同じ 1px 枠の chip に統一され、選択行と通常行の差が罫線だけで語られている",
+      "evidence": "hero_001.mov / interview_a.mov / broll_042.mov / ambient_loop.mp3 / Title_Sequence / Lower_Third / Social_Cut の全行が 24px 前後の同一高さに同じ角丸 chip で並び、色の違うタイムライン色との対応も各行で微妙に異なる色相になっている"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "TIMELINE — REVIEW のトラック行",
+      "finding": "Grade / Vignette / TitleRig / Title / Lower Third / Map Route / Mask Path / Titles Seq の 8 トラックが 8 系統の彩度の高い色相で塗られ、意味のある選択色と装飾色が混在している",
+      "evidence": "Vignette は濁った黄褐色、Mask Path は薄紫、Map Route は緑、Lower Third は赤系、Titles Seq は黄土と、選択中の Title 行の青Semi-transparent 帯だけが選択色に見える"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "右側 PREVIEW / REVIEW パネル見出し",
+      "finding": "PREVIEW・REVIEW・MARKERS 3・WORK AREA の全見出しが同一サイズ同一の tracking 幅の uppercase で、階層差anglingmissing",
+      "evidence": "4 つの見出しがすべて 10px 前後の uppercase・等幅 tracking で並び、WORK AREA や MARKERS 3 の数字だけが唯一差别化されている"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "PREVIEW パネル右端 (Resolution / Quality / Frame Rate / Cache)",
+      "finding": "各行の値 dropdown インジケータが右端でわずかに揃わず、ベースラインも一定でない",
+      "evidence": "Resolution の「Full⌄」と Quality の「Best⌄」のケ gegeben位置が数px ずれており、Frame Rate の「30」だけ数値幅が狭いぶん右寄せがずれる"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "TIMELINE — REVIEW の各トラック右端アイコン群",
+      "finding": "8 トラックで eye / lock / upload / sun / snap / solo / reset の 14px アイコン群densely並ぶが、stroke 太さとサイズ、隣接するアイコン間隔がトラックごとに僅かに揺れている",
+      "evidence": "各行のアイコ arent列は lock→upload→sun の並びで同じセル幅だが、太陽アイコンだけ比其他より小さく、Solitaire アイコンの直後だけ間隔が詰まって見える"
+    },
+    {
+      "severity": "minor",
+      "pattern": "状態未設計",
+      "area": "PREVIEW パネル下部の再生コントロール",
+      "finding": "playボタンだけが塗りつぶし accent で、他2 つの输送按钮は線框の無彩色で、有効/無効/ホバーの区別が段階として設計されていない",
+      "evidence": "|< (rewind) と >| (forward) が灰色の線框アイコンで、play が青の塗り四角のみ、他 timestep に状態表現がなく全て同_plane で描画されている"
+    }
+  ],
+  "suggestions": [
+    "タイムラインのトラック色を意味体系(選択 / 基準 / 非選択の3段階)へ整理し、彩度差ではなく明度と彩度の段差で階層を作る",
+    "PREVIEW パネル見出しは大小2 段に絞る(MARKERS 3 / WORK AREA のみ accent tracking、PREVIEW・REVIEW は中性)",
+    "左ツリーの選択行を chip の色ではなく行全体の背景トーンと左端 2px のインジケータで示す",
+    "再生コントロールを 3 ボタン同一サイズでまとめ、hover/disabled の差を外観ではなく opacitý と送信線 conceptually 段階化する",
+    "タイムライン右端アイコン群の stroke を 1.25px に統一し、太陽系アイコンの glyph size を他と揃える"
+  ],
+  "summary": "情報密度と面の整列は良好で blatantな slop は少ないが、タイムラインの多色トラック・同質 chip 化・PREVIEW 見出しの均質 uppercase が視覚階層の平坦化を招いている。",
+  "reviewer": "minimax-m3-opencode"
+}

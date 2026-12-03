@@ -1,0 +1,49 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "キャンバス内 タイトルブロック下部の著作者クレジット行 (EPISODE 04 — TIMELINE と Dr. Amara Reyes の関係部分)",
+      "finding": "第三コンテンツ行が左マージンをわずかにずらしており、同列の要素として読めない位置にある。",
+      "evidence": "EPISODE 04 — TIMELINE は x≈455 で始まり、選択ボックスの左端とも揃っているが、Dr. Amara Reyes は x≈478 にオフセットされ、Ferroya/Reyes 間の縦ルールも別位置(x≈465)に置かれている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Effect Controls パネル右側の Transform セクション (Position / Rotation / Opacity 行)",
+      "finding": "右端の数値 assimilaton アイコン群(◇ / ⇄ / link)の視覚重量と垂直位置が、行ごとに微かに揃っていない。",
+      "evidence": "Position 行の ◇ は数値と baselines が揃っているが、Rotation 行の ◇ は 0 の上端寄り、Opacity 行の ⇄ アイコンは他より小さく、Scale 行の link アイコンのみサイズが大きい。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Effect Controls の SOURCE TEXT セクション (Font / Size 行)",
+      "finding": "行内ラベルと値のペアが機械的に同幅配分で、値の桁数による視覚的重心がそろっていない。",
+      "evidence": "Font は Archiv... のように ellipsis 省略され、Size は 42 px、Fill は #E8E9EC と値の長さが大きく違うまま同じ右端揃えで並ぶ。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "Graph Editor の左レジェンド (Scale 110% / Position X 960px / Position Y 540px / Opacity 100%)",
+      "finding": "現在編集中のプロパティ以外の項目も同じ太强さで読め、編集中項目以外の走査導線が弱い。",
+      "evidence": "4 行すべてが同程度の小さなフォントと同程度の grey ink で、Scale 110% だけ chip 化されているが、Position X/Y/Opacity の行はグラフ上の関連 keyframe とも視覚的に結びついていない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "キャンバス右中央のターゲットの MARK (赤い円＋十字)",
+      "finding": "単色の装飾記号として孤立しており、画面上の情報構造に結び付いていない。",
+      "evidence": "x≈900, y≈245 に赤の円＋十字 Fidelity マークがあり、隣接要素や凡例がなく、単なる装飾として浮いている。"
+    }
+  ],
+  "suggestions": [
+    "キャンバス内テキストの左端を、選択枠・罫線・第三行を含めて 1 本の基準線に揃え、クレジット行の水平オフセットを解消する。",
+    "Transform パネル内の◇ / ⇄ / link アイコンを同一サイズ・同一 baseline で揃える。",
+    "Graph Editor の凡例で、選択中プロパティ以外の行を tertiary ink相当まで落とし、走査線上の視認性を下げる。",
+    "キャンバス右のターゲットマークは、位置/インセット等の実機能を持つ場合は数値表示と紐付け、無機能なら削除する。"
+  ],
+  "summary": "情報密度と階層の設計はjobsとして成立しているが、細かい整列の甘さとアイコン・字組の軽微な不統一が残っており、request-changes とするには軽微な水準にある。",
+  "reviewer": "minimax-m3-opencode"
+}

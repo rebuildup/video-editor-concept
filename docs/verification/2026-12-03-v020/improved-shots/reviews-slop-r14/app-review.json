@@ -1,0 +1,48 @@
+{
+  "image": "app-review",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Timeline 左側のトラックヘッダー（Grade / Vignette / TitleRig / Title / Lower Third / Map Route / Mask Path / Titles Seq の各行）",
+      "finding": "行ごとにアイコン群の目的大小と stroke 重量が一定でなく、一揃いのシステムとして読めないアイコン列になっている。",
+      "evidence": "各行の eye / lock / camera / sun / ムービー / 'Homme等のglyphが大小ゆらぎ、Title 行だけパ refusing な outlined アイコンが混じり、他行との視覚重量が揃っていない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Timeline トラックヘッダーのラベル列とトラックの縦位置",
+      "finding": "各トラックの色付きバー・ヘッダーラベルの上下位置がトラック行のベースラインと一致せず、数pxずれた累積が見える。",
+      "evidence": "Label「Grade」「Vignette」「TitleRig」「Title」等と、その右側の同色バーの上端が縦にずれており、Title 行だけ発光シャドウで持ち上がっている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "Timeline 上のキーフレーム／マーカー表現と Review パネル右端の青い菱形アイコン",
+      "finding": "マーカーやキーフレームが機能表示であるはずが、発光・多色화로装飾のAssertedな_UNIT として扱われている。",
+      "evidence": "Title トラック上に発光する青い菱形が6点、Map Route トラックのシアンの菱形、Review パネル MARKERS の青・黄・紫の菱形がそれぞれ単色で且つ neomorphism 的な halo 付きで、白・黄・紫・シアンの accent が意味なく分散している。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "右側 PREVIEW / REVIEW パネル下部の WORK AREA と全体右カラム",
+      "finding": "状態色（Cache Ready の緑、EC 2 Closed の青Emphasis）と装飾色が同一視され、右カラムで複数の無関係な色が並置されている。",
+      "evidence": "下部ステータスバーに緑点「Cache Ready」、Mint 色の「EC 2 Closed」バッジ、選擇中「Selection: Text — Title」、右カラムの選択行が水源色で白地の上に個別に色付けされ、どの色が状態を示すのか判別できない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "タイムライン左のトラック名列（Grade / Vignette / TitleRig …）および右パネル PREVIEW / REVIEW / MARKERS / WORK AREA の見出し",
+      "finding": "UI 見出しが機械的に一致した太さ・トラッキングで統一され、区別の階層が弱く、ラベルもタイトルも同じウェイトで並んでいる。",
+      "evidence": "PREVIEW、REVIEW、MARKERS 3、WORK AREA の見出しが同一の小型 caps風トラッキングで、上の「STRATA」大見出しや programme 内の FIELD NOTES の階層Begins starkと対比して情報設計が平板。"
+    }
+  ],
+  "suggestions": [
+    "トラックの色分け（青・黄・茶・ティール等）は識別子としての色相を1系統（同一彩度・明度）へ揃え、装飾としての色への置き換えを避ける。",
+    "プレビュー画面の FIELD NOTES は紙质感で良好だが、EP.04・NATURAL SCIENCE DOCUMENTARY の小文字に tracking が強すぎ、letter-spacing を詰めて実組版の状態に近づける。",
+    "右パネルの PREVIEW 行（Resolution / Quality / Frame Rate / Cache）の値のDropdown 矢印が小さく、hover/disabled 状態が未設計に読めるため、開閉 affordance を強める。"
+  ],
+  "summary": "高密度で情報設計はプロouthernとして成立しているが、タイムラインのアイコン・色・微調整における不統一と装飾色の分散が主な改善点である。",
+  "reviewer": "minimax-m3-opencode"
+}

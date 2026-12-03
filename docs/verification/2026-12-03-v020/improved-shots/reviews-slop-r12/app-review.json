@@ -1,0 +1,52 @@
+{
+  "image": "app-review",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "TIMELINE — REVIEW のトラックヘッダー列（Switches/Transform のアイコン群と Grade/Vignette/TitleRig/Lower Third/Map Route/Mask Path/Titles Seq の各行）",
+      "finding": "7 つのトラック行がほぼ同一のアイコン列・同一の visual weight で並ぶため、重要度差（例えば選択中の Title 行以外）がスキャン上で読めず、rows が等間隔の羅列に見える。",
+      "evidence": "各行の eye / lock / link / solokey / badge アイコンが同じ間隔・同じ輝度・同じ位置で 7 回繰り返され、Icon 列の右端も icon 群の行末が揃った単調な格子になっている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Timeline トラック名の 레이어/トラックラベル（Grade / Vignette / TitleRig / Lower Third / Map Route / Mask Path / Titles Seq）",
+      "finding": "トラック名がすべて同一 size・同一 weight・同一の letter-spacing で、Cam のSortと英国式の大文字开头（大文字＋小文字混在）が混在し Neither 一致 neither 階層Shows 也没有 accent の hierarchy。",
+      "evidence": "'Grade' 'Vignette' 'TitleRig' 'Map Route' 'Mask Path' が同サイズ・同トラッキングで並び、'TitleRig' だけが結合表記、'Titles Seq' は他と略記されているが視覚的な hierarchy 差なしで並置されている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "TIMELINE のトラックの色分け（Title / Lower Third / Map Route / Mask Path / Titles Seq の clip bar）",
+      "finding": "各トラックに互いに意味関係のない彩色（青 / 赤紫 / teal / 紫 / 黄）が割り当てられ、装飾色として機能linerlad 「状態の表示」と区別がつかず、パレットが散らばっている。",
+      "evidence": "Title=青、Lower Third=赤紫、Map Route=teal、Mask Path=紫、Titles Seq=黄の5 色が同じ彩度・同じ明度で並置され、選択 clip（Title 行）以外の彩色の差が意味を持たない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "左側 PROJECT ツリーおよび PREVIEW/REVIEW パネル内の小アイコン（波形アイコン、Eff/切替アイコン、三点メニュー 等）",
+      "finding": "同一視界内にあるアイコン群で stroke 太さ・サイズ・_OPTICAL 重量がそろっておらず、波形・mountain・stack の絵記号も異なる stroke 規約で描かれている。",
+      "evidence": "左パネルの waveform アイコン（hero_001.mov / interview_a.mov / broll_042.mov の 3 種）は描画スタイル（線密度・高さ）が異なり、PREVIEW/REVIEW ヘッダーの ≡ メニューも 2 箇所でわずかに異なる scale で置かれている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "上部右の workspace 切替（Composite / Animate / Finish / Review）と PREVIEW の再生Transport（|◀ ▶▶|）",
+      "finding": "Review タブのみ light surface で selected として見える一方、Composite/Animate/Finish は inactive だが、PREVIEW の再生ボタンが常に accent blue の filled 状態のままで hover / disabled らしい変化がなく、静的画像として終わっている。",
+      "evidence": "'Review' のみ明るいピル状の active 面を持ち、▶ ボタンは常に無条件の saturated blue filled である一方、|◀ と ▶▶| は薄いグレーで、どちらも状態差の表現が乏しい。"
+    }
+  ],
+  "suggestions": [
+    "トラックの mute/solo/lock などの低頻度アイコンはホバー時のみ表示する、または現在選択されている行のアイコンのみ full contrast にして、視線導線を一本にする。",
+    "トラックの色分けを機能Probably 2〜3 色（例：映像＝青系、音声＝別色、effect＝グレー）に絞り、彩度差で階層をypassではなく1 軸で表現すると散らばりが減る。",
+    "Preview ステージ中央の白い coderama に位置の指標として見えている赤丸＋dot のMarker表現は、Stage 上の composition element と区別できるよう、marker 用の専用 notation（例：小さい四角や三角）に置き換える。",
+    "Panel 見出し（PROJECT / PREVIEW / REVIEW / WORK AREA / TIMELINE — REVIEW）は既に大小の差を持っているため、Label と value の pair（Resolution↔Full など）に対して alignment を揃え、値側を単一の右揃え column に統一すると表が締まる。",
+    "左ツリーの ",
+    " のように 3 値commodityが1 行に押し込まれた箇所は、サイズ・長さ・技術種別のうち2 つに減らして視線の通り道を明確にする。"
+  ],
+  "summary": "情報密度と階層の骨架はプロ水準で NSLOP 的な破綻は乏しく、検出された slop はアイコン列・トラック色・タイポ階層における同一デザインシステム内の軽微な不揃いに留まる。",
+  "reviewer": "minimax-m3-opencode",
+  "_salvaged": "malformed-json-fields-extracted-by-regex"
+}

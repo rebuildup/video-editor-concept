@@ -1,0 +1,71 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Timeline — REVIEW の左トラックヘッダ列と clip 行",
+      "finding": "全行が同じ高さ・同じ余白・同じアイコン群(表示/非表示・ロック・リンク他)で、剪辑・ terceira track などの重要度差が視覚的に平坦にされている",
+      "evidence": "Grade / Vignette / TitleRig / Title / Lower Third / Map Route / Mask Path / Titles Seq の 8 行が同一アイコン列を等間隔で持ち、唯一 Title 行だけが囲み heght を変える以外で差別に寄与していない"
+    },
+    {
+      "severity": "major",
+      "pattern": "密度の均一さ",
+      "area": "Timeline 右上 clip 時間尺と Projects リスト",
+      "finding": "情報重要度にかかわらず全行がほぼ同じ visual weight で、走査の手がかりmissing",
+      "evidence": "PREVIEW パネルも REVIEW も同 zombies の太字・等間隔 行構成。7 items 3 comps のサマリiotaも 1 行のみ強調"
+    },
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "Preview 画面内の中央タイトルロックアップ",
+      "finding": "タイトルカード部分を主張のない horizon gradient と mountains図形で埋め、概念を主張できない",
+      "evidence": "EP. 04 / NATURAL SCIENCE DOCUMENTARY / FIELD NOTES / EPISODE 04 — TIDELINE / Dr. Amara Reyes に対し、E 阶段的水平線だけの平坦な dark-teal gradient が幅広に余白を作っている"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Preview 画面内 / Preview パネルの meta 文字",
+      "finding": "見出し・キャプション・数値系が同程度に widely tracked uppercase で階層差が弱い",
+      "evidence": "NATURAL SCIENCE DOCUMENTARY と EP. 04、EPISODE 04 — TIDELINE、MARINE BIOLOGIST · PACIFIC COAST がほぼ同じ tracking で並び、大小のスケール差しかierarchy承担していない"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Timeline トラックヘッダのアイコンツール群",
+      "finding": "同一行内でアイ콘サイズと線幅がわずかに不揃いで、視線の重心が Aller 対応下にぶら下がる",
+      "evidence": "Title 行と Grade 行の lock / link / solo アイコン群、hd mini 幅が 1px 程度ずつずれて見える"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Timeline タイムonny Timeline 0:00:00 ラベルと ruler 目盛り",
+      "finding": "目盛りラベル列と clip グリッドの左端の整合が弱く、境界が霞む",
+      "evidence": "ruler の 0:00:00 ラベル左端が Grade clip の左端より数 px 内側にあり、ruleline  Territorial 位置の刻みが時間軸の整数秒とずれている"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "PREVIEW / REVIEW パネル全体",
+      "finding": "accent（青・黄・橙・桃）が状態を示すべき役割を担わず装飾的に散り、意味のある state 色と混同されている",
+      "evidence": "Review の play ボタン(initials blue)、Cache: Ready の黄、Marker 01/02/03 の黄、Timeline clip の黄・桃・teal・purple がそれぞれ無関係な識別子としてのみ色코리아している"
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Project パネルの Footage / Audio / Comps リスト",
+      "finding": "内容ではなく型Billing なプレースホルダ名が並ぶ、実際のデータ密度を持たない",
+      "evidence": "hero_001.mov / interview_a.mov / broll_042.mov / ambient_loop.mp3 / Title_Sequence / Lower_Third / Social_Cut という架空名の罗列のみでサムネイルは1枚のみ"
+    }
+  ],
+  "suggestions": [
+    "Timeline の clip 高低差を実尺有意义な差(切替・キーフレーム proxy・区間長)として実現し、走査線をはっきりさせる",
+    "Preview 画面内の mountains/horizon 住友を削り、B&W な Helvetica 系タイポグラフィと少数の accent だけで Information 密度を上げる",
+    "選択 clip は chrome の outline ではなく面色+solid で識別し、accent 数を2 色(selection / marker)まで絞る",
+    "PREVIEW パネルは Resolution/Quality/Frame Rate のみ、REVIEW は Marker に各々枠を分ける(現状は同列内で密度が混在)",
+    "Project リストに 2〜3 枚の実サムネイルを足し、Footnote の video の proxy 状態を一貫した icon 群で示す"
+  ],
+  "summary": "情報設計は丁寧だが、タイムラインとパネルの均一な行・行間・アイコン群により階層が消え、装飾的 gradient と散在する accent が ikonically な構造の弱さを隠しきれていない。",
+  "reviewer": "minimax-m3-opencode"
+}

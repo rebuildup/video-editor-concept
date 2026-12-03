@@ -1,0 +1,43 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "viewer canvas — title card typography",
+      "finding": "The lower-third block mixes two unrelated typographic systems with no shared baseline logic, and the small caps-tracked labels sit optically lower than the name above them.",
+      "evidence": "\"Dr. Amara Reyes\" is set in a heavier grotesque with tight tracking while the role line \"Marine biologist · Pacific coast\" is set much smaller in wide-tracked uppercase, its baseline visibly offset from the accent bar that begins at the name's cap height."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "right panel — EFFECT CONTROLS / SOURCE TEXT section",
+      "finding": "Every numeric field in the transform stack carries the same visual weight and the same right-aligned column, so the editable values carry no stronger emphasis than their labels.",
+      "evidence": "Anchor Point, Position, Scale, Rotation, Opacity, Parent rows all render with identically weighted label/field pairs and the same boxed numeric columns, and the Text/Font/Size/Fill rows beneath are grouped by the same hairline separators with no weight differentiation."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "graph editor — left value legend",
+      "finding": "The graph legend entries are not baseline-aligned with the graph gridlines they annotate, so the legend floats as an unrelated stack instead of reading as row keys.",
+      "evidence": "\"Scale 110%\", \"Position X 960px\", \"Position Y 540px\" and \"Opacity 100%\" sit at uneven vertical intervals above the y-axis while the plotted value points land on gridlines that do not correspond to those legend rows."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "top-left toolbar and left panel dividers",
+      "finding": "Hairline rules are used where spacing and surface change would carry the separation, and the separators do not align to a common grid, producing a subtly ragged set of edges.",
+      "evidence": "Faint vertical rules at roughly x=47 and x=240 split the toolbar icons and project browser without aligning to the column edges of the panel below, where section headers (Footage, Audio, Comps) are instead separated by chevrons."
+    }
+  ],
+  "suggestions": [
+    "Give the viewer title card one typographic family with a deliberate two-weight hierarchy so the name and role read as one object rather than two pasted text elements.",
+    "Let the selected keyframe (Scale 110%) and the playhead-adjacent value carry more weight than static legend rows so the graph has a scanning path.",
+    "Align the graph legend rows to the y-axis gridlines they correspond to, or move them into the axis gutter as tick labels.",
+    "Reduce hairlines in the left panel and use background value steps plus indentation to express grouping and hierarchy.",
+    "The orange playhead-adjacent circle marker in the canvas is the only warm accent on a cool-neutral palette; if it encodes a state, make sure the same accent is used consistently in the graph editor, otherwise it reads as decoration."
+  ],
+  "summary": "A credible, dense pro-editing layout with disciplined dark chrome and no marketing-page slop; remaining issues are minor typographic, alignment, and hairline-rationalization details rather than structural failures.",
+  "reviewer": "minimax-m3-opencode"
+}

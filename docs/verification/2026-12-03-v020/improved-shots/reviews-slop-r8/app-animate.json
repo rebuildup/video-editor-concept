@@ -1,0 +1,58 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Viewer / title card in canvas (center)",
+      "finding": "Eyebrow line \"NATURAL SCIENCE DOCUMENTARY\" is letter-spaced and uppercase like a generic SaaS kicker, and sits at a nearly identical tracked width to the episode label below it, so the two tracked labels read as one repeated style rather than a hierarchy.",
+      "evidence": "Two horizontally tracked uppercase strings (\"NATURAL SCIENCE DOCUMENTARY\" and \"EPISODE 04 — TIDELINE\") both in wide tracking and small caps size, with the second spanning a similar optical width to the first."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Effect Controls panel, right side",
+      "finding": "The right panel presents an exhaustive, perfectly filled parameter list with no empty/disabled state, which makes the panel read as a generated settings dump rather than a designed control surface.",
+      "evidence": "TRANSFORM shows Anchor Point, Position, Scale, Rotation, Opacity, Parent, all populated with values (X 960 Y 540, 110%, 100%, \"Null — TitleRig\") on evenly spaced rows with identical label/field weight."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Graph editor keyframe legend (left, lower panel)",
+      "finding": "The legend entries are left-aligned to their own markers but the marker squares sit at inconsistent x-offsets, so the list edge is ragged instead of hanging-indented to a common text column.",
+      "evidence": "\"Scale 110%\", \"Position X 960px\", \"Position Y 540px\", \"Opacity 100%\" — each small square marker is drawn immediately before its text with varying left margins, and the selected \"Scale 110%\" item is boxed in a pill that extends past the others' left edge."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Top-left toolbar (row of ~10 tool buttons)",
+      "finding": "The toolbar icons are drawn at visibly different optical weights and sizes — a solid filled blue play/triangle glyph sits among thin 1px outline glyphs, and one separator-divider-like element is mixed in — so the row lacks a consistent icon system.",
+      "evidence": "Row 2 shows a filled blue square-with-triangle icon at position ~3 next to thin stroked icons; a vertical divider appears between glyph groups without consistent spacing."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Viewer canvas / Program panel",
+      "finding": "The program viewer uses a flat near-black surround with no tonal distinction from the timeline and inspector panels, so the three major panes read as one undifferentiated dark sheet rather than a stage framed by chrome.",
+      "evidence": "The canvas surround (#0e1114-ish) is visually the same value as the project panel, graph editor background, and Effect Controls background, with only hairline separators defining the boundaries."
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "Graph editor value pill (top-center of graph)",
+      "finding": "A floating rounded tooltip pill duplicates the already-selected \"Scale 110%\" legend entry, adding a decorative overlay that repeats existing information.",
+      "evidence": "Dark rounded label \"0:00:01:20 Scale 110%\" floats over the curve while the same \"Scale 110%\" is already shown as the selected item in the left legend."
+    }
+  ],
+  "suggestions": [
+    "Differentiate the program stage from the surrounding panels (slightly lighter canvas surround or a true inner frame) so the viewer reads as a lit stage.",
+    "Vary tracking and case between the eyebrow and the episode line (e.g. keep the kicker tracked and set the episode line in sentence case at normal tracking) to establish a type hierarchy.",
+    "Left-hang the graph legend to a fixed text column and let only the marker squares vary.",
+    "Show at least one inactive or disabled parameter row (or an unselected state) in Effect Controls so the panel does not read as a uniformly filled dump.",
+    "Standardize toolbar glyph weight to a single stroke weight and reserve solid fill for the active state only.",
+    "Drop the floating graph tooltip, or move the timecode read-out into the graph header rather than over the curve."
+  ],
+  "summary": "A dense, credible pro-editor UI with strong information design and consistent dark chrome; the remaining issues are minor craft items (repeated tracked type, an over-filled inspector, ragged legend markers, uniform icon weight) rather than visible AI-slop patterns.",
+  "reviewer": "minimax-m3-opencode"
+}

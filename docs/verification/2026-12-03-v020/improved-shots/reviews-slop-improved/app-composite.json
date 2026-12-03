@@ -1,0 +1,33 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "Timeline tracks",
+      "finding": "Track dividers, clip outlines, and inset clip label backgrounds pile up along the same rows. The resulting bands compete with the selected Title clip and its keyframes.",
+      "evidence": "The Title, Lower Third, Map Route, and Mask_Path rows each show a full-width divider, a bordered duration bar, and a dark block behind the clip name."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Timeline switch columns",
+      "finding": "The switch icons shift sideways on the selected row, interrupting the vertical columns used to scan layer states.",
+      "evidence": "The eye, circled plus, and lock on the selected Title row sit slightly left of the corresponding icons on Grade and TitleRig."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Project media list",
+      "finding": "Low-contrast metadata is hard to scan at the size shown.",
+      "evidence": "QuickTime and ProRes appear in small, muted gray text against dark row backgrounds, while filenames and durations in the same rows are considerably brighter."
+    }
+  ],
+  "suggestions": [
+    "Let the clip fills define their spans and reserve the strongest outline for the selected clip.",
+    "Keep switch icons on a fixed column grid across selection states and raise the contrast of media format labels."
+  ],
+  "summary": "The composition preview has a clear focal point. The timeline needs a quieter treatment so the selected clip and keyframes are easier to pick out.",
+  "reviewer": "codex-cli"
+}

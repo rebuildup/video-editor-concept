@@ -875,6 +875,8 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - `--bg-app` を面に使う
 - MenuBar・Toolbar・DockArea・(optional)StatusBar で構成する
 - DockArea は Panel を配置する領域で、splitter でサイズを変更できる
+- 装飾枠・機能のない縦罫線を置かない。線は測定可能な境界・状態・操作対象を示す時だけ引く(§5.8)
+- 任意要素の表示切替で行高・列位置・領域幅を変えない。固定 slot の内側で出し入れする(§5.8)
 
 ### 5.2 Workspace Presets
 
@@ -906,7 +908,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 ### 5.4.0 共通前提
 
 - すべての内側余白は `--panel-pad`(8px)、head の水平余白は `--panel-head-pad`(8px) の **1 値だけ**を使う。場面ごとに 6px や 10px を作らない
-- 高さは「役割」で決める。Panel head は 32px、TabStrip は 28px、Toolbar は 40px、Menubar は 28px。**この 4 値は入れ替えない**
+- 高さは「役割」で決める。Panel head / TabStrip / Toolbar / Menubar は `--panel-head-h` / `--tabstrip-h` / `--toolbar-h` / `--menubar-h` の token に従う。current は density 差分として `--menubar-h: 26px` / `--toolbar-h: 32px` を使い、variant は同じ役割 token を上書きできる。**役割どうしの高さを入れ替えない**
 - 幅を持つ列(値列・affix 列)は `token` 側で 1 回だけ決め、全行が同じ x に揃う。行ごとに `width` を上書きしない
 - 1 画面・1 パネル内で、同じ役割の要素は同じ高さ・同じ余白・同じ境界を持つ。差異は「意味の差」にのみ許す
 
@@ -1014,6 +1016,40 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 | Viewer + Artwork | comp の内側に焼き込む情報は、**作品に属する情報だけ**にする。timecode や解像度は viewer の chrome の領域で、作品には入れない(どちらが現在の状態か曖昧になる) |
 | Panel + PropertyRow | Section の内側に置く PropertyRow と Section の外側に置く単独 PropertyRow は同じ余白を持つ(`--panel-pad`)。両者が同じ段落で並んでも段差が出ない |
 
+### 5.8 装飾枠・構造線・任意要素の占有規則
+
+見た目の「区切り」と「構造の境界」を分ける。装飾は情報を増やさず、線を増やすほど階層は読みにくくなる。
+
+- **縦の hairline は測定可能な境界だけに使う**。許可するのは、列境界(`.tl-head` / `.tl-corner` の `border-right`、`.splitter`、`.idx-side`)、時間軸の目盛・境界(`.tl-ticks .tick`、`.g-time-tick`、`.g-val-tick`、`.workarea`、`.playhead`、`.snap-guide`、`.g-bound`)、制御面の内側境界(`.toolgroup`、`.pv-vec .pv-v`)に限る。これらは位置・時刻・操作対象を断定する
+- **内容や状態を持たない 1px の縦線・枠は禁止**。操作群の前後だけを区切る `::before` / `.g-sep` / `.opsep` / `.iods` の `border-left`、値 readout の左 `border-left`、tab の右 `border-right`、seg 内部の `border-left` は装飾である。group 分けは余白・面・radius で示し、線は「どこまでが同じ列・時刻・操作か」を断定するときだけ引く
+- **任意要素は固定 slot の内側で出し入れする**。表示 toggle・検索・sort・列選択・keyframe 状態・section 展開は、既存の行高・列 x・panel 幅・head/track 対応を変えない。幅が要る列は常時確保するか、領域全体の layout mode として明示的に切り替える。URL param で `--head-w` のような列幅が暗黙に変わる再配置は禁止
+- **current の timeline head 幅は optional column の有無で変えない**。ops / xops / iods は固定幅の slot として扱い、非表示時も列位置を保つ。幅を返す場合は timeline 全体の layout mode として別契約にする
+- **四辺を閉じる枠は操作面と媒体に限る**。button / input / select / menu / popover / dialog / tooltip / checkbox / switch / slider / swatch / thumbnail / specimen / layer bar / graph keyframe marker / viewer chrome(timecode・resolution・state・transport)・計測プレート(scope plot・graph readout)のように、押せる・選べる・時間範囲・計測対象を持つ対象は四辺の枠や内側輪郭を持てる。readout・section・group の面・選択状態・tab は四辺枠で囲まず、面 + radius + 余白 + 内側リング(inset ring)で関係を示す。`.p-value` の静止状態は枠も面も持たず、編集可能な値だけが hover / focus または `.pv-e` / `.pv-v` の内側リングで操作面を示す
+- **PropertyRow の任意要素は固定 slot の内側に置く**。affix は 16px の 3 状態 slot(空白 / keyable diamond / keyed icon)で、値セルは型 modifier(`pv-num` / `pv-choice` / `pv-text` / `pv-color` / `pv-vec` / `pv-read`)が内側 affordance(unit・編集面・軸 label・link・swatch・hex・eyedrop・chevron・mini slider)を収める。これらの出し入れで行高・label の左端・affix 列・値の右端を動かさない。`pv-read` は編集 affordance を一切持たない。`.pg-rows` の subgrid 列系が inspector の共有列で、`.ppair` の各 cell も label → affix → value の順を保つ
+- 選択・tab・inspector 値は §1.16 の面 + 輪郭の言語を使い、左端ラインや下線 accent で代替しない
+
+### 5.8.1 造形品質(AI Slop)の判定基準
+
+§5.8 は機械的に検査できる契約を定める。ここでは rendered 画像を独立に評価したときに抽出された「AI 生成 UI に典型的な造形の失敗」を、再発しない規則として正本化する。判定基準の詳細は `scripts/quality/ai-slop-spec.md`、v0.1.0 全画像の評価結果は `docs/verification/2026-12-03-v020/v010-shots/reviews-slop/` にある。
+
+- **識別子としてのメディアは構図で差をつける**。thumbnail・filmstrip・scope trace のような生成メディアは、palette 違いの同一構図では clip・信号を識別できない。footage は ridge(風景)/ studio(室内)/ forest(林間)で horizon・光源・シルエットをすべて変え、scope trace は決定的な高周波 noise を持つ実測らしい波形にする
+- **catalog の specimen は内容高を持つ**。`.cat-grid` は `align-items: start` とし、高さの違う標本に同じ footprint を強制しない。疎な例が空白を抱え、密な例の階層が flatten される均一カード化を避ける
+- **specimen の境界は surface の段差で示す**。全標本に同じ四辺罫線を引くと「枠の中の枠」になり、小さな操作子まで panel と同じ視覚重量を持つ。`.cat .specimen` は `bg-raised` + radius + 余白で境界を作り、外周線を持たない
+- **列見出し・状態表示は読み取りに必要なコントラストを確保する**。timeline の `.tl-colhead .cg` のような走査用ラベルは `ink-secondary` 以上とし、tertiary に落とさない
+- **装飾 gradient は情報を運ばない限り使わない**。layer bar の label scrim のように可読性のための局所的な処理は許可するが、bar 全体を彩る gradient は分類色の tint 面(§5.8)で代替する
+- **文章の wrap は balance させる**。見出しが phrase の途中で折れるのを `text-wrap: balance` で防ぐ
+- **走査対象の文字は tertiary に落とさない**。clip 名・測定値・footer readout のように内容を読むための文字は `ink-primary`、それを補助する数値は `ink-secondary` までとし、`ink-tertiary` は装飾的な副情報に限る
+- **参照データと実コンポーネントを面で区別する**。catalog で token・色・尺度のような測定プレートを並べる区画は `.cat-grid.plates` で specimen を `bg-sunken` に沈め、操作子の標本(`bg-raised`)と figure/ground を分ける
+- **catalog の列数は標本数と内容に合わせる**。標本が少ない区画を 4 列 grid に置くと関連する標本が離れて見え、`cols-2` のように行を埋める列数を選ぶ。逆に参照表が主内容の区画は 4 分割をやめて内容の幅を取る
+- **固定個数の見本集合は列数を固定する**。`auto-fill` に任せると端数が次の段へ 1 個だけ落ち、palette の末尾が孤立した「迷子の swatch」になる。色数が決まっている集合は `sw6`/`sw8` のように列数を明示する
+- **既定の開場面は accent で識別する**。同じ面への入口が複数ある一覧(index の workspace 切替)では、既定の 1 つだけを `accent` で示し、残りは `ink-primary` に留める
+- **生成メディアの空・光は作品の grade として設計する**。title card の空を紫→橙の滑らかな ramp で塗ると「AI の gradient mesh」に見える。作品の色設計(teal-ink の空・低彩度の稜線・暖色の地平線)として stop を選び、光の強度は被写体より一段弱くする
+- **catalog の長い標本列は小見出しで区切る**。1 つの `cat-grid` に 10 個以上の標本が並ぶと、機能の異なる標本(操作子・一覧・overlay・feedback)が同じ重さで連続し「均質な specimen wall」に見える。`h3.span-all` で意味のある束に分け、見出し自体は小さく保って標本の階層を侵食しない
+- **選択は 1 つの手段で示す**。timeline row の選択を「面の明度 + 2px inset bar + clip の accent border」のように重ねると、選択のためだけのもう 1 枚の枠になる。面(`--bg-selected`)と clip の accent border が意味を担うなら、行端の inset bar は置かない(Solo の `box-shadow` inset のような別機能の手段は対象外)
+- **作品内のタイポグラフィは書体・case・tracking で階層を分ける**。title card の kicker・見出し・byline をすべて uppercase + 広い letter-spacing にすると、サイズ差だけが階層の手がかりになり「機械的に tracking した文字の反復」に見える。役割の違う行は mono / sentence case / 通常 tracking へ振り分ける
+- **作品内の記号は被写体の文脈に接地させる**。空の中央に浮く円環は reticle・target marker と読まれ「目的不明の装飾」になる。太陽・月のような図版の記号は地平線・稜線など被写体の構造に接する位置へ置き、奥行きは輪郭線の反復ではなく面(霞の斜面)と線(彫り線)の役割分担で作る
+- **入口ページの hero headline は type scale の上限を超えてよい**。index の h2 を scale 最大値に留めると artwork・本文・補足 rail と同じ視覚重みに flatten される。主張の大きさが役割である箇所では scale 外のサイズを取り、focal を 1 つ作る
+
 ## 5.5 視覚品質の検証経路
 
 DOM 幾何の測定だけでは視覚品質は判定できない。本 project の visual-review は次の 3 段構えで、**いずれも quota に依存しない経路**を正とする。
@@ -1039,6 +1075,10 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 - 不透明な comp の外側に checkerboard がない
 - graph editor が対象プロパティと両軸のラベル・目盛を持つ
 - 同じ列の 2 つの TabStrip が同じ名前の tab を持たない(`tab-unique`)
+- current で装飾用の縦罫線・枠が描かれない(`decorative-lines`。既知の装飾 hook に加え、機能 allowlist にない細い縦線を DOM 全体から検出する)
+- current で操作面・媒体・選択面の allowlist にない要素へ四辺を閉じる枠が描かれない(`decorative-frames`)
+- `pv-read` が編集 affordance(contenteditable・`.editable`・入力面・chevron・eyedrop・slider・link)を持たない(`pv-read`)
+- current で timeline の optional column 表示切替が head 幅・行高・head/track 対応を変えない(`optional-geometry`)
 
 この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。
 

@@ -11,10 +11,11 @@
  * geometry check is a precondition for visual review, not a substitute.
  *
  * Usage:
- *   bun scripts/quality/geometry-check.mts [--port 8471] [--root mockups]
+ *   bun scripts/quality/geometry-check.mts [--port 8471] [--root mockups] [--facts out.json]
  */
 
 import { chromium } from "playwright";
+import { writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -25,6 +26,7 @@ const opt = (name: string, fallback: string) => {
 const PORT = opt("port", "8471");
 const ROOT = opt("root", "mockups");
 const VARIANT = opt("variant", "");
+const FACTS = opt("facts", "");
 const BASE = `http://localhost:${PORT}`;
 /* §1.16 の視覚言語は current だけに適用される。旧 variant は
    §1.15 時点の構造を再現するため、契約も variant で分岐する */
@@ -50,6 +52,7 @@ const NON_KEYABLE_LABELS = new Set([
 type Expect = {
   tag?: string; layer?: string; vsel?: number;
   graphScoped?: boolean; closed?: string[]; open?: string[];
+  catalog?: boolean;
 };
 
 const check = async (url: string, stage: string, expect: Expect = {}) => {
@@ -82,11 +85,16 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       };
     });
 
-    /* ruler: x of every major tick, and the label it carries */
-    const ruler = [...document.querySelectorAll(".tl-ticks .tick")].map((el) => {
+    /* ruler: x of every major tick, and the label it carries.
+       catalog は複数の timeline specimen を持つため、tick は
+       .tl-ticks ごとの独立した時間軸としてグループ化する */
+    const tickOf = (el: Element) => {
       const r = el.getBoundingClientRect();
       return { x: +r.x.toFixed(2), major: el.classList.contains("major"), label: el.querySelector("span")?.textContent ?? null };
-    });
+    };
+    const rulerGroups = [...document.querySelectorAll(".tl-ticks")].map((t) =>
+      [...t.querySelectorAll(".tick")].map(tickOf));
+    const ruler = rulerGroups.flat();
 
     /* property rows: units are .prop rows; a .ppair expands into its
        .ppc cells so each cell is checked like a normal row. */
@@ -100,9 +108,14 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
        使う。パネル全体を 1 列に固定するのではなく、同じ操作面の
        内部で値が揃うことを検査する */
     const gridIdx = [...document.querySelectorAll(".pg-rows")];
+    const specIdx = [...document.querySelectorAll(".spec, .specimen")];
     const grpOf = (el: Element) => {
       const g = el.closest(".pg-rows");
       if (g) return `grid:${gridIdx.indexOf(g)}`;
+      /* catalog の specimen は独立した操作面。section/panel 単位で
+         まとめると別 specimen の値列が混ざる */
+      const sp = el.closest(".spec, .specimen");
+      if (sp) return `spec:${specIdx.indexOf(sp)}`;
       const s = el.closest(".section");
       if (s) return `section:${s.querySelector(".s-head .title")?.textContent?.trim() ?? ""}`;
       const p = el.closest(".panel, .right, .center");
@@ -177,10 +190,124 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       return { padLeft: cs.paddingLeft, padRight: cs.paddingRight };
     });
 
+    /* §5.8 decorative-lines: current bans decorative vertical rules. Check the
+       known decorative hooks directly, then scan for any thin painted vertical
+       rule that is not on the functional allowlist. */
+    const decorativeLines: string[] = [];
+    const pushLine = (label: string) => {
+      if (!decorativeLines.includes(label)) decorativeLines.push(label);
+    };
+    const bannedVertical: [string, string][] = [
+      [".tl-row .head .ops::before", "pseudo"],
+      [".tl-row .head .xops::before", "pseudo"],
+      [".tl-row .head .opsep", "el"],
+      [".iods", "el"],
+      [".graph .g-bar .g-sep", "el"],
+      [".graph .g-kf", "el"],
+      [".tabstrip .tab", "el"],
+      [".seg button + button", "el"],
+    ];
+    const px = (v: string) => parseFloat(v) || 0;
+    const transparent = (c: string) => !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
+    const sig = (el: Element, pseudo = "") => {
+      const cls = typeof el.className === "string"
+        ? el.className.trim().split(/\s+/).filter(Boolean).map((c) => `.${c}`).join("")
+        : "";
+      return `${el.tagName.toLowerCase()}${cls}${pseudo}`;
+    };
+    const borderPaint = (cs: CSSStyleDeclaration) =>
+      (px(cs.borderLeftWidth) > 0 && cs.borderLeftStyle !== "none") ||
+      (px(cs.borderRightWidth) > 0 && cs.borderRightStyle !== "none") ||
+      (px(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none") ||
+      (px(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== "none");
+    const THIN_LINE_ALLOW = /(?:^|\s)(?:playhead|snap-guide|tick|g-time-tick|g-val-tick|g-min-tick|g-bound|workarea|splitter|tsep|vrot|tl-nav-[\w-]+)(?=\s|$)/;
+    const allowedThin = (el: Element) =>
+      THIN_LINE_ALLOW.test(typeof el.className === "string" ? el.className : "");
+    for (const [sel, kind] of bannedVertical) {
+      const base = sel.replace(/::(before|after)$/, "");
+      const pseudo = sel.includes("::") ? sel.slice(sel.indexOf("::")) : "";
+      for (const el of document.querySelectorAll(base)) {
+        const cs = kind === "pseudo" ? getComputedStyle(el, pseudo as any) : getComputedStyle(el);
+        const w = px(cs.width), h = px(cs.height);
+        const bw = px(cs.borderLeftWidth), br = px(cs.borderRightWidth);
+        const painted = kind === "pseudo"
+          ? cs.content !== "none" && cs.content !== "normal" &&
+            (((w > 0 && w <= 2) || (bw > 0 && bw <= 2) || (br > 0 && br <= 2)) && h >= 8)
+          : cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0" &&
+            (((bw > 0 && cs.borderLeftStyle !== "none") || (br > 0 && cs.borderRightStyle !== "none")) ||
+             ((w <= 2) && h >= 8 && !transparent(cs.backgroundColor)));
+        if (painted) pushLine(`${kind}:${sig(el, pseudo)}`);
+      }
+    }
+    for (const el of document.querySelectorAll("*")) {
+      const allow = allowedThin(el);
+      const rect = el.getBoundingClientRect();
+      if (!allow && rect.width <= 2 && rect.height >= 8) {
+        const cs = getComputedStyle(el);
+        if (cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0" &&
+            (borderPaint(cs) || !transparent(cs.backgroundColor)))
+          pushLine(`el:${sig(el)}`);
+      }
+      if (allow) continue;
+      for (const pseudo of ["::before", "::after"] as const) {
+        const pcs = getComputedStyle(el, pseudo);
+        if (!pcs.content || pcs.content === "none" || pcs.content === "normal" || pcs.opacity === "0") continue;
+        const w = px(pcs.width), h = px(pcs.height);
+        const bw = px(pcs.borderLeftWidth), br = px(pcs.borderRightWidth);
+        const thin = h >= 8 && ((w > 0 && w <= 2) ||
+          ((bw > 0 && bw <= 2 && pcs.borderLeftStyle !== "none") ||
+           (br > 0 && br <= 2 && pcs.borderRightStyle !== "none")));
+        if (thin && (borderPaint(pcs) || !transparent(pcs.backgroundColor)))
+          pushLine(`pseudo:${sig(el, pseudo)}`);
+      }
+    }
+
+    /* §5.8 decorative-frames: a painted perimeter frame is reserved for
+       bounded controls, media and selection surfaces. Readouts, sections
+       and grouped surfaces convey structure with surface + radius +
+       spacing or an inset ring, never a four-sided hairline. */
+    const decorativeFrames: string[] = [];
+    const FRAME_ALLOW = /(?:^|\s)(?:btn|input|select|seg|toolgroup|kbd|swatch|check|radio|switch|slider|spinner|progress|popover|menu|dialog|tooltip|ctxmenu|gsel|thumb|specimen|layer-bar|tl-nav-[\w-]+|gpt|ghandle|lmark|kfd|trim|workarea|playhead|snap-guide|tick|g-time-tick|g-val-tick|g-min-tick|g-bound|splitter|tsep|vrot|pv-swatch|pv-e|pv-vn|p-stopwatch|pwatch|keyable|tab|scope|cart|vpath|vsel|vroi|roi|frame|viewer|comp|status-dot|label-bar|aid|gc|vh|res|tc|transport|vstate|g-readout|scope-plot|radius-box|slider-track|slider-wrap)(?=\s|$)/;
+    const allowedFrame = (el: Element) =>
+      FRAME_ALLOW.test(typeof el.className === "string" ? el.className : "") ||
+      !!el.closest("button,input,select,textarea,[contenteditable],.editable,.menu,.popover,.dialog");
+    const framePaint = (cs: CSSStyleDeclaration) => {
+      const sides = ["Top", "Right", "Bottom", "Left"] as const;
+      return sides.every((s) =>
+        px(cs[`border${s}Width` as keyof CSSStyleDeclaration] as string) > 0 &&
+        cs[`border${s}Style` as keyof CSSStyleDeclaration] !== "none" &&
+        !transparent(cs[`border${s}Color` as keyof CSSStyleDeclaration] as string));
+    };
+    for (const el of document.querySelectorAll("*")) {
+      if (allowedFrame(el)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") continue;
+      if (framePaint(cs)) { decorativeFrames.push(`el:${sig(el)}`); continue; }
+      for (const pseudo of ["::before", "::after"] as const) {
+        const pcs = getComputedStyle(el, pseudo);
+        if (!pcs.content || pcs.content === "none" || pcs.content === "normal" || pcs.opacity === "0") continue;
+        if (framePaint(pcs)) decorativeFrames.push(`pseudo:${sig(el, pseudo)}`);
+      }
+    }
+
+    /* §5.8 PropertyRow optional elements: pv-read is a display-only
+       value. It must not carry any editing affordance. */
+    const readOnly = [...document.querySelectorAll(".p-value.pv-read")].map((el) => ({
+      label: el.closest(".prop")?.querySelector(".p-label")?.textContent?.trim() ?? "",
+      editable: el.classList.contains("editable"),
+      ce: !!el.querySelector("[contenteditable], .pv-e"),
+      afford: !!el.querySelector(".pslider, .eyedrop, .pv-link, .pv-swatch, svg"),
+    }));
+
     return {
-      head, track, bars, ruler, props, tabs, bodies, strips,
+      head, track, bars, ruler, rulerGroups, props, tabs, bodies, strips,
       doc: { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight },
       graph: box(document.querySelector(".graph")),
+      decorativeLines,
+      decorativeFrames,
+      readOnly,
+      tlHead: box(document.querySelector(".tl-head")),
+      tlCorner: box(document.querySelector(".tl-corner")),
       /* the ruler playhead and the graph playhead must be the same instant,
          so they must land on the same x */
       rulerPlayhead: box(document.querySelector(".tl-ticks .playhead")),
@@ -229,10 +356,13 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       /* §1.16 inspector: 値セルは枠を持たない。編集可能な値だけが
          hover/focus で操作面を持つ */
       valueChrome: [...document.querySelectorAll(".prop .p-value")].slice(0, 20)
-        .map((el) => ({
-          border: getComputedStyle(el).borderTopWidth,
-          bg: getComputedStyle(el).backgroundColor,
-        })),
+        .map((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            border: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].join("/"),
+            bg: cs.backgroundColor,
+          };
+        }),
       /* the viewer timecode must not sit inside the comp artwork */
       tcInsideFrame: (() => {
         const tc = document.querySelector(".viewer .tc");
@@ -319,8 +449,9 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
 
   facts[`${stage}${expect.tag ? `:${expect.tag}` : ""}`] = m;
 
-  /* --- rule: page fits the viewport (no accidental overflow) --- */
-  if (m.doc.scrollW > 1600 || m.doc.scrollH > 900)
+  /* --- rule: page fits the viewport (no accidental overflow) ---
+     catalog は全部品を縦に並べる一覧なので高さ制約の対象外 */
+  if (!expect.catalog && (m.doc.scrollW > 1600 || m.doc.scrollH > 900))
     fail(stage, "viewport-fit", `document scroll ${m.doc.scrollW}x${m.doc.scrollH} exceeds 1600x900`);
 
   /* --- rule: timeline head and track rows align 1:1 --- */
@@ -346,14 +477,17 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       fail(stage, "timeline-bar", `bar centre ${centre} vs row centre ${rowCentre}`);
   }
 
-  /* --- rule: ruler ticks are evenly spaced (one time grid) --- */
-  const majors = m.ruler.filter((r) => r.major);
-  if (majors.length >= 3) {
-    const gaps = majors.slice(1).map((r, i) => +(r.x - majors[i].x).toFixed(2));
-    const min = Math.min(...gaps);
-    const max = Math.max(...gaps);
-    if (max - min > 1)
-      fail(stage, "ruler-grid", `major tick gaps uneven: ${gaps.join(", ")}`);
+  /* --- rule: ruler ticks are evenly spaced (one time grid per
+     .tl-ticks; catalog holds several independent rulers) --- */
+  for (const ticks of m.rulerGroups ?? [m.ruler]) {
+    const majors = ticks.filter((r: any) => r.major);
+    if (majors.length >= 3) {
+      const gaps = majors.slice(1).map((r: any, i: number) => +(r.x - majors[i].x).toFixed(2));
+      const min = Math.min(...gaps);
+      const max = Math.max(...gaps);
+      if (max - min > 1)
+        fail(stage, "ruler-grid", `major tick gaps uneven: ${gaps.join(", ")}`);
+    }
   }
 
   /* --- rule: property values share one trailing edge within each
@@ -496,9 +630,17 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       if (s && !s.open) fail(stage, "ec-disclosure", `"${title}" should be open`);
     }
     for (const v of m.valueChrome) {
-      if (v.border !== "0px")
-        fail(stage, "value-chrome", `value cell still has a border (${v.border})`);
+      if (v.border !== "0px/0px/0px/0px")
+        fail(stage, "value-chrome", `value cell still has a frame (${v.border})`);
     }
+    for (const r of m.readOnly ?? []) {
+      if (r.editable || r.ce || r.afford)
+        fail(stage, "pv-read", `"${r.label}": read-only value carries an editing affordance`);
+    }
+    for (const d of m.decorativeLines ?? [])
+      fail(stage, "decorative-lines", d);
+    for (const d of m.decorativeFrames ?? [])
+      fail(stage, "decorative-frames", d);
   }
 
   /* --- rule: a property row is affix | label | value, always three cells --- */
@@ -593,6 +735,12 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
 for (const stage of ["composite", "animate", "finish", "review"])
   await check(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, stage);
 
+/* §6 component catalog: shared parts must satisfy the same §5.8
+   contracts (frames, decorative lines, PropertyRow optional slots).
+   viewport-fit is skipped because the catalog is a tall index page. */
+if (V3)
+  await check(`${BASE}/system.html${VARIANT ? `?variant=${VARIANT}` : ""}`, "catalog", { catalog: true });
+
 /* §1.16: 選択対象ごとの inspector/overlay/graph/section 契約。
    ?layer= で選択を変え、viewer overlay・EC scope・graph scope・
    keyable affordance・段階展開が同じ対象を指すことを検査する。
@@ -620,7 +768,53 @@ if (V3) {
   }
 }
 
+/* §5.8 optional-geometry: current の timeline optional column は固定 slot。
+   表示 toggle で head 幅・行高・head/track 対応が動かないことを測る。 */
+if (V3) {
+  const measure = async (q: string) => {
+    await page.goto(`${BASE}/app.html?stage=composite${VARIANT ? `&variant=${VARIANT}` : ""}${q}`, { waitUntil: "load" });
+    await page.waitForTimeout(300);
+    return page.evaluate(() => {
+      const box = (el: Element | null) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) };
+      };
+      const rows = (sel: string) => [...document.querySelectorAll(sel)].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { y: +r.y.toFixed(2), h: +r.height.toFixed(2) };
+      });
+      return {
+        headW: box(document.querySelector(".tl-head"))?.w ?? null,
+        cornerW: box(document.querySelector(".tl-corner"))?.w ?? null,
+        head: rows(".tl-head .tl-row"),
+        track: rows(".tl-rows .tl-row"),
+      };
+    });
+  };
+  const base: any = await measure("");
+  for (const q of ["&tlops=0", "&tlxfer=0", "&tliod=0", "&tlops=0&tlxfer=0&tliod=0"]) {
+    const m2: any = await measure(q);
+    const tag = q.replaceAll("&", " ").trim();
+    if (m2.headW !== base.headW || m2.cornerW !== base.cornerW)
+      fail("composite", "optional-geometry", `${tag}: head width ${m2.headW}/${m2.cornerW} vs ${base.headW}/${base.cornerW}`);
+    if (m2.head.length !== base.head.length || m2.track.length !== base.track.length)
+      fail("composite", "optional-geometry", `${tag}: row count ${m2.head.length}/${m2.track.length} vs ${base.head.length}/${base.track.length}`);
+    m2.head.forEach((r: any, i: number) => {
+      const b: any = base.head[i];
+      if (b && (Math.abs(r.y - b.y) > 0.6 || Math.abs(r.h - b.h) > 0.6))
+        fail("composite", "optional-geometry", `${tag}: head row ${i} moved y ${b.y}->${r.y} h ${b.h}->${r.h}`);
+      const bt: any = base.track[i];
+      const rt: any = m2.track[i];
+      if (bt && rt && (Math.abs(rt.y - bt.y) > 0.6 || Math.abs(rt.h - bt.h) > 0.6))
+        fail("composite", "optional-geometry", `${tag}: track row ${i} moved y ${bt.y}->${rt.y} h ${bt.h}->${rt.h}`);
+    });
+  }
+}
+
 await browser.close();
+
+if (FACTS) writeFileSync(FACTS, JSON.stringify(facts, null, 2) + "\n");
 
 /* ---- report ---- */
 const stageSummaries = Object.entries(facts).map(([stage, m]: [string, any]) => ({

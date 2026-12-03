@@ -1,0 +1,34 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "color の無自覚さ",
+      "area": "Timeline clip labels and footer",
+      "finding": "Low-contrast type makes clip names and timing readouts harder to scan in the densest part of the interface.",
+      "evidence": "Grade, Vignette, Mask_Path, and Titles_Seq appear in muted gray against tinted bars. The small frame-render and work-area readouts also sit in subdued gray against the charcoal footer."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Effect Controls panel",
+      "finding": "Stacked separators and inset fields give the property inspector more visual edges than its hierarchy needs.",
+      "evidence": "The Transform, Source Text, Masks, and Effects headers each sit on bounded bands. Inside the expanded sections, rounded property backplates surround individually boxed values."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Timeline switch columns",
+      "finding": "The selected Title row breaks the vertical alignment of shared controls.",
+      "evidence": "The eye, solo, and lock icons in Title sit slightly left of the corresponding icons in TitleRig above and Lower Third below."
+    }
+  ],
+  "suggestions": [
+    "Raise the contrast of clip names and timing readouts while keeping supplemental metadata subdued.",
+    "Use spacing and subtle surface changes to group inspector properties, and keep field boundaries where they signal editability.",
+    "Keep timeline switches on fixed column centers across selection states."
+  ],
+  "summary": "The composition preview has a clear focal point, and the selected layer is easy to locate. Faint timeline labels, layered inspector borders, and a small switch-column shift reduce the precision of the surrounding controls.",
+  "reviewer": "codex-cli"
+}

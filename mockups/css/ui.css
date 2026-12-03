@@ -447,7 +447,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    10 個のアイコンが並ぶだけで種別が読めない状態を解消する。 */
 .tl-colhead { display: flex; align-items: flex-end; height: 100%; padding: 0 var(--space-1) 2px; }
 .tl-colhead .cg { font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-tertiary); letter-spacing: .03em; }
+  color: var(--ink-secondary); letter-spacing: .03em; }
 /* 幅は実測した ops(120px)/xops(77px)に合わせる。ラベルの右端を
    各アイコン群の右端へ揃え、どの見出しがどの列か読めるようにする。 */
 .tl-colhead .cg-ops { margin-left: auto; width: 120px; text-align: right; }
@@ -482,7 +482,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    高さを footer 分だけ削っても行モデルを崩さない。 */
 .tl-foot { display: flex; align-items: center; gap: var(--space-3); height: 22px; flex: none;
   padding: 0 var(--space-2); border-top: 1px solid var(--line-hairline); background: var(--bg-sunken); }
-.tl-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+.tl-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
   font-variant-numeric: tabular-nums; }
 .tl-foot .spacer { flex: 1; }
 .tl-head { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline);
@@ -541,10 +541,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    hit 領域を 16px 角に取り、glyph は 12px で判読性を確保する
    (14px cell / 11px glyph では小さすぎて列の区別が読めなかった)。 */
 .tl-row .head .opcol { width: 16px; height: 16px; display: inline-flex; align-items: center;
-  justify-content: center; color: var(--ink-tertiary); border-radius: 3px;
+  justify-content: center; color: var(--ink-secondary); border-radius: 3px;
   transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .tl-row .head .opcol:hover { background: var(--bg-hover); color: var(--ink-primary); }
-.tl-row .head .opcol.on { color: var(--accent); }
+.tl-row .head .opcol.on { color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .tl-row .head .opcol[data-solo-layer] { cursor: pointer; }
 .tl-row .head .opcol.muted { opacity: .55; }
 .tl-row .head .opcol svg { width: 12px; height: 12px; }
@@ -577,9 +578,9 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .tl-row.solo-muted .head:hover, .tl-row.solo-muted .track:hover { opacity: .62; }
 .tl-row.soloed .head { box-shadow: inset 2px 0 0 var(--accent); }
 .tl-row.selected .head, .tl-row.selected .track { background: var(--selected-bg); }
-.tl-row.selected .head::before, .tl-row.selected .track::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
-  background: var(--selected-bar); }
+/* 選択の意味は row 面と clip の accent border が既に担う。
+   head/track 両方に 2px の inset bar を重ねると「選択のための
+   もう 1 枚の枠」になるため置かない(ai-slop-spec: 多重枠) */
 /* layer bar は「行高より薄く、label color で塗る」。
    Cavalry の Time Editor が layer bar に label colour を継承するのと同じ考え方で、
    未選択の layer でも「ここが素材である」ことが読めるようにする。
@@ -588,7 +589,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 .layer-bar { position: absolute; top: 50%; transform: translateY(-50%);
   height: var(--tl-bar-h-graphic);
   background: color-mix(in srgb, var(--lb, var(--accent)) 26%, var(--bg-raised));
-  border: 1px solid color-mix(in srgb, var(--lb, var(--accent)) 38%, transparent);
+  /* 非選択 bar の輪郭は fill の色差だけに任せる。全 clip に同じ
+     枠を引くと「枠の中の枠」になり、選択との階層差が消える
+     (ai-slop-spec: hairline box / 選択階層)。輪郭は selected の
+     accent border が担う */
+  border: 1px solid transparent;
   border-radius: 3px; display: flex; align-items: center; overflow: hidden; }
 .layer-bar.video { height: var(--tl-bar-h-video); }
 .layer-bar.audio { height: var(--tl-bar-h-audio); }
@@ -605,14 +610,16 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
    video の filmstrip・audio の waveform が下を走るので、文字の背後に
    panel 色の薄い下地を敷いて可読性を確保する。 */
 .layer-bar .bar-label { position: absolute; left: var(--space-2); top: 0; bottom: 0;
-  display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-secondary);
+  display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-primary);
   padding: 0 var(--space-1); margin-left: calc(-1 * var(--space-1));
-  background: linear-gradient(90deg, color-mix(in srgb, var(--bg-panel) 88%, transparent) 0%,
-    color-mix(in srgb, var(--bg-panel) 88%, transparent) 86%, transparent 100%);
-  /* 幅を bar に対する割合で止めないと、短い bar で label が
-     bar の外へ伸びて scrim の fade が文字の途中に来る */
   max-width: 60%;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+/* scrim は映像・音声の下地(filmstrip / waveform)の上だけに敷く。
+   単色 tint の graphic bar では文字が直接読め、下地を置くと
+   「ラベルのための箱」が clip の内側にもう 1 枚増える */
+.layer-bar.video .bar-label, .layer-bar.audio .bar-label {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg-panel) 88%, transparent) 0%,
+    color-mix(in srgb, var(--bg-panel) 88%, transparent) 86%, transparent 100%); }
 .layer-bar.selected .bar-label { color: var(--ink-primary); }
 /* audio bar は waveform の明るい stroke が下を走るため、label の下地を
    一段厚くしてコントラストを確保する。 */
@@ -621,7 +628,7 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 
 /* video レイヤーの bar は frame の連なりで中身を示す */
 .layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }
-.layer-bar .filmstrip span { flex: 1; min-width: 0; border-right: 1px solid rgba(0,0,0,.35); }
+.layer-bar .filmstrip span { flex: 1; min-width: 0; border-right: 1px solid rgba(0,0,0,.18); }
 
 /* keyframe diamond は layer の分類色(--lb)を継承し、bar↔keyframe の
    対応を色で保つ。選択された keyframe だけ accent に変わる。
@@ -767,14 +774,14 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
   background: var(--line-hairline); pointer-events: none; }
 .graph .g-val-tick span { position: absolute; right: calc(100% + var(--space-2)); top: -7px;
   font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+  color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 /* 時刻目盛: 線は plot の高さを Filling 目盛ラベルは plot の内側の下に置く。
    ルーラーの 1 秒 major と一致する位置(0/25/50/75%)に打つ。 */
 .graph .g-time-tick { position: absolute; top: 0; bottom: 14px; width: 1px;
   background: var(--line-hairline); pointer-events: none; }
 .graph .g-time-tick span { position: absolute; bottom: -13px; left: 3px; z-index: 3; padding: 0 3px;
   background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+  color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 /* layer in/out marker は graph の time 軸に引く境界線。curve や keyframe とは
    別系統で、対象 layer の有効範囲だけを示す。 */
 .graph .g-bound { position: absolute; top: 0; bottom: 0; width: 0;
@@ -823,17 +830,17 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 /* scope の channel / 単位ラベルは、その軸の端に接して置く。
    隅に孤立させると、どの軸のラベルか読めない。 */
 .scope-axis { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--ink-tertiary); }
+  color: var(--ink-secondary); }
 .scope-axis-x { right: 4px; bottom: 2px; }
 .scope-axis-y { left: 4px; top: 2px; }
 /* 波形 scope の時間軸 */
 .scope-time { position: absolute; left: 0; right: 0; bottom: 0; display: flex;
   justify-content: space-between; padding: 0 3px 1px 22px; font-family: var(--font-mono);
-  font-size: var(--text-2xs); color: var(--ink-tertiary); }
+  font-size: var(--text-2xs); color: var(--ink-secondary); }
 /* 時間目盛も IRE 目盛と同じく背景を持たせ、trace が下を通っても読める */
 .scope-time span { background: var(--bg-sunken); padding: 0 2px; }
 .scope-legend { display: flex; gap: var(--space-2); align-items: center;
-  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
 .scope-legend i { font-style: normal; color: var(--ink-secondary); }
 /* IRE 目盛は plot の左に専用の gutter を取る。plot 領域の内側に
    重ねると trace と数字が混ざって「どちらの軸か」が読めない。 */
@@ -876,7 +883,14 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
   gap: 1px; padding: var(--space-1) 0; }
 .footage.media .fbody .fname { flex: none; }
 .footage.media .fmeta { font-size: var(--text-2xs); color: var(--ink-secondary);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  overflow: hidden; display: flex; align-items: baseline; white-space: nowrap; }
+.footage.media .fmeta .fmeta-txt { overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; min-width: 0; }
+/* duration は meta 行の右端に揃う固定列。tabular-nums で
+   桁の暴れを抑え、asset 間で縦比較できるようにする */
+.footage.media .fmeta .fmeta-dur { flex: none; margin-left: auto;
+  padding-left: var(--space-2); font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums; color: var(--ink-primary); }
 .pcols { color: var(--ink-tertiary); }
 .pcols .fname { font-size: var(--text-2xs); font-weight: 600; color: var(--ink-secondary); }
 /* project panel の列 header は sort control。行の列幅(flex / 固定幅)を
@@ -904,45 +918,71 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 /* ---------- catalog-specific ---------- */
 .cat { padding: var(--space-6) var(--space-8); display: flex; flex-direction: column; gap: var(--space-6); }
 .cat h1 { font-size: var(--text-xl); margin: 0; }
-.cat h2 { font-size: var(--text-lg); margin: 0; padding-bottom: var(--space-2);
+.cat h2 { font-size: var(--text-lg); margin: var(--space-4) 0 0; padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line-hairline); display: flex; align-items: baseline; gap: var(--space-2); }
+.cat h2:first-of-type { margin-top: 0; }
 .cat h2::before { counter-increment: catsec; content: counter(catsec, decimal-leading-zero);
   font-family: var(--font-mono); font-size: var(--text-xs); color: var(--accent); }
 .cat { counter-reset: catsec; }
 .cat h3 { font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); color: var(--ink-primary);
   font-weight: 600; }
+/* grid 内の小見出し。even variant が子の margin を 0 に戻すため、
+   ここで区画の切れ目としての上余白だけを戻す */
+.cat-grid > h3.span-all { margin-top: var(--space-4); }
 .cat .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .cat .col { display: flex; flex-direction: column; gap: var(--space-2); }
-.cat .specimen { background: var(--bg-app); border: 1px solid var(--line-hairline); border-radius: var(--radius-md);
+/* specimen の境界は四辺罫線ではなく surface の段差で示す。
+   全標本に同じ外周線を引くと「枠の中の枠」になり、
+   小さな操作子まで panel と同じ視覚重量を持つ(ai-slop-spec)。 */
+.cat .specimen { background: var(--bg-raised); border: 0; border-radius: var(--radius-sm);
   padding: var(--space-3); }
 .cat .specimen.dark { background: var(--bg-panel); }
+/* 参照データ(色・token・尺度)を並べる区画は specimen を一段沈める。
+   実コンポーネントの標本(raised)と「測定プレート」を面で区別し、
+   catalog 全体が同じ高さのカードに flatten されるのを防ぐ */
+.cat-grid.plates .specimen { background: var(--bg-sunken); }
 .cat .specimen.flush { padding: 0; overflow: hidden; }
-.cat .spec-label { font-size: var(--text-2xs); color: var(--ink-secondary); margin-bottom: var(--space-1);
-  font-family: var(--font-mono); letter-spacing: .02em; }
+.cat .spec-label { font-size: var(--text-2xs); color: var(--ink-primary); font-weight: 600;
+  margin-bottom: var(--space-1); font-family: var(--font-mono); letter-spacing: .02em; }
 /* 同種の操作子を 1 つのまとまりとして折り返し対象にする。
    radio 群が行をまたいで分断されないようにする。 */
 .cat .ctl-group { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: nowrap; }
 .cat .spec { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.cat .spec .specimen { flex: 1; }
+.cat .spec .specimen { flex: none; }
 /* specimen 内の比較軸ラベル。spec-label より一段弱く、行の意味だけを示す */
 .cat .cat-sub { font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); letter-spacing: .02em; }
 /* カタログの並びは明示 grid。multi-column だと段内で下端が揃わず、
-   「同じ行の標本」を縦に比較できない。grid の stretch で行内の
-   card 下端を揃え、余白は specimen 内部が吸収する。 */
+   「同じ行の標本」を縦に比較できない。行内の下端揃えは stretch ではなく
+   各 specimen が内容高を持つ形で実現する — 高さの違う標本に
+   同じ footprint を強制すると疎な例まで空白を抱え、
+   密な例の階層が flatten される(ai-slop-spec: 均一 grid / カード化)。 */
 .cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4); align-items: stretch; grid-auto-flow: dense; }
+  gap: var(--space-4); align-items: start; grid-auto-flow: dense; }
 .cat-grid.wide { grid-template-columns: minmax(0, 1fr); }
 .cat-grid > * { min-width: 0; }
 .cat-grid.wide > *, .cat-grid > .span-all { grid-column: 1 / -1; }
 .cat-grid > .span-all { margin-top: 0; }
 /* 行優先で揃えたい標本群(パネル一覧など)は auto-fill にする */
 .cat-grid.even { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+/* 参照表中心の区画は 2 列。内容の幅を取る specimen に
+   4 分割カードと同じ footprint を強制しない */
+.cat-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cat-grid.even > * { display: block; width: auto; margin: 0; }
 .cat-grid .spec { display: flex; flex-direction: column; }
 @media (max-width: 1280px) { .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px)  { .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px)  { .cat-grid.cols-2 { grid-template-columns: minmax(0, 1fr); } }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-3) var(--space-2); }
+/* 色数が決まっている見本は auto-fill に任せず列数を固定する。
+   auto-fill だと端数が次の段へ 1 個だけ落ちて、palette の
+   末尾が孤立した「迷子の swatch」に見える */
+.swatches.sw6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.swatches.sw8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .swatches.sw6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .swatches.sw8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .swatch-cell { display: flex; flex-direction: column; gap: var(--space-1); align-items: stretch; }
 .swatch-cell .swatch { width: 100%; height: 40px; border-color: var(--line-strong); }
 .swatch-cell .swatch-name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
@@ -956,7 +996,18 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .tok-tiers .tok-head { font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-tertiary); padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--line-hairline); }
-.tok-cell { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+/* token の参照鎖は 3 cell 1 組の banding(下の nth-child)で示す。
+   cell ごとの下罫線は banding と二重になるため引かない —
+   hairline の反復は「意味のない区切り」として読み取られる */
+.tok-cell { display: flex; align-items: center; gap: var(--space-2); min-width: 0;
+  padding: var(--space-1) var(--space-2); }
+/* 参照チェーンは 3 cell 1 組。3 つの tok-head が child 1-3 を
+   占めるため、cell の chain は child 4-6, 10-12, … (6n+4, 6n+5, 6n)
+   に敷く。ずらすと banding が鎖を跨いで浮いて見える */
+.tok-tiers > .tok-cell:nth-child(6n+4),
+.tok-tiers > .tok-cell:nth-child(6n+5),
+.tok-tiers > .tok-cell:nth-child(6n) {
+  background: color-mix(in srgb, var(--bg-hover) 45%, transparent); }
 .tok-cell .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none;
   border: 1px solid var(--line-strong); }
 .tok-cell .tok-name { font-family: var(--font-mono); font-size: var(--text-2xs);
@@ -1406,10 +1457,14 @@ html[data-variant="current"] .footage.media .thumb { width: 40px; height: 24px; 
    26%/38% の淡い tint では暗いまま沈んでいた */
 body.variant-current .layer-bar {
   background: color-mix(in srgb, var(--lb, var(--accent)) 36%, var(--bg-sunken));
-  border-color: color-mix(in srgb, var(--lb, var(--accent)) 58%, transparent);
+  /* 全 clip に同じ色の輪郭を引くと「同じ形・同じ枠の chip の
+     反復」に見える。輪郭は selected の accent border が担い、
+     非選択は面の色差だけで読ませる(ai-slop-spec: 選択階層) */
+  border-color: transparent;
 }
 body.variant-current .layer-bar.selected {
   background: color-mix(in srgb, var(--lb, var(--accent)) 50%, var(--bg-sunken));
+  border-color: var(--accent);
 }
 /* ops 列の分類。状態群(eye/solo/lock/shy)と関係群(parent/matte)の
    間に hairline を置き、適用外の op は na でさらに沈める */
@@ -1737,6 +1792,22 @@ html[data-variant="current"] .tabstrip .tab.active {
 html[data-variant="current"] .tab:focus-visible {
   outline: 1px solid var(--accent); outline-offset: -2px;
 }
+
+/* ---------- 装飾枠・構造線(§5.8) ----------
+   current では group 分けを余白・面で示し、内容を持たない縦罫線を
+   置かない。許可される線は列境界・時刻目盛・playhead/snap/workarea・
+   制御面の内側境界(.toolgroup / .pv-vec)だけである。 */
+html[data-variant="current"] .tl-row .head .ops::before,
+html[data-variant="current"] .tl-row .head .xops::before {
+  content: none;
+}
+html[data-variant="current"] .tl-row .head .opsep { display: none; }
+html[data-variant="current"] .tl-row .head .ops .opsep + .opcol { margin-left: var(--space-1); }
+html[data-variant="current"] .tl-row .head .xops { margin-left: var(--space-1); }
+html[data-variant="current"] .graph .g-bar .g-sep { display: none; }
+html[data-variant="current"] .graph .g-kf { border-left: none; }
+html[data-variant="current"] .tabstrip .tab { border-right: none; }
+html[data-variant="current"] .seg button + button { border-left: none; }
 
 /* timeline の prop row も inspector と同じ 3 状態を共有する。
    keyable(未キー)は細い diamond、keyed は key icon、非対象は空白 */

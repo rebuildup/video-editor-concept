@@ -1,0 +1,66 @@
+{
+  "image": "index",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "hero panel, lower-center of the mountain artwork",
+      "finding": "The mountain artwork uses a single soft amber sun glow plus a mirrored band of duplicated ridge silhouettes, producing a generic 'gradient sunset' stock-illustration effect rather than documentary photography or a real frame.",
+      "evidence": "A symmetric orange radial glow sits behind the peaks at roughly x=560,y=430, and three near-identical layered ridge silhouettes repeat with identical triangular geometry down to y=560."
+    },
+    {
+      "severity": "major",
+      "pattern": "placeholder 感",
+      "area": "hero artwork / cover image",
+      "finding": "The project cover is a vector-style synthetic illustration of mountains with a fake sun, which reads as generated filler imagery rather than a credible frame from a field documentary.",
+      "evidence": "Flat navy polygonal mountains with hard-edged vector ridges and a centered warm glow, captioned 'EPISODE 04 — TIDELINE' and 'Dr. Amara Reyes / MARINE BIOLOGIST · PACIFIC COAST'."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "hero panel, top edge",
+      "finding": "The 'EP. 04' label and its hairline rule are not optically aligned to the panel's left content column, so the label floats detached from the grid established by the title block below.",
+      "evidence": "The short rule and 'EP. 04' sit near x=685–730, whereas the eyebrow 'NATURAL SCIENCE DOCUMENTARY' and the byline bar both start at x=78–80."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "bottom WORKSPACES bar, four workspace cells",
+      "finding": "The chevron affordance and the label/subtitle pair use mismatched visual weights, with the chevron drawn larger and lighter than the text it accompanies.",
+      "evidence": "Each cell (Composite, Animate, Finish, Review) shows a thin '›' chevron on the right that is nearly the same weight as the bold cell title, while the title/subtitle pair carries no consistent divider between the four equal-weight items."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "hero artwork eyebrow and cover metadata",
+      "finding": "Wide letter-spacing with uppercase is applied to nearly every small label (eyebrow, episode line, byline role, bar label), so secondary text all carries the same emphatic tracking instead of a deliberate hierarchy.",
+      "evidence": "'NATURAL SCIENCE DOCUMENTARY', 'EPISODE 04 — TIDELINE', 'MARINE BIOLOGIST · PACIFIC COAST', and 'WORKSPACES' are all tracked-out uppercase, while the adjacent 'EP. 04' uses small tracked caps at a different scale."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "right rail, ABOUT and DOCUMENTS sections",
+      "finding": "Both rail headings use the same muted blue accent as the workspace titles and the 'CONCEPT' label, so the accent no longer signals anything and the rail reads as an undifferentiated list of blue bullet items.",
+      "evidence": "'ABOUT', 'DOCUMENTS', 'Composite', 'Animate', 'Finish', 'Review', and 'CONCEPT' all use the same periwinkle blue; bullets in the rail are also blue, giving the rail a uniform, machine-generated link-list appearance."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "right rail, DOCUMENTS list",
+      "finding": "Every document entry carries the same weight, so a short pointer like '作品紹介' with its 'README.md' parenthetical reads as important as the fully-qualified product-definition path.",
+      "evidence": "Rows 'README.md — 概要手稿を含む', 'docs/concept/vision.md', 'docs/concept/product-definition.md', and 'docs/concept/information-architecture.md' use identical font size, color, and bullet treatment despite differing in specificity."
+    }
+  ],
+  "suggestions": [
+    "Replace the synthetic mountain illustration with a photographic or grainy low-light field frame (tide pool, shoreline, marine biologist at work) so the cover reads as a real episode still rather than vector wallpaper.",
+    "Break the mirrored ridge symmetry in the artwork — vary ridge geometry, scale, and value so the horizon reads as a specific place rather than a gradient illustration.",
+    "Anchor the 'EP. 04' label and its rule to the same left margin as the eyebrow and byline, or move it to the panel's top-right corner where it can align to a clear edge.",
+    "Reduce uppercase tracked letter-spacing on secondary labels and let the hero title, eyebrow, and metadata differ in tracking so hierarchy reads through typography rather than uniform emphasis.",
+    "Reserve the blue accent for interactive or navigational elements and set the rail section headings in a neutral ink; differentiate the bullet marker from the link color.",
+    "Give the DOCUMENTS list a two-level structure — a primary document name and a dimmer monospace path — so scan order is obvious at a glance.",
+    "Unify the chevron stroke weight and size against the workspace title size, and add a subtle selected/hover treatment so the four cells read as one interactive group rather than four static panels."
+  ],
+  "summary": "The layout, typography scale, and information density are genuinely strong for a pro-tool concept, but the hero cover is a symmetric gradient vector illustration that reads as generated filler, and a uniformly blue, uniformly tracked, uniformly weighted label system flattens hierarchy across the screen.",
+  "reviewer": "minimax-m3-opencode"
+}

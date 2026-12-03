@@ -1,0 +1,72 @@
+{
+  "image": "app-finish",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "viewer canvas — title card area (upper-left of preview)",
+      "finding": "The in-canvas title card uses three different all-caps letter-spaced display treatments (kicker \"NATURAL SCIENCE DOCUMENTARY\", huge \"FIELD NOTES\", spaced subtitle \"EPISODE 04 — TIMELINE\", plus spaced \"EP. 04\" top-right), so the composition reads as a stack of generically letter-spaced headings rather than one deliberate typographic system.",
+      "evidence": "\"N A T U R A L  S C I E N C E  D O C U M E N T A R Y\" sits directly above the giant FIELD/NOTES, and \"E P I S O D E   0 4 — T I D E L I N E\" repeats the same tracking treatment, while the tiny monospace \"EP. 04\" is also tracked out — four tracked-out caps lines with no hierarchy in weight."
+    },
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "viewer canvas — title card background",
+      "finding": "The canvas background stacks decorative overlays (layered zigzag mountain-line polylines, a soft radial vignette, a red target ring, a hairline blue rule and a vertical hairline guide) that carry no editing data, and the ring/guide marks read as ornamental styling rather than an editable layer overlay.",
+      "evidence": "Three nested zigzag polylines span the full width behind \"FIELD NOTES\", a faint radial glow sits behind the title, a red circle with a centre dot floats in empty space at right-centre, a short blue horizontal stroke floats at top-left and a thin vertical guide line runs the full canvas height."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "preview panel chrome (top of canvas)",
+      "finding": "Information is boxed by hairline rectangles with divider lines instead of being separated by spacing and surface change, so the panel chrome competes with the artwork.",
+      "evidence": "The \"1920×1080 · 30 fps\" pill and the \"OUTPUT PREVIEW\" pill both sit inside thin outlined rounded rectangles, and the row is closed by a full-width hairline rule directly above the canvas."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "left Project panel — media list",
+      "finding": "Media-list rows mix icon vocabulary and label styling inconsistently: the selected clip uses a wide thumbnail chip while sibling rows use small square icons, and format/technical labels use three different type styles and colours within the same two-line cell.",
+      "evidence": "\"hero_001.mov\" has a landscape thumbnail badge with a white waveform line, \"interview_a.mov\" uses a dark square icon with a person glyph, \"broll_042.mov\" uses a green square badge, and their secondary lines alternate between \"QuickTime …\", \"ProRes · 62…\" and a dimmed \"ProRes · 62…\""
+    },
+    {
+      "severity": "minor",
+      "pattern": "状態色の装飾色混同 / color の無自覚さ",
+      "area": "right Render Queue panel",
+      "finding": "Three different accent colours (green, amber, blue) are used as the row-status colour for Done/Queued/Rendering while a fourth blue is used for the active progress bar, so status colour and brand-accent colour are not separated.",
+      "evidence": "\"Title_Sequence\" has a green dot with the label \"Done\", \"Lower_Third\" has an amber dot with \"Queued\", \"Social_Cut\" has a blue dot with \"Rendering 65%\" and a blue progress bar, and the selected row outline is the same blue."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "left Project panel — Comps list and Footage list",
+      "finding": "All media and comp rows carry near-identical visual weight, so there is no scan path from the currently selected item to the rest of the hierarchy.",
+      "evidence": "Four footage rows and three comp rows all use the same font size, same row height and similar label brightness; the only hierarchy cue is the selected hero_001.mov row's blue left border and brighter thumbnail."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "viewer canvas — title card block",
+      "finding": "The title card's typographic elements are not baseline-aligned to a shared column, leaving the kicker, the title, the episode line and the lower-third credit floating at inconsistent left offsets.",
+      "evidence": "\"NATURAL SCIENCE DOCUMENTARY\" starts at a different x than \"FIELD\", \"EPISODE 04 — TIMELINE\" starts slightly left of \"FIELD\", and the blue lower-third bar with \"Dr. Amara Reyes\" sits on a third offset, left of the title column."
+    },
+    {
+      "severity": "minor",
+      "pattern": "均一 grid / カード化",
+      "area": "SCOPES panel — four scope tiles",
+      "finding": "The four scopes are presented as identically styled panels with a uniform label + value-pair header, flattening the difference between a colour vector scope and a luma waveform.",
+      "evidence": "Vectorscope, Waveform, RGB Parade and Histogram each get the same header block of two monospace key/value strings (\"R · B\", \"luma · IRE\", \"R · G · B\", \"luma · IRE\") and the same bordered plot area, despite plotting wholly different data."
+    }
+  ],
+  "suggestions": [
+    "Reduce the number of letter-spaced all-caps lines in the title card to one tracked kicker and one plain-case episode line, so the display type has room to be the single loudest element.",
+    "Remove or clearly label the red target ring, the floating blue tick and the vertical guide line as overlay/annotation elements, or drop them, so the canvas shows one intentional background system.",
+    "Replace outlined pills around \"1920×1080 · 30 fps\" and \"OUTPUT PREVIEW\" with plain surface/typography so the preview frame's top edge is not a stack of hairlines.",
+    "Unify the media-row icon set to one size and optical weight, and pick one secondary-label style for duration/format across footage and comps rows.",
+    "Separate status colour from accent colour: use a single neutral-plus-status scheme for the render queue (e.g. one accent for the running row only) and keep the remaining status words as text.",
+    "Give the scopes panel differentiated headers — name the plot inside each scope (e.g. \"Y′ / Cb / Cr\") instead of repeating the generic \"R · B\" / \"luma · IRE\" pair — and let the scope bodies keep their own distinct colour and geometry language."
+  ],
+  "summary": "Overall a credible, dense professional NLE layout with strong scope work and believable panel structure, but the canvas title card suffers from stacked tracked-out display typography plus decorative overlays that read as generated styling rather than a designed title system.",
+  "reviewer": "minimax-m3-opencode"
+}

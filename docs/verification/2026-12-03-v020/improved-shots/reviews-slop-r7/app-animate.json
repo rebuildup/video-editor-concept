@@ -1,0 +1,64 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "viewer canvas / lower-third region",
+      "finding": "The lower-third speaker block uses a bright cyan vertical bar plus an uppercase metadata line, a decoration pair that carries no information beyond the text beside it.",
+      "evidence": "A solid cyan rule at the left of 'Dr. Amara Reyes' above 'MARINE BIOLOGIST · PACIFIC COAST' in small tracked-out caps."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "EFFECT CONTROLS panel",
+      "finding": "Several collapsible sections are closed with hairline separators that add rules without creating hierarchy, since grouping is already expressed by spacing and small-caps headers.",
+      "evidence": "Thin horizontal hairlines between the SOURCE TEXT block and 'MASKS' / 'EFFECTS' rows in the right panel."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "viewer title design / Effect Controls 'Text — Title'",
+      "finding": "Tracked-out uppercase is applied to nearly every small label across the interface, so the typographic voice is uniform rather than hierarchical.",
+      "evidence": "'NATURAL SCIENCE DOCUMENTARY', 'EPISODE 04 — TIMELINE', 'MARINE BIOLOGIST · PACIFIC COAST', 'FONT', 'FILL', 'MASKS', 'EFFECTS' all use wide letter-spacing in uppercase."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "left Project panel item rows",
+      "finding": "Small colored status dots are scattered across unrelated media items, adding hue points that carry no legible state meaning.",
+      "evidence": "A green dot on 'hero_001.mov', a yellow/amber dot on 'broll_042.mov', and a yellow vertical rule on the selected Title_Sequence row."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "Graph editor left property list / EFFECT CONTROLS rows",
+      "finding": "Every graph-editor property row and inspector row carries similar visual weight, so the currently active Scale property does not read as more important than the collapsed ones.",
+      "evidence": "'Scale (%)', 'Position X 960px', 'Position Y 540px', 'Opacity 100%' are set in near-identical weight and size."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "left Project panel rows",
+      "finding": "Media type icons (mountain thumbnail, filmstrip, speaker, layer stack) are drawn at visibly different sizes and visual weights for sibling rows.",
+      "evidence": "The 'broll_042.mov' speaker glyph and 'ambient_loop.mp3' speaker glyph differ in size and stroke from the 'Comps' layer icons below them."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "viewer canvas title block",
+      "finding": "The overline rule, the 'NATURAL SCIENCE DOCUMENTARY' line, and the 'FIELD NOTES' headline are left-aligned to slightly different optical edges rather than one axis.",
+      "evidence": "The short accent dash above the overline starts further left than the 'FIELD NOTES' F, and the overline text begins a few pixels right of the headline edge."
+    }
+  ],
+  "suggestions": [
+    "Reduce the number of tracked-out uppercase labels — reserve wide tracking for the single strongest display line and use sentence case for inspector and graph labels so hierarchy comes from weight rather than spacing.",
+    "Drop or rationalize the scattered status dots in the Project panel; if they encode real states, give them a consistent semantic color and make the selected row rely on fill plus one accent rule instead of both.",
+    "Make the graph editor's active property distinguishable by weight or indentation rather than leaving Scale, Position, and Opacity at identical emphasis.",
+    "Align the title block on one left axis: align the overline accent rule, the overline text, and the headline to the same optical edge.",
+    "Normalize the media-type icons in the Project panel to a single optical size and stroke weight."
+  ],
+  "summary": "A dense, credible professional NLE interface with coherent dark-surface hierarchy and real information design; the only weaknesses are the mild uniform tracked-uppercase typography, scattered accent dots, and a few hairline rules used where spacing would do.",
+  "reviewer": "minimax-m3-opencode"
+}

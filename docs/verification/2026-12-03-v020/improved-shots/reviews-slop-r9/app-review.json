@@ -1,0 +1,43 @@
+{
+  "image": "app-review",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "timeline track rows (Grade / Vignette / TitleRig / Title / Lower Third / Map Route / Mask Path / Titles Seq)",
+      "finding": "Nearly every timeline row repeats a full row of ~10 tiny monochrome glyph icons for solo/mute/lock/sync effects, which reads as decorative icon confetti rather than a legible control set.",
+      "evidence": "Each of the 8 rows shows an identical 10-icon strip to the right of the row name (e.g. eye, pin, lock, download, gear, corners, pie icons), all at the same stroke weight and size, creating visual noise without hierarchy."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "track row controls and panel headers",
+      "finding": "Icon glyph weights and sizes vary between clusters — timeline effect icons are hairline-thin while the toolbar transport and project-panel icons are heavier — and icons sit on slightly inconsistent baselines relative to their labels.",
+      "evidence": "Top toolbar icons (pointer, hand, zoom, pen, text) appear noticeably larger and bolder than the tiny row-icon strip below; the 'EP. 04' label in the viewer and the small caps labels ('MARKERS 3', 'WORK AREA') use inconsistent tracking."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "program viewer title card ('FIELD NOTES')",
+      "finding": "The title card uses wide-tracked uppercase micro-labels above and below a heavy condensed headline, a generic modern-motion-graphics type formula with no distinctive typographic identity.",
+      "evidence": "'NATURAL SCIENCE DOCUMENTARY' and 'MARINE BIOLOGIST · PACIFIC COAST' are set in very wide letter-spaced uppercase, bracketing a heavy grotesk 'FIELD NOTES' — the same tracking treatment repeats in 'EP. 04' and 'EPISODE 04 — TIDELINE'."
+    },
+    {
+      "severity": "minor",
+      "pattern": "density の均一さ",
+      "area": "right panel (PREVIEW / REVIEW)",
+      "finding": "The right inspector column presents REVIEW settings, MARKERS list and WORK AREA with equal visual weight and no grouping or scan path, so the actionable marker list competes with static metadata.",
+      "evidence": "'REVIEW', 'MARKERS 3' and 'WORK AREA' headers are identically styled small caps, and rows like 'Resolution / Quality / Frame Rate / Cache' have the same row density as the three marker entries beneath them."
+    }
+  ],
+  "suggestions": [
+    "Reduce the repeated 10-icon effect strip per timeline row to the few controls actually in use, or group them behind a single per-row overflow affordance so the eye can skip to clip names and durations.",
+    "Give the marker list a distinct treatment (taller rows, current-marker emphasis, timecode in the accent color) so it reads as the working surface and the REVIEW settings above it as static context.",
+    "In the title card, vary the tracking per role — keep the heavy headline tight and let one micro-label carry the wide tracking — instead of applying the same letterspaced caps treatment to four different strings.",
+    "Soften or remove the decorative concentric-circle reticle in the upper-right of the viewer frame; it does not align to any content and reads as generic ornament.",
+    "The 'OUTPUT PREVIEW' and 'EC 2 Closed' badges in the viewer corners are visually loud for their informational value; consider reducing them to plain small caps to keep the program frame dominant."
+  ],
+  "summary": "A dense, well-structured professional editor mockup with strong panel hierarchy and credible information design; the only notable craft issues are repetitive uniform icon strips and generic motion-graphics typographic habits.",
+  "reviewer": "minimax-m3-opencode"
+}

@@ -1,0 +1,57 @@
+{
+  "image": "app-finish",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "右側 RENDER QUEUE / OUTPUT MODULE パネルおよび下部 SCOPES パネル",
+      "finding": "各セクション見出しと項目の間に1px水平罫線が入り、意味のない区切り線が多用されている。",
+      "evidence": "RENDER QUEUE の項目間、OUTPUT MODULE の Format/Resolution/Range/Quality/Audio 各行に等間隔の細線が走り、OUTPUT MODULE 見出しにも罫線がある。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "中央プレビュー右上の 「Rendering 65%」 プログレスバーとキュー内ステータスドット",
+      "finding": "進捗バーはグラデーション/発光なしで単色塗りだけだが、キュー項目の左に緑・黄・青の丸い色ドットが並べてあり、状態と装飾の意味境界がぼやけている。",
+      "evidence": "RENDER QUEUE の Title_Sequence(緑)、Lower_Third(黄)、Social_Cut(青)の左端に同径の円形ドットが並び、Done/Queued/Rendering の文字ラベルと二重に状態を伝えている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "プレビュー内タイトルロックアップと左側 프로젝트パネルの階層見出し",
+      "finding": "見出し類に uppercase と広い letter-spacing が，有点/小見出し(EP. 04、NATURAL SCIENCE DOCUMENTARY、EPISODE 04 — TIMELINE)へ機械的に適用されProcTitle 以外の階層差は主にサイズと weight のみ。",
+      "evidence": "NATURAL SCIENCE DOCUMENTARY と EPISODE 04 — TIMELINE は字間を広げた uppercase、Dr. Amara Reyes は通常ケースだが、左パネル見出し PROJECT / Footage / Audio / Comps も全て uppercase + tracking 広めで同一.fc。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "左パネル asset 行の左端アイコンと下部ステータスバー",
+      "finding": "thumb/波形/レイヤーアイコンの視覚重量とサイズTweetが統一されておらず、アイコンとラベル.baseline のずれが散見される。",
+      "evidence": "Audio の ambient_loop.mp3 の波形アイコン、Comps の Title_Sequence/Lower_Third/Social_Cut のレイヤーポップ(?)アイコンで高さと線幅が違い、Constsの small な厳密なグリッドに対して各行アイコンが僅かに中心ずれしている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "状態表現の弱さ",
+      "area": "上部中央のワークスペース切替 (Composite / Animate / Finish / Review) と左パネル選択行",
+      "finding": "選択中ボタンは Finish の淡いテキスト 색으로示されるだけで，明示的な selected state の背景・枠・コントラスト差が小さく，全体が one-state の平坦な印象 given になる。",
+      "evidence": "Finish だけが白系の文字だが Finished の背景・下線・囲みはなく、PROJECT パネルの hero_001.mov 選択行も淡い半透明 row ののみで，他行との差が小さい。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "右側 OUTPUT MODULE の設定リスト",
+      "finding": "5 項目が全て同じ weight と行間で並ぶため、注目すべき項目(例: Resolution や Quality)へのスキャン導線が存在しない。",
+      "evidence": "Format/Resolution/Range/Quality/Audio のラベル・値・行高が均一で、値側の exempt な强调(例: 変更済み値を示す色)が無いため黙って項目の存在だけが残る。"
+    }
+  ],
+  "suggestions": [
+    "RENDER QUEUE / OUTPUT MODULE の区切り線を減らし、section 見出しと項目の間は余白で階層を作る。",
+    "workspace タブ (Composite / Animate / Finish / Review) の選択状態に背景または下線を入れ、Finish だけ文字色が変わる状態を一貫させる。",
+    "OUTPUT MODULE は Resolution/Quality を行間と weight で主役にし、均一なリスト打法をやめる。",
+    "左パネルの comp / asset アイコンを単一の stroke 幅とサイズに統一し、ラベルと baseline を揃える。",
+    "キューの状態ドット色と Restore 点の excerpt など装飾色を分成し、状態色 (緑=Done、黄=Queued) 以外の装飾色を排除する。"
+  ],
+  "summary": "高密度で情報設計は明確だが、罫線による区切り・均一なリスト密度・弱い選択/状態表現が散見され、わずかな AI-slop の平坦さは残るが致命的な問題はない。",
+  "reviewer": "minimax-m3-opencode"
+}
