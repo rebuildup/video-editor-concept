@@ -178,9 +178,12 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     });
 
     /* §5.8 decorative-lines: current bans decorative vertical rules. Check the
-       known decorative hooks directly; functional lines (ticks, playhead,
-       column borders, control surfaces) are intentional and not scanned. */
+       known decorative hooks directly, then scan for any thin painted vertical
+       rule that is not on the functional allowlist. */
     const decorativeLines: string[] = [];
+    const pushLine = (label: string) => {
+      if (!decorativeLines.includes(label)) decorativeLines.push(label);
+    };
     const bannedVertical: [string, string][] = [
       [".tl-row .head .ops::before", "pseudo"],
       [".tl-row .head .xops::before", "pseudo"],
@@ -193,6 +196,20 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     ];
     const px = (v: string) => parseFloat(v) || 0;
     const transparent = (c: string) => !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
+    const sig = (el: Element, pseudo = "") => {
+      const cls = typeof el.className === "string"
+        ? el.className.trim().split(/\s+/).filter(Boolean).map((c) => `.${c}`).join("")
+        : "";
+      return `${el.tagName.toLowerCase()}${cls}${pseudo}`;
+    };
+    const borderPaint = (cs: CSSStyleDeclaration) =>
+      (px(cs.borderLeftWidth) > 0 && cs.borderLeftStyle !== "none") ||
+      (px(cs.borderRightWidth) > 0 && cs.borderRightStyle !== "none") ||
+      (px(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none") ||
+      (px(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== "none");
+    const THIN_LINE_ALLOW = /(?:^|\s)(?:playhead|snap-guide|tick|g-time-tick|g-val-tick|g-min-tick|g-bound|workarea|splitter|tsep|vrot|tl-nav-[\w-]+)(?=\s|$)/;
+    const allowedThin = (el: Element) =>
+      THIN_LINE_ALLOW.test(typeof el.className === "string" ? el.className : "");
     for (const [sel, kind] of bannedVertical) {
       const base = sel.replace(/::(before|after)$/, "");
       const pseudo = sel.includes("::") ? sel.slice(sel.indexOf("::")) : "";
@@ -203,10 +220,32 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         const painted = kind === "pseudo"
           ? cs.content !== "none" && cs.content !== "normal" &&
             (((w > 0 && w <= 2) || (bw > 0 && bw <= 2) || (br > 0 && br <= 2)) && h >= 8)
-          : cs.display !== "none" &&
+          : cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0" &&
             (((bw > 0 && cs.borderLeftStyle !== "none") || (br > 0 && cs.borderRightStyle !== "none")) ||
              ((w <= 2) && h >= 8 && !transparent(cs.backgroundColor)));
-        if (painted) decorativeLines.push(`${kind}:${base}${pseudo}`);
+        if (painted) pushLine(`${kind}:${sig(el, pseudo)}`);
+      }
+    }
+    for (const el of document.querySelectorAll("*")) {
+      const allow = allowedThin(el);
+      const rect = el.getBoundingClientRect();
+      if (!allow && rect.width <= 2 && rect.height >= 8) {
+        const cs = getComputedStyle(el);
+        if (cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0" &&
+            (borderPaint(cs) || !transparent(cs.backgroundColor)))
+          pushLine(`el:${sig(el)}`);
+      }
+      if (allow) continue;
+      for (const pseudo of ["::before", "::after"] as const) {
+        const pcs = getComputedStyle(el, pseudo);
+        if (!pcs.content || pcs.content === "none" || pcs.content === "normal" || pcs.opacity === "0") continue;
+        const w = px(pcs.width), h = px(pcs.height);
+        const bw = px(pcs.borderLeftWidth), br = px(pcs.borderRightWidth);
+        const thin = h >= 8 && ((w > 0 && w <= 2) ||
+          ((bw > 0 && bw <= 2 && pcs.borderLeftStyle !== "none") ||
+           (br > 0 && br <= 2 && pcs.borderRightStyle !== "none")));
+        if (thin && (borderPaint(pcs) || !transparent(pcs.backgroundColor)))
+          pushLine(`pseudo:${sig(el, pseudo)}`);
       }
     }
 

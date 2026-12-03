@@ -1051,7 +1051,7 @@ DOM 幾何の測定だけでは視覚品質は判定できない。本 project �
 - 不透明な comp の外側に checkerboard がない
 - graph editor が対象プロパティと両軸のラベル・目盛を持つ
 - 同じ列の 2 つの TabStrip が同じ名前の tab を持たない(`tab-unique`)
-- current で装飾用の縦罫線・枠が描かれない(`decorative-lines`)
+- current で装飾用の縦罫線・枠が描かれない(`decorative-lines`。既知の装飾 hook に加え、機能 allowlist にない細い縦線を DOM 全体から検出する)
 - current で timeline の optional column 表示切替が head 幅・行高・head/track 対応を変えない(`optional-geometry`)
 
 この gate は **視覚品質の合格判定ではない**。通った状態は `unverified` として記録する。
