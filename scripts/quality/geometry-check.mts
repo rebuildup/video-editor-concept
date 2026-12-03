@@ -52,6 +52,7 @@ const NON_KEYABLE_LABELS = new Set([
 type Expect = {
   tag?: string; layer?: string; vsel?: number;
   graphScoped?: boolean; closed?: string[]; open?: string[];
+  catalog?: boolean;
 };
 
 const check = async (url: string, stage: string, expect: Expect = {}) => {
@@ -84,11 +85,16 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       };
     });
 
-    /* ruler: x of every major tick, and the label it carries */
-    const ruler = [...document.querySelectorAll(".tl-ticks .tick")].map((el) => {
+    /* ruler: x of every major tick, and the label it carries.
+       catalog は複数の timeline specimen を持つため、tick は
+       .tl-ticks ごとの独立した時間軸としてグループ化する */
+    const tickOf = (el: Element) => {
       const r = el.getBoundingClientRect();
       return { x: +r.x.toFixed(2), major: el.classList.contains("major"), label: el.querySelector("span")?.textContent ?? null };
-    });
+    };
+    const rulerGroups = [...document.querySelectorAll(".tl-ticks")].map((t) =>
+      [...t.querySelectorAll(".tick")].map(tickOf));
+    const ruler = rulerGroups.flat();
 
     /* property rows: units are .prop rows; a .ppair expands into its
        .ppc cells so each cell is checked like a normal row. */
@@ -102,9 +108,14 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
        使う。パネル全体を 1 列に固定するのではなく、同じ操作面の
        内部で値が揃うことを検査する */
     const gridIdx = [...document.querySelectorAll(".pg-rows")];
+    const specIdx = [...document.querySelectorAll(".spec, .specimen")];
     const grpOf = (el: Element) => {
       const g = el.closest(".pg-rows");
       if (g) return `grid:${gridIdx.indexOf(g)}`;
+      /* catalog の specimen は独立した操作面。section/panel 単位で
+         まとめると別 specimen の値列が混ざる */
+      const sp = el.closest(".spec, .specimen");
+      if (sp) return `spec:${specIdx.indexOf(sp)}`;
       const s = el.closest(".section");
       if (s) return `section:${s.querySelector(".s-head .title")?.textContent?.trim() ?? ""}`;
       const p = el.closest(".panel, .right, .center");
@@ -256,7 +267,7 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
        and grouped surfaces convey structure with surface + radius +
        spacing or an inset ring, never a four-sided hairline. */
     const decorativeFrames: string[] = [];
-    const FRAME_ALLOW = /(?:^|\s)(?:btn|input|select|seg|toolgroup|kbd|swatch|check|radio|switch|slider|spinner|progress|popover|menu|dialog|tooltip|ctxmenu|gsel|thumb|specimen|layer-bar|tl-nav-[\w-]+|gpt|ghandle|lmark|kfd|trim|workarea|playhead|snap-guide|tick|g-time-tick|g-val-tick|g-min-tick|g-bound|splitter|tsep|vrot|pv-swatch|pv-e|pv-vn|p-stopwatch|pwatch|keyable|tab|scope|cart|vpath|vsel|vroi|roi|frame|viewer|comp|status-dot|label-bar|aid|gc|vh|res|tc|transport|vstate|g-readout|scope-plot)(?=\s|$)/;
+    const FRAME_ALLOW = /(?:^|\s)(?:btn|input|select|seg|toolgroup|kbd|swatch|check|radio|switch|slider|spinner|progress|popover|menu|dialog|tooltip|ctxmenu|gsel|thumb|specimen|layer-bar|tl-nav-[\w-]+|gpt|ghandle|lmark|kfd|trim|workarea|playhead|snap-guide|tick|g-time-tick|g-val-tick|g-min-tick|g-bound|splitter|tsep|vrot|pv-swatch|pv-e|pv-vn|p-stopwatch|pwatch|keyable|tab|scope|cart|vpath|vsel|vroi|roi|frame|viewer|comp|status-dot|label-bar|aid|gc|vh|res|tc|transport|vstate|g-readout|scope-plot|radius-box|slider-track|slider-wrap)(?=\s|$)/;
     const allowedFrame = (el: Element) =>
       FRAME_ALLOW.test(typeof el.className === "string" ? el.className : "") ||
       !!el.closest("button,input,select,textarea,[contenteditable],.editable,.menu,.popover,.dialog");
@@ -289,7 +300,7 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     }));
 
     return {
-      head, track, bars, ruler, props, tabs, bodies, strips,
+      head, track, bars, ruler, rulerGroups, props, tabs, bodies, strips,
       doc: { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight },
       graph: box(document.querySelector(".graph")),
       decorativeLines,
@@ -438,8 +449,9 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
 
   facts[`${stage}${expect.tag ? `:${expect.tag}` : ""}`] = m;
 
-  /* --- rule: page fits the viewport (no accidental overflow) --- */
-  if (m.doc.scrollW > 1600 || m.doc.scrollH > 900)
+  /* --- rule: page fits the viewport (no accidental overflow) ---
+     catalog は全部品を縦に並べる一覧なので高さ制約の対象外 */
+  if (!expect.catalog && (m.doc.scrollW > 1600 || m.doc.scrollH > 900))
     fail(stage, "viewport-fit", `document scroll ${m.doc.scrollW}x${m.doc.scrollH} exceeds 1600x900`);
 
   /* --- rule: timeline head and track rows align 1:1 --- */
@@ -465,14 +477,17 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       fail(stage, "timeline-bar", `bar centre ${centre} vs row centre ${rowCentre}`);
   }
 
-  /* --- rule: ruler ticks are evenly spaced (one time grid) --- */
-  const majors = m.ruler.filter((r) => r.major);
-  if (majors.length >= 3) {
-    const gaps = majors.slice(1).map((r, i) => +(r.x - majors[i].x).toFixed(2));
-    const min = Math.min(...gaps);
-    const max = Math.max(...gaps);
-    if (max - min > 1)
-      fail(stage, "ruler-grid", `major tick gaps uneven: ${gaps.join(", ")}`);
+  /* --- rule: ruler ticks are evenly spaced (one time grid per
+     .tl-ticks; catalog holds several independent rulers) --- */
+  for (const ticks of m.rulerGroups ?? [m.ruler]) {
+    const majors = ticks.filter((r: any) => r.major);
+    if (majors.length >= 3) {
+      const gaps = majors.slice(1).map((r: any, i: number) => +(r.x - majors[i].x).toFixed(2));
+      const min = Math.min(...gaps);
+      const max = Math.max(...gaps);
+      if (max - min > 1)
+        fail(stage, "ruler-grid", `major tick gaps uneven: ${gaps.join(", ")}`);
+    }
   }
 
   /* --- rule: property values share one trailing edge within each
@@ -719,6 +734,12 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
 
 for (const stage of ["composite", "animate", "finish", "review"])
   await check(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, stage);
+
+/* §6 component catalog: shared parts must satisfy the same §5.8
+   contracts (frames, decorative lines, PropertyRow optional slots).
+   viewport-fit is skipped because the catalog is a tall index page. */
+if (V3)
+  await check(`${BASE}/system.html${VARIANT ? `?variant=${VARIANT}` : ""}`, "catalog", { catalog: true });
 
 /* §1.16: 選択対象ごとの inspector/overlay/graph/section 契約。
    ?layer= で選択を変え、viewer overlay・EC scope・graph scope・

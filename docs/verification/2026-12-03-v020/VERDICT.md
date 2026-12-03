@@ -34,4 +34,6 @@
 - 検出: `geometry-check.mts` に `decorative-frames`(全要素+pseudo の四辺枠を allowlist 走査)と `pv-read`(read-only 値の編集 affordance 禁止)を追加。`value-chrome` は四辺 border を検査
 - 実測: `geometry-facts.json` を更新。`bun scripts/quality/geometry-check.mts` PASS
 - 欠陥注入: `/tmp/mockups-defect2` で `.section` 四辺枠・`.p-value` 枠復活・`pv-read` への chevron/`editable` 混入を注入し、`defect-frames.txt` が `pv-read` / `decorative-frames` / `value-chrome` を検出することを確認
+- catalog 適用: `geometry-check.mts` が `system.html` を 16 番目の stage `catalog` として検査するよう拡張(`viewport-fit` のみ免除 — catalog は縦積み一覧のため)。ruler は `.tl-ticks` 単位、PropertyRow の整列単位は `.spec/.specimen` を最短の操作面として扱う。current で PASS、defect2 で `catalog` 含む 201 violations を検出(`defect-frames.txt`)
+- 原寸画像比較: `defect-frames/` に 1600x900 / DSF1 の lossless WebP を保存。`defect-app-composite` vs `clean-app-composite`、`defect-system-full` vs `clean-system-full`(catalog の注入は fold 以下のため full-page で比較)
 - ADR-0007: 専用 Skill の代替導入を再評価し、新規導入なし(visual-review は watch、functional-aesthetics-review は未 release、unslop は installable Skill ではない)を記録
