@@ -67,13 +67,13 @@ STRATA の画面は一つのコンポジションと選択状態を共有し、�
 
 ## Explore the concept
 
-静的 HTML/CSS/JavaScript のモックアップをローカルで閲覧できる。
+静的 HTML/CSS/JavaScript のモックアップをローカルで閲覧できる。入口ページから各ワークスペースとコンポーネントカタログ、設計ドキュメントへ辿れるよう、リポジトリのルートでサーバーを立てる。
 
 ```bash
-python3 -m http.server 8000 -d mockups
+python3 -m http.server 8000
 ```
 
-ブラウザーで [localhost:8000](http://localhost:8000/) を開くと、入口ページから各ワークスペースとコンポーネントカタログを確認できる。
+ブラウザーで [localhost:8000/mockups/](http://localhost:8000/mockups/) を開く。`mockups/` だけを serve する場合は `python3 -m http.server 8000 -d mockups` で `localhost:8000/` を開けばよいが、その場合は入口ページの Documents リンクが解決しない。
 
 - [操作デモ](docs/verification/2026-12-02-strata-final/operations.mp4)
 - [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
