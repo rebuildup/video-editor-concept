@@ -1,0 +1,26 @@
+{
+  "image": "app-review.png",
+  "verdict": "approve",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Right panel column, below the Info panel (x≈1300–1600, y≈360–670)",
+      "finding": "The Review preset's right column holds only Preview and Info, and both end around y≈360, leaving roughly 300px of empty panel column with no surface, rule, or content — the column does not read as a deliberate region.",
+      "evidence": "Below the Info rows (Composition / Size / Duration / Frame Rate / Layers, last row at y≈340) the entire right column down to the timeline hairline at y≈675 is flat empty dark background; the same flat void fills the Project panel below 'Social_Cut' (y≈310–650)."
+    },
+    {
+      "severity": "minor",
+      "area": "Timeline track area vs. Info panel row 'Layers' and bottom status bar",
+      "finding": "The composition metadata and the visible layer stack disagree: the Info panel reports 5 layers and the status bar reports 'Selection: Text — Title', but the Review timeline shows only two rows (hero_001, ambient_loop) with no text layer selected.",
+      "evidence": "Info panel value column reads '5' on the Layers row (y≈340); status bar at bottom-right reads 'Selection: Text — Title'; the timeline below y≈700 lists exactly two layer names, 'hero_001' and 'ambient_loop'."
+    }
+  ],
+  "suggestions": [
+    "needs-verification — Timeline playhead: the blue triangular playhead head is clearly visible in the ruler at x≈800, but the vertical line continuing down through the hero_001 bar and the ambient_loop waveform is faint at 1x; I could not confirm the line is continuous across both rows. Worth checking that one accent vertical line is drawn across the full track height and that it lands on the same instant as the '0:00:01:20' timecode (viewer bottom-right and status bar both read 0:00:01:20).",
+    "needs-verification — Toolbar icons: the icon group at x≈80–200 contains a blue-highlighted glyph at x≈80 that I read as a magnet or a hand tool, plus a blue circular glyph at x≈103; at 9–11px I could not confirm either glyph reads as what it names (spec requires a magnet to read as a magnet, not a cross). The first three icons at x≈20–62 also sit in a separate raised segment from the rest of the toolbar row, which reads as an unfinished grouping.",
+    "needs-verification — Timeline clip ends: neither the hero_001 bar nor the ambient_loop bar shows an identifiable trim-handle affordance at its left/right edges, and no keyframe diamonds are visible. Both bars may be intended as non-editable review media, but the spec expects trim handles on layer bars.",
+    "needs-verification — A faint 1–2px light mark sits at the extreme left of the menubar row (x≈0, y≈15) and again at the left edge of the 'TIMELINE — REVIEW' header (x≈0, y≈691). I could not determine whether these are an intentional left gutter glyph or a clipped icon.",
+    "The comp itself reads well as a finished motion-graphics frame (layered mountain gradient, 'FIELD NOTES' title, 'NATURAL SCIENCE DOCUMENTARY' eyebrow, 'EPISODE 04 — TIDELINE' subtitle, name plate with accent bar), and the timeline contract holds: the layer-name column and track rows share the same heights, each bar is centred and shorter than its row, the ruler labels 00:00:00 / 00:00:01:00 / 00:00:02:00 / 00:00:03:00 are evenly spaced (~338px apart), Preview/Info value cells are right-aligned on one x, and the ambient_loop clip shows a real waveform with peaks and troughs."
+  ],
+  "summary": "The Review preset satisfies the layout and structural contracts (full-width timeline, aligned layer-name/track rows, evenly spaced ruler, single right-aligned value column, finished comp) with only minor dead space in the side panels and a layer-count inconsistency between the Info panel, the status bar, and the visible two-row timeline."
+}

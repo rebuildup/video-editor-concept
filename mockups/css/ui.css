@@ -1,0 +1,1750 @@
+/* STRATA component styles — docs/concept/design-system.md が正本。
+   token は tokens.css で定義。ここでは状態規約(色・境界・文字の3要素)を実装する。
+
+   部品は造形と操作状態を所有する。利用側は variant・size・semantic role
+   を選ぶだけで、局所 CSS で状態を上書きしない。
+   状態規約: default → hover(面の明度差)→ pressed(一段沈む + 微小 scale)
+   → selected(中立面 + accent bar)→ focus-visible(内側 2px ring)
+   → disabled(--ink-disabled + opacity)。 */
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--ink-primary);
+  background: var(--bg-app);
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
+.muted { color: var(--ink-tertiary); }
+.small { font-size: var(--text-2xs); line-height: var(--text-2xs-lh); }
+.sm { font-size: var(--text-sm); line-height: var(--text-sm-lh); }
+.lg { font-size: var(--text-md); line-height: var(--text-md-lh); }
+
+/* ==================== 汎用プリミティブ ==================== */
+
+/* ---------- Button ----------
+   既定は control 面 + hairline。hover は面の明度差のみ、pressed は
+   一段沈んだ面 + 微小 scale、focus は内側 2px ring、disabled は
+   --ink-disabled + opacity で統一する。 */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--control-h); padding: 0 var(--space-2);
+  background: var(--btn-bg); color: var(--btn-fg);
+  border: 1px solid var(--btn-border); border-radius: var(--btn-radius);
+  font: inherit; font-size: var(--text-xs); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+.btn:hover { background: var(--btn-bg-hover); border-color: var(--btn-border-hover); color: var(--btn-fg-hover); }
+.btn:active { background: var(--btn-bg-pressed); transform: scale(0.97); }
+.btn.primary {
+  background: var(--btn-primary-bg); border-color: transparent;
+  color: var(--btn-primary-fg); font-weight: 600;
+  /* 上端の内側ハイライトで「押せる面」の厚みを出す */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.btn.primary:hover { background: var(--btn-primary-bg-hover); }
+.btn.primary:active { box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.12); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
+.btn.ghost:hover { background: var(--bg-control-hover); color: var(--ink-primary); }
+.btn.ghost:active { background: var(--bg-pressed); }
+/* active(toggle)は accent-soft 面。選択中の操作を色で断定する */
+.btn.active {
+  background: var(--btn-active-bg); color: var(--btn-active-fg);
+  border-color: var(--btn-active-border);
+}
+.btn.active:hover { background: var(--btn-active-bg); border-color: var(--btn-active-border); }
+.btn.danger { color: var(--btn-danger-fg); }
+.btn.danger:hover { background: var(--danger-soft); border-color: var(--danger); }
+.btn.sm { height: var(--control-h-sm); padding: 0 var(--space-1); font-size: var(--text-2xs); }
+.btn.icon { width: var(--control-h); padding: 0; justify-content: center; }
+.btn[disabled], .input[disabled], .select[disabled], .seg button[disabled] {
+  color: var(--ink-disabled); border-color: var(--line-hairline);
+  cursor: default; opacity: .55;
+}
+.btn[disabled]:hover, .btn[disabled]:active { background: var(--btn-bg); transform: none; }
+/* focus は accent の内側 2px リング。輪郭ではなく内側に描くことで
+   密集した行内でも隣接要素を侵さない */
+.btn:focus-visible, .input:focus-visible, .select:focus-visible,
+.seg button:focus-visible, .icon-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.btn.primary:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ink-inverse), inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+
+/* ---------- IconButton ----------
+   transparent 既定。hover で control-hover 面、active(toggle)は
+   accent-soft 面 + accent 文字。hit 領域は control-h の正方形。 */
+.icon-btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--control-h); height: var(--control-h);
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm);
+  color: var(--icon-btn-fg); cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+/* hidden tools を持つ tool button の右下三角。AE の tool button と同じ cue で、
+   押すと別 tool が展開することを示す。 */
+.icon-btn.has-tools::after { content: ""; position: absolute; right: 2px; bottom: 2px;
+  width: 0; height: 0; border-left: 3px solid transparent; border-right: 3px solid transparent;
+  border-top: 3px solid var(--ink-tertiary); }
+.icon-btn:hover { background: var(--icon-btn-bg-hover); color: var(--icon-btn-fg-hover); }
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn.active { background: var(--icon-btn-active-bg); color: var(--icon-btn-active-fg); }
+.icon-btn:disabled { color: var(--ink-disabled); cursor: default; background: transparent; }
+.icon-btn.sm { width: var(--control-h-sm); height: var(--control-h-sm); }
+
+/* ---------- Input / Select ----------
+   面は sunken、既定 border は hairline。hover で strong、focus で
+   内側 2px ring、error は danger の輪郭。 */
+.input, .select {
+  height: var(--control-h); padding: 0 var(--space-2);
+  background: var(--input-bg); color: var(--input-fg);
+  border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+  font: inherit; font-size: var(--text-xs); min-width: 0;
+  transition: border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+.input::placeholder { color: var(--input-placeholder); }
+.input:hover, .select:hover { border-color: var(--input-border-hover); }
+.input.error, .select.error { border-color: var(--input-error-border); }
+/* search は icon + placeholder が重ならないよう左余白を icon 分確保する */
+.input.search { padding-left: calc(var(--space-2) + var(--icon-size-sm) + var(--space-1)); background-image: none; }
+.search-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.search-wrap svg { position: absolute; left: var(--space-2); width: var(--icon-size-sm); height: var(--icon-size-sm);
+  color: var(--ink-tertiary); pointer-events: none; }
+.search-wrap .input { width: 100%; }
+
+.num-input { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ---------- Checkbox / Radio / Switch / Slider ---------- */
+.check { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; user-select: none; }
+.check input { appearance: none; width: 14px; height: 14px; margin: 0;
+  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 4px;
+  display: inline-grid; place-items: center; cursor: pointer; }
+.check input:checked { background: var(--accent); border-color: transparent; }
+.check input:checked::after { content: ""; width: 8px; height: 5px; border-left: 1.5px solid var(--ink-inverse);
+  border-bottom: 1.5px solid var(--ink-inverse); transform: rotate(-45deg) translateY(-1px); }
+.check input:indeterminate { background: var(--accent); border-color: transparent; }
+.check input:indeterminate::after { content: ""; width: 8px; height: 1.5px; background: var(--ink-inverse); }
+.check input:disabled { opacity: .5; cursor: default; }
+.check:has(input:disabled), .radio:has(input:disabled) { color: var(--ink-disabled); }
+
+.radio { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
+.radio input { appearance: none; width: 14px; height: 14px; margin: 0; border-radius: 50%;
+  background: var(--bg-sunken); border: 1px solid var(--line-strong); cursor: pointer; }
+.radio input:checked { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--bg-sunken), inset 0 0 0 7px var(--accent); }
+.radio input:disabled { opacity: .5; cursor: default; }
+
+.switch { position: relative; width: 28px; height: 16px; appearance: none; margin: 0; cursor: pointer; flex: none;
+  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px;
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px;
+  background: var(--ink-tertiary); border-radius: 50%; transition: transform var(--motion-fast) var(--ease-out), background var(--motion-fast); }
+.switch:checked { background: var(--accent-soft); border-color: var(--accent-line); }
+.switch:checked::after { transform: translateX(12px); background: var(--accent); }
+.switch:disabled { opacity: .5; cursor: default; }
+
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; cursor: pointer; }
+/* ::-webkit-slider-progress は現行 Chrome で塗られないため、
+   filled 部分は wrapper 側の .slider-fill が担う。input 自身の
+   track は透明にして二重線を避ける。 */
+.slider-wrap { position: relative; display: inline-flex; align-items: center; height: 16px; }
+.slider-wrap .slider-track, .slider-wrap .slider-fill { position: absolute; left: 0; right: 0;
+  top: 50%; height: 3px; transform: translateY(-50%); border-radius: 2px; pointer-events: none; }
+.slider-wrap .slider-track { background: var(--bg-sunken); border: 1px solid var(--line-strong); }
+.slider-wrap .slider-fill { right: auto; background: var(--accent); }
+.slider-wrap .slider { position: relative; }
+.slider-wrap .slider::-webkit-slider-runnable-track { background: transparent; border: none; }
+.slider-wrap:has(input:disabled) { opacity: .5; }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5.5px;
+  background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 2px; }
+.slider:disabled { cursor: default; }
+
+/* ---------- SegmentedControl ----------
+   選択は無彩色の一段明るい面 + accent 文字。accent の面 tint は使わない */
+.seg { display: inline-flex; background: var(--bg-sunken); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
+.seg button { height: var(--control-h); padding: 0 var(--space-2); background: transparent; border: none;
+  color: var(--ink-secondary); font: inherit; font-size: var(--text-xs); cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.seg button + button { border-left: 1px solid var(--line-hairline); }
+.seg button.active { background: var(--bg-hover); color: var(--accent); }
+.seg button:hover:not(.active) { background: var(--bg-control-hover); color: var(--ink-primary); }
+
+/* ---------- Menu ----------
+   浮遊面は overlay 面 + hairline + radius-md + 深い柔らかい影。
+   item の highlight は muted surface で、accent 色は使わない */
+.menubar { display: flex; align-items: stretch; height: var(--menubar-h); padding: 0 var(--space-1);
+  background: var(--bg-panel); border-bottom: 1px solid var(--line-hairline); }
+.menubar .mi { display: inline-flex; align-items: center; padding: 0 var(--space-2); color: var(--ink-secondary); cursor: default;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.menubar .mi:hover, .menubar .mi.open { background: var(--bg-hover); color: var(--ink-primary); }
+.menu { min-width: 200px; padding: var(--space-1) 0; background: var(--menu-bg);
+  border: 1px solid var(--menu-border); border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow); font-size: var(--text-xs); }
+.menu .mitem { display: flex; align-items: center; gap: var(--space-2); height: var(--row-h);
+  padding: 0 var(--space-3); color: var(--menu-fg); cursor: default; position: relative;
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.menu .mitem:hover { background: var(--menu-item-bg-hover); }
+.menu .mitem.disabled { color: var(--ink-disabled); }
+.menu .mitem.disabled .shortcut { color: var(--ink-disabled); }
+.menu .mitem .label { flex: 1; }
+.menu .mitem .shortcut { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--menu-fg-muted); }
+.menu .mitem .check-slot { width: var(--icon-size); display: inline-flex; }
+/* 区切り線は両端を削る */
+.menu .sep { height: 1px; margin: var(--space-1) var(--space-2); background: var(--line-hairline); }
+.menu .mitem .sub { margin-left: auto; color: var(--menu-fg-muted); }
+
+/* ---------- panels / tabs / splitter ---------- */
+.panel { display: flex; flex-direction: column; background: var(--bg-panel); min-width: 0; min-height: 0; }
+.panel-head { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
+  padding: 0 var(--panel-head-pad); border-bottom: 1px solid var(--line-hairline); flex: none; }
+.panel-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--ink-secondary); white-space: nowrap; }
+.panel-head .spacer { flex: 1; }
+.panel-body { flex: 1; overflow: auto; min-height: 0; padding: 0 0 var(--space-2); }
+.panel > .panel-body:last-of-type { display: flex; flex-direction: column; }
+.panel-foot { flex: none; border-top: 1px solid var(--line-hairline); padding: var(--space-1) var(--panel-head-pad);
+  display: flex; align-items: center; gap: var(--space-3); }
+/* panel body の末尾に置く foot は下端に寄せる(列を締める) */
+.panel-body > .panel-foot { margin-top: auto; }
+.panel-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.panel-foot .spacer { flex: 1; }
+/* 1 つの panel の中に 2 つのパネル(Preview / Info)を縦に積むときの境目。
+   tab strip を 2 本見せない代わりに、境界を 1 本の hairline で示す。 */
+.panel-divider { flex: none; height: 1px; background: var(--line-hairline); }
+
+/* TabStrip — 高さ 28px 固定、タブは 1 行に収める(折返し禁止)。
+   幅が足りないときは ellipsis で落とす。横スクロールは container 側で行う。 */
+.tabstrip { display: flex; align-items: stretch; height: var(--tabstrip-h); background: var(--bg-panel);
+  border-bottom: 1px solid var(--line-hairline); overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; flex: none; }
+.tabstrip::-webkit-scrollbar { display: none; }
+.tab { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2);
+  font-size: var(--text-xs); color: var(--ink-secondary); border-right: 1px solid var(--line-hairline);
+  cursor: default; position: relative; flex: none; max-width: 160px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.tab:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tab.active { background: var(--bg-app); color: var(--ink-primary); }
+/* タブの active 下線は tab の内側に描く。
+   tab strip は横スクロールするため、bottom:-1px の要素は
+   スクロールコンテナに clip されて消える。 */
+.tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
+.tab .close { display: inline-flex; color: var(--ink-tertiary); border-radius: 2px; flex: none; }
+.tab .close:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tab.dirty::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); flex: none; }
+/* tab strip 右端の lock / panel-menu を tab 列から分ける spacer */
+.tabstrip .tspace { flex: 1; }
+
+.splitter { flex: none; background: var(--line-hairline); position: relative; }
+.splitter.h { width: 1px; cursor: col-resize; }
+.splitter.v { height: 1px; cursor: row-resize; }
+.splitter:hover, .splitter.drag { background: var(--accent-line); }
+.splitter::after { content: ""; position: absolute; inset: -3px; }
+.splitter.h::after { cursor: col-resize; top: 0; bottom: 0; }
+.splitter.v::after { cursor: row-resize; left: 0; right: 0; }
+
+/* ---------- lists / tree / table ----------
+   選択は中立の一段明るい面 + 左端 2px の accent bar。
+   accent-soft の全面 tint は使わない。 */
+.list { display: flex; flex-direction: column; }
+.li, .ti, .tr { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h);
+  padding: 0 var(--space-2); cursor: default; position: relative; color: var(--ink-primary);
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.li:hover, .ti:hover, .tr:hover { background: var(--bg-hover); }
+.li.selected, .ti.selected, .tr.selected, .footage.selected { background: var(--selected-bg); }
+.li.selected::before, .ti.selected::before, .tr.selected::before, .footage.selected::before {
+  content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px;
+  background: var(--selected-bar); }
+/* 選択行の主要文字は一段強くする(色ではなく weight で示す) */
+.li.selected, .ti.selected, .footage.selected { font-weight: 500; color: var(--selected-fg); }
+.li.disabled, .ti.disabled, .tr.disabled { color: var(--ink-disabled); cursor: default; }
+.ti .twirl { display: inline-flex; color: var(--ink-tertiary); transition: transform var(--motion-fast); }
+.ti .twirl.open { transform: rotate(90deg); }
+.ti .indent { display: inline-block; }
+.th { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
+  padding: 0 var(--space-2); font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); }
+.th.sortable { cursor: pointer; }
+.th .sort-ic { margin-left: auto; color: var(--accent); }
+
+/* ---------- overlay bits ---------- */
+.tooltip { display: inline-block; background: var(--tooltip-bg); color: var(--tooltip-fg);
+  border: 1px solid var(--tooltip-border); border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2); font-size: var(--text-2xs); line-height: var(--text-2xs-lh);
+  box-shadow: var(--tooltip-shadow); }
+.popover { background: var(--bg-overlay); border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-popover); padding: var(--space-2); }
+.dialog { background: var(--bg-overlay); border: 1px solid var(--line-hairline); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dialog); min-width: 320px; }
+.dialog .d-head { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); font-weight: 600;
+  border-bottom: 1px solid var(--line-hairline); }
+.dialog .d-body { padding: var(--space-3); }
+.dialog .d-foot { display: flex; justify-content: flex-end; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line-hairline); }
+.dialog-backdrop { background: rgba(0,0,0,.5); }
+
+.progress { height: 3px; background: var(--bg-sunken); border-radius: 2px; overflow: hidden; }
+.progress > i { display: block; height: 100%; background: var(--accent); }
+.spinner { width: 16px; height: 16px; border: 2px solid var(--line-hairline); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.status-dot.ok { background: var(--ok); }
+.status-dot.warning { background: var(--warning); }
+.status-dot.danger { background: var(--danger); }
+.status-dot.info { background: var(--accent); }
+.status-dot.idle { background: var(--ink-tertiary); }
+
+.kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 var(--space-1);
+  background: var(--bg-raised); border: 1px solid var(--line-hairline); border-bottom-width: 2px;
+  border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); }
+
+.swatch { width: 20px; height: 20px; border-radius: var(--radius-sm); border: 1px solid var(--line-hairline); flex: none; }
+
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-2); padding: var(--space-8); color: var(--ink-tertiary); text-align: center; }
+.empty svg { width: 32px; height: 32px; color: var(--ink-tertiary); }
+
+/* ---------- toolbar ---------- */
+.toolbar { display: flex; align-items: center; gap: var(--space-1); height: var(--toolbar-h);
+  padding: 0 var(--space-2); background: var(--bg-panel); border-bottom: 1px solid var(--line-hairline); }
+.toolgroup { display: inline-flex; align-items: center; gap: 1px; padding: 1px;
+  background: var(--bg-sunken); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); }
+.toolgroup .icon-btn { width: var(--control-h-sm); height: var(--control-h-sm); }
+.tsep { width: 1px; height: 20px; background: var(--line-hairline); margin: 0 var(--space-1); }
+.tspacer { flex: 1; }
+/* toggle button 群は横 scroll container にまとめ、stage seg を
+   常に viewport 内へ保つ。収まる幅では scroll は発生しない。 */
+.tscroll { display: flex; align-items: center; gap: var(--space-1); flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; }
+.tscroll::-webkit-scrollbar { display: none; }
+/* toolbar の Aids dropdown。graph Options と同じ menu 構造を
+   toolbar 内へ置き、開いている aid があれば button を active にする。 */
+.tmenu { position: relative; display: inline-flex; }
+.tmenu .taids-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60;
+  display: none; }
+.tmenu.open .taids-menu { display: block; }
+.taids-menu .mitem { width: 100%; background: none; border: none; font: inherit;
+  color: inherit; cursor: pointer; text-align: left; }
+
+/* ---------- section / property ---------- */
+.section { border-bottom: 1px solid var(--line-hairline); }
+.section > .s-head { display: flex; align-items: center; gap: var(--space-1); height: var(--panel-head-h);
+  padding: 0 var(--panel-head-pad); cursor: default; user-select: none;
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.section > .s-head[data-ec] { cursor: pointer; }
+.section > .s-head:hover { background: var(--bg-hover); }
+.section > .s-head .title { font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--ink-secondary); }
+.section > .s-body { padding: 0 var(--panel-pad) var(--space-2); }
+.section.collapsed > .s-body { display: none; }
+.section .twirl { color: var(--ink-tertiary); transition: transform var(--motion-fast); }
+.section .twirl.open { transform: rotate(90deg); }
+
+/* PropertyRow — 3 列固定格子。
+   affix(keyframe/stopwatch) | label(flexible, ellipsis) | value(--prop-value-w 固定, 右揃え)
+   keyframe affordance はラベルの左に置く。After Effects の Effect Controls と
+   Cavalry の Attribute Editor が共通して採る配置で、対象プロパティが
+   「どの行がアニメーション対象か」を左端の記号で一意に読める。
+   value 列は全行で同じ x に揃える。値の型(数値・色・選択)は
+   .p-value の修飾子が担い、行の構造は変えない。 */
+.prop { display: grid; align-items: center; gap: var(--space-1);
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr) var(--prop-value-w);
+  min-height: var(--control-h-sm); }
+.prop:hover { background: var(--bg-hover); }
+.prop .p-label { font-size: var(--text-xs); color: var(--ink-secondary); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prop .p-value { width: 100%; height: var(--control-h-sm); display: flex; align-items: center;
+  justify-content: flex-end; gap: var(--space-1); padding: 0 var(--space-1);
+  background: var(--bg-sunken); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary);
+  overflow: hidden; white-space: nowrap;
+  transition: border-color var(--motion-fast) var(--ease-out); }
+.prop .p-value:hover { border-color: var(--line-strong); }
+.prop .p-value.keyed { border-color: var(--accent-line); color: var(--accent); }
+/* 可変長の値でも列幅は変えない。100px の中で ellipsis にする。 */
+.prop .p-value { text-overflow: ellipsis; min-width: 0; }
+.prop .p-value > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* dropdown を持つ値は chevron で「開ける」ことを示す。
+   値だけの行と押せる行を見た目で区別する。 */
+.prop .p-value.editable { cursor: default; }
+.prop .p-value.editable svg { flex: none; color: var(--ink-tertiary); }
+/* 連続量の値セルに添える mini slider。数値は右に残し、track は accent で fill する */
+.prop .p-value .pslider { flex: none; width: 26px; height: 3px; border-radius: 2px;
+  background: var(--line-hairline); position: relative; margin-right: var(--space-1); }
+.prop .p-value .pslider i { position: absolute; left: 0; top: 0; bottom: 0;
+  border-radius: 2px; background: var(--accent); }
+/* 色値の eyedropper。swatch が主、picker 起動の affordance が従 */
+.prop .p-value .eyedrop { flex: none; width: 11px; height: 11px;
+  color: var(--ink-tertiary); cursor: pointer; }
+.prop .p-value .eyedrop:hover { color: var(--ink-primary); }
+
+/* 型付きの値。数値は単位を分離し、色は swatch を先に置き、
+   選択は label + chevron で「開ける」ことを形で示す。 */
+.prop .p-value.pv-num { justify-content: flex-end; }
+.prop .p-value .pv-unit { flex: none; color: var(--ink-tertiary); }
+.prop .p-value.pv-color { justify-content: flex-start; gap: var(--space-1); }
+.prop .p-value .pv-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none;
+  border: 1px solid var(--line-strong); }
+.prop .p-value.pv-color .pv-hex { font-family: var(--font-mono); }
+.prop .p-value.pv-choice svg { flex: none; color: var(--ink-tertiary); }
+.prop .p-value.pv-text { font-family: var(--font-sans); }
+
+.prop .p-stopwatch { width: var(--prop-affix-w); height: var(--prop-affix-w); color: var(--ink-tertiary);
+  cursor: default; justify-self: center; }
+.prop .p-stopwatch.on { color: var(--accent); }
+/* 連続する prop 行は value の border 同士が接しないよう 1px 空ける */
+.prop + .prop { margin-top: 1px; }
+/* Section の外側にある単独のプロパティ行。Section body と同じ余白を持つ */
+.prop-row-block { padding: 0 var(--panel-pad) var(--space-2); }
+/* EffectHeader: enable checkbox → 名前 → (右) reset / close。
+   keyframe affordance は名前ではなく、その下にある PropertyRow の
+   affix 列に置く。 */
+.effect-head { display: flex; align-items: center; gap: var(--space-1); height: var(--tabstrip-h);
+  padding: 0 var(--panel-pad); }
+/* 末尾の control はパネル端から 1 段離す(端に貼り付くと切れたように見える) */
+.effect-head .mini:last-child { margin-right: var(--space-1); }
+.effect-head .ename { font-size: var(--text-xs); font-weight: 500; color: var(--ink-secondary); }
+.effect-head .spacer { flex: 1; }
+.effect-head .mini { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-tertiary); border-radius: 2px; cursor: default;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.effect-head .mini:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.effect-head .mini.on { color: var(--accent); }
+/* enable checkbox は affix 列(16px)にそろえる */
+.effect-head > input[type="checkbox"] { appearance: none; width: var(--prop-affix-w); height: var(--prop-affix-w);
+  margin: 0; background: var(--bg-sunken); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); cursor: pointer; position: relative; }
+.effect-head > input[type="checkbox"]:checked { background: var(--accent); border-color: transparent; }
+.effect-head > input[type="checkbox"]:checked::after { content: ""; position: absolute; left: 3px; top: 1px;
+  width: 8px; height: 5px; border-left: 1.5px solid var(--ink-inverse);
+  border-bottom: 1.5px solid var(--ink-inverse); transform: rotate(-45deg); }
+.effect-head > input[type="checkbox"]:disabled { opacity: .5; }
+
+/* ---------- timeline pieces ---------- */
+.tl { display: flex; flex-direction: column; background: var(--bg-panel); position: relative; }
+/* snap guide: playhead ドラッグ中に吸着先を示す縦線。AE の snap line と
+   同じ役割 — 「今どこに吸い付いているか」を色で断定する */
+.snap-guide { position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1px solid var(--warning); opacity: .85; pointer-events: none; z-index: 6; }
+.tl-ruler { display: flex; height: var(--ruler-h); border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-sunken); position: relative; }
+.tl-corner { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline); }
+/* head 列の操作群が何の列かを ruler 上で 1 度だけ示す。
+   10 個のアイコンが並ぶだけで種別が読めない状態を解消する。 */
+.tl-colhead { display: flex; align-items: flex-end; height: 100%; padding: 0 var(--space-1) 2px; }
+.tl-colhead .cg { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .03em; }
+/* 幅は実測した ops(120px)/xops(77px)に合わせる。ラベルの右端を
+   各アイコン群の右端へ揃え、どの見出しがどの列か読めるようにする。 */
+.tl-colhead .cg-ops { margin-left: auto; width: 120px; text-align: right; }
+.tl-colhead .cg-xfer { width: 77px; text-align: right; }
+.tl-ticks { flex: 1; position: relative; overflow: hidden; }
+.tl-ticks .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); }
+.tl-ticks .tick.major { border-left-color: var(--line-strong); }
+.tl-ticks .tick span { position: absolute; top: 3px; left: 3px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-secondary);
+  background: var(--bg-sunken); padding: 0 2px; }
+/* comp markers は ruler 上の注釈。work area / playhead とは別系統で、
+   時刻位置に diamond + mono label を置く。 */
+.tl-ticks .marker { position: absolute; top: 0; bottom: 0; width: 0; z-index: 1; pointer-events: none; }
+.tl-ticks .marker::before { content: ""; position: absolute; left: -4px; top: 4px; width: 7px; height: 7px;
+  background: var(--accent); transform: rotate(45deg); }
+.tl-ticks .marker span { position: absolute; top: 1px; left: 6px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-secondary); background: var(--bg-sunken); padding: 0 2px; white-space: nowrap; }
+/* workarea の帯は目盛りの下に敷く。全面に敷くと両端の border が
+   時刻ラベルの文字を貫いて可読性を損なう。 */
+.tl-ticks .tick { z-index: 1; }
+.tl-ticks .workarea { z-index: 0; }
+/* time navigator は ruler と time graph の間に置く comp 全体のミニマップ。
+   work area と playhead を time graph と同じ時刻モデルで示す。 */
+.tl-nav { position: relative; height: 14px; border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-sunken); }
+.tl-nav-work { position: absolute; top: 3px; bottom: 3px; background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 2px; }
+.tl-nav-play { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--accent); }
+.tl-body { display: flex; flex: 1; min-height: 0; }
+/* timeline footer は pro tool の time graph 下端にある情報列。
+   render time・work area・duration を mono で揃え、time graph の
+   高さを footer 分だけ削っても行モデルを崩さない。 */
+.tl-foot { display: flex; align-items: center; gap: var(--space-3); height: 22px; flex: none;
+  padding: 0 var(--space-2); border-top: 1px solid var(--line-hairline); background: var(--bg-sunken); }
+.tl-foot .num { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums; }
+.tl-foot .spacer { flex: 1; }
+.tl-head { width: var(--head-w); flex: none; border-right: 1px solid var(--line-hairline);
+  overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; }
+/* head 列は column flex container。overflow 時に行が content 高まで
+   shrink すると track 列と 1:1 対応が崩れるため、行高を固定する。 */
+.tl-head > .tl-row { flex: none; }
+.tl-head::-webkit-scrollbar { display: none; }
+.tl-rows { flex: 1; overflow: auto; position: relative;
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.tl-rows::-webkit-scrollbar { width: 8px; height: 8px; }
+.tl-rows::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+.tl-rows::-webkit-scrollbar-track { background: transparent; }
+/* playhead は scroll する行の外側に置き、見えている行の全高を貫く。
+   .tl-rows の中に置くと scrollTop 分だけ上にずれて短く見える。 */
+.tl-rows-wrap { flex: 1; position: relative; min-width: 0; display: flex; }
+.tl-rows-wrap > .tl-rows { flex: 1; min-width: 0; }
+/* 行高は種別ごとに固定。head 列と track 列は同一のクラスを共有し、
+   行の並びと高さが必ず一致する。 */
+.tl-row { display: flex; height: var(--tl-row-h-graphic); align-items: stretch; position: relative; }
+.tl-row.h-v { height: var(--tl-row-h-video); }
+.tl-row.h-a { height: var(--tl-row-h-audio); }
+.tl-row.h-g { height: var(--tl-row-h-graphic); }
+.tl-row .head { width: var(--head-w); flex: none; display: flex; align-items: center; gap: 2px;
+  padding: 0 var(--space-1); border-bottom: 1px solid var(--line-hairline);
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.tl-row .head .twirl { color: var(--ink-tertiary); }
+.tl-row .head .lname { font-size: var(--text-xs); font-weight: 500; color: var(--ink-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+/* 下位行(group / property / keyframe)は layer 行より薄い */
+.tl-row.h-s { height: var(--tl-row-h-sub); }
+.tl-row .head .ticon { width: 12px; height: 12px; color: var(--ink-tertiary); flex: none; }
+/* 操作列は 2 つの group に分ける。ops は layer switch(表示・solo・
+   lock・shy・parent・matte)、xops は transfer controls(どの property
+   を展開するか)。group 間は gap で切り、列の中は等幅セルで揃える。
+   icon の密集を「列」として読めるようにする。 */
+.tl-row .head .ops { display: flex; align-items: center; gap: 1px; margin-left: auto; flex: none; }
+.tl-row .head .ops::before, .tl-row .head .xops::before { content: ""; width: 1px; height: 12px;
+  background: var(--line-hairline); margin: 0 3px 0 5px; flex: none; }
+.tl-row .head .ops:first-of-type::before { display: none; }
+.tl-no-ops .tl-row .head .ops { display: none; }
+/* Transfer Controls / IODS は AE の timeline footer toggle に対応する列。
+   switch 系の ops とは別 group として head の右端に並べる。
+   IODS の時刻は head 幅に収まるよう、timecode 時は秒小数、他 unit は axisLabel を使う。 */
+.tl-row .head .xops { display: flex; align-items: center; gap: 1px; flex: none; }
+.tl-no-xfer .tl-row .head .xops { display: none; }
+.tl-row .head .iods { display: flex; align-items: center; gap: 2px; flex: none;
+  margin-left: var(--space-1); padding-left: var(--space-1);
+  border-left: 1px solid var(--line-hairline); }
+.tl-no-iods .tl-row .head .iods { display: none; }
+.tl-row .head .iod { width: 24px; flex: none; text-align: right;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums; }
+.tl-wide { --head-w: 392px; }
+/* opcol は等幅セル。glyph は中央に置き、列として揃える。
+   hit 領域を 16px 角に取り、glyph は 12px で判読性を確保する
+   (14px cell / 11px glyph では小さすぎて列の区別が読めなかった)。 */
+.tl-row .head .opcol { width: 16px; height: 16px; display: inline-flex; align-items: center;
+  justify-content: center; color: var(--ink-tertiary); border-radius: 3px;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.tl-row .head .opcol:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tl-row .head .opcol.on { color: var(--accent); }
+.tl-row .head .opcol[data-solo-layer] { cursor: pointer; }
+.tl-row .head .opcol.muted { opacity: .55; }
+.tl-row .head .opcol svg { width: 12px; height: 12px; }
+.tl-row .head .pname { font-size: var(--text-2xs); color: var(--ink-secondary); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.tl-row .head .pwatch { width: 14px; height: 14px; flex: none; display: inline-flex;
+  align-items: center; justify-content: center; color: var(--ink-tertiary); }
+.tl-row .head .pwatch.on { color: var(--accent); }
+.tl-row .head .pwatch svg { width: 10px; height: 10px; }
+/* property 行の現在値。名前の右に右揃えで置き、キーフレーム化された
+   値は keyed と同じ accent で示す。値は mono で桁を揃える。 */
+.tl-row .head .pval { margin-left: auto; flex: none; max-width: var(--prop-value-w);
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tl-row .head:has(.pwatch.on) .pval { color: var(--accent); }
+/* null レイヤーの bar は素材ではなくリグの目印。破線の細い線で示す */
+.layer-bar.null { height: 3px; background: transparent; border: none;
+  border-top: 1px dashed color-mix(in srgb, var(--lb, var(--line-strong)) 75%, transparent); }
+.tl-row .head .toggle { color: var(--ink-secondary); width: 14px; height: 14px; display: inline-flex;
+  align-items: center; justify-content: center; border-radius: 2px; }
+.tl-row .head .toggle:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tl-row .head .toggle.off { color: var(--ink-tertiary); opacity: .4; }
+.tl-row .track { flex: 1; position: relative; border-bottom: 1px solid var(--line-hairline);
+  transition: background-color var(--motion-fast) var(--ease-out); }
+/* solo 中は非対象 layer とその子行を減光し、対象 layer を accent の
+   左 bar で残す。viewer が solo 層だけを映す事実と timeline を一致させる
+   (§1.15 / Issue #359)。 */
+.tl-row.solo-muted .head, .tl-row.solo-muted .track { opacity: .38; }
+.tl-row.solo-muted .head:hover, .tl-row.solo-muted .track:hover { opacity: .62; }
+.tl-row.soloed .head { box-shadow: inset 2px 0 0 var(--accent); }
+.tl-row.selected .head, .tl-row.selected .track { background: var(--selected-bg); }
+.tl-row.selected .head::before, .tl-row.selected .track::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--selected-bar); }
+/* layer bar は「行高より薄く、label color で塗る」。
+   Cavalry の Time Editor が layer bar に label colour を継承するのと同じ考え方で、
+   未選択の layer でも「ここが素材である」ことが読めるようにする。
+   立体的な gradient ではなく、分類色を低 alpha で均したフラットな面にする。
+   --lb は trackCell が --label-N から注入する。 */
+.layer-bar { position: absolute; top: 50%; transform: translateY(-50%);
+  height: var(--tl-bar-h-graphic);
+  background: color-mix(in srgb, var(--lb, var(--accent)) 26%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--lb, var(--accent)) 38%, transparent);
+  border-radius: 3px; display: flex; align-items: center; overflow: hidden; }
+.layer-bar.video { height: var(--tl-bar-h-video); }
+.layer-bar.audio { height: var(--tl-bar-h-audio); }
+.layer-bar.graphic { height: var(--tl-bar-h-graphic); }
+/* selected は分類色の tint を一段強め、境界を accent で持ち上げる。
+   AE と同じく選択で layer の色相は失わない。 */
+.layer-bar.selected { background: color-mix(in srgb, var(--lb, var(--accent)) 42%, var(--bg-raised));
+  border-color: var(--accent); }
+.layer-bar .trim { position: absolute; top: 0; bottom: 0; width: 5px; cursor: ew-resize;
+  background: var(--line-strong); }
+.layer-bar .trim.l { left: 0; border-radius: 3px 0 0 3px; }
+.layer-bar .trim.r { right: 0; border-radius: 0 3px 3px 0; }
+/* layer bar 内のラベル。After Effects と同じく layer 名が bar の中に出る。
+   video の filmstrip・audio の waveform が下を走るので、文字の背後に
+   panel 色の薄い下地を敷いて可読性を確保する。 */
+.layer-bar .bar-label { position: absolute; left: var(--space-2); top: 0; bottom: 0;
+  display: flex; align-items: center; font-size: var(--text-2xs); color: var(--ink-secondary);
+  padding: 0 var(--space-1); margin-left: calc(-1 * var(--space-1));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg-panel) 88%, transparent) 0%,
+    color-mix(in srgb, var(--bg-panel) 88%, transparent) 86%, transparent 100%);
+  /* 幅を bar に対する割合で止めないと、短い bar で label が
+     bar の外へ伸びて scrim の fade が文字の途中に来る */
+  max-width: 60%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.layer-bar.selected .bar-label { color: var(--ink-primary); }
+/* audio bar は waveform の明るい stroke が下を走るため、label の下地を
+   一段厚くしてコントラストを確保する。 */
+.layer-bar.audio .bar-label { top: var(--space-1); bottom: var(--space-1); width: max-content;
+  max-width: 70%; background: var(--bg-panel); border-radius: var(--radius-sm); }
+
+/* video レイヤーの bar は frame の連なりで中身を示す */
+.layer-bar .filmstrip { position: absolute; inset: 0; display: flex; overflow: hidden; }
+.layer-bar .filmstrip span { flex: 1; min-width: 0; border-right: 1px solid rgba(0,0,0,.35); }
+
+/* keyframe diamond は layer の分類色(--lb)を継承し、bar↔keyframe の
+   対応を色で保つ。選択された keyframe だけ accent に変わる。
+   .layer-bar の中では --lb が効き、prop row の track では
+   行に注入された --lb、無ければ ink-secondary に落ちる。 */
+.kfd { position: absolute; top: 50%; width: 8px; height: 8px;
+  background: var(--lb, var(--ink-secondary));
+  transform: translate(-50%,-50%) rotate(45deg); cursor: ew-resize; }
+.kfd.sel { background: var(--accent); }
+/* layer marker は keyframe diamond より一段小さく、面を持つことで
+   「keyframe ではなく注釈」であることを形で分ける。 */
+.lmark { position: absolute; top: 50%; left: 0; width: 6px; height: 6px;
+  transform: translate(-50%,-50%) rotate(45deg); background: var(--bg-panel);
+  border: 1px solid var(--ink-secondary); pointer-events: auto; }
+.workarea { position: absolute; top: 0; bottom: 0; background: var(--accent-soft);
+  border-left: 1px solid var(--accent-line); border-right: 1px solid var(--accent-line); }
+.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--playhead); z-index: 2; }
+.playhead::before { content: ""; position: absolute; top: 0; left: -4px; border: 5px solid transparent;
+  border-top-color: var(--playhead); }
+/* 三角は ruler の playhead 頭だけ。track 側の playhead にも ::before が
+   効くと、同じ時刻に上下 2 つの triangle が重なって見える */
+.tl-rows .playhead::before, .tl-body .playhead::before,
+.tl-head .playhead::before { display: none; }
+.waveform { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  height: 72%; pointer-events: none; }
+.waveform svg { width: 100%; height: 100%; }
+
+/* ---------- graph editor ---------- */
+.graph { position: relative; background: var(--bg-sunken); overflow: hidden; }
+/* graph のグリッドはルーラーの 1 秒 major tick に揃える。
+   同じ時刻軸を読んでいることが目視でも分かるようにする。 */
+.graph .grid-l { position: absolute; inset: 0;
+  background-image: linear-gradient(var(--line-hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-hairline) 1px, transparent 1px);
+  background-size: 100% 32px, 25% 100%; }
+/* app graph は水平線を値目盛から生成する(.g-val-tick/.g-min-tick)。
+   固定 px の水平格子と併用すると目盛の脇に無関係な線が並ぶため、
+   時刻方向の縦線だけを残す */
+.graph .grid-l-v { background-image: linear-gradient(90deg, var(--line-hairline) 1px, transparent 1px);
+  background-size: 25% 100%; }
+.graph .g-min-tick { position: absolute; left: 0; right: 0; height: 1px;
+  background: var(--line-hairline); opacity: .55; pointer-events: none; }
+.graph .curve { position: absolute; inset: 0; }
+.graph .g-plot .g-ref { fill: none; stroke: var(--ink-secondary); stroke-width: 1;
+  stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; opacity: .7; }
+.graph .g-plot .g-wave { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  height: 72%; pointer-events: none; opacity: .5; }
+.graph .g-plot .g-wave svg { width: 100%; height: 100%; }
+/* graph の keyframe は対象 layer の分類色を継承する(--gcol)。
+   timeline の bar/keyframe と同じ色で「同じ layer のキー」と読める */
+.graph .gpt { position: absolute; width: 8px; height: 8px; background: var(--gcol, var(--ink-primary));
+  border: 1px solid var(--bg-sunken); border-radius: 50%; transform: translate(-50%,-50%); cursor: ew-resize; }
+.graph .gpt.sel { background: var(--accent); }
+/* 補間の形。AE と同じ読み分け: bezier=菱形 / linear=丸 / hold=四角。
+   graph 上の keyframe が「この先どう繋がるか」を形だけで示す。 */
+.graph .gpt.bezier { border-radius: 1px; transform: translate(-50%,-50%) rotate(45deg); }
+.graph .gpt.hold { border-radius: 0; }
+.graph .gpt.hold.sel { background: var(--accent); }
+/* graph 対象プロパティと補間の選択子。panel-head の中で tab/seg と同じ
+   高さ系に揃える。 */
+select.gsel { height: 22px; padding: 0 var(--space-2); font-size: var(--text-2xs);
+  color: var(--input-fg); background: var(--input-bg);
+  border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+  font-family: inherit; max-width: 220px;
+  transition: border-color var(--motion-fast) var(--ease-out); }
+select.gsel:hover { border-color: var(--input-border-hover); }
+select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.graph .ghandle { position: absolute; width: 6px; height: 6px; background: var(--ink-secondary);
+  border: 1px solid var(--bg-sunken); transform: translate(-50%,-50%) rotate(45deg); }
+.graph .ghandle.sel { background: var(--accent); }
+
+/* 軸ラベルと目盛。対象プロパティと単位が断定的に読めること。
+   値目盛は左の gutter、時刻目盛は下の gutter に置き、plot の内側には
+   ラベルを一切置かない(曲線と重ならない)。 */
+/* Graph editor はルーラーと同じ時刻 origin を持つ。
+   ルーラーの目盛は .tl-corner(--head-w)の右から始まるため、
+   graph の plot も同じ --head-w だけ右にずらす。
+   これで graph の x とルーラーの x が同じ時刻を指す。 */
+.graph { padding: 34px 0 18px var(--head-w); }
+/* g-plot は origin をルーラーと揃える(左が --head-w)。
+   overflow は visible のままにすることで、gutter に出る目盛ラベルと
+   下の時刻目盛が clipped されないようにする。 */
+/* graph editor の Graph Options dropdown。g-nav 内の .g-menu を anchor にし、
+   menu 自体は .menu の見た目をそのまま使う。 */
+.g-menu { position: relative; display: inline-flex; }
+.g-menu .gopts-menu { position: absolute; top: calc(100% + 2px); right: 0; z-index: 60;
+  display: none; }
+.g-menu.open .gopts-menu { display: block; }
+.gopts-menu .mitem { width: 100%; background: none; border: none; font: inherit;
+  color: inherit; cursor: pointer; text-align: left; }
+/* graph editor の Show Properties 一覧。g-nav の下に property 名と
+   現在値を並べ、選択中の propKey だけ accent で示す。 */
+.g-props { position: relative; z-index: 5; display: flex; gap: var(--space-2);
+  padding: 2px var(--space-2); background: var(--bg-sunken);
+  border-bottom: 1px solid var(--line-hairline); font-size: var(--text-2xs); }
+.g-props .gp { display: inline-flex; align-items: baseline; gap: 4px;
+  color: var(--ink-tertiary); white-space: nowrap; cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out); }
+.g-props .gp:hover { color: var(--ink-secondary); }
+.g-props .gp.sel { color: var(--ink-primary); }
+.g-props .gp-name { color: var(--ink-secondary); }
+.g-props .gp.sel .gp-name { color: var(--accent); }
+.g-props .gp-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* graph の左 gutter に置く channel 一覧。plot 左端の値目盛ラベルを
+   邪魔しないよう、幅は head-w からラベル分(52px)を引く。
+   dead space を「対象 prop の切り替え」という操作面へ変える。 */
+.graph .g-channels { position: absolute; left: 0; top: 34px; bottom: 18px;
+  width: calc(var(--head-w) - 52px); display: flex; flex-direction: column;
+  align-items: flex-end; justify-content: flex-start; gap: 2px;
+  padding: var(--space-2) 0; z-index: 4; }
+.graph .g-channels .gc { display: inline-flex; align-items: center; gap: var(--space-1);
+  height: 22px; padding: 0 var(--space-2); border: 1px solid transparent;
+  border-radius: var(--radius-sm); background: transparent; font: inherit;
+  font-size: var(--text-2xs); color: var(--ink-tertiary); cursor: pointer;
+  white-space: nowrap; }
+.graph .g-channels .gc:hover { background: var(--bg-hover); color: var(--ink-secondary); }
+.graph .g-channels .gc.sel { background: var(--bg-raised); border-color: var(--line-hairline);
+  color: var(--ink-primary); }
+.graph .g-channels .gc-dot { width: 6px; height: 6px; border-radius: 1px; flex: none;
+  background: var(--gc, var(--accent)); opacity: .5; }
+.graph .g-channels .gc.sel .gc-dot { opacity: 1; }
+.graph .g-channels .gc-name { color: inherit; }
+.graph .g-channels .gc-val { font-family: var(--font-mono); color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums; }
+.graph .g-plot { position: absolute; top: 34px; bottom: 18px; left: var(--head-w); right: 0; overflow: visible; }
+/* graph の playhead は ruler の playhead に連続して見えるよう、
+   plot の上下 padding 領域まで伸ばす。ruler 側に既に triangle が
+   あるので、こちらは線だけを延ばす。 */
+.graph .g-plot .playhead { top: -34px; bottom: -18px; }
+.graph .g-plot .playhead::before { display: none; }
+.graph .g-time-tick span { bottom: -13px; }
+.graph .g-axis-label { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); letter-spacing: .04em; pointer-events: none; }
+.graph .g-axis-label span { color: var(--ink-secondary); }
+/* 値軸のタイトルは、その軸のラベル(値目盛)の真上に置く。
+   左端の空き列に孤立して置くと、どの軸の説明か分からなくなる。 */
+.graph .g-axis-y { left: 0; top: 2px; width: var(--head-w); padding-right: var(--space-2);
+  text-align: right; }
+.graph .g-axis-x { right: var(--space-2); bottom: 2px; }
+/* 値目盛の線は plot の左端から右へ。ラベルは plot のすぐ左の gutter に置き、
+   plot の左端(軸)に右揃えで接させる。 */
+.graph .g-val-tick { position: absolute; left: 0; right: 0; height: 1px;
+  background: var(--line-hairline); pointer-events: none; }
+.graph .g-val-tick span { position: absolute; right: calc(100% + var(--space-2)); top: -7px;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+/* 時刻目盛: 線は plot の高さを Filling 目盛ラベルは plot の内側の下に置く。
+   ルーラーの 1 秒 major と一致する位置(0/25/50/75%)に打つ。 */
+.graph .g-time-tick { position: absolute; top: 0; bottom: 14px; width: 1px;
+  background: var(--line-hairline); pointer-events: none; }
+.graph .g-time-tick span { position: absolute; bottom: -13px; left: 3px; z-index: 3; padding: 0 3px;
+  background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+/* layer in/out marker は graph の time 軸に引く境界線。curve や keyframe とは
+   別系統で、対象 layer の有効範囲だけを示す。 */
+.graph .g-bound { position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1px dashed var(--ink-secondary); opacity: .7; pointer-events: none; }
+.graph .g-readout { position: absolute; top: var(--space-1); z-index: 3; display: flex; gap: var(--space-2);
+  padding: 2px var(--space-2); transform: translateX(-50%);
+  background: var(--bg-overlay); border: 1px solid var(--line-hairline); border-radius: var(--radius-sm);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary);
+  font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap;
+  box-shadow: var(--shadow-popover); }
+.graph .g-readout span + span { color: var(--ink-secondary); }
+/* keyframe prev/next。graph plot の右上に浮かせ、AE のキーフレーム
+   ナビゲーションに相当する。値軸タイトル(g-axis-y)とは干渉しない位置。 */
+.graph .g-nav { position: absolute; top: 36px; right: var(--space-2); z-index: 2;
+  display: flex; gap: 2px; }
+.btn.icon.sm { width: var(--control-h-sm); padding: 0; justify-content: center; }
+.g-target { display: inline-flex; align-items: center; gap: var(--space-1);
+  font-size: var(--text-2xs); color: var(--ink-secondary); white-space: nowrap; }
+.g-target svg { color: var(--accent); }
+
+/* catalog の補間 shape 標本。app の graph と同じ gutter/目盛構造を
+   縮小版で持つ。軸の無い浮いた曲線は「グラフ」ではなく飾りに見える。 */
+.graph.mini { height: 120px; padding: 22px 4px 16px 56px; }
+.graph.mini .g-plot { top: 22px; bottom: 16px; left: 56px; }
+.graph.mini .g-axis-y { width: 56px; }
+.graph.mini .g-axis-x { right: var(--space-1); bottom: 1px; }
+.graph.mini .g-axis-label { font-size: 8px; white-space: nowrap; }
+.graph.mini .g-val-tick span { font-size: 8px; }
+.graph.mini .g-time-tick span { font-size: 8px; }
+
+/* ---------- scopes ---------- */
+/* Scope は「何を計ったか」を自分で説明しない限り測定として読めない。
+   見出し(what)・軸の単位(IRE / channel)・目盛・graticule を必ず描く。 */
+.scope { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.scope-cap { font-size: var(--text-2xs); color: var(--ink-secondary); letter-spacing: .04em; }
+.scope-plot { position: relative; flex: 1; min-height: 120px; background: var(--bg-sunken);
+  border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); overflow: hidden; }
+/* Vectorscope は円なので、plot 自体も正方形に换来、
+   graticule が面を埋めて読めるようにする。 */
+.scope-plot.square { width: 120px; height: 120px; flex: none; }
+/* Vectorscope は円なので、instrument の footprint も正方形にそろえる。
+   pane を flex で広げると、plot の右側に余白だけが残って
+   「2 つの instrument を並べた帯」に見えない。 */
+.scope-v { flex: none; width: 120px; }
+.scope-v .scope-plot.square { width: 120px; height: 120px; }
+/* scope の channel / 単位ラベルは、その軸の端に接して置く。
+   隅に孤立させると、どの軸のラベルか読めない。 */
+.scope-axis { position: absolute; font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); }
+.scope-axis-x { right: 4px; bottom: 2px; }
+.scope-axis-y { left: 4px; top: 2px; }
+/* 波形 scope の時間軸 */
+.scope-time { position: absolute; left: 0; right: 0; bottom: 0; display: flex;
+  justify-content: space-between; padding: 0 3px 1px 22px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* 時間目盛も IRE 目盛と同じく背景を持たせ、trace が下を通っても読める */
+.scope-time span { background: var(--bg-sunken); padding: 0 2px; }
+.scope-legend { display: flex; gap: var(--space-2); align-items: center;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.scope-legend i { font-style: normal; color: var(--ink-secondary); }
+/* IRE 目盛は plot の左に専用の gutter を取る。plot 領域の内側に
+   重ねると trace と数字が混ざって「どちらの軸か」が読めない。 */
+.scope-ire { position: absolute; left: 0; top: 0; bottom: 0; width: 24px; display: flex; z-index: 2;
+  flex-direction: column; justify-content: space-between; padding: 2px 0 2px 4px;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums; border-right: 1px solid var(--line-hairline); }
+.scope-ire span { background: var(--bg-sunken); padding: 0 2px; }
+
+/* ---------- project panel ---------- */
+.footage { display: flex; align-items: center; gap: var(--space-1); height: var(--row-h); padding-right: var(--space-2);
+  position: relative;
+  transition: background-color var(--motion-fast) var(--ease-out); }
+.footage .thumb { width: 44px; height: 26px; flex: none; border-radius: 3px; overflow: hidden;
+  background: var(--bg-sunken); border: 1px solid var(--line-hairline); position: relative; }
+/* .thumb.art は comp-art.js のシーン art を敷く。かつて全面に敷いていた
+   プレースホルダーグリフ(::after)は実画像の上に灰色矩形として残るため廃止。 */
+/* 一覧行の「名前」と「右端の値」は最低 1 つの余白で離す。
+   隣接して書くと 1 つの語のように読めてしまい、項目の境界が読めない。 */
+.li .fname, .footage .fname { flex: 1; min-width: 0; font-size: var(--text-xs);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.li .fdur, .footage .fdur { margin-left: var(--space-3); flex: none;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* Render Queue の状態は dot だけに頼らず短い語で併記する。
+   dot の色だけでは queued/done の区別が読み取りにくい。 */
+.li .fstate { flex: none; margin-left: var(--space-3); font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-secondary); }
+.footage .fdur { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.footage .ftype, .footage .fsize { flex: none; width: 56px; font-family: var(--font-mono);
+  font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.footage .fsize { width: 64px; text-align: right; }
+.footage .fdur { width: 64px; text-align: right; margin-left: 0; }
+/* signal IA の media 行は名前を一次情報、type/size/duration を下段の
+   meta に降ろす 2 段構成。行高は --row-h を超えるため内容なりに伸ばし、
+   thumb は 1 段目の cap height に揃える。meta は読ませる補助情報なので
+   tertiary ではなく secondary を使う。 */
+.footage.media { height: auto; min-height: 40px; align-items: center; gap: var(--space-2); }
+.footage.media .thumb { width: 44px; height: 26px; }
+.footage.media .fbody { flex: 1; min-width: 0; display: flex; flex-direction: column;
+  gap: 1px; padding: var(--space-1) 0; }
+.footage.media .fbody .fname { flex: none; }
+.footage.media .fmeta { font-size: var(--text-2xs); color: var(--ink-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcols { color: var(--ink-tertiary); }
+.pcols .fname { font-size: var(--text-2xs); font-weight: 600; color: var(--ink-secondary); }
+/* project panel の列 header は sort control。行の列幅(flex / 固定幅)を
+   そのまま引き継ぎ、button の既定 chrome だけを消す。 */
+.pcols .pcol { appearance: none; background: none; border: 0; padding: 0;
+  font-family: var(--font-mono); font-size: var(--text-2xs); cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out); }
+.pcols .pcol.ftype, .pcols .pcol.fsize, .pcols .pcol.fdur { color: var(--ink-tertiary); }
+.pcols .pcol:hover { color: var(--ink-primary); }
+.pcols .pcol.active { color: var(--ink-primary); font-weight: 600; }
+.pcols .pcol .pdir { font-style: normal; margin-left: 2px; }
+.label-bar { width: 3px; height: 14px; border-radius: 1px; flex: none; }
+/* project panel の選択 item preview。AE の Project panel 上部にある
+   thumbnail + info area に相当し、一覧の選択状態を情報として固定する。 */
+.pselect { display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2); border-bottom: 1px solid var(--line-hairline); }
+.pselect .thumb { position: relative; display: flex; align-items: center; justify-content: center;
+  background: var(--bg-sunken); border: 1px solid var(--line-hairline); }
+.pselect .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pselect .pname { font-size: var(--text-xs); font-weight: 600; color: var(--ink-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pselect .pmeta { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- catalog-specific ---------- */
+.cat { padding: var(--space-6) var(--space-8); display: flex; flex-direction: column; gap: var(--space-6); }
+.cat h1 { font-size: var(--text-xl); margin: 0; }
+.cat h2 { font-size: var(--text-lg); margin: 0; padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line-hairline); display: flex; align-items: baseline; gap: var(--space-2); }
+.cat h2::before { counter-increment: catsec; content: counter(catsec, decimal-leading-zero);
+  font-family: var(--font-mono); font-size: var(--text-xs); color: var(--accent); }
+.cat { counter-reset: catsec; }
+.cat h3 { font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); color: var(--ink-primary);
+  font-weight: 600; }
+.cat .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.cat .col { display: flex; flex-direction: column; gap: var(--space-2); }
+.cat .specimen { background: var(--bg-app); border: 1px solid var(--line-hairline); border-radius: var(--radius-md);
+  padding: var(--space-3); }
+.cat .specimen.dark { background: var(--bg-panel); }
+.cat .specimen.flush { padding: 0; overflow: hidden; }
+.cat .spec-label { font-size: var(--text-2xs); color: var(--ink-secondary); margin-bottom: var(--space-1);
+  font-family: var(--font-mono); letter-spacing: .02em; }
+/* 同種の操作子を 1 つのまとまりとして折り返し対象にする。
+   radio 群が行をまたいで分断されないようにする。 */
+.cat .ctl-group { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: nowrap; }
+.cat .spec { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.cat .spec .specimen { flex: 1; }
+/* specimen 内の比較軸ラベル。spec-label より一段弱く、行の意味だけを示す */
+.cat .cat-sub { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .02em; }
+/* カタログの並びは明示 grid。multi-column だと段内で下端が揃わず、
+   「同じ行の標本」を縦に比較できない。grid の stretch で行内の
+   card 下端を揃え、余白は specimen 内部が吸収する。 */
+.cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4); align-items: stretch; grid-auto-flow: dense; }
+.cat-grid.wide { grid-template-columns: minmax(0, 1fr); }
+.cat-grid > * { min-width: 0; }
+.cat-grid.wide > *, .cat-grid > .span-all { grid-column: 1 / -1; }
+.cat-grid > .span-all { margin-top: 0; }
+/* 行優先で揃えたい標本群(パネル一覧など)は auto-fill にする */
+.cat-grid.even { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.cat-grid.even > * { display: block; width: auto; margin: 0; }
+.cat-grid .spec { display: flex; flex-direction: column; }
+@media (max-width: 1280px) { .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px)  { .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-3) var(--space-2); }
+.swatch-cell { display: flex; flex-direction: column; gap: var(--space-1); align-items: stretch; }
+.swatch-cell .swatch { width: 100%; height: 40px; border-color: var(--line-strong); }
+.swatch-cell .swatch-name { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
+.swatch-cell .swatch-hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-primary); }
+/* token hierarchy 標本。primitive → role → part の 1 チェーンを
+   1 行に並べ、各 tier の解決値を data-tok で実測する。
+   part tier は role と値が同じでも別名であることが読み取れるよう、
+   3 列を揃えて見せる。 */
+.tok-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4); }
+.tok-tiers .tok-head { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line-hairline); }
+.tok-cell { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.tok-cell .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none;
+  border: 1px solid var(--line-strong); }
+.tok-cell .tok-name { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tok-cell .tok-val { margin-left: auto; flex: none;
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* 間隔の標本。bar の長さは実際の px(1:1)で描く。
+   4px / 8px は裸のままだと長さが読めないため、
+   同じ高さの track を敷いて「どこで終わるか」を比較できるようにする。 */
+.space-scale { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-3); padding: var(--space-2) 0; }
+.space-cell { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.space-track { height: 12px; width: 96px; display: flex; align-items: center;
+  border-bottom: 1px solid var(--line-hairline); }
+.space-bar { height: 12px; background: var(--accent); border-radius: 1px; }
+.space-cell span { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+/* radius 標本。角丸が判別できる大きさ(72×44)で、面は raised・
+   輪郭は strong。値と token 名は JS が tokens.css から書き戻す。 */
+.radius-box { width: 72px; height: 44px; background: var(--bg-raised);
+  border: 1px solid var(--line-strong); }
+.radius-val { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.type-scale { display: flex; flex-direction: column; gap: var(--space-3); }
+.type-row { display: flex; flex-direction: column; gap: var(--space-1); }
+.type-row .type-tag { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--space-2); }
+.icon-cell { display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+  padding: var(--space-2) var(--space-1); border-radius: var(--radius-sm); color: var(--ink-secondary);
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.icon-cell:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.icon-cell span { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.overlay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4); align-items: start; }
+
+/* ---------- workspace frame ---------- */
+.app { display: flex; flex-direction: column; height: 100vh; background: var(--bg-app); }
+.app .dock { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.app .center { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.app .main { flex: 1; display: flex; min-width: 0; min-height: 0; }
+.app .left { width: 280px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+.app .right { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+.app .bottom { height: 280px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+.viewer { flex: 1; background: var(--bg-sunken); display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden; container-type: size; }
+.viewer .checker { position: absolute; inset: 0;
+  background-image: conic-gradient(var(--line-hairline) 25%, transparent 0 50%, var(--line-hairline) 0 75%, transparent 0);
+  background-size: 16px 16px; opacity: .4; }
+/* comp frame: 作品の外側に 1px の枠と僅かな影で「画面之上的画面」を示す。
+   16:9 の枠を viewer の領域に「収まるだけ」大きくする
+   (高さを固定すると、広い領域の中で 小さく描かれて余白が残る)。 */
+/* 高さを 88% に固定して幅を aspect-ratio に任せると、幅が max-width に
+   clamp された時に高さだけ残って 16:9 が崩れる(実測 898x517)。
+   収まる最大の 16:9 を container query 単位で直接計算する。 */
+.viewer .frame { position: relative; overflow: hidden; background: #0b0d12;
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-dialog);
+  aspect-ratio: 16 / 9; height: min(88cqh, calc(88cqw * 9 / 16)); width: auto; }
+/* comp の外側に置く chrome(timecode・resolution・magnification・tag)は
+   overlay 面 + hairline + 角丸。作品面(comp art)には触れない。 */
+.viewer .tc, .viewer .res, .viewer .mag, .viewer .vtag, .viewer .vsnap,
+.viewer .vstate, .viewer .roi .roi-tag {
+  background: color-mix(in srgb, var(--bg-overlay) 84%, transparent);
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(8px) saturate(1.1);
+}
+.viewer .tc { position: absolute; right: var(--space-2); bottom: var(--space-2);
+  font-family: var(--font-mono); font-size: var(--text-md); color: var(--ink-primary);
+  padding: 2px var(--space-1); }
+.viewer .res { position: absolute; left: var(--space-2); top: var(--space-2);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
+  padding: 2px var(--space-1); }
+.viewer-scroll { position: absolute; inset: 0; display: flex; overflow: auto; }
+.viewer-scroll .frame { margin: auto; }
+/* view-layout の複数 view。cell 幅に合わせて frame を 16:9 で敷き詰める。
+   overlays は primary view のみに出すため frame 数だけが増える。 */
+.viewer-scroll.multi { display: grid; gap: var(--space-1); padding: var(--space-1);
+  align-items: center; }
+.viewer-scroll.v2 { grid-template-columns: 1fr 1fr; }
+.viewer-scroll.v4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.viewer-scroll.multi .frame { margin: 0; width: 100%; height: auto; max-height: 100%; }
+.viewer .frame .vtag { position: absolute; left: var(--space-1); top: var(--space-1);
+  font-size: var(--text-2xs); color: var(--ink-secondary); padding: 0 var(--space-1); }
+.viewer .mag { position: absolute; left: var(--space-2); bottom: var(--space-2);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary);
+  padding: 2px var(--space-1); cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out); }
+.viewer .mag:hover { color: var(--ink-primary); border-color: var(--line-strong); }
+/* channel shading は comp art のみに掛ける。overlay(guides/vsel/roi)は
+   channel 分離の対象外なので .frame 直下の svg だけを選ぶ。 */
+.viewer.chan-r .frame > svg { filter: url(#vchan-r); }
+.viewer.chan-g .frame > svg { filter: url(#vchan-g); }
+.viewer.chan-b .frame > svg { filter: url(#vchan-b); }
+.viewer.chan-a .frame > svg { filter: url(#vchan-a); }
+.viewer .roi { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%;
+  border: 1px solid var(--line-strong); pointer-events: none; }
+.viewer .roi .roi-tag { position: absolute; top: -1px; left: -1px; transform: translateY(-100%);
+  font-size: var(--text-2xs); color: var(--ink-secondary); padding: 0 var(--space-1); }
+/* camera snapshot の状態表示。review の .vstate と同じ右上位置だが、
+   authoring 専用なので両者は同時に出ない。 */
+.viewer .vsnap { position: absolute; right: var(--space-2); top: var(--space-2);
+  font-size: var(--text-2xs); letter-spacing: .04em; color: var(--ink-secondary);
+  padding: 1px var(--space-1); }
+/* guides は comp frame に対する割合で引く基準枠。safe は hairline より
+   一段強い line-strong、center cross は同系の細線に留める。 */
+.viewer .guides { position: absolute; inset: 0; pointer-events: none; }
+.viewer .guides .safe { position: absolute; border: 1px solid var(--line-strong); }
+.viewer .guides .safe.action { left: 5%; top: 5%; width: 90%; height: 90%; }
+.viewer .guides .safe.title { left: 10%; top: 10%; width: 80%; height: 80%; }
+.viewer .guides .gline { position: absolute; background: var(--line-strong); }
+.viewer .guides .gline.x { left: 0; right: 0; top: 50%; height: 1px; }
+.viewer .guides .gline.y { top: 0; bottom: 0; left: 50%; width: 1px; }
+/* motion path: comp 座標の SVG overlay。軌跡は layer label 色、
+   keyframe dot も同色、現在時刻だけ accent で区別する。 */
+.viewer .vpath { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.viewer .vpath polyline { fill: none; stroke: var(--lb, var(--label-1)); stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke; opacity: .85; }
+.viewer .vpath .vpath-k { fill: var(--lb, var(--label-1)); }
+.viewer .vpath .vpath-cur { fill: var(--accent); stroke: var(--bg-panel); stroke-width: 2px; }
+.viewer .vpath .vpath-tan { stroke: var(--lb, var(--label-1)); stroke-width: 2px;
+  vector-effect: non-scaling-stroke; opacity: .9; }
+/* preview resolution は comp art のみに掛け、overlay(path・guides・
+   vsel)は常に sharp に保つ。mockup では実ラスタライズの代わりに
+   blur で低解像度 preview の見え方を近似する。 */
+.viewer.vres-half .frame > svg:not(.vpath) { filter: blur(.7px); }
+.viewer.vres-quarter .frame > svg:not(.vpath) { filter: blur(1.4px); }
+.statusbar { display: flex; align-items: center; gap: var(--space-3); height: 22px; padding: 0 var(--space-2);
+  background: var(--bg-panel); border-top: 1px solid var(--line-hairline);
+  font-size: var(--text-2xs); color: var(--ink-secondary); }
+.statusbar .num { color: var(--ink-primary); }
+.statusbar .aid { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+  border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+.statusbar .aid.warn { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
+.statusbar .spacer { flex: 1; }
+
+/* scroll 可能な panel は下端を fade させ、続きがあることを示す。
+   scroll 端の半見え行を「崩れ」ではなく scroll 状態として読ませる。 */
+.panel-body.scroll-fade, .tl-head.scroll-fade, .tl-rows.scroll-fade {
+  mask-image: linear-gradient(to bottom,
+  #000 calc(100% - 28px), transparent 100%); }
+
+/* ---------- context menu ----------
+   制作対象ごとの右クリックメニュー。1 段だけ。項目はその対象に
+   実際に行える操作で構成し、shortcut と check を右端に揃える。 */
+.ctxmenu { position: fixed; z-index: 100; min-width: 208px; padding: var(--space-1) 0;
+  background: var(--bg-overlay); border: 1px solid var(--line-hairline);
+  border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+  font-size: var(--text-xs); color: var(--menu-fg); }
+.ctxmenu .cmi { display: flex; align-items: center; gap: var(--space-2);
+  height: 24px; padding: 0 var(--space-2) 0 10px; cursor: default;
+  white-space: nowrap; transition: background-color var(--motion-fast) var(--ease-out); }
+.ctxmenu .cmi:hover { background: var(--ctxmenu-item-bg-hover); }
+.ctxmenu .cmi .ck { width: 14px; flex: none; display: inline-flex; color: var(--accent); }
+.ctxmenu .cmi .ck svg { width: 11px; height: 11px; }
+.ctxmenu .cmi .cl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.ctxmenu .cmi .ckbd { margin-left: auto; padding-left: var(--space-3);
+  font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--menu-fg-muted); }
+/* disabled でも項目名は読める必要がある。ink-disabled は面に対して
+   コントラストが低すぎたため、tertiary + 面の不在で無効を示す。 */
+.ctxmenu .cmi.disabled .ckbd { color: var(--ink-tertiary); }
+.ctxmenu .cmi.disabled { color: var(--ink-tertiary); opacity: .82; }
+.ctxmenu .cmi.disabled:hover { background: none; }
+.ctxmenu .csep { height: 1px; margin: var(--space-1) var(--space-2); background: var(--line-hairline); }
+.ctxmenu .csec { padding: 3px var(--space-2) 2px 10px; font-size: var(--text-2xs);
+  color: var(--menu-fg-muted); letter-spacing: .04em; }
+
+/* ---------- viewer direct manipulation ----------
+   選択レイヤーの bounding box。枠・8 つのハンドル・回転 stem を
+   comp 座標(%)で重ねる。実ドラッグは app.html の pointer 処理が担う。 */
+.vsel { position: absolute; border: 1px solid var(--accent); pointer-events: none; }
+.viewer.locked .vsel { display: none; }
+.vsel .vh { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+  background: var(--accent); border: 1px solid var(--bg-panel); pointer-events: auto; }
+.vsel .vh[data-h="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.vsel .vh[data-h="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.vsel .vh[data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.vsel .vh[data-h="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.vsel .vh[data-h="n"]  { left: 50%; top: 0; cursor: ns-resize; }
+.vsel .vh[data-h="s"]  { left: 50%; top: 100%; cursor: ns-resize; }
+.vsel .vh[data-h="w"]  { left: 0; top: 50%; cursor: ew-resize; }
+.vsel .vh[data-h="e"]  { left: 100%; top: 50%; cursor: ew-resize; }
+.vsel .vrot { position: absolute; left: 50%; top: -28px; width: 10px; height: 10px;
+  margin-left: -5px; border-radius: 50%; background: var(--accent);
+  border: 1px solid var(--bg-panel); pointer-events: auto; cursor: grab; }
+.vsel .vrot::before { content: ""; position: absolute; left: 50%; top: 9px;
+  width: 1px; height: 17px; margin-left: -0.5px; background: var(--accent); }
+.vsel .vmove { position: absolute; inset: 0; pointer-events: auto; cursor: move; }
+
+/* ---------- viewer review state ----------
+   確認・出力画面では選択 overlay を出さず、代わりに状態を示す小さな
+   badge を frame の上に置く。制作用の操作 affordance と結果表示を
+   同じ viewer 内で混ぜない。 */
+.viewer .vstate { position: absolute; right: var(--space-2); top: var(--space-2);
+  font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: .06em;
+  color: var(--ink-secondary); padding: 2px var(--space-1); }
+
+/* ---------- floating surface の出現 ----------
+   menu/popover/dialog は 100ms の fade + 2px の浮き上がりで現れる。
+   reduced-motion ではアニメーションを止める(末尾の media query)。 */
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu, .ctxmenu, .popover, .dialog,
+  .taids-menu, .gopts-menu, .vmenu, .tlmenu, .pmenu {
+    animation: ui-pop var(--motion-press) var(--ease-out);
+  }
+}
+
+/* ==================== current workspace chrome (§1.15 / Issue #349) ====================
+   current だけに適用する空間規則。menubar・toolbar・panel head・
+   tab strip・status bar・timeline の ruler/footer を chrome 面へ揃え、
+   内容面(panel body・track)との差を面の明度で作る。
+   variant の再現面には触れないため、全 selector を body.variant-current
+   で scope する。 */
+/* 面の段差は役割で 4 段に分ける。
+   frame…menubar — window の外枠(最も暗い app 面)
+   chrome…toolbar/panel head/tab strip/th — 作業帯と領域の頭
+   panel…panel body/foot/statusbar — 内容面と読み取り帯
+   sunken…viewer/track/ruler — 編集 canvas と計測面。
+   round 3 で toolbar を chrome、statusbar を panel へ移し、
+   3 つの帯が同じ app 面 + strong border で並ぶ均一さを解消した */
+body.variant-current .panel-head,
+body.variant-current .tabstrip,
+body.variant-current .th {
+  background: var(--bg-chrome);
+}
+body.variant-current .menubar {
+  background: var(--bg-app); border-bottom-color: var(--line-strong);
+}
+body.variant-current .toolbar {
+  background: var(--bg-chrome); border-bottom-color: var(--line-hairline);
+}
+body.variant-current .statusbar {
+  background: var(--bg-panel); border-top-color: var(--line-hairline);
+}
+/* panel foot と timeline foot は内容面と同じ panel に戻し、
+   head(chrome)との明度差で「頭と尻」を分ける。
+   tl-foot は元 rule が sunken なので panel へ戻す上書きが要る */
+body.variant-current .tl-foot { background: var(--bg-panel); }
+/* timeline の track 面は編集 canvas として sunken へ沈め、
+   viewer well・ruler と同じ「計測・編集面」の語彙に揃える。
+   layer 名列(head)は panel のまま残り、明度差で分かれる */
+body.variant-current .tl-rows { background: var(--bg-sunken); }
+body.variant-current .tl-row .track { background: transparent; }
+/* tab strip は seg control と同じ「暗い受け皿 + 明るい選択面」に揃える。
+   strip 自体を一段沈め、active tab を chrome 面へ戻すことで
+   タブ列が一つの操作器として読めるようにする */
+body.variant-current .tabstrip {
+  background: color-mix(in srgb, var(--bg-chrome) 55%, var(--bg-app));
+}
+body.variant-current .tabstrip .tab.active { background: var(--bg-chrome); }
+/* panel 間の splitter を hairline から一段強くし、
+   同色 chrome 帯が横に癒着して見えるのを防ぐ */
+body.variant-current .splitter { background: var(--line-strong); }
+
+/* ==================== timeline head / bar (§1.15 / Issue #350) ==================== */
+/* vis:0 の layer は head・track ともに沈め、
+   「表示されていない」ことを形ではなく面で示す */
+body.variant-current .tl-row.dim .head,
+body.variant-current .tl-row.dim .track { opacity: .68; }
+/* 非表示 layer の bar label は減光の中でも読める必要がある。
+   Vignette / Mask_Path の名前が沈みすぎる指摘への対応。 */
+body.variant-current .tl-row.dim .layer-bar .bar-label { color: var(--ink-primary); }
+/* signal 系は IODS を行内に出さず foot の readout に集約するため、
+   head 列は iods 分の幅を使わない。name の可読幅を優先して
+   wide 幅を 392 → 340 に詰める */
+body.variant-current .tl-wide { --head-w: 340px; }
+/* tl-foot の display toggle は view option の状態表示なので
+   accent ではなく中立の active 面にする。
+   accent は選択・keyframe・playhead の意味記号に限定する */
+body.variant-current .tl-foot .btn.active {
+  background: var(--bg-hover); color: var(--ink-primary);
+  border-color: var(--line-strong);
+}
+body.variant-current .tl-foot .btn.active:hover {
+  background: var(--bg-hover); border-color: var(--line-strong);
+}
+
+/* ==================== inspector values (§1.15 / Issue #351) ==================== */
+/* keyed の値セルから accent を外す。keyed 状態は stopwatch の
+   key icon が担い、値セルの枠色は focus/hover の面に残す。
+   枠の青は「今キーを打っている欄」と見分けがつかない。
+   代わりに well の面を accent でほんのり染め、keyframe を
+   持つ値が列の中で静かに識別できるようにする */
+body.variant-current .prop .p-value.keyed {
+  border-color: var(--line-hairline); color: var(--ink-primary);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-sunken));
+}
+/* 値はラベルより一段大きい mono で読ませる。14 行連なる
+   sunken well の中で、値そのものが第一の情報になる */
+body.variant-current .prop .p-value { font-size: var(--text-xs); }
+/* keyable(未キー)の行は stopwatch に細い diamond を置き、
+   keyed(key icon)・非対象(空)と 3 状態で区別する。
+   編集可能な型(num/vec/choice/text/color)を持つ行だけに出す。
+   §1.16(current)では keyframe 可否は descriptor が決めるため、
+   この一括 :has() 規則は旧 variant の再現に限定する。
+   current に効かせると Source/Parent のような非対象へも
+   diamond が出て「ここでキーを打てる」という誤 affordance になる */
+html:not([data-variant="current"]) body.variant-current .ec .prop:has(.p-value:not(.pv-read)) .p-stopwatch::before {
+  content: ""; display: block; width: 7px; height: 7px; margin: auto;
+  border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+/* :has() の詳細度が .on より高いため、keyed 行で diamond が
+   key icon と二重に出ないよう明示的に打ち消す */
+html:not([data-variant="current"]) body.variant-current .ec .prop .p-stopwatch.on::before { display: none; }
+/* review stage の右カラム(Preview + Info)は 300px と狭く、
+   metadata 系の value が既定の 100px 列では早く切れる。
+   列内の全行で同一 grid にしないと value x がずれるため、
+   panel 単位ではなくカラム単位で value 列を広げる */
+body.variant-current .review-side .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(56px, 1fr) minmax(0, 1.4fr);
+}
+/* EC の select / vec value は固定 100px では 'Null — TitleRig' のような
+   長い選択肢が切れるので、current だけ value 列を伸縮可能にする */
+body.variant-current .ec .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr)
+    minmax(var(--prop-value-w), 1.2fr);
+}
+/* stopwatch の中身(key icon / diamond)をマスの中央に揃える。
+   block のままだと ::before と svg が縦に積まれてずれる */
+body.variant-current .ec .prop .p-stopwatch {
+  display: flex; align-items: center; justify-content: center;
+}
+/* X/Y vector 値。1 つの well の中を hairline で二分し、
+   各側を独立した scrub 面として扱う */
+body.variant-current .prop .p-value.pv-vec { justify-content: stretch; padding: 0; }
+body.variant-current .prop .p-value.pv-vec .pv-v {
+  flex: 1; min-width: 0; display: flex; align-items: center;
+  justify-content: flex-end; gap: 2px; padding: 0 var(--space-1);
+  overflow: hidden; }
+body.variant-current .prop .p-value.pv-vec .pv-v + .pv-v {
+  border-left: 1px solid var(--line-hairline); }
+body.variant-current .prop .p-value.pv-vec .pv-v:hover { background: var(--bg-hover); }
+body.variant-current .prop .p-value.pv-vec .pv-vn {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* read-only の値は枠を持たない。編集可能な well(sunken+border)と
+   並んだ時に「押せない」ことが形で分かる */
+body.variant-current .prop .p-value.pv-read {
+  background: transparent; border-color: transparent;
+  color: var(--ink-secondary); justify-content: flex-end;
+}
+body.variant-current .prop .p-value.pv-read:hover { border-color: transparent; }
+/* section 見出しを一段強くし、effect 行・prop 行との階層を戻す。
+   淡い chrome tint の帯を背にして「まとまりの頭」にする */
+body.variant-current .section > .s-head {
+  background: color-mix(in srgb, var(--bg-chrome) 30%, var(--bg-panel));
+}
+body.variant-current .section > .s-head .title { color: var(--ink-primary); }
+body.variant-current .section > .s-head:hover {
+  background: color-mix(in srgb, var(--bg-chrome) 45%, var(--bg-panel));
+}
+
+/* ==================== project / graph / review (§1.15 / Issue #352) ==================== */
+/* pselect の技術 spec 行。一覧行の meta(type/size/duration)と区別し、
+   「選択中の item の性質」を mono の第三階層で示す */
+body.variant-current .pselect .pspec {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); letter-spacing: .01em;
+}
+/* review marker 行は確認画面の seek 操作。button の既定面を消し、
+   行全体を hit area にする。marker は ruler 上の diamond と同じ記号。 */
+.review-marker { width: 100%; border: 0; background: transparent; text-align: left;
+  font: inherit; }
+.review-marker .mdot { width: 7px; height: 7px; flex: none; background: var(--accent);
+  transform: rotate(45deg); margin-right: 2px; }
+.review-marker .mindex { font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-tertiary); width: 16px; flex: none; }
+.review-marker .mname { flex: 1; font-size: var(--text-xs); color: var(--ink-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-marker .mtime { font-size: var(--text-2xs); color: var(--ink-secondary); flex: none; }
+.review-marker:hover .mtime { color: var(--ink-primary); }
+/* graph の bezier handle は全 segment に接線 stem を持たせ、
+   孤立した点に見えないようにする。選択 keyframe の stem は
+   label 色のまま、非選択は tertiary で一段沈める */
+body.variant-current .graph .g-stem { stroke: var(--ink-tertiary); stroke-width: 1; opacity: .3; }
+body.variant-current .graph .g-stem.sel { stroke: var(--gcol, var(--accent)); opacity: .55; }
+body.variant-current .graph .ghandle { opacity: .55; }
+body.variant-current .graph .ghandle.sel { opacity: 1; }
+/* 選択 keyframe の時刻・値 readout。g-bar の左群に置き、
+   graph の対象・mode は panel-head が既に担うのでここは値だけ */
+body.variant-current .graph .g-kf {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); padding: 0 var(--space-1);
+  border-left: 1px solid var(--line-hairline); margin-left: var(--space-1);
+}
+/* native select の明るい chevron を他の chevron と同じ
+   tertiary 色に揃える(current のみ。variant は再現を維持) */
+body.variant-current select.gsel {
+  appearance: none; -webkit-appearance: none;
+  padding-right: var(--space-4);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%2384888f' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 6px center;
+}
+
+/* ==================== workspace composition (§1.15 / Issue #347 round 2) ====================
+   focus 構成案で採用した密度・行高の規則。文字・icon の字級は
+   据え置き、密度は行高と bar 高さで作る。
+   variant-focus / variant-deck は評価済みの構成案として
+   css/variants/ に残す。rails は round 3 で current に採用され、
+   現在は current と同じ描画になる。 */
+body.variant-current {
+  --menubar-h: 26px;
+  --toolbar-h: 32px;
+  --tl-row-h-graphic: 30px;
+  --tl-row-h-audio: 42px;
+  --tl-row-h-video: 54px;
+  --tl-row-h-sub: 17px;
+  --tl-bar-h-graphic: 24px;
+  --tl-bar-h-audio: 34px;
+  --tl-bar-h-video: 46px;
+}
+/* ops icon は cell 16px を維持したまま描画を 13px に上げ、
+   layer 名列の幅を削らずに細線つぶれを和らげる
+   (icons.svg 側でも stroke を 1.5 → 2 に強化済み) */
+body.variant-current .tl-row .head .opcol svg { width: 13px; height: 13px; }
+body.variant-current .tl-row.h-s .head .pname { font-size: var(--text-2xs); }
+body.variant-current .viewer .frame { box-shadow: 0 0 0 1px var(--line-strong); }
+body.variant-current .ec .prop {
+  grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w), 1fr)
+    minmax(108px, 1.2fr);
+}
+body.variant-current .statusbar { font-size: var(--text-2xs); }
+
+/* ==================== workspace composition (§1.15 / Issue #347 round 3) ====================
+   rails 構成の採用分。Project と Effect Controls を stage 全高の
+   side rail とし、viewer と timeline を中央 column に縦積みする。
+   両 rail は scroll なしで全内容を表示するため、Project・EC・
+   時間軸の 3 領域が同時に作業できる。track は 4s comp で
+   約 184px/s を確保し、bar・label・keyframe は判読可能。
+   横幅は評価済みの rails 値(240/300)をそのまま採用し、
+   候補比較の計測値と現行を一致させる。
+   current のみが rails DOM を使うため html[data-variant] で scope する
+   (focus は round-2 構成の再現として baseStages のまま残す)。 */
+html[data-variant="current"] .main > .panel.project-panel { width: 240px !important; }
+html[data-variant="current"] .main > .right.panel { width: 300px !important; }
+/* 240px rail では既定の thumb・行高が窮屈なので、評価済みの rails 値を
+   そのまま採用する(pselect thumb 56×32 / footage thumb 40×24 /
+   media 行 36px / panel-body 末尾余白 space-4) */
+html[data-variant="current"] .project-panel .panel-body {
+  padding-bottom: var(--space-4);
+}
+html[data-variant="current"] .project-panel .pselect .thumb { width: 56px; height: 32px; }
+html[data-variant="current"] .footage.media { min-height: 36px; }
+html[data-variant="current"] .footage.media .thumb { width: 40px; height: 24px; }
+
+/* layer bar の分類色を一段持ち上げる。track は sunken へ沈めた
+   ので、bar も panel-raised ではなく canvas と同じ sunken を
+   下地にして「canvas 上の色付きブロック」として読ませる。
+   26%/38% の淡い tint では暗いまま沈んでいた */
+body.variant-current .layer-bar {
+  background: color-mix(in srgb, var(--lb, var(--accent)) 36%, var(--bg-sunken));
+  border-color: color-mix(in srgb, var(--lb, var(--accent)) 58%, transparent);
+}
+body.variant-current .layer-bar.selected {
+  background: color-mix(in srgb, var(--lb, var(--accent)) 50%, var(--bg-sunken));
+}
+/* ops 列の分類。状態群(eye/solo/lock/shy)と関係群(parent/matte)の
+   間に hairline を置き、適用外の op は na でさらに沈める */
+body.variant-current .tl-row .head .opsep {
+  width: 1px; height: 12px; flex: none;
+  background: var(--line-hairline); margin: 0 3px 0 4px;
+}
+body.variant-current .tl-row .head .opcol.na { opacity: .4; }
+
+/* ==================== §1.16 production visual language ====================
+   current v3。選択・タブ・inspector を制作ツールの言語へ揃える。
+   focus / rails / deck は html[data-variant] が異なるためここでは
+   再現されず、§1.15 時点の構成を維持する。
+   すべて html[data-variant="current"] で scope する。 */
+
+/* ---------- selection: 面 + 明度 + 輪郭。左端ラインは使わない ---------- */
+/* list / tree / table / project media 行。選択は行自体を radius 付きの
+   面として持ち上げ、accent-line の内側輪郭で対象を閉じる。
+   margin で行を一段内側へ寄せ、選択面が panel 端に接しないようにする */
+html[data-variant="current"] .li,
+html[data-variant="current"] .ti,
+html[data-variant="current"] .tr,
+html[data-variant="current"] .footage {
+  margin: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+}
+html[data-variant="current"] .li.selected,
+html[data-variant="current"] .ti.selected,
+html[data-variant="current"] .tr.selected,
+html[data-variant="current"] .footage.selected {
+  box-shadow: inset 0 0 0 1px var(--selected-line);
+}
+html[data-variant="current"] .li.selected::before,
+html[data-variant="current"] .ti.selected::before,
+html[data-variant="current"] .tr.selected::before,
+html[data-variant="current"] .footage.selected::before {
+  content: none;
+}
+html[data-variant="current"] .li.selected:hover,
+html[data-variant="current"] .ti.selected:hover,
+html[data-variant="current"] .tr.selected:hover,
+html[data-variant="current"] .footage.selected:hover {
+  background: var(--selected-bg);
+}
+
+/* timeline: head 列は名前 chip、track 列は全幅の帯として選択を示す。
+   head は行と同じ radius で一段内側へ、track は lane 全体の面で
+   時間方向の連続性を保つ。左端 2px bar と ::before の印は外す */
+html[data-variant="current"] .tl-row.selected .head,
+html[data-variant="current"] .tl-row.soloed .head {
+  margin: 0 var(--space-1);
+  width: calc(100% - var(--space-2));
+  border-radius: var(--radius-sm);
+}
+html[data-variant="current"] .tl-row.selected .head {
+  box-shadow: inset 0 0 0 1px var(--selected-line);
+}
+html[data-variant="current"] .tl-row.selected .head::before,
+html[data-variant="current"] .tl-row.selected .track::before {
+  content: none;
+}
+/* solo は選択とは別の状態。選択の中立面+弱い輪郭と区別するため、
+   accent-soft の面と accent の輪郭で「いま solo 対象」を示す。
+   soloed が選択も兼ねる場合はこちらを優先する */
+html[data-variant="current"] .tl-row.soloed .head {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* graph channel の選択。raise 面 + accent-line の輪郭で、
+   channel 名と現在値の読み取り面を一段持ち上げる */
+html[data-variant="current"] .graph .g-channels .gc.sel {
+  background: var(--bg-selected);
+  border-color: var(--selected-line);
+}
+
+/* ---------- tabs: 下線ではなく丸みのある選択面 ---------- */
+/* active tab は角丸の上辺を持つ面として tab strip から一段浮き、
+   下辺は内容面へ続く。下線 accent は廃止する */
+html[data-variant="current"] .tabstrip .tab.active {
+  background: var(--bg-chrome);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  box-shadow:
+    inset 0 1px 0 var(--line-hairline),
+    inset 1px 0 0 var(--line-hairline),
+    inset -1px 0 0 var(--line-hairline);
+}
+/* 角丸の内側に tab の左右 border が食い込まないよう、
+   active の側面は inset shadow が担う */
+html[data-variant="current"] .tabstrip .tab.active {
+  border-right-color: transparent;
+}
+
+/* ---------- inspector: label → key → value の順、枠なし値面 ---------- */
+/* prop 行は固定 3 列 grid をやめ、flex の order で
+   label(1) → keyframe affordance(2) → value(3) の読み順にする。
+   keyframe の対応は「値のすぐ左」に置き、行の左端には固定しない */
+html[data-variant="current"] .prop {
+  display: flex; align-items: center; gap: var(--space-1);
+  min-height: 22px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  margin: 0 var(--space-1);
+}
+/* label は最小幅を持つ列として揃え、その右に keyframe affordance の
+   列を置く。長い label だけが列を押し広げ、短い label は同じ x に
+   収まるため、keyed 状態を縦に走査できる。
+   value は残りを吸収して右端に揃え、固定値幅は持たない */
+html[data-variant="current"] .prop .p-label {
+  order: 1; flex: 0 1 auto; min-width: var(--prop-label-min-w); max-width: 50%;
+}
+html[data-variant="current"] .prop .p-stopwatch {
+  order: 2; flex: none; width: var(--prop-affix-w); height: var(--prop-affix-w);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-tertiary); cursor: default;
+}
+html[data-variant="current"] .prop .p-stopwatch.on { color: var(--accent); }
+/* 値セルは黒い well の反復をやめ、枠・面を持たないテキスト列にする。
+   編集可能な値だけが hover / focus で操作面を持つ。
+   幅は内容なりで右端に揃え、固定値幅を前提にしない */
+html[data-variant="current"] .prop .p-value {
+  order: 3; flex: 0 1 auto; width: auto; max-width: 62%;
+  margin-left: auto;
+  height: auto; min-height: 18px;
+  justify-content: flex-end; gap: var(--space-1);
+  padding: 0 var(--space-1);
+  background: transparent; border: none; box-shadow: none;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono); font-size: var(--text-xs);
+  color: var(--ink-primary);
+}
+html[data-variant="current"] .prop .p-value:not(.pv-read):hover,
+html[data-variant="current"] .prop .p-value:not(.pv-read):focus-within {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+/* keyed の値から accent tint を外す。keyed は stopwatch の
+   key icon が担い、値の面は hover/focus の操作面に残す */
+html[data-variant="current"] .prop .p-value.keyed {
+  background: transparent; border: none;
+  color: var(--ink-primary);
+}
+/* read-only の値は編集可能な値と同じ面を持たず、
+   secondary の文字だけで「押せない」ことを示す */
+html[data-variant="current"] .prop .p-value.pv-read {
+  color: var(--ink-secondary); justify-content: flex-end;
+}
+/* pv-vec: X/Y の 2 面はそれぞれ独立した scrub 面。
+   面の先頭に小さな軸ラベルを置き、Scale のような連動値は
+   末尾の link icon で一括編集を示す */
+html[data-variant="current"] .prop .p-value.pv-vec { padding: 0; gap: 0; }
+html[data-variant="current"] .prop .p-value.pv-vec:hover {
+  background: transparent; box-shadow: none;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center;
+  justify-content: flex-end; gap: 2px;
+  padding: 0 var(--space-1); border-radius: var(--radius-xs);
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v::before {
+  content: attr(data-ax); flex: none;
+  font-size: var(--text-2xs); color: var(--ink-tertiary);
+  text-transform: uppercase;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v + .pv-v {
+  border-left: none; margin-left: 1px;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-v:hover {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-link {
+  flex: none; display: inline-flex; align-items: center;
+  color: var(--ink-tertiary); padding: 0 2px;
+}
+
+/* ---------- Inspector 操作体系(§1.16/§5.4.3 採用構造) ----------
+   .pg-rows の subgrid で [label | affix | X | Y] の列系を共有し、
+   vec の X/Y を列位置で対応付ける。scalar・choice 等は列 3-5 を占める。
+   .pu は意味の共通する項目の面、.ppair は関連値の同行配置 */
+html[data-variant="current"] .pg-rows {
+  display: grid; align-items: center;
+  grid-template-columns: minmax(84px, max-content) var(--prop-affix-w) minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--space-2); row-gap: 1px;
+}
+/* .pu は意味の共通する項目の面。subgrid で .pg-rows の列を
+   そのまま引き継ぎ、中の .prop は通常行と同じ列に乗る。
+   caption を置かず面だけで群を示す(round 5 採用) */
+html[data-variant="current"] .pg-rows > .pu {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid;
+  align-items: center;
+  margin: 1px 0; padding: 1px 0;
+  /* 面は raised、入力は sunken の井戸として沈む。両方を sunken に
+     すると面の中の編集可能値が背景へ溶けて affordance を失う */
+  background: var(--bg-raised); border-radius: var(--radius-sm);
+}
+html[data-variant="current"] .pg-rows .prop {
+  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
+  grid-auto-flow: row dense;
+  margin: 0; min-height: 22px; padding: 0 var(--space-1);
+}
+html[data-variant="current"] .pg-rows .prop > .p-label {
+  grid-column: 1; order: 0; max-width: none;
+}
+html[data-variant="current"] .pg-rows .prop > .p-stopwatch { grid-column: 2; order: 0; }
+html[data-variant="current"] .pg-rows .prop > .p-value {
+  grid-column: 3 / 5; order: 0; margin-left: 0; max-width: none;
+}
+/* vec は display:contents で .pv-v を列 item にし、X/Y の列位置を
+   全行で一致させる。link icon は Y 面の内側へ畳む(pgVec) */
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec { display: contents; }
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="x"] { grid-column: 3; }
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { grid-column: 4; }
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v { min-width: 0; }
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-link { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { position: relative; padding-right: 20px; }
+/* .ppair: 同じ文脈の 2 prop を 1 行に並べる。各 cell は通常の
+   label→affix→value を保つ */
+html[data-variant="current"] .pg-rows .prop.ppair {
+  display: flex; gap: 0; padding: 0;
+}
+html[data-variant="current"] .pg-rows .prop.ppair > .ppc {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center;
+  gap: var(--space-1); padding: 0 var(--space-1);
+}
+html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-label {
+  flex: 0 1 auto; min-width: 0; font-size: var(--text-xs);
+  color: var(--ink-secondary);
+}
+html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-stopwatch {
+  flex: none; width: var(--prop-affix-w); height: var(--prop-affix-w);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-tertiary);
+}
+html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-value {
+  flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: none;
+}
+
+/* 編集可能な数値は静止状態でも入力面を持つ。行全体ではなく
+   編集対象の文字に面を与え、hover/focus の操作面と区別する。
+   choice(chevron)・color(swatch)と同じく「押せる」ことが
+   静止状態から読めるようにする(round 5 造形比較で採用) */
+html[data-variant="current"] .pv-e,
+html[data-variant="current"] .pv-vn[contenteditable] {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-hairline);
+  border-radius: var(--radius-xs);
+  padding: 0 2px;
+}
+
+/* effect の子 property は effect-head の見出しで既にまとまっている。
+   prop-row-block の横 padding で値の右端を一段内側へずらすと、
+   同じ panel 内で値の整列が 2 系統に分かれる(§5.4.3)。
+   v3 では横の余白を外し、下の余白だけ残す */
+html[data-variant="current"] .ec .prop-row-block {
+  padding: 0 0 var(--space-2);
+}
+
+/* ---------- keyframe affordance の 3 状態 ---------- */
+/* keyed(key icon)・keyable(細い diamond)・非対象(空白)を
+   stopwatch の中身で区別する。diamond は「keyframe を打てるが
+   現在キーを持たない」行にだけ出し、Source/Parent のような
+   keyframe 対象でない property には出さない */
+html[data-variant="current"] .prop .p-stopwatch.keyable::before {
+  content: ""; width: 7px; height: 7px;
+  border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+/* .pv-e は contenteditable の入力面。focus でキャレットが
+   出ることを除き、値の面は hover/focus-within の操作面に従う */
+html[data-variant="current"] .prop .p-value .pv-e { outline: none; }
+html[data-variant="current"] .prop .p-value .pv-e:focus {
+  background: var(--bg-hover); border-radius: var(--radius-xs);
+}
+
+/* ---------- graph: scoped channel と空状態 ---------- */
+/* 選択 layer に curve が無い時、channel は「編集対象」ではなく
+   「その layer が持つ keyed property の一覧」なので操作面を持たせず
+   一段沈める。sel 面・data-gp は付かない */
+html[data-variant="current"] .graph .g-channels .gc.na {
+  opacity: .55; cursor: default;
+}
+html[data-variant="current"] .g-empty {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: var(--space-1);
+  color: var(--ink-secondary); pointer-events: none;
+}
+html[data-variant="current"] .g-empty .num { font-size: var(--text-sm); color: var(--ink-primary); }
+html[data-variant="current"] .g-empty .g-empty-note { font-size: var(--text-xs); }
+
+/* ---------- tab: 親子の面の連続性と focus/選択の区別 ---------- */
+/* active tab は上辺だけでなく、strip の下罫線を自分の面で受けて
+   内容面へ続く接続タブにする。tab の下辺 1px を内容側の面色で
+   敷き、strip border が tab の下を横断しないようにする。
+   .vtabs は viewer(bg-sunken)の上、.etabs は panel body(bg-panel)
+   の上に載る tab strip で、active 面はそれぞれの内容面と同じ色に
+   して「tab が panel の一部」として読めるようにする */
+html[data-variant="current"] .tabstrip.vtabs .tab.active,
+html[data-variant="current"] .tabstrip.etabs .tab.active {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+html[data-variant="current"] .tabstrip.vtabs .tab.active {
+  background: var(--bg-sunken);
+}
+html[data-variant="current"] .tabstrip.vtabs .tab.active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--bg-sunken);
+}
+html[data-variant="current"] .tabstrip.etabs .tab.active {
+  background: var(--bg-panel);
+}
+html[data-variant="current"] .tabstrip.etabs .tab.active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--bg-panel);
+}
+/* 非 active tab は角丸を持たず strip の矩形のまま。
+   active だけが「浮いた面」なので、並びの中で対象が一目で分かる */
+html[data-variant="current"] .tabstrip .tab.active {
+  box-shadow:
+    inset 0 1px 0 var(--line-hairline),
+    inset 1px 0 0 var(--line-hairline),
+    inset -1px 0 0 var(--line-hairline);
+}
+/* focus は選択とは別の状態。keyboard focus は accent の内側輪郭で
+   示し、active 面(選択)の明度変化と混同しない */
+html[data-variant="current"] .tab:focus-visible {
+  outline: 1px solid var(--accent); outline-offset: -2px;
+}
+
+/* timeline の prop row も inspector と同じ 3 状態を共有する。
+   keyable(未キー)は細い diamond、keyed は key icon、非対象は空白 */
+html[data-variant="current"] .tl-row .head .pwatch.keyable::before {
+  content: ""; width: 6px; height: 6px;
+  border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

@@ -1,0 +1,22 @@
+{
+  "image": "app-graph-position.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "minor",
+      "area": "Timeline ruler and Graph plot",
+      "finding": "The playhead is split into two segments.",
+      "evidence": "The ruler and plot each show a blue triangle at the same horizontal position, with a gap of about 35 px between the two blue line segments."
+    },
+    {
+      "severity": "minor",
+      "area": "Effect Controls value column",
+      "finding": "The aligned value cells are about 98 px wide, exceeding the 88 px width specified in §5.4.3.",
+      "evidence": "The shaded value cells for Text, Size, and Rotation span approximately x=1493 to x=1591."
+    }
+  ],
+  "suggestions": [
+    "Needs-verification — At the bottom of Effect Controls, the timeline divider appears to cut through the lower part of a checked row that reads “Gaussian Blur.” Verify whether the label itself is clipped."
+  ],
+  "summary": "The Animate preset shows a finished title card and a full-width graph with labeled axes, with two structural deviations in the playhead and value column."
+}

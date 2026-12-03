@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>STRATA — Component Catalog</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/variants/baseline.css">
+<link rel="stylesheet" href="css/variants/editorial.css">
+<link rel="stylesheet" href="css/variants/precision.css">
+<link rel="stylesheet" href="css/variants/workbench.css">
+<link rel="stylesheet" href="css/variants/signal.css">
+<link rel="stylesheet" href="css/variants/slate.css">
+<link rel="stylesheet" href="css/variants/focus.css">
+<link rel="stylesheet" href="css/variants/rails.css">
+<link rel="stylesheet" href="css/variants/deck.css">
+<script src="comp-art.js"></script>
+<script src="js/ui-kit.js"></script>
+<style>
+  body { overflow: auto; }
+  /* ctxmenu は app では fixed。catalog では specimen の中に静置する */
+  .specimen .ctxmenu { position: relative; box-shadow: none; }
+  /* .app は app 画面用に height:100vh。specimen 内では枠に合わせる。
+     100vh のままだと specimen (780px) より高くなり statusbar が切れる。 */
+  .specimen .app { height: 100%; }
+</style>
+</head>
+<body>
+<script>
+/* app.html と同じく既定は現行の設計システム(current)。比較用に
+   ?variant=current|baseline|editorial|precision|workbench|signal|slate を受け付ける。
+   signal/slate は過去の比較案で、current は共有 tokens.css/ui.css を使う。 */
+const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck']
+  .includes(new URLSearchParams(location.search).get('variant'))
+  ? new URLSearchParams(location.search).get('variant') : 'current';
+document.body.classList.add(`variant-${CAT_VARIANT}`);
+if (['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
+/* catalog の current も実画面と同じ面規則で描く。variant-current を
+   付けないと panel-head・prop grid・timeline 行が app と別の
+   baseline 面で出て、標本と実画面の見た目が乖離する(§1.15) */
+if (['current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT)) document.body.classList.add('variant-current');
+if (CAT_VARIANT === 'workbench') document.body.classList.add('variant-baseline');
+document.documentElement.dataset.variant = CAT_VARIANT;
+</script>
+<svg style="display:none"><use href="icons.svg#i-play"/></svg>
+<object data="icons.svg" type="image/svg+xml" style="display:none"></object>
+<div class="cat">
+
+  <h1>STRATA — Component Catalog</h1>
+  <p class="muted">docs/concept/design-system.md の実装。Foundations → プリミティブ → 複合 → 映像制作固有 → ワークスペース。</p>
+
+  <!-- ============ FOUNDATIONS ============ -->
+  <h2>Foundations</h2>
+
+  <div class="cat-grid">
+    <div class="spec span-all">
+      <div class="spec-label">token hierarchy — primitive → role → part</div>
+      <div class="specimen">
+        <div class="tok-tiers">
+          <div class="tok-head">primitives</div><div class="tok-head">roles</div><div class="tok-head">parts</div>
+          <div class="tok-cell" data-tok="--p-n4"><div class="swatch"></div><span class="tok-name">--p-n4</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--bg-raised"><div class="swatch"></div><span class="tok-name">--bg-raised</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--btn-bg"><div class="swatch"></div><span class="tok-name">--btn-bg</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--p-n5"><div class="swatch"></div><span class="tok-name">--p-n5</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--bg-hover"><div class="swatch"></div><span class="tok-name">--bg-hover</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--btn-bg-hover"><div class="swatch"></div><span class="tok-name">--btn-bg-hover</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--p-n-press"><div class="swatch"></div><span class="tok-name">--p-n-press</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--bg-pressed"><div class="swatch"></div><span class="tok-name">--bg-pressed</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--btn-bg-pressed"><div class="swatch"></div><span class="tok-name">--btn-bg-pressed</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--p-n-sel"><div class="swatch"></div><span class="tok-name">--p-n-sel</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--bg-selected"><div class="swatch"></div><span class="tok-name">--bg-selected</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--selected-bg"><div class="swatch"></div><span class="tok-name">--selected-bg</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--p-n-ov"><div class="swatch"></div><span class="tok-name">--p-n-ov</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--bg-overlay"><div class="swatch"></div><span class="tok-name">--bg-overlay</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--menu-bg"><div class="swatch"></div><span class="tok-name">--menu-bg</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--p-accent"><div class="swatch"></div><span class="tok-name">--p-accent</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--accent"><div class="swatch"></div><span class="tok-name">--accent</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--btn-primary-bg"><div class="swatch"></div><span class="tok-name">--btn-primary-bg</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--p-i0"><div class="swatch"></div><span class="tok-name">--p-i0</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--ink-primary"><div class="swatch"></div><span class="tok-name">--ink-primary</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--btn-fg"><div class="swatch"></div><span class="tok-name">--btn-fg</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--p-line-1"><div class="swatch"></div><span class="tok-name">--p-line-1</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--line-hairline"><div class="swatch"></div><span class="tok-name">--line-hairline</span><span class="swatch-hex tok-val"></span></div>
+          <div class="tok-cell" data-tok="--btn-border"><div class="swatch"></div><span class="tok-name">--btn-border</span><span class="swatch-hex tok-val"></span></div>
+        </div>
+        <div class="small muted" style="margin-top:var(--space-2)">各行は 1 つの参照チェーン。右端の値は data-tok で tokens.css から実測する。variant は role までを上書きし、part tier は触らない</div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">surface</div>
+      <div class="specimen">
+        <div class="swatches">
+          <div class="swatch-cell" data-tok="--bg-app"><div class="swatch"></div><span class="swatch-name">--bg-app</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--bg-panel"><div class="swatch"></div><span class="swatch-name">--bg-panel</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--bg-raised"><div class="swatch"></div><span class="swatch-name">--bg-raised</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--bg-hover"><div class="swatch"></div><span class="swatch-name">--bg-hover</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--bg-sunken"><div class="swatch"></div><span class="swatch-name">--bg-sunken</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--bg-overlay"><div class="swatch"></div><span class="swatch-name">--bg-overlay</span><span class="swatch-hex"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">ink / accent / semantic</div>
+      <div class="specimen">
+        <div class="swatches">
+          <div class="swatch-cell" data-tok="--ink-primary"><div class="swatch"></div><span class="swatch-name">ink-1</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--ink-secondary"><div class="swatch"></div><span class="swatch-name">ink-2</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--ink-tertiary"><div class="swatch"></div><span class="swatch-name">ink-3</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--accent"><div class="swatch"></div><span class="swatch-name">accent</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--ok"><div class="swatch"></div><span class="swatch-name">ok</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--warning"><div class="swatch"></div><span class="swatch-name">warning</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--danger"><div class="swatch"></div><span class="swatch-name">danger</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--info"><div class="swatch"></div><span class="swatch-name">info</span><span class="swatch-hex"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">label — footage colors</div>
+      <div class="specimen">
+        <div class="swatches">
+          <div class="swatch-cell" data-tok="--label-1"><div class="swatch"></div><span class="swatch-name">label-1</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--label-2"><div class="swatch"></div><span class="swatch-name">label-2</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--label-3"><div class="swatch"></div><span class="swatch-name">label-3</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--label-4"><div class="swatch"></div><span class="swatch-name">label-4</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--label-5"><div class="swatch"></div><span class="swatch-name">label-5</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--label-6"><div class="swatch"></div><span class="swatch-name">label-6</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--label-7"><div class="swatch"></div><span class="swatch-name">label-7</span><span class="swatch-hex"></span></div>
+          <div class="swatch-cell" data-tok="--label-8"><div class="swatch"></div><span class="swatch-name">label-8</span><span class="swatch-hex"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">spacing — 4px 基準</div>
+      <div class="specimen">
+        <div class="space-scale">
+          <div class="space-cell" data-space="--space-1"><div class="space-track"><div class="space-bar"></div></div><span class="space-val"></span></div>
+          <div class="space-cell" data-space="--space-2"><div class="space-track"><div class="space-bar"></div></div><span class="space-val"></span></div>
+          <div class="space-cell" data-space="--space-3"><div class="space-track"><div class="space-bar"></div></div><span class="space-val"></span></div>
+          <div class="space-cell" data-space="--space-4"><div class="space-track"><div class="space-bar"></div></div><span class="space-val"></span></div>
+          <div class="space-cell" data-space="--space-6"><div class="space-track"><div class="space-bar"></div></div><span class="space-val"></span></div>
+          <div class="space-cell" data-space="--space-8"><div class="space-track"><div class="space-bar"></div></div><span class="space-val"></span></div>
+        </div>
+        <div class="small muted" style="margin-top:var(--space-2)">bar の長さは token の実寸(1:1)。値は tokens.css から描画時に解決する</div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">type scale</div>
+      <div class="specimen">
+        <div class="type-scale">
+          <div class="type-row"><span class="type-tag" data-type="--text-2xs" data-family="mono"></span><div class="small muted" style="font-family:var(--font-mono)">Panel label / 補助表示 0123456789</div></div>
+          <div class="type-row"><span class="type-tag" data-type="--text-xs" data-family="sans"></span><div style="font-size:var(--text-xs)">既定 UI テキスト 0123456789</div></div>
+          <div class="type-row"><span class="type-tag" data-type="--text-sm" data-family="sans"></span><div style="font-size:var(--text-sm)">パネル見出し 0123456789</div></div>
+          <div class="type-row"><span class="type-tag" data-type="--text-md" data-family="mono"></span><div class="num" style="font-size:var(--text-md)">0:01:23:15 — timecode readout</div></div>
+          <div class="type-row"><span class="type-tag" data-type="--text-lg" data-family="sans"></span><div style="font-size:var(--text-lg);font-weight:600">パネルタイトル</div></div>
+          <div class="type-row"><span class="type-tag" data-type="--text-xl" data-family="mono"></span><div class="num" style="font-size:var(--text-xl)">0:01:23:15</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">radius / line</div>
+      <div class="specimen">
+        <div class="small muted" style="margin-bottom:var(--space-1)">radius — 値は tokens.css から解決</div>
+        <div style="display:grid;grid-template-columns:repeat(2,max-content);gap:var(--space-2) var(--space-4)">
+          <div class="col"><div class="radius-box" data-radius="--radius-none"></div><span class="radius-val"></span></div>
+          <div class="col"><div class="radius-box" data-radius="--radius-sm"></div><span class="radius-val"></span></div>
+          <div class="col"><div class="radius-box" data-radius="--radius-md"></div><span class="radius-val"></span></div>
+          <div class="col"><div class="radius-box" data-radius="--radius-lg"></div><span class="radius-val"></span></div>
+        </div>
+        <div class="small muted" style="margin:var(--space-3) 0 var(--space-1)">border / focus</div>
+        <div class="row">
+          <div class="col"><div class="specimen" style="width:48px;height:32px;border:1px solid var(--line-hairline);padding:0"></div><span class="small muted">hairline · 1px</span></div>
+          <div class="col"><div class="specimen" style="width:48px;height:32px;border:1px solid var(--line-strong);padding:0"></div><span class="small muted">strong · 1px</span></div>
+          <div class="col"><div class="specimen" style="width:48px;height:32px;border:2px solid var(--accent);padding:0"></div><span class="small muted">focus · 2px accent</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec span-all">
+      <div class="spec-label">icons — 16px stroke set</div>
+      <div class="specimen">
+        <div class="icon-grid">
+          <div class="icon-cell"><svg><use href="icons.svg#i-play"/></svg><span>play</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-pause"/></svg><span>pause</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-step-back"/></svg><span>step-back</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-step-fwd"/></svg><span>step-fwd</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-select"/></svg><span>select</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-hand"/></svg><span>hand</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-zoom"/></svg><span>zoom</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-pen"/></svg><span>pen</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-type"/></svg><span>type</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-shape"/></svg><span>shape</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-camera"/></svg><span>camera</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-audio"/></svg><span>audio</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-eye"/></svg><span>eye</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-eye-off"/></svg><span>eye-off</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-lock"/></svg><span>lock</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-shy"/></svg><span>shy</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-solo"/></svg><span>solo</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-mute"/></svg><span>mute</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-key"/></svg><span>key</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-undo"/></svg><span>undo</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-redo"/></svg><span>redo</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-reset"/></svg><span>reset</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-plus"/></svg><span>plus</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-minus"/></svg><span>minus</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-close"/></svg><span>close</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-chev-r"/></svg><span>chev-r</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-chev-d"/></svg><span>chev-d</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-search"/></svg><span>search</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-render"/></svg><span>render</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-warning"/></svg><span>warning</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-error"/></svg><span>error</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-link"/></svg><span>link</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-time"/></svg><span>time</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-guide"/></svg><span>guide</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-snap"/></svg><span>snap</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-graph"/></svg><span>graph</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-mask"/></svg><span>mask</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-parent"/></svg><span>parent</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-layer"/></svg><span>layer</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-folder"/></svg><span>folder</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-bin"/></svg><span>bin</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-check"/></svg><span>check</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-clip"/></svg><span>clip</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-speed"/></svg><span>speed</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-wand"/></svg><span>wand</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-scope"/></svg><span>scope</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-info"/></svg><span>info</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-twirl"/></svg><span>twirl</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-frame"/></svg><span>frame</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-res"/></svg><span>res</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-grid"/></svg><span>grid</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-ease"/></svg><span>ease</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-feet"/></svg><span>feet</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-marker"/></svg><span>marker</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-nav"/></svg><span>nav</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-path"/></svg><span>path</span></div>
+          <div class="icon-cell"><svg><use href="icons.svg#i-ref"/></svg><span>ref</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PRIMITIVES ============ -->
+  <h2>汎用プリミティブ</h2>
+
+  <div class="cat-grid even">
+    <div class="spec">
+      <div class="spec-label">button — variant / size / state</div>
+      <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-3)">
+        <div class="col">
+          <span class="cat-sub">variant</span>
+          <div class="row">
+            <button class="btn primary">Render</button>
+            <button class="btn">Queue</button>
+            <button class="btn ghost">Cancel</button>
+            <button class="btn danger">Delete</button>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">size</span>
+          <div class="row">
+            <button class="btn sm">Small</button>
+            <button class="btn">Default</button>
+            <button class="btn icon primary"><svg><use href="icons.svg#i-plus"/></svg></button>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">state — hover は実画面で確認</span>
+          <div class="row">
+            <button class="btn">Default</button>
+            <button class="btn" disabled>Disabled</button>
+            <button class="btn active">Active</button>
+            <button class="btn" style="box-shadow:inset 0 0 0 2px var(--focus-ring)">Focus</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">icon-button / tool-button</div>
+      <div class="specimen">
+        <div class="row">
+          <button class="icon-btn"><svg><use href="icons.svg#i-undo"/></svg></button>
+          <button class="icon-btn active"><svg><use href="icons.svg#i-play"/></svg></button>
+          <button class="icon-btn" disabled><svg><use href="icons.svg#i-redo"/></svg></button>
+          <span class="toolgroup">
+            <button class="icon-btn"><svg><use href="icons.svg#i-select"/></svg></button>
+            <button class="icon-btn active"><svg><use href="icons.svg#i-hand"/></svg></button>
+            <button class="icon-btn"><svg><use href="icons.svg#i-zoom"/></svg></button>
+            <button class="icon-btn"><svg><use href="icons.svg#i-pen"/></svg></button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">input — text / num / error / disabled / search</div>
+      <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-2)">
+        <input class="input" placeholder="Composition name">
+        <input class="input num-input" value="0:01:23:15">
+        <input class="input error" value="invalid frame rate">
+        <input class="input" disabled value="disabled">
+        <div class="search-wrap">
+          <svg><use href="icons.svg#i-search"/></svg>
+          <input class="input search" placeholder="Search effects">
+        </div>
+      </div>
+    </div>
+
+    <div class="spec" style="grid-column:span 2">
+      <div class="spec-label">checkbox / radio / switch / slider</div>
+      <div class="specimen" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3) var(--space-4)">
+        <div class="col">
+          <span class="cat-sub">checkbox</span>
+          <div class="row">
+            <label class="check"><input type="checkbox" checked>Enabled</label>
+            <label class="check"><input type="checkbox">Draft</label>
+            <label class="check"><input type="checkbox" disabled>Locked</label>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">radio</span>
+          <div class="row">
+            <span class="ctl-group">
+              <label class="radio"><input type="radio" name="r" checked>Draft</label>
+              <label class="radio"><input type="radio" name="r">Final</label>
+              <label class="radio"><input type="radio" name="r" disabled>Archived</label>
+            </span>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">switch</span>
+          <div class="row">
+            <span class="ctl-group">
+              <input type="checkbox" class="switch" checked>
+              <input type="checkbox" class="switch">
+              <input type="checkbox" class="switch" disabled>
+            </span>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">slider</span>
+          <div class="row">
+            <span class="slider-wrap" style="width:120px"><span class="slider-track"></span><span class="slider-fill"></span><input type="range" class="slider" value="60"></span>
+            <span class="slider-wrap" style="width:120px"><span class="slider-track"></span><span class="slider-fill"></span><input type="range" class="slider" value="30" disabled></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">select / segmented-control</div>
+      <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-3)">
+        <div class="col">
+          <span class="cat-sub">select</span>
+          <div class="row">
+            <select class="select"><option>H.264</option><option>ProRes 422</option><option>PNG sequence</option></select>
+            <select class="select" disabled><option>Disabled</option></select>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">segmented-control</span>
+          <div class="row">
+            <div class="seg"><button class="active">Draft</button><button>Final</button><button>Archive</button></div>
+            <div class="seg" style="flex-direction:column"><button class="active">Top</button><button>Center</button><button>Bottom</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">list</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="list">
+          <div class="li selected"><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
+          <div class="li"><svg><use href="icons.svg#i-layer"/></svg>Compositions</div>
+          <div class="li disabled"><svg><use href="icons.svg#i-bin"/></svg>Trash</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">tree</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="list">
+          <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Project</div>
+          <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>hero_001.mov</div>
+          <div class="ti" style="padding-left:24px"><svg><use href="icons.svg#i-layer"/></svg>broll_042.mov</div>
+          <div class="ti"><span class="twirl"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Assets</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">table</div>
+      <div class="specimen" style="padding:0">
+        <div class="th"><span style="flex:1">Name</span><span class="num" style="width:76px;text-align:right">Duration</span></div>
+        <div class="tr"><span style="flex:1">hero_001.mov</span><span class="num" style="width:76px;text-align:right">00:02:14:08</span></div>
+        <div class="tr selected"><span style="flex:1">broll_042.mov</span><span class="num" style="width:76px;text-align:right">00:00:58:12</span></div>
+        <div class="tr"><span style="flex:1">ambient_loop.mp3</span><span class="num" style="width:76px;text-align:right">00:10:00:00</span></div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">overlay — tooltip / popover</div>
+      <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-4);align-items:flex-start">
+        <span class="tooltip">Render queued — ETA 04:32</span>
+        <div class="popover"><div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value pv-num">1920×1080</span></div></div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">dialog</div>
+      <div class="specimen" style="display:flex;align-items:center;justify-content:center;min-height:120px">
+        <div class="dialog" style="width:260px;min-width:0">
+          <div class="d-head">Delete layer?</div>
+          <div class="d-body muted">This action cannot be undone.</div>
+          <div class="d-foot"><button class="btn">Cancel</button><button class="btn danger">Delete</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">feedback — progress / spinner / status / kbd / chip</div>
+      <div class="specimen">
+        <div class="col">
+          <div class="progress"><i style="width:65%"></i></div>
+          <div class="progress"><i style="width:100%;background:var(--ok)"></i></div>
+          <div class="row"><div class="spinner"></div>
+            <span class="status-dot ok"></span><span class="status-dot warning"></span><span class="status-dot danger"></span><span class="status-dot info"></span><span class="status-dot idle"></span>
+            <span class="kbd">⌘Z</span><span class="kbd">Space</span><span class="kbd">K</span>
+            <div class="swatch" style="background:var(--label-1)"></div><div class="swatch" style="background:var(--label-2)"></div><div class="swatch" style="background:var(--label-3)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec span-all">
+      <div class="spec-label">empty state</div>
+      <div class="specimen">
+        <div class="empty" style="padding:var(--space-4)">
+          <svg><use href="icons.svg#i-folder"/></svg>
+          <div class="small">No compositions yet</div>
+          <button class="btn sm primary">New Composition</button>
+        </div>
+      </div>
+    </div>
+    <!-- menu 系の標本は 1 つの specimen に集約する。menubar dropdown と
+         context menu を別 specimen に分けると、列グリッドの中で
+         連続した空白帯ができて rhythm を壊す(レビュー指摘) -->
+    <div class="spec span-all">
+      <div class="spec-label">menus — menubar ▸ File / layer ctx / property ctx / toolbar ▸ Aids</div>
+      <div class="specimen flush" style="padding:var(--space-2)">
+        <div class="menubar" style="margin-bottom:var(--space-2)">
+          <span class="mi open">File</span><span class="mi">Edit</span><span class="mi">Composition</span>
+          <span class="mi">Layer</span><span class="mi">Effect</span><span class="mi">View</span>
+          <span class="mi">Window</span><span class="mi">Help</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3)">
+          <div class="col">
+            <span class="cat-sub">menubar ▸ File</span>
+            <div style="position:relative;height:300px">
+              <div class="menu" style="position:absolute;left:0;top:0">
+                <div class="mitem"><span class="label">New Project</span><span class="shortcut">⌘N</span></div>
+                <div class="mitem"><span class="label">Open Project…</span><span class="shortcut">⌘O</span></div>
+                <div class="sep"></div>
+                <div class="mitem"><span class="label">Import</span><span class="sub"><svg><use href="icons.svg#i-chev-r"/></svg></span></div>
+                <div class="mitem disabled"><span class="label">Export</span><span class="shortcut">⇧⌘E</span></div>
+                <div class="sep"></div>
+                <div class="mitem"><span class="label">Close Project</span><span class="shortcut">⌘W</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <span class="cat-sub">layer ctx — Title</span>
+            <div style="position:relative;height:380px">
+              <div class="li selected" style="position:absolute;left:0;top:0;width:168px"><svg style="width:12px;height:12px"><use href="icons.svg#i-layer"/></svg><span class="fname">Title</span></div>
+              <div class="ctxmenu" style="position:absolute;left:8px;top:26px;min-width:220px">
+                <div class="cmi"><span class="ck"></span><span class="cl">Hide Layer</span><span class="ckbd">⇧⌘H</span></div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Solo</span><span class="ckbd">⌃M</span></div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Lock Layer</span></div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Shy</span></div>
+                <div class="csep"></div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Duplicate</span><span class="ckbd">⌘D</span></div>
+                <div class="cmi disabled"><span class="ck"></span><span class="cl">Split Layer</span><span class="ckbd">⌘K</span></div>
+                <div class="csep"></div>
+                <div class="cmi disabled"><span class="ck"></span><span class="cl">Pre-compose…</span></div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Rename Layer…</span></div>
+                <div class="csep"></div>
+                <div class="cmi disabled"><span class="ck"></span><span class="cl">Track Matte</span></div>
+                <div class="cmi disabled"><span class="ck"></span><span class="cl">Set Parent…</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <span class="cat-sub">property ctx — Position</span>
+            <div style="position:relative;height:300px">
+              <div class="prop" style="position:absolute;left:0;top:0;width:190px"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value pv-num keyed">960, 540</span></div>
+              <div class="ctxmenu" style="position:absolute;left:8px;top:26px;min-width:220px">
+                <div class="cmi"><span class="ck"><svg style="width:11px;height:11px"><use href="icons.svg#i-key"/></svg></span><span class="cl">Keyframe Stopwatch</span><span class="ckbd">⇧⌘K</span></div>
+                <div class="csep"></div>
+                <div class="cmi disabled"><span class="ck"></span><span class="cl">Delete All Keyframes</span><span class="ckbd">⌥⌘K</span></div>
+                <div class="csep"></div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Show in Graph Editor</span></div>
+                <div class="csep"></div>
+                <div class="csec">INTERPOLATION</div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Linear</span></div>
+                <div class="cmi"><span class="ck"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="cl">Auto Bezier</span></div>
+                <div class="cmi"><span class="ck"></span><span class="cl">Hold</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <span class="cat-sub">toolbar ▸ Aids</span>
+            <div style="position:relative;height:340px">
+              <div class="toolbar" style="position:absolute;left:0;top:0;right:0">
+                <span class="tmenu open">
+                  <span class="btn sm active"><svg style="width:11px;height:11px"><use href="icons.svg#i-menu"/></svg>Aids</span>
+                  <span class="menu taids-menu">
+                    <button class="mitem"><span class="check-slot"></span><span class="label">Lock Viewer</span></button>
+                    <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Channel: R</span></button>
+                    <button class="mitem"><span class="check-slot"></span><span class="label">Region of Interest</span></button>
+                    <button class="mitem"><span class="check-slot"></span><span class="label">Snapshot</span></button>
+                    <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Motion Path</span></button>
+                    <button class="mitem"><span class="check-slot"></span><span class="label">Auto-Orient</span></button>
+                    <button class="mitem"><span class="check-slot"></span><span class="label">Velocity Tangents</span></button>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec span-all">
+      <div class="spec-label">panel / tabstrip / splitter</div>
+      <div class="specimen" style="display:flex;align-items:stretch;height:150px;padding:var(--space-2)">
+        <div class="panel" style="width:200px">
+          <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
+            <button class="icon-btn sm"><svg><use href="icons.svg#i-search"/></svg></button></div>
+          <div class="panel-body"><div class="li selected"><span class="fname">hero_001.mov</span></div><div class="li"><span class="fname">broll_042.mov</span></div></div>
+        </div>
+        <div class="splitter h"></div>
+        <div class="panel" style="width:296px">
+          <div class="tabstrip etabs">
+            <div class="tab active">Effect Controls <span class="close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
+            <div class="tab dirty">Preview</div>
+            <div class="tab">Render Queue</div>
+          </div>
+          <div class="panel-body" style="padding:var(--space-2)">
+            <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value pv-num keyed">960, 540</span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Scale</span><span class="p-value pv-num">100<span class="pv-unit">%</span></span></div>
+          </div>
+        </div>
+        <div class="splitter h"></div>
+        <div class="panel" style="flex:1;min-width:0">
+          <div class="tabstrip vtabs">
+            <div class="tab active">Main_Comp</div>
+          </div>
+          <div class="viewer" style="flex:1;min-height:0">
+            <div class="frame" id="cat-dock-viewer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+  </div>
+
+  <!-- ============ COMPOSITES ============ -->
+  <h2>複合コンポーネント</h2>
+
+  <div class="cat-grid">
+    <div class="spec">
+      <div class="spec-label">section / property-row</div>
+      <div class="specimen" style="width:100%">
+        <div class="section">
+          <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
+          <div class="s-body" id="cat-props"></div>
+        </div>
+        <div class="section collapsed">
+          <div class="s-head"><svg class="twirl" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span><span class="spacer"></span><span class="small muted">2</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">effect-header</div>
+      <div class="specimen" style="width:100%">
+        <div class="effect-head" style="padding:0">
+          <input type="checkbox" class="check" checked style="width:14px;height:14px"><span class="ename">Gaussian Blur</span>
+          <span class="spacer"></span>
+          <span class="mini on"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg></span>
+          <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-reset"/></svg></span>
+          <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
+        </div>
+        <div style="padding:0 var(--space-2) var(--space-2)">
+          <div class="prop-row-block"><div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value pv-num keyed">12.0</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ VIDEO-SPECIFIC ============ -->
+  <h2>映像制作固有コンポーネント</h2>
+
+  <div class="cat-grid wide">
+    <div class="spec">
+      <div class="spec-label">composition-viewer</div>
+      <div class="specimen flush">
+        <div class="viewer" style="height:280px">
+          <div class="frame" id="cat-comp"></div>
+          <div class="res">1920×1080 · 1/2 · 29.97</div>
+          <div class="tc">0:00:01:20</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">timeline — ruler / rows / layer bars / keyframes / waveform / workarea</div>
+      <div class="specimen flush">
+        <div class="tl tl-wide">
+          <div class="tl-ruler">
+            <div class="tl-corner" id="cat-tl-corner"></div>
+            <div class="tl-ticks" id="cat-tl-ticks"></div>
+          </div>
+          <div class="tl-body">
+            <div class="tl-head" id="cat-tl-head"></div>
+            <div class="tl-rows" id="cat-tl-rows" style="flex:1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">graph-editor — 対象プロパティ・軸の単位・目盛</div>
+      <div class="specimen flush">
+        <div class="graph" style="height:200px;--gcol:var(--label-1)">
+          <div class="g-nav">
+            <button class="btn sm icon"><svg style="transform:scaleX(-1)"><use href="icons.svg#i-chev-r"/></svg></button>
+            <button class="btn sm icon"><svg><use href="icons.svg#i-chev-r"/></svg></button>
+          </div>
+          <div class="g-channels" id="cat-g-channels" role="list" aria-label="Graph channels"></div>
+          <div class="g-plot">
+            <div class="g-val-tick" style="top:96%"><span>40</span></div>
+            <div class="g-val-tick" style="top:77.33%"><span>60</span></div>
+            <div class="g-val-tick" style="top:58.67%"><span>80</span></div>
+            <div class="g-val-tick" style="top:40%"><span>100</span></div>
+            <div class="g-val-tick" style="top:21.33%"><span>120</span></div>
+            <div class="g-val-tick" style="top:4%"><span>140</span></div>
+            <div class="g-time-tick" style="left:0%"><span>0s</span></div>
+            <div class="g-time-tick" style="left:25%"><span>1s</span></div>
+            <div class="g-time-tick" style="left:50%"><span>2s</span></div>
+            <div class="g-time-tick" style="left:75%"><span>3s</span></div>
+            <div class="g-time-tick" style="left:100%"><span style="left:auto;right:0">4s</span></div>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+              <path d="M15,40 C20,40 22,16.88 30,16.88 C38,16.88 42,40 50,40 C55,40 60,11.36 70,11.36 C78,11.36 82,40 85,40"
+                fill="none" stroke="var(--gcol, var(--accent))" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="gpt" style="left:15%;top:40%"></div>
+            <div class="gpt sel" style="left:30%;top:16.88%"></div>
+            <div class="gpt" style="left:50%;top:40%"></div>
+            <div class="gpt" style="left:70%;top:11.36%"></div>
+            <div class="gpt" style="left:85%;top:40%"></div>
+            <div class="ghandle sel" style="left:38%;top:16.88%"></div>
+            <div class="ghandle" style="left:22%;top:16.88%"></div>
+            <div class="playhead" style="left:42%"></div>
+            <div class="g-readout" style="left:42%">
+              <span class="num">0:00:01:20</span><span class="num">Scale 109%</span>
+            </div>
+          </div>
+          <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
+          <div class="g-axis-label g-axis-x">time (s)</div>
+        </div>
+      </div>
+    </div>
+    <div class="spec">
+      <div class="spec-label">graph — scoped channel / empty state(選択 layer に curve が無い時)</div>
+      <div class="specimen flush">
+        <div class="graph" style="height:200px;position:relative">
+          <div class="g-channels" role="list" aria-label="Animated properties">
+            <span class="gc na" role="listitem" title="Footage — hero_001 · Transform · Position"><span class="gc-dot"></span><span class="gc-name">Position</span><span class="gc-val">960, 540</span></span>
+            <span class="gc na" role="listitem" title="Footage — hero_001 · Transform · Opacity"><span class="gc-dot"></span><span class="gc-name">Opacity</span><span class="gc-val">100%</span></span>
+            <span class="gc na" role="listitem" title="Audio — VO_take3 — keyframe を持つ property はありません"><span class="gc-name">VO_take3 — keyframe なし</span></span>
+          </div>
+          <div class="g-plot"><div class="g-empty">
+            <span class="num">Footage — hero_001</span>
+            <span class="g-empty-note">この layer の curve は mock では未定義です。Text — Title を選択すると編集できます。</span>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="spec">
+      <div class="spec-label">keyframe 補間 — graph editor の shape 編集</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="row" style="margin-bottom:var(--space-2)">
+          <span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>
+            <select class="gsel"><option>Text — Title · Transform · Scale</option></select></span>
+          <div class="seg"><button class="active">Value</button><button>Speed</button></div>
+          <select class="gsel"><option>Linear</option><option selected>Auto Bezier</option><option>Hold</option><option>Ease Ease</option></select>
+        </div>
+        <div class="row" style="gap:var(--space-4)">
+          <div class="col" style="flex:1;min-width:0"><div class="graph mini">
+            <div class="g-plot">
+              <div class="g-val-tick" style="top:10%"><span>140</span></div>
+              <div class="g-val-tick" style="top:50%"><span>100</span></div>
+              <div class="g-val-tick" style="top:90%"><span>60</span></div>
+              <div class="g-time-tick" style="left:0%"><span>0s</span></div>
+              <div class="g-time-tick" style="left:100%"><span style="left:auto;right:3px">4s</span></div>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+                <path d="M30,40 C42,40 48,60 60,60" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <div class="gpt bezier sel" style="left:30%;top:40%"></div>
+              <div class="gpt" style="left:60%;top:60%"></div>
+              <div class="ghandle sel" style="left:43%;top:46%"></div>
+            </div>
+            <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
+            <div class="g-axis-label g-axis-x">time <span>(s)</span></div>
+          </div><span class="small muted">bezier — 接線 handle あり</span></div>
+          <div class="col" style="flex:1;min-width:0"><div class="graph mini">
+            <div class="g-plot">
+              <div class="g-val-tick" style="top:10%"><span>140</span></div>
+              <div class="g-val-tick" style="top:50%"><span>100</span></div>
+              <div class="g-val-tick" style="top:90%"><span>60</span></div>
+              <div class="g-time-tick" style="left:0%"><span>0s</span></div>
+              <div class="g-time-tick" style="left:100%"><span style="left:auto;right:3px">4s</span></div>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+                <path d="M30,40 L60,60" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <div class="gpt" style="left:30%;top:40%"></div>
+              <div class="gpt" style="left:60%;top:60%"></div>
+            </div>
+            <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
+            <div class="g-axis-label g-axis-x">time <span>(s)</span></div>
+          </div><span class="small muted">linear — 直線補間</span></div>
+          <div class="col" style="flex:1;min-width:0"><div class="graph mini">
+            <div class="g-plot">
+              <div class="g-val-tick" style="top:10%"><span>140</span></div>
+              <div class="g-val-tick" style="top:50%"><span>100</span></div>
+              <div class="g-val-tick" style="top:90%"><span>60</span></div>
+              <div class="g-time-tick" style="left:0%"><span>0s</span></div>
+              <div class="g-time-tick" style="left:100%"><span style="left:auto;right:3px">4s</span></div>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+                <path d="M30,40 L60,40 L60,60" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <div class="gpt hold" style="left:30%;top:40%"></div>
+              <div class="gpt" style="left:60%;top:60%"></div>
+            </div>
+            <div class="g-axis-label g-axis-y">Scale <span>(%)</span></div>
+            <div class="g-axis-label g-axis-x">time <span>(s)</span></div>
+          </div><span class="small muted">hold — 値を保持</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- viewer の状態標本は縦に同じ画を積まず、1 つの標本の中で
+         横に並べて状態差を比較できる形にする(§1.15) -->
+    <div class="spec span-all">
+      <div class="spec-label">viewer states — authoring / 選択操作 / motion path / tangents / draft / review</div>
+      <div class="specimen flush" style="display:flex;gap:1px;background:var(--line-hairline)">
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
+          <div class="frame" id="cat-vw-author">
+            <div class="vsel" style="left:6%;top:16%;width:52%;height:56%">
+              <div class="vrot"></div>
+              <div class="vh" data-h="nw"></div><div class="vh" data-h="n"></div><div class="vh" data-h="ne"></div>
+              <div class="vh" data-h="w"></div><div class="vh" data-h="e"></div>
+              <div class="vh" data-h="sw"></div><div class="vh" data-h="s"></div><div class="vh" data-h="se"></div>
+            </div>
+          </div>
+          <div class="res">Fit · 29.97</div>
+          <div class="tc">0:00:01:20</div>
+        </div>
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
+          <div class="frame" id="cat-vw-path">
+            <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
+          </div>
+          <div class="res">Fit · 29.97</div>
+          <div class="tc">0:00:02:06</div>
+        </div>
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
+          <div class="frame" id="cat-vw-tan">
+            <svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="530.0 540.0 556.0 540.0 624.0 486.0 646.0 462.0 672.0 438.0 690.0 430.0"/><line class="vpath-tan" x1="577.0" y1="523.0" x2="671.0" y2="449.0"/><line class="vpath-tan" x1="632.0" y1="468.0" x2="712.0" y2="408.0"/><circle class="vpath-k" cx="530.0" cy="540.0" r="6"/><circle class="vpath-k" cx="690.0" cy="430.0" r="6"/><circle class="vpath-cur" cx="612.0" cy="492.0" r="8"/></svg>
+          </div>
+          <div class="res">Fit · 29.97</div>
+          <div class="tc">0:00:02:06</div>
+        </div>
+        <div class="viewer" style="flex:1;min-width:0;height:190px">
+          <div class="frame" id="cat-vw-draft"></div>
+          <div class="res">Fit · 29.97</div>
+          <div class="tc">0:00:01:20</div>
+        </div>
+        <div class="viewer review" style="flex:1;min-width:0;height:190px">
+          <div class="frame" id="cat-vw-review"></div>
+          <div class="vstate">OUTPUT PREVIEW</div>
+          <div class="res">Fit · 29.97</div>
+          <div class="tc">0:00:01:20</div>
+        </div>
+      </div>
+      <div class="cat-sub" style="display:flex;gap:0">
+        <span style="flex:1;min-width:0;text-align:center">authoring</span>
+        <span style="flex:1;min-width:0;text-align:center">motion path</span>
+        <span style="flex:1;min-width:0;text-align:center">path + tangents</span>
+        <span style="flex:1;min-width:0;text-align:center">draft</span>
+        <span style="flex:1;min-width:0;text-align:center">review</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cat-grid even">
+    <div class="spec">
+      <div class="spec-label">effects & presets</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="panel" style="height:100%">
+          <div class="panel-head"><span class="title">Effects & Presets</span></div>
+          <div class="panel-body" style="padding:var(--space-2)">
+            <div class="search-wrap" style="width:100%;margin-bottom:var(--space-2)">
+              <svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search">
+            </div>
+            <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>Blur & Sharpen</div>
+            <div class="ti" style="padding-left:22px"><svg><use href="icons.svg#i-wand"/></svg>Gaussian Blur</div>
+            <div class="ti" style="padding-left:22px"><svg><use href="icons.svg#i-wand"/></svg>Camera Lens Blur</div>
+            <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span>Color Correction</div>
+            <div class="ti" style="padding-left:22px"><svg><use href="icons.svg#i-wand"/></svg>Levels</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">preview</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="panel" style="height:100%">
+          <div class="panel-head"><span class="title">Preview</span></div>
+          <div class="panel-body" style="padding:var(--space-2)">
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span><span class="p-value pv-choice editable"><span>Half</span><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span><span class="p-value pv-choice editable"><span>Draft</span><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span><span class="p-value pv-choice editable"><span>29.97</span><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Cache</span><span class="p-value pv-text">Ready</span></div>
+            <div class="row" style="margin-top:var(--space-2)">
+              <button class="btn sm"><svg><use href="icons.svg#i-step-back"/></svg></button>
+              <button class="btn sm primary"><svg><use href="icons.svg#i-play"/></svg></button>
+              <button class="btn sm"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">info</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="panel" style="height:100%">
+          <div class="panel-head"><span class="title">Info</span></div>
+          <div class="panel-body" style="padding:var(--space-2)">
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layer</span><span class="p-value pv-text">hero_001</span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Type</span><span class="p-value pv-text">Footage</span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span><span class="p-value pv-text">00:02:14:08</span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">In/Out</span><span class="p-value pv-text">00:00–00:08</span></div>
+            <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Keyframes</span><span class="p-value pv-num">4</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">review-panel — markers / work area(確認操作)</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="panel" style="height:100%" id="cat-review"></div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">render queue</div>
+      <div class="specimen" style="padding:var(--space-2)">
+        <div class="panel" style="height:100%" id="cat-renderq"></div>
+      </div>
+    </div>
+
+    <div class="spec" style="grid-column:span 2">
+      <div class="spec-label">scopes</div>
+      <div class="specimen" style="padding:0">
+        <div class="panel" style="height:100%">
+          <div class="panel-head"><span class="title">Scopes</span></div>
+          <div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
+            <div class="scope scope-v">
+              <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
+              <div class="scope-plot square">
+                <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">
+                  <g id="cat-scope-vector-grid"></g>
+                  <g id="cat-scope-vector"></g>
+                </svg>
+              </div>
+            </div>
+            <div class="scope">
+              <div class="scope-cap">Waveform <span class="scope-legend"><i>luma</i>·<i>IRE</i></span></div>
+              <div class="scope-plot">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:26px;width:100%;height:100%">
+                  <line x1="0" y1="0" x2="100" y2="0" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="20" x2="100" y2="20" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="40" x2="100" y2="40" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="60" x2="100" y2="60" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="80" x2="100" y2="80" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="100" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="0" x2="0" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="25" y1="0" x2="25" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="50" y1="0" x2="50" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="75" y1="0" x2="75" y2="100" stroke="var(--line-hairline)"/>
+                  <line x1="100" y1="0" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                  <g id="cat-scope-wave"></g>
+                </svg>
+                <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+              </div>
+            </div>
+            <div class="scope">
+              <div class="scope-cap">RGB Parade <span class="scope-legend"><i>R</i>·<i>G</i>·<i>B</i></span></div>
+              <div class="scope-plot">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:26px;width:100%;height:100%">
+                  <line x1="0" y1="0" x2="100" y2="0" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="20" x2="100" y2="20" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="40" x2="100" y2="40" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="60" x2="100" y2="60" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="80" x2="100" y2="80" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="100" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                  <g id="cat-scope-parade"></g>
+                </svg>
+                <div class="scope-ire"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+              </div>
+            </div>
+            <div class="scope">
+              <div class="scope-cap">Histogram <span class="scope-legend"><i>luma</i>·<i>IRE</i></span></div>
+              <div class="scope-plot">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:calc(100% - 22px)">
+                  <line x1="0" y1="0" x2="100" y2="0" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="20" x2="100" y2="20" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="40" x2="100" y2="40" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="60" x2="100" y2="60" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="80" x2="100" y2="80" stroke="var(--line-hairline)"/>
+                  <line x1="0" y1="100" x2="100" y2="100" stroke="var(--line-hairline)"/>
+                  <g id="cat-scope-histo"></g>
+                </svg>
+                <div class="scope-time" style="padding-left:0"><span>0</span><span>50</span><span>100</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec" style="grid-column:span 2">
+      <div class="spec-label">project panel — footage / bins / label colors</div>
+      <div class="specimen" style="padding:0">
+        <div class="panel" style="height:100%">
+          <div class="panel-head">
+            <span class="title">Project</span><span class="spacer"></span>
+            <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search"></div>
+          </div>
+          <div class="panel-body">
+            <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
+            <div class="footage" style="padding-left:22px">
+              <span class="label-bar" style="background:var(--label-1)"></span>
+              <span class="thumb art cat-th" data-kind="ridge"></span>
+              <span class="fname">hero_001.mov</span>
+              <span class="fdur">00:02:14</span>
+            </div>
+            <div class="footage" style="padding-left:22px">
+              <span class="label-bar" style="background:var(--label-4)"></span>
+              <span class="thumb art cat-th" data-kind="studio"></span>
+              <span class="fname">interview_a.mov</span>
+              <span class="fdur">00:18:42</span>
+            </div>
+            <div class="footage" style="padding-left:22px">
+              <span class="label-bar" style="background:var(--label-6)"></span>
+              <span class="thumb art cat-th" data-kind="forest"></span>
+              <span class="fname">broll_042.mov</span>
+              <span class="fdur">00:00:58</span>
+            </div>
+            <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
+            <div class="footage" style="padding-left:22px">
+              <span class="label-bar" style="background:var(--label-3)"></span>
+              <span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span>
+              <span class="fname">ambient_loop.mp3</span>
+              <span class="fdur">10:00</span>
+            </div>
+            <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Main_Comp</div>
+            <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Teaser_15s</div>
+            <div class="ti"><svg><use href="icons.svg#i-layer"/></svg>Social_Cut</div>
+          </div>
+          <div class="panel-foot">
+            <span class="num">3 comps</span><span class="num">5 items</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ WORKSPACE ============ -->
+  <h2>ワークスペース</h2>
+
+  <div class="cat-grid wide">
+    <div class="spec">
+      <div class="spec-label">appframe — composite preset</div>
+      <!-- 現行構成は Project/EC が stage 全高の rail、中央 column が
+           viewer + timeline を縦積みする。標本高は rail の内容量に
+           合わせ、panel-body 下部に大きな空きが出ない高さにする -->
+      <div class="specimen flush" style="height:740px;flex:none">
+        <div class="app">
+          <div class="menubar">
+            <span class="mi">STRATA</span><span class="mi">File</span><span class="mi">Edit</span>
+            <span class="mi">Composition</span><span class="mi">Layer</span><span class="mi">Effect</span>
+            <span class="mi">Animation</span><span class="mi">View</span><span class="mi">Window</span><span class="mi">Help</span>
+          </div>
+          <div class="toolbar">
+            <button class="icon-btn sm"><svg><use href="icons.svg#i-undo"/></svg></button>
+            <button class="icon-btn sm"><svg><use href="icons.svg#i-redo"/></svg></button>
+            <span class="tsep"></span>
+            <div class="toolgroup">
+              <button class="icon-btn"><svg><use href="icons.svg#i-select"/></svg></button>
+              <button class="icon-btn active"><svg><use href="icons.svg#i-hand"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-zoom"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-rot"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-camera"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-anchor"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-mask"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-pen"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-type"/></svg></button>
+              <button class="icon-btn"><svg><use href="icons.svg#i-shape"/></svg></button>
+            </div>
+            <span class="tspacer"></span>
+            <div class="seg"><button class="active">Composite</button><button>Animate</button><button>Finish</button><button>Review</button></div>
+          </div>
+          <div class="dock">
+            <div class="main">
+              <div class="left panel" style="width:240px;flex:none">
+                <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
+                  <span class="tmenu">
+                    <button class="icon-btn sm" title="List Options"><svg><use href="icons.svg#i-menu"/></svg></button>
+                    <span class="menu pmenu">
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Default Order</span></button>
+                      <button class="mitem"><span class="check-slot"></span><span class="label">Sort by Name</span></button>
+                      <button class="mitem"><span class="check-slot"></span><span class="label">Sort by Type</span></button>
+                      <button class="mitem"><span class="check-slot"></span><span class="label">Sort by Size</span></button>
+                      <button class="mitem"><span class="check-slot"></span><span class="label">Sort by Duration</span></button>
+                      <div class="sep"></div>
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Show Type</span></button>
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Show Size</span></button>
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Show Duration</span></button>
+                    </span>
+                  </span>
+                  <button class="icon-btn sm"><svg><use href="icons.svg#i-plus"/></svg></button>
+                  <div class="search-wrap" style="width:110px"><svg><use href="icons.svg#i-search"/></svg><input class="input search" placeholder="Search"></div>
+                </div>
+                <div class="panel-body" id="cat-ws-pbody"></div>
+                <div class="panel-foot">
+                  <span class="num">3 comps</span><span class="num">7 items</span>
+                  <span class="spacer"></span>
+                  <span class="num">Preview: Fit</span><span class="num">8 bpc</span>
+                  <button class="icon-btn sm" title="Flowchart"><svg><use href="icons.svg#i-flow"/></svg></button>
+                </div>
+              </div>
+              <div class="splitter h"></div>
+              <div class="center">
+                <div class="tabstrip vtabs">
+                  <div class="tab active">Title_Sequence<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
+                  <div class="tab dirty">Lower_Third<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
+                  <div class="tab">Social_Cut<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
+                  <span class="tspace"></span>
+                  <span class="tmenu">
+                    <button class="icon-btn sm" title="Viewer Display"><svg><use href="icons.svg#i-views"/></svg></button>
+                    <span class="menu vmenu">
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Guides</span></button>
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Transparency Grid</span></button>
+                      <div class="sep"></div>
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Resolution: Full</span></button>
+                      <button class="mitem"><span class="check-slot"></span><span class="label">Resolution: Half</span></button>
+                      <button class="mitem"><span class="check-slot"></span><span class="label">Resolution: Quarter</span></button>
+                      <div class="sep"></div>
+                      <button class="mitem"><span class="check-slot"></span><span class="label">Lock Viewer</span></button>
+                      <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Channel: Composite</span></button>
+                    </span>
+                  </span>
+                  <button class="icon-btn sm" title="Lock Panel"><svg><use href="icons.svg#i-lock"/></svg></button>
+                  <button class="icon-btn sm" title="Panel Menu"><svg><use href="icons.svg#i-menu"/></svg></button>
+                </div>
+                <div class="viewer">
+                  <div class="viewer-scroll"><div class="frame" id="cat-comp-frame"></div></div>
+                  <div class="res">1920×1080 · Fit · 30</div>
+                  <div class="tc">0:00:01:20</div>
+                  <button class="mag" title="Magnification">Fit</button>
+                </div>
+                <div class="splitter v"></div>
+                <div class="panel" style="flex:none;height:320px;display:flex;flex-direction:column">
+                  <div class="panel-head" style="flex:none">
+                    <span class="title">Timeline</span>
+                    <span class="transport">
+                      <button class="icon-btn sm active" title="Play"><svg><use href="icons.svg#i-play"/></svg></button>
+                      <button class="icon-btn sm" title="Pause"><svg><use href="icons.svg#i-pause"/></svg></button>
+                      <button class="icon-btn sm" title="Step Back"><svg><use href="icons.svg#i-step-back"/></svg></button>
+                      <button class="icon-btn sm" title="Step Forward"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
+                    </span>
+                    <span id="cat-ws-solo"></span>
+                    <div class="seg" style="margin-left:var(--space-2)">
+                      <button class="active">Layers</button>
+                      <button><svg style="width:12px;height:12px"><use href="icons.svg#i-graph"/></svg>Graph</button>
+                    </div>
+                    <span class="spacer"></span>
+                    <span class="tmenu">
+                      <button class="icon-btn sm" title="Timeline Display"><svg><use href="icons.svg#i-time"/></svg></button>
+                      <span class="menu tlmenu">
+                        <button class="mitem"><span class="check-slot"></span><span class="label">Navigator</span></button>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Comp Markers</span></button>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Layer Markers</span></button>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Snap</span></button>
+                        <div class="sep"></div>
+                        <button class="mitem"><span class="check-slot"><svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg></span><span class="label">Time Unit: Timecode</span></button>
+                        <button class="mitem"><span class="check-slot"></span><span class="label">Time Unit: Frames</span></button>
+                      </span>
+                    </span>
+                  </div>
+                  <div class="tl tl-wide" style="flex:1;min-height:0">
+                    <div class="tl-ruler"><div class="tl-corner" id="cat-ws-corner"></div>
+                      <div class="tl-ticks" id="cat-ws-ticks"></div>
+                    </div>
+                    <div class="tl-body">
+                      <div class="tl-head" id="cat-ws-head"></div>
+                      <div class="tl-rows-wrap"><div class="tl-rows" id="cat-ws-rows"></div>
+                      <div class="playhead" style="left:42%"></div></div>
+                    </div>
+                    <div class="tl-foot">
+                      <button class="btn sm active"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
+                      <button class="btn sm active"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
+                      <button class="btn sm active"><svg><use href="icons.svg#i-time"/></svg>Timing</button>
+                      <span class="num iods-read" title="Selected layer timing">Title 0:00–0:04:00 · 0:04:00 · 100%</span>
+                      <span class="num">Frame Render Time: 13ms</span>
+                      <span class="num">Work Area 0:00–0:03:12</span>
+                      <span class="spacer"></span>
+                      <span class="num">Duration 0:00:04:00</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="splitter h"></div>
+              <div class="right panel" style="width:300px;flex:none">
+                <div class="panel-head"><span class="title">Effect Controls</span><span class="spacer"></span>
+                  <button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>
+                </div>
+                <div class="panel-body">
+                  <div class="effect-head">
+                    <span class="ename" style="color:var(--ink-secondary)">Text — Title</span>
+                    <span class="spacer"></span>
+                    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-twirl"/></svg></span>
+                  </div>
+                  <div class="section">
+                    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Source Text</span></div>
+                    <div class="s-body">
+                      <div class="pg-rows">
+                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Text</span><span class="p-value pv-text">FIELD NOTES</span></div>
+                      <div class="pu">
+                      <div class="prop ppair"><span class="ppc"><span class="p-label">Font</span><span class="p-stopwatch"></span><span class="p-value pv-choice editable"><span>Inter Bold</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></span><span class="ppc"><span class="p-label">Size</span><span class="p-stopwatch"></span><span class="p-value pv-num">96<span class="pv-unit">px</span></span></span></div>
+                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span><span class="p-value pv-color"><span class="pv-swatch" style="background:#e8e9ec"></span><span class="pv-hex">#E8E9EC</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span></div>
+                      </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="section">
+                    <div class="s-head"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span></div>
+                    <div class="s-body">
+                      <div class="pg-rows">
+                      <div class="pu">
+                      <div class="prop"><span class="p-stopwatch keyable"></span><span class="p-label">Anchor Point</span><span class="p-value pv-num pv-vec"><span class="pv-v" data-ax="x"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">960</span></span><span class="pv-v" data-ax="y"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">540</span></span></span></div>
+                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span><span class="p-value pv-num pv-vec keyed"><span class="pv-v" data-ax="x"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">1,004</span></span><span class="pv-v" data-ax="y"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">486</span></span></span></div>
+                      </div>
+                      <div class="pu">
+                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span><span class="p-value pv-num pv-vec keyed"><span class="pv-v" data-ax="x"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">109</span><i class="pv-unit">%</i></span><span class="pv-v" data-ax="y"><span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false">109</span><i class="pv-unit">%</i><span class="pv-link" title="Linked"><svg width="9" height="9"><use href="icons.svg#i-link"/></svg></span></span></span></div>
+                      <div class="prop"><span class="p-stopwatch keyable"></span><span class="p-label">Rotation</span><span class="p-value pv-num editable"><span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">0</span><span class="pv-unit">°</span></span></div>
+                      </div>
+                      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span><span class="p-value pv-num keyed"><span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">100</span><span class="pv-unit">%</span></span></div>
+                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span><span class="p-value pv-choice editable"><span>Null — TitleRig</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="section collapsed">
+                    <div class="s-head"><svg class="twirl" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span></div>
+                    <div class="s-body">
+                      <div class="effect-head" style="padding:0">
+                        <input type="checkbox" checked><span class="ename">Mask 1</span>
+                        <span class="spacer"></span>
+                        <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-mask"/></svg></span>
+                      </div>
+                      <div class="pg-rows">
+                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Path</span><span class="p-value pv-choice editable"><span>Rectangle</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span></div>
+                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Opacity</span><span class="p-value pv-num">100<span class="pv-unit">%</span></span></div>
+                      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Mask 1 — Expansion</span><span class="p-value pv-num">0<span class="pv-unit">px</span></span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="effect-head">
+                    <input type="checkbox" checked><span class="ename">Gaussian Blur</span>
+                    <span class="spacer"></span>
+                    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-reset"/></svg></span>
+                    <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
+                  </div>
+                  <div class="prop-row-block"><div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value pv-num keyed">12.0</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="statusbar">
+            <span class="num">0:00:01:20</span><span>30 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Best</span>
+            <span class="spacer"></span><span class="status-dot ok"></span><span>Cache ready</span><span>Selection: Text — Title</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">statusbar</div>
+      <div class="specimen flush">
+        <div class="statusbar" style="height:24px">
+          <span class="num">0:00:01:20</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Half</span>
+          <span class="spacer"></span><span>Cache ready</span><span>Selection: hero_001</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  /* カタログの comp 標本は app 画面と同じ作品を共有する */
+  document.getElementById('cat-comp').innerHTML = window.STRATA_COMP_ART({uid:'cat1'});
+  document.getElementById('cat-comp-frame').innerHTML = window.STRATA_COMP_ART({uid:'cat2'});
+  document.getElementById('cat-dock-viewer').innerHTML = window.STRATA_COMP_ART({uid:'dock'});
+  /* viewer 比較標本も app と同じ FIELD NOTES の 1 コマを使う。
+     authoring 側は vsel overlay を残すため先頭に差し込む。 */
+  document.getElementById('cat-vw-author').insertAdjacentHTML('afterbegin',
+    window.STRATA_COMP_ART({uid:'vwa'}));
+  /* motion path 標本も同じ作品を下敷きにし、path overlay は app の
+     ?vpath=1 と同じ class/viewBox 構造を静的に再現する。 */
+  document.getElementById('cat-vw-path').insertAdjacentHTML('afterbegin',
+    window.STRATA_COMP_ART({uid:'vwp'}));
+  /* tangent / auto-orient 標本は app の ?vtan=1 + ?aorient=1 と同じ規則を
+     静的に再現する。tangent は label-1 の線分(速度比例・hold は省略)、
+     auto-orient は comp art の xf.rot で進行方向へ回転させる。 */
+  document.getElementById('cat-vw-tan').insertAdjacentHTML('afterbegin',
+    window.STRATA_COMP_ART({uid:'vwt', xf:{rot:-34.5}}));
+  /* draft preview 標本は app の ?vq=draft と同じ xf.fin=false で
+     finishing(grain・vignette)を省いた作品を表示する。 */
+  document.getElementById('cat-vw-draft').innerHTML =
+    window.STRATA_COMP_ART({uid:'vqd', xf:{fin:false}});
+  document.getElementById('cat-vw-review').innerHTML = window.STRATA_COMP_ART({uid:'vwr'});
+  /* footage サムネイルと scopes trace は app と同じ生成器を使う。
+     markup に scene の色や波形の点列を手書きすると app 側とずれる。 */
+  document.querySelectorAll('.cat-th').forEach(el => {
+    el.innerHTML = window.STRATA_THUMB_ART(el.dataset.kind);
+  });
+  document.getElementById('cat-scope-vector').innerHTML = window.STRATA_SCOPE_VECTOR();
+  document.getElementById('cat-scope-wave').innerHTML = window.STRATA_SCOPE_WAVE();
+  document.getElementById('cat-scope-vector-grid').innerHTML = window.STRATA_SCOPE_VECTOR_GRID();
+  document.getElementById('cat-scope-parade').innerHTML = window.STRATA_SCOPE_PARADE();
+  document.getElementById('cat-scope-histo').innerHTML = window.STRATA_SCOPE_HISTO();
+
+  /* ---------- shared specimen generation (js/ui-kit.js) ----------
+     catalog の複合標本は app.html と同じ描画定義を通す。
+     実行時依存(t2p・値評価・art)だけ fixture env で注入し、
+     構造・状態・寸法の乖離を防ぐ(§1.15 / Issue #352)。 */
+  const CV2 = ['current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT);
+  const CV3 = CAT_VARIANT === 'current';
+  const catEnv = (over = {}) => ({
+    t2p: s => s * 25,
+    tlPropValue: (l, p) => p.v || '',
+    filmstrip: (dur, kind) => window.STRATA_FILMSTRIP(kind, Math.max(6, Math.round(dur * 9))),
+    waveformSvg: () => window.STRATA_WAVEFORM(),
+    layerMarkers: [], graphSelIdx: () => null, playheadT: 1.68,
+    currentV2: CV2, currentV3: CV3,
+    signalIA: ['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT),
+    timeEnd: 4,
+    axisLabel: s => `0:00:0${Math.floor(s)}:${String(Math.round((s % 1) * 24)).padStart(2, '0')}`,
+    iodT: s => s.toFixed(1), compMarkers: [],
+    ...over,
+  });
+
+  /* property-row specimen — app の Effect Controls と同じ propRow + 型付き値。
+     §1.16: keyframe affordance は keyed(key icon)・keyable(細い diamond)・
+     非対象(空白)の 3 状態。値は入力面(editable/pv-e)と表示専用(pv-read)
+     を形で分ける。§5.4.3: prop は意味から決まる共有列系(.pg-rows)に
+     載り、keyframe 状態は配置を変えない。意味の共通する項目は面(.pu)、
+     関連値は .ppair の同行配置で示す */
+  const CAT_PROP_ROWS = [
+    propRow('Anchor Point', CV2 ? pvVec([['960'], ['540']]) : pvNum('960, 540'), 'keyable'),
+    propRow('Position', CV2 ? pvVec([['960'], ['540']], true, '', false, CV3) : pvNum('960, 540', '', true), 'keyed'),
+    propRow('Scale', CV3 ? pvVec([['100', '%'], ['100', '%']], false, '', true)
+                      : CV2 ? pvVec([['100', '%'], ['100', '%']]) : pvNum('100%, 100%'), 'keyed'),
+    propRow('Rotation', pvNum('0', '°'), 'keyable'),
+    propRow('Opacity', pvNum('100', '%'), 'keyed'),
+    propRow('Blurriness', pvNum('12.0', 'px', true), 'keyed'),
+    propRow('Tint', pvColor('#e88aa0', '#E88AA0')),
+    propRow('Resample', pvChoice('Bilinear')),
+    propRow('Layer Name', pvText('Hero Title', false, '', true)),
+    propRow('In Point', pvRead('0:00:00:08')),
+  ];
+  document.getElementById('cat-props').innerHTML = CV3
+    ? `<div class="pg-rows"><div class="pu">${CAT_PROP_ROWS.slice(0, 2).join('')}</div><div class="pu">${CAT_PROP_ROWS.slice(2, 4).join('')}</div>${CAT_PROP_ROWS.slice(4).join('')}</div>`
+    : CAT_PROP_ROWS.join('');
+
+  /* timeline specimen — app と同じ行モデル(tlBuildRows)から head/track を生成 */
+  const CAT_LAYERS = [
+    { kind:'g', icon:'i-type', name:'Text — Title', label:1, cls:'selected', in:0.6, out:3.4,
+      groups:[{ name:'Transform', open:true, props:[
+        { name:'Anchor Point', v:'960, 540' },
+        { name:'Position', sw:1, kf:[0.6, 1.8, 3.2, 3.4], v:'960, 540' },
+        { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'109%' },
+        { name:'Opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
+      ]}]},
+    { kind:'g', icon:'i-wand', name:'Adjustment — Grade', label:2, in:0.8, out:3.0 },
+    { kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1, in:0.4, out:3.2,
+      kf:[{p:0.35}, {p:0.6, sel:true}] },
+    { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.2, out:3.4, stretch:100 },
+  ];
+  const MENV = catEnv({ graphSelIdx: (l, p) => l.name === 'Text — Title' && p.name === 'Scale' ? 1 : null });
+  const MROWS = tlBuildRows(CAT_LAYERS);
+  document.getElementById('cat-tl-ticks').innerHTML =
+    tlRulerTicks(MENV)
+    + '<div class="workarea" style="left:10%;right:20%;top:0"></div>'
+    + '<div class="playhead" style="left:42%"></div>';
+  document.getElementById('cat-tl-head').innerHTML = MROWS.map(r => tlHeadCell(r, MENV)).join('');
+  document.getElementById('cat-tl-rows').innerHTML =
+    MROWS.map(r => tlTrackCell(r, MENV)).join('')
+    + '<div class="playhead" style="left:42%;position:absolute;top:0;bottom:0"></div>';
+
+  /* workspace specimen — appframe の project/timeline も同じ経路で生成 */
+  const WS_LAYERS = [
+    { kind:'g', icon:'i-type',  name:'Text — Title',          label:2, cls:'selected', in:1.0, out:3.0 },
+    { kind:'g', icon:'i-shape', name:'Shape — Logo',          label:6, in:1.2, out:2.8 },
+    { kind:'g', icon:'i-wand',  name:'Adjustment — Grade',    label:4, in:0.6, out:3.4 },
+    { kind:'v', icon:'i-frame', name:'Footage — hero_001',    label:1, in:0.4, out:3.2,
+      kf:[{p:0.30}, {p:0.55, sel:true}, {p:0.75}] },
+    { kind:'a', icon:'i-audio', name:'Audio — ambient_loop',  label:5, in:0.2, out:3.4 },
+  ];
+  const WS_MARKERS = [
+    { layer:'Footage — hero_001', t:1.66, label:'hero peak' },
+    { layer:'Footage — hero_001', t:2.64, label:'cut to broll' },
+    { layer:'Audio — ambient_loop', t:1.16, label:'VO hit' },
+  ];
+  const WENV = catEnv({ layerMarkers: WS_MARKERS });
+  const WROWS = tlBuildRows(WS_LAYERS);
+  document.getElementById('cat-ws-ticks').innerHTML =
+    tlRulerTicks(WENV)
+    + '<div class="workarea" style="left:18%;right:22%;top:0"></div>'
+    + '<div class="playhead" style="left:42%"></div>';
+  document.getElementById('cat-ws-head').innerHTML = WROWS.map(r => tlHeadCell(r, WENV)).join('');
+  document.getElementById('cat-ws-rows').innerHTML = WROWS.map(r => tlTrackCell(r, WENV)).join('');
+
+  /* current 系 variant で app が出す timeline 装飾を catalog にも揃える。
+     colhead(ops 列見出し)は currentV2、solo ボタンは signalIA の条件。 */
+  const CAT_SIGNAL_IA = ['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT);
+  const COLHEAD = `<div class="tl-colhead" title="Layer switches · Transform controls"><span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span></div>`;
+  if (CV2) {
+    document.getElementById('cat-tl-corner').innerHTML = COLHEAD;
+    document.getElementById('cat-ws-corner').innerHTML = COLHEAD;
+    document.getElementById('cat-g-channels').innerHTML = [
+      ['Scale', '109%', '1', true],
+      ['Position X', '1004px', '1', false],
+      ['Position Y', '486px', '1', false],
+      ['Opacity', '100%', '1', false],
+    ].map(([name, val, label, sel]) =>
+      `<button class="gc${sel ? ' sel' : ''}" role="listitem" title="Text — Title · Transform · ${name}">
+        <span class="gc-dot" style="--gc:var(--label-${label})"></span>
+        <span class="gc-name">${name}</span><span class="gc-val">${val}</span>
+      </button>`).join('');
+  }
+  if (CAT_SIGNAL_IA) {
+    document.getElementById('cat-ws-solo').innerHTML =
+      `<button class="icon-btn sm solo-btn" data-solo aria-pressed="false" title="Solo Text — Title"><svg><use href="icons.svg#i-solo"/></svg></button>`;
+  }
+  /* render queue / review panel は app と同じ ui-kit builder から生成する */
+  document.getElementById('cat-renderq').innerHTML = renderQueuePanelHtml({ currentV2: CV2 });
+  document.getElementById('cat-review').innerHTML = reviewPanelHtml({
+    currentV2: CV2, markers: WS_MARKERS, axisLabel: MENV.axisLabel, waIn: 0.4, waOut: 3.2,
+  });
+
+  const WS_PITEMS = [
+    { name:'hero_001.mov',     kind:'footage', thumb:'ridge',  lc:'label-1', type:'QuickTime', size:'1.8 GB',  duration:'00:02:14', meta:'QuickTime · 1.8 GB · 00:02:14', spec:'ProRes 422 HQ · 23.976 · 1920×1080' },
+    { name:'interview_a.mov',  kind:'footage', thumb:'studio', lc:'label-4', type:'QuickTime', size:'4.2 GB',  duration:'00:18:42', meta:'QuickTime · 4.2 GB · 00:18:42' },
+    { name:'broll_042.mov',    kind:'footage', thumb:'forest', lc:'label-6', type:'ProRes',   size:'620 MB',  duration:'00:00:58', meta:'ProRes · 620 MB · 00:00:58' },
+    { name:'ambient_loop.mp3', kind:'audio',                    lc:'label-3', type:'MP3',      size:'9.6 MB',  duration:'10:00',    meta:'MP3 · 9.6 MB · 10:00' },
+    { name:'Title_Sequence',   kind:'comp',                                  lc:'label-2', type:'Comp',     size:'—',       duration:'0:00:04:00', meta:'Comp · 0:00:04:00' },
+    { name:'Lower_Third',      kind:'comp',                                  lc:'label-5', type:'Comp',     size:'—',       duration:'0:00:03:00', meta:'Comp · 0:00:03:00' },
+    { name:'Social_Cut',       kind:'comp',                                  lc:'label-7', type:'Comp',     size:'—',       duration:'0:00:06:00', meta:'Comp · 0:00:06:00' },
+  ];
+  const tiRow = (icon, label, style = '') =>
+    `<div class="ti"${style}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#${icon}"/></svg>${label}</div>`;
+  document.getElementById('cat-ws-pbody').innerHTML =
+    pselectCard(WS_PITEMS[0], { showSpec: CV2 })
+    + tiRow('i-folder', 'Footage')
+    + WS_PITEMS.slice(0, 3).map(it => footageMediaRow(it, { selected: it === WS_PITEMS[0], meta: it.meta })).join('')
+    + tiRow('i-folder', 'Audio', ' style="margin-top:var(--space-2)"')
+    + footageMediaRow(WS_PITEMS[3], { meta: WS_PITEMS[3].meta })
+    + tiRow('i-folder', 'Comps', ' style="margin-top:var(--space-2)"')
+    + WS_PITEMS.slice(4).map(it => footageMediaRow(it, { meta: it.meta })).join('');
+
+  /* slider の filled 部分。::-webkit-slider-progress が使えないため、
+     thumb 中心までの px を実測して .slider-fill に写す。 */
+  document.querySelectorAll('.slider-wrap').forEach(w => {
+    const inp = w.querySelector('input.slider');
+    const fill = w.querySelector('.slider-fill');
+    const tw = 12;
+    fill.style.width = ((+inp.value / 100) * (w.clientWidth - tw) + tw / 2) + 'px';
+  });
+
+  /* ---------- token 同期 ----------
+     カタログに表示する値はすべて tokens.css から描画時に解決する。
+     hex・px を markup に手書きすると token 変更時に静かにずれる
+     (r11 で ink-3 が旧値 #6e7178 を表示し続けた実績がある)。
+     data-tok / data-space / data-type / data-radius を宣言した要素に
+     computed value を書き戻す。alias(--info: var(--accent))も
+     probe element 経由で実際の解決値を得る。 */
+  const rootStyle = getComputedStyle(document.documentElement);
+  const tokRaw = (name) => rootStyle.getPropertyValue(name).trim();
+  const probe = document.createElement('span');
+  document.body.appendChild(probe);
+  const tokColor = (name) => {
+    probe.style.color = '';
+    probe.style.color = `var(${name})`;
+    const rgb = getComputedStyle(probe).color;
+    const m = rgb.match(/[\d.]+/g);
+    if (!m || m.length < 3) return tokRaw(name);
+    /* alpha 付きの line/accent-soft は hex に畳めないため rgba のまま返す */
+    if (m.length >= 4 && parseFloat(m[3]) < 1)
+      return `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${m[3]})`;
+    return '#' + m.slice(0,3).map(n => Math.round(+n).toString(16).padStart(2,'0')).join('');
+  };
+  const tokPx = (name) => parseFloat(tokRaw(name)) || 0;
+
+  document.querySelectorAll('[data-tok]').forEach(cell => {
+    const name = cell.dataset.tok;
+    cell.querySelector('.swatch').style.background = `var(${name})`;
+    cell.querySelector('.swatch-hex').textContent = tokColor(name);
+  });
+  document.querySelectorAll('[data-space]').forEach(cell => {
+    const name = cell.dataset.space;
+    cell.querySelector('.space-bar').style.width = tokRaw(name);
+    cell.querySelector('.space-val').textContent = `${tokPx(name)}px`;
+  });
+  document.querySelectorAll('[data-type]').forEach(tag => {
+    const name = tag.dataset.type;
+    tag.textContent = `${name} · ${tokPx(name)}px · ${tag.dataset.family}`;
+  });
+  document.querySelectorAll('[data-radius]').forEach(box => {
+    const name = box.dataset.radius;
+    box.style.borderRadius = tokRaw(name);
+    const wrap = box.closest('.col') || box.parentElement;
+    wrap?.querySelector('.radius-val') &&
+      (wrap.querySelector('.radius-val').textContent = `${name.replace('--','')} · ${tokPx(name)}px`);
+  });
+  probe.remove();
+</script>
+</body>
+</html>

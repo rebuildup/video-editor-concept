@@ -1,0 +1,645 @@
+#!/usr/bin/env bun
+/**
+ * DOM geometry gate for the mockups.
+ *
+ * Verifies the structural contracts in docs/concept/design-system.md §5.4
+ * against the real rendered DOM. These are the failures that a visual
+ * review catches late and expensively: a ruler whose ticks are not evenly
+ * spaced, a value column that drifts between rows, a tab that wraps.
+ *
+ * This gate proves the *contract*, never the visual quality. A passing
+ * geometry check is a precondition for visual review, not a substitute.
+ *
+ * Usage:
+ *   bun scripts/quality/geometry-check.mts [--port 8471] [--root mockups]
+ */
+
+import { chromium } from "playwright";
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+
+const PORT = opt("port", "8471");
+const ROOT = opt("root", "mockups");
+const VARIANT = opt("variant", "");
+const BASE = `http://localhost:${PORT}`;
+/* §1.16 の視覚言語は current だけに適用される。旧 variant は
+   §1.15 時点の構造を再現するため、契約も variant で分岐する */
+const V3 = VARIANT === "" || VARIANT === "current";
+
+type Failure = { stage: string; rule: string; detail: string };
+const failures: Failure[] = [];
+const facts: Record<string, unknown> = {};
+
+const fail = (stage: string, rule: string, detail: string) =>
+  failures.push({ stage, rule, detail });
+
+const browser = await chromium.launch({ channel: "chrome" });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+
+/* §5.4.3: keyframe を打てない property に diamond を出さない。
+   fixture の非対象はこの集合で検査する(編集可否とは別の軸) */
+const NON_KEYABLE_LABELS = new Set([
+  "Source", "In", "Out", "Duration", "Stretch", "Controls", "Method",
+  "Comp", "Track Matte", "Parent", "Color", "Text", "Font", "Fill",
+]);
+
+type Expect = {
+  tag?: string; layer?: string; vsel?: number;
+  graphScoped?: boolean; closed?: string[]; open?: string[];
+};
+
+const check = async (url: string, stage: string, expect: Expect = {}) => {
+  await page.goto(url, { waitUntil: "load" });
+  await page.waitForTimeout(300);
+
+  const m = await page.evaluate(() => {
+    const box = (el: Element | null) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) };
+    };
+    const rows = (sel: string) =>
+      [...document.querySelectorAll(sel)].map((el) => ({
+        ...(box(el)!),
+        name: el.querySelector(".lname")?.textContent?.trim() ?? null,
+      }));
+
+    const head = rows(".tl-head .tl-row");
+    const track = rows(".tl-rows .tl-row");
+    /* bars belong to layer rows only; sub-rows (group/property/keyframe)
+       have no bar. Pair each bar with its own row, not by list index. */
+    const bars = [...document.querySelectorAll(".tl-rows .layer-bar")].map((el) => {
+      const row = el.closest(".tl-row");
+      const rr = row?.getBoundingClientRect();
+      return {
+        ...(box(el)!),
+        kind: el.className.replace("layer-bar ", ""),
+        row: rr ? { y: +rr.y.toFixed(2), h: +rr.height.toFixed(2) } : null,
+      };
+    });
+
+    /* ruler: x of every major tick, and the label it carries */
+    const ruler = [...document.querySelectorAll(".tl-ticks .tick")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: +r.x.toFixed(2), major: el.classList.contains("major"), label: el.querySelector("span")?.textContent ?? null };
+    });
+
+    /* property rows: units are .prop rows; a .ppair expands into its
+       .ppc cells so each cell is checked like a normal row. */
+    const propUnits = [...document.querySelectorAll(".prop")]
+      .flatMap((el) => el.classList.contains("ppair")
+        ? [...el.querySelectorAll(".ppc")] : [el]);
+
+    /* property rows: the trailing edge of every value cell, grouped by
+       its semantic unit (§5.4.3). 整列の単位は「操作面」であり、
+       .pg-rows(共有列系) → section → panel の順で最も近いまとまりを
+       使う。パネル全体を 1 列に固定するのではなく、同じ操作面の
+       内部で値が揃うことを検査する */
+    const gridIdx = [...document.querySelectorAll(".pg-rows")];
+    const grpOf = (el: Element) => {
+      const g = el.closest(".pg-rows");
+      if (g) return `grid:${gridIdx.indexOf(g)}`;
+      const s = el.closest(".section");
+      if (s) return `section:${s.querySelector(".s-head .title")?.textContent?.trim() ?? ""}`;
+      const p = el.closest(".panel, .right, .center");
+      return `panel:${p ? (p.querySelector(".tabstrip .tab.active")?.textContent?.trim()
+        ?? p.querySelector(".panel-head .title")?.textContent?.trim()
+        ?? p.className) : "?"}`;
+    };
+    const props = propUnits.map((el) => {
+      /* vec の .p-value は display:contents で面を持たない。
+         X/Y の .pv-v をまとめた union box を値領域として使う */
+      const vEl = el.querySelector(".p-value");
+      const vvs = vEl ? [...vEl.querySelectorAll(".pv-v")] : [];
+      let value = vEl ? box(vEl) : null;
+      if (vvs.length) {
+        const rs = vvs.map((n) => n.getBoundingClientRect());
+        const x0 = Math.min(...rs.map((r) => r.x));
+        const x1 = Math.max(...rs.map((r) => r.right));
+        const y0 = Math.min(...rs.map((r) => r.y));
+        const y1 = Math.max(...rs.map((r) => r.bottom));
+        value = { x: +x0.toFixed(2), y: +y0.toFixed(2), w: +(x1 - x0).toFixed(2), h: +(y1 - y0).toFixed(2) };
+      }
+      const label = el.querySelector(".p-label");
+      return {
+        grp: grpOf(el),
+        /* .ppair のセルは行を 2 分割する独自の部分格子で、値の右端は
+           セル端に揃う。共有列の trailing-edge 契約は行単位にだけ
+           適用し、セル内部は prop-affix の順序契約で検査する */
+        pairCell: el.classList.contains("ppc"),
+        label: label?.textContent?.trim() ?? null,
+        labelBox: box(label),
+        value,
+        affix: el.querySelector(".p-stopwatch") ? box(el.querySelector(".p-stopwatch")) : null,
+      };
+    });
+
+    /* §5.4.3 空間配置: .pg-rows 内で vec の X/Y は列位置を共有し、
+       keyframe 状態に依らず affix 列も揃う。配置が意味から決まり
+       keyframe add/remove で動かないことの DOM 証拠 */
+    const axisCols = gridIdx.map((g, i) => {
+      const xs: number[] = [], ys: number[] = [], affixX: number[] = [];
+      g.querySelectorAll(".prop:not(.ppair) .pv-v").forEach((v) => {
+        const r = v.getBoundingClientRect();
+        if (!r.width) return; /* 折りたたみ section の非表示行は列を持たない */
+        const x = +r.x.toFixed(2);
+        (v.getAttribute("data-ax") === "x" ? xs : ys).push(x);
+      });
+      g.querySelectorAll(".prop:not(.ppair) > .p-stopwatch").forEach((s) => {
+        const r = s.getBoundingClientRect();
+        if (r.width) affixX.push(+r.x.toFixed(2));
+      });
+      return { idx: i, xs, ys, affixX };
+    });
+
+    const strips = [...document.querySelectorAll(".tabstrip")].map((strip) => ({
+      /* 同じ列の strip をまとめる。列の id は右カラムのように祖先で決まる */
+      column: strip.closest(".right, .left, .center")?.className ?? "",
+      labels: [...strip.querySelectorAll(".tab")].map((el) => el.textContent?.trim() ?? ""),
+    }));
+    const tabs = [...document.querySelectorAll(".tabstrip")].flatMap((strip) =>
+      [...strip.querySelectorAll(".tab")].map((el) => ({
+        text: el.textContent?.trim() ?? "",
+        ...(box(el)!),
+        scrollH: el.scrollHeight,
+        clientH: el.clientHeight,
+        wraps: el.scrollWidth > el.clientWidth + 1,
+      })),
+    );
+
+    /* panel bodies: the horizontal padding each one declares */
+    const bodies = [...document.querySelectorAll(".panel-body")].map((el) => {
+      const cs = getComputedStyle(el);
+      return { padLeft: cs.paddingLeft, padRight: cs.paddingRight };
+    });
+
+    return {
+      head, track, bars, ruler, props, tabs, bodies, strips,
+      doc: { scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight },
+      graph: box(document.querySelector(".graph")),
+      /* the ruler playhead and the graph playhead must be the same instant,
+         so they must land on the same x */
+      rulerPlayhead: box(document.querySelector(".tl-ticks .playhead")),
+      graphPlayhead: box(document.querySelector(".g-plot .playhead")),
+      graphAxis: {
+        hasTarget: !!document.querySelector(".g-target"),
+        hasValueAxis: !!document.querySelector(".g-axis-y"),
+        hasTimeAxis: !!document.querySelector(".g-axis-x"),
+        valueTicks: document.querySelectorAll(".g-val-tick").length,
+        timeTicks: document.querySelectorAll(".g-time-tick").length,
+      },
+      waveform: document.querySelectorAll(".layer-bar.audio svg").length,
+      /* scopes must carry their own axes and units */
+      scopes: [...document.querySelectorAll(".scope")].map((el) => ({
+        caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
+        hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit, .scope-legend"),
+      })),
+      /* every property row must have exactly three cells: label | affix |
+         value(視覚順)。A row missing a cell pushes its label into the
+         wrong column and the label is silently truncated. */
+      propRows: propUnits.map((el) => {
+        const kids = [...el.children].map((c) => c.className);
+        const label = el.querySelector(".p-label");
+        return {
+          kids,
+          labelText: label?.textContent?.trim() ?? "",
+          labelW: label ? +label.getBoundingClientRect().width.toFixed(1) : 0,
+          labelScroll: label ? label.scrollWidth : 0,
+        };
+      }),
+      /* §1.16 selection surface: 選択対象は面+輪郭で示し、
+         左端ライン(::before bar)を既定表現にしない */
+      selSurfaces: [...document.querySelectorAll(
+        ".li.selected, .ti.selected, .tr.selected, .footage.selected, .tl-row.selected .head")]
+        .map((el) => ({
+          cls: el.className,
+          before: getComputedStyle(el, "::before").content,
+          ring: getComputedStyle(el).boxShadow,
+        })),
+      /* §1.16 tabs: active は丸みのある選択面。下線 accent は使わない */
+      activeTabs: [...document.querySelectorAll(".tabstrip .tab.active")]
+        .map((el) => ({
+          radius: getComputedStyle(el).borderTopLeftRadius,
+          shadow: getComputedStyle(el).boxShadow,
+        })),
+      /* §1.16 inspector: 値セルは枠を持たない。編集可能な値だけが
+         hover/focus で操作面を持つ */
+      valueChrome: [...document.querySelectorAll(".prop .p-value")].slice(0, 20)
+        .map((el) => ({
+          border: getComputedStyle(el).borderTopWidth,
+          bg: getComputedStyle(el).backgroundColor,
+        })),
+      /* the viewer timecode must not sit inside the comp artwork */
+      tcInsideFrame: (() => {
+        const tc = document.querySelector(".viewer .tc");
+        const fr = document.querySelector(".viewer .frame");
+        if (!tc || !fr) return false;
+        const a = tc.getBoundingClientRect(), b = fr.getBoundingClientRect();
+        return a.x < b.right && a.right > b.x && a.y < b.bottom && a.y + a.height > b.y;
+      })(),
+      /* selection must name one object, and it must be the highlighted one */
+      selectedNames: [...document.querySelectorAll(".ti.selected .fname, .li.selected .fname, .tl-row.selected .lname")]
+        .map((el) => el.textContent?.trim() ?? ""),
+      statusSelection: document.querySelector(".statusbar span:last-child")?.textContent?.trim() ?? null,
+      frame: box(document.querySelector(".viewer .frame")),
+      checker: document.querySelectorAll(".viewer .checker").length,
+      /* §1.16 selection-scoped contracts: inspector・overlay・graph が
+         選択 layer と同じ対象を指すことを DOM から読む */
+      ecName: document.querySelector(".right.panel .effect-head .ename")
+        ?.textContent?.trim() ?? null,
+      vselCount: document.querySelectorAll(".vsel").length,
+      gEmpty: !!document.querySelector(".g-empty"),
+      gcNa: document.querySelectorAll(".gc.na").length,
+      sectionStates: [...document.querySelectorAll(".right.panel .section")].map((s) => ({
+        title: s.querySelector(".s-head .title")?.textContent?.trim() ?? "",
+        open: !s.classList.contains("collapsed"),
+      })),
+      keyableLabels: propUnits
+        .map((el) => ({ sw: el.querySelector(".p-stopwatch.keyable"), el }))
+        .filter((x) => x.sw)
+        .map(({ el }) => el.querySelector(".p-label")?.textContent?.trim() ?? ""),
+      /* tab の親子輪郭: active tab が内容面へ連続するかを computed
+         style で読む。固定の角丸値ではなく「継ぎ目が見えない」ことが
+         契約。foot(::after)の面色が tab 直下の実面色と一致し、
+         tab 自身の面色もその面と同じであることを確認する */
+      tabCorners: [...document.querySelectorAll(".tabstrip")].map((strip) => {
+        const t = strip.querySelector(".tab.active");
+        if (!t) return null;
+        const cs = getComputedStyle(t);
+        const foot = getComputedStyle(t, "::after");
+        /* strip の直下の実面色: 次 sibling を辿り、透明なら祖先へ */
+        let below: Element | null = strip.nextElementSibling;
+        let belowBg = "";
+        while (below) {
+          const bg = getComputedStyle(below).backgroundColor;
+          if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") { belowBg = bg; break; }
+          below = below.parentElement;
+        }
+        return {
+          strip: strip.className,
+          tl: cs.borderTopLeftRadius, tr: cs.borderTopRightRadius,
+          bl: cs.borderBottomLeftRadius, br: cs.borderBottomRightRadius,
+          footH: foot.height, footBg: foot.backgroundColor,
+          tabBg: cs.backgroundColor, belowBg,
+        };
+      }).filter((x): x is NonNullable<typeof x> => x !== null),
+      /* §5.4.3 keyframe affordance の 3 状態を computed pseudo-element
+         で照合する。class 名の検査だけでは旧 CSS の :has() 規則が
+         非対象へ diamond を出し続ける退行を検出できない */
+      affixState: propUnits.map((el) => {
+        const sw = el.querySelector(".p-stopwatch");
+        if (!sw) return null;
+        const cs = getComputedStyle(sw, "::before");
+        return {
+          label: el.querySelector(".p-label")?.textContent?.trim() ?? "",
+          cls: sw.className,
+          content: cs.content,
+          bw: parseFloat(cs.borderTopWidth) || 0,
+          hasIcon: !!sw.querySelector("svg"),
+        };
+      }).filter((x): x is NonNullable<typeof x> => x !== null),
+      /* 空間配置の列証拠: .pg-rows ごとの X/Y/affix 列位置 */
+      axisCols,
+      /* 意味 unit の面構造: .pg-rows 直下の .pu surface と行構成 */
+      propBlocks: [...document.querySelectorAll(".ec .pg-rows")].map((g, i) => ({
+        idx: i,
+        caps: [...g.querySelectorAll(":scope > .pb-cap")].length,
+        units: [...g.querySelectorAll(":scope > .pu")].map((u) => ({
+          rows: u.querySelectorAll(":scope > .prop, :scope > .prop.ppair").length,
+        })),
+        pairs: g.querySelectorAll(".prop.ppair").length,
+        rows: g.querySelectorAll(":scope > .prop").length,
+      })),
+    };
+  });
+
+  facts[`${stage}${expect.tag ? `:${expect.tag}` : ""}`] = m;
+
+  /* --- rule: page fits the viewport (no accidental overflow) --- */
+  if (m.doc.scrollW > 1600 || m.doc.scrollH > 900)
+    fail(stage, "viewport-fit", `document scroll ${m.doc.scrollW}x${m.doc.scrollH} exceeds 1600x900`);
+
+  /* --- rule: timeline head and track rows align 1:1 --- */
+  if (m.head.length !== m.track.length)
+    fail(stage, "timeline-rows", `head has ${m.head.length} rows, track has ${m.track.length}`);
+  m.head.forEach((h, i) => {
+    const t = m.track[i];
+    if (!t) return;
+    if (Math.abs(h.y - t.y) > 0.5)
+      fail(stage, "timeline-rows", `row ${i} "${h.name}": head y=${h.y} vs track y=${t.y}`);
+    if (Math.abs(h.h - t.h) > 0.5)
+      fail(stage, "timeline-rows", `row ${i} "${h.name}": head h=${h.h} vs track h=${t.h}`);
+  });
+
+  /* --- rule: layer bar fits inside its row and is centred --- */
+  for (const bar of m.bars) {
+    const t = bar.row;
+    if (!t) { fail(stage, "timeline-bar", "a bar has no owning row"); continue; }
+    if (bar.h > t.h) fail(stage, "timeline-bar", `bar h=${bar.h} exceeds row h=${t.h}`);
+    const centre = bar.y + bar.h / 2;
+    const rowCentre = t.y + t.h / 2;
+    if (Math.abs(centre - rowCentre) > 0.6)
+      fail(stage, "timeline-bar", `bar centre ${centre} vs row centre ${rowCentre}`);
+  }
+
+  /* --- rule: ruler ticks are evenly spaced (one time grid) --- */
+  const majors = m.ruler.filter((r) => r.major);
+  if (majors.length >= 3) {
+    const gaps = majors.slice(1).map((r, i) => +(r.x - majors[i].x).toFixed(2));
+    const min = Math.min(...gaps);
+    const max = Math.max(...gaps);
+    if (max - min > 1)
+      fail(stage, "ruler-grid", `major tick gaps uneven: ${gaps.join(", ")}`);
+  }
+
+  /* --- rule: property values share one trailing edge within each
+     semantic unit (§5.4.3). 整列の単位は操作面(.pg-rows の共有列系 /
+     section / panel の最も近いまとまり)であり、異なる面の値が
+     たまたま揃うことは要求しない --- */
+  const byGroup = new Map<string, number[]>();
+  for (const p of m.props) {
+    if (p.pairCell || p.value?.x === undefined) continue;
+    const list = byGroup.get(p.grp) ?? [];
+    list.push(+(p.value.x + p.value.w).toFixed(2));
+    byGroup.set(p.grp, list);
+  }
+  for (const [grp, rs] of byGroup) {
+    /* サブピクセルの丸めを許容するため 0.6px 以内は同じ列とみなす */
+    const clusters: number[][] = [];
+    for (const r of rs) {
+      const c = clusters.find((g) => Math.abs(g[0] - r) <= 0.6);
+      if (c) c.push(r); else clusters.push([r]);
+    }
+    if (clusters.length > 1)
+      fail(stage, "prop-trail", `group "${grp}": value trailing edge differs across rows: ${clusters.map((g) => g[0]).join(", ")}`);
+  }
+
+  /* --- rule: keyframe affordance and label keep a readable order ---
+     v3(§1.16): label → affordance → value。旧 variant: affordance は値の左 */
+  for (const p of m.props) {
+    if (!p.affix || !p.value || !p.labelBox) continue;
+    if (V3) {
+      const labelRight = p.labelBox.x + p.labelBox.w;
+      const affixRight = p.affix.x + p.affix.w;
+      if (p.affix.x < labelRight - 0.6)
+        fail(stage, "prop-affix", `"${p.label}": affordance overlaps the label`);
+      if (affixRight > p.value.x + 0.6)
+        fail(stage, "prop-affix", `"${p.label}": affordance is right of the value`);
+    } else if (p.affix.x > p.value.x) {
+      fail(stage, "prop-affix", `"${p.label}": affordance is right of the value`);
+    }
+  }
+
+  /* --- §1.16 rules: selection surface / tab shape / borderless values --- */
+  if (V3) {
+    for (const s of m.selSurfaces) {
+      if (s.before !== "none")
+        fail(stage, "selection-surface", `${s.cls}: selection still uses a ::before edge bar`);
+      if (!s.ring.includes("inset"))
+        fail(stage, "selection-surface", `${s.cls}: selection has no inset ring (${s.ring || "none"})`);
+    }
+    for (const t of m.activeTabs) {
+      if (t.radius === "0px")
+        fail(stage, "tab-shape", "active tab has no rounded selection surface");
+      if (t.shadow.includes("-2px"))
+        fail(stage, "tab-shape", "active tab still carries the underline accent");
+    }
+    /* 親子輪郭の連続性: active tab は上辺を丸めた選択面で、その下辺は
+       内容面と同じ色の面(foot)で継ぎ目を消す。角丸の値そのものは
+       契約にしない — 親子関係から輪郭が連続することだけを見る */
+    for (const t of m.tabCorners ?? []) {
+      if (t.tl === "0px" || t.tr === "0px")
+        fail(stage, "tab-shape", `${t.strip}: active tab has no rounded top corners`);
+      if (/vtabs|etabs/.test(t.strip)) {
+        if (t.footH !== "1px")
+          fail(stage, "tab-shape", `${t.strip}: active tab does not continue into the content surface (foot=${t.footH})`);
+        if (t.footBg && t.belowBg && t.footBg !== t.belowBg)
+          fail(stage, "tab-shape", `${t.strip}: tab foot color ${t.footBg} differs from content surface ${t.belowBg}`);
+        if (t.tabBg && t.belowBg && t.tabBg !== t.belowBg)
+          fail(stage, "tab-shape", `${t.strip}: tab face ${t.tabBg} differs from content surface ${t.belowBg}`);
+      }
+    }
+    /* keyframe affordance は keyable な property にだけ出す。
+       Source/Parent/Text のような非対象へ diamond を出すと
+       「ここでキーを打てる」という誤った affordance になる */
+    for (const label of m.keyableLabels ?? []) {
+      if (NON_KEYABLE_LABELS.has(label))
+        fail(stage, "keyable-affix", `"${label}" shows a keyframe diamond but is not keyframe-able`);
+    }
+    /* computed pseudo-element による 3 状態の照合。class だけでは
+       旧 :has() 規則など別経路の diamond を検出できない */
+    for (const a of m.affixState ?? []) {
+      const hasDiamond = a.content !== "none" && a.bw > 0;
+      if (a.cls.includes("keyable") && !hasDiamond)
+        fail(stage, "keyable-affix", `"${a.label}": keyable row shows no diamond (::before content=${a.content})`);
+      if ((a.cls.includes("on") || !a.cls.includes("keyable")) && hasDiamond)
+        fail(stage, "keyable-affix", `"${a.label}": non-keyable/keyed row shows a diamond (::before bw=${a.bw}px)`);
+      if (a.cls.includes("on") && !a.hasIcon)
+        fail(stage, "keyable-affix", `"${a.label}": keyed row has no key icon`);
+    }
+    /* §5.4.3 空間配置: .pg-rows 内で vec の X/Y はそれぞれ 1 つの
+       列位置を共有し、X は Y の左にある。keyframe 状態は配置を
+       変えないので、affix(stopwatch)列も行間で揃う */
+    const distinct = (xs: number[]) => {
+      const cols: number[][] = [];
+      for (const x of xs) {
+        const c = cols.find((g) => Math.abs(g[0] - x) <= 0.6);
+        if (c) c.push(x); else cols.push([x]);
+      }
+      return cols.map((g) => +(g.reduce((a, b) => a + b, 0) / g.length).toFixed(2));
+    };
+    for (const g of m.axisCols ?? []) {
+      if (g.xs.length) {
+        const xc = distinct(g.xs);
+        if (xc.length > 1)
+          fail(stage, "prop-axis", `grid ${g.idx}: X fields occupy ${xc.length} columns (${xc.join(", ")})`);
+      }
+      if (g.ys.length) {
+        const yc = distinct(g.ys);
+        if (yc.length > 1)
+          fail(stage, "prop-axis", `grid ${g.idx}: Y fields occupy ${yc.length} columns (${yc.join(", ")})`);
+        const xc = distinct(g.xs), ycc = distinct(g.ys);
+        if (xc.length === 1 && ycc.length === 1 && xc[0] >= ycc[0])
+          fail(stage, "prop-axis", `grid ${g.idx}: X column (${xc[0]}) is not left of Y column (${ycc[0]})`);
+      }
+      if (g.affixX.length) {
+        const ac = distinct(g.affixX);
+        if (ac.length > 1)
+          fail(stage, "prop-affix-col", `grid ${g.idx}: affix column drifts across rows (${ac.join(", ")})`);
+      }
+    }
+    /* 意味 unit: caption は出さず、面は 2 項目以上の意味群だけを包む */
+    for (const b of m.propBlocks ?? []) {
+      if (b.caps)
+        fail(stage, "prop-block", `grid ${b.idx}: caption headings are not used; units are surfaces`);
+      for (const u of b.units)
+        if (u.rows < 2)
+          fail(stage, "prop-block", `grid ${b.idx}: surface wraps a single row (${u.rows})`);
+    }
+    /* 選択 layer の inspector はその layer 名を名乗る */
+    if (expect.layer && m.ecName !== expect.layer)
+      fail(stage, "ec-scope", `inspector header is "${m.ecName}", expected "${expect.layer}"`);
+    /* 選択 layer が viewer に描かれていない時、overlay は出ない */
+    if (expect.vsel !== undefined && m.vselCount !== expect.vsel)
+      fail(stage, "vsel-scope", `viewer selection overlay count ${m.vselCount}, expected ${expect.vsel}`);
+    /* section の段階的展開: 既定 open/shut の契約 */
+    for (const title of expect.closed ?? []) {
+      const s = (m.sectionStates ?? []).find((x: any) => x.title === title);
+      if (s && s.open) fail(stage, "ec-disclosure", `"${title}" should be closed by default`);
+    }
+    for (const title of expect.open ?? []) {
+      const s = (m.sectionStates ?? []).find((x: any) => x.title === title);
+      if (s && !s.open) fail(stage, "ec-disclosure", `"${title}" should be open`);
+    }
+    for (const v of m.valueChrome) {
+      if (v.border !== "0px")
+        fail(stage, "value-chrome", `value cell still has a border (${v.border})`);
+    }
+  }
+
+  /* --- rule: a property row is affix | label | value, always three cells --- */
+  for (const r of m.propRows) {
+    if (r.kids.length !== 3)
+      fail(stage, "prop-cells", `"${r.labelText}" has ${r.kids.length} cells: ${r.kids.join(", ")}`);
+    if (r.labelScroll > r.labelW + 1)
+      fail(stage, "prop-label", `"${r.labelText}" is truncated (${r.labelW}px of ${r.labelScroll}px)`);
+  }
+
+  /* --- rule: tabs do not wrap --- */
+  for (const t of m.tabs) {
+    if (t.scrollH > t.clientH + 1)
+      fail(stage, "tab-nowrap", `"${t.text}" wraps (scrollH=${t.scrollH} clientH=${t.clientH})`);
+  }
+
+  /* --- rule: a tab label belongs to exactly one strip in a column ---
+     1 つの panel に 2 本の tab strip を置き、同じ名前の tab を
+     両方に載せると、「どちらが有効なタブか」が読めなくなる。 */
+  const seen = new Map<string, string[]>();
+  for (const strip of m.strips) {
+    for (const label of strip.labels) {
+      const key = `${strip.column}|${label}`;
+      seen.set(key, [...(seen.get(key) ?? []), label]);
+    }
+  }
+  for (const [key, labels] of seen) {
+    if (labels.length > 1) {
+      const [, label] = key.split("|");
+      fail(stage, "tab-unique", `tab "${label}" appears in ${labels.length} strips of the same column`);
+    }
+  }
+
+  /* --- rule: no checkerboard behind an opaque comp --- */
+  if (m.checker > 0)
+    fail(stage, "viewer-alpha", `checkerboard present behind the comp (${m.checker})`);
+
+  /* --- rule: graph editor states its target property and axis units ---
+     §1.16: 選択 layer に curve が無い時は Title の curve を見せず、
+     scoped の空状態(layer の keyed property 一覧)を出す */
+  if (stage === "animate") {
+    if (expect.graphScoped) {
+      if (!m.gEmpty) fail(stage, "graph-scope", "scoped selection still draws a curve");
+      if (m.gcNa === 0) fail(stage, "graph-scope", "scoped selection shows no keyed-property channels");
+    } else {
+      if (m.gEmpty) fail(stage, "graph-scope", "unscoped selection unexpectedly shows the empty state");
+      if (!m.graphAxis.hasTarget) fail(stage, "graph-target", "no target property shown");
+      if (!m.graphAxis.hasValueAxis) fail(stage, "graph-axis", "no value axis label");
+      if (!m.graphAxis.hasTimeAxis) fail(stage, "graph-axis", "no time axis label");
+      if (m.graphAxis.valueTicks < 3) fail(stage, "graph-axis", `value axis has ${m.graphAxis.valueTicks} ticks`);
+      if (m.graphAxis.timeTicks < 3) fail(stage, "graph-axis", `time axis has ${m.graphAxis.timeTicks} ticks`);
+
+      /* --- rule: the graph shares the ruler's time origin --- */
+      if (m.rulerPlayhead && m.graphPlayhead) {
+        const dx = Math.abs(m.rulerPlayhead.x - m.graphPlayhead.x);
+        if (dx > 1)
+          fail(stage, "playhead-align",
+            `ruler playhead x=${m.rulerPlayhead.x} vs graph playhead x=${m.graphPlayhead.x} (Δ${dx})`);
+      } else if (!m.rulerPlayhead || !m.graphPlayhead) {
+        fail(stage, "playhead-align", "ruler or graph playhead is missing");
+      }
+    }
+  }
+
+  /* --- rule: audio track renders an amplitude envelope, not flat blocks --- */
+  if (stage === "composite" || stage === "review") {
+    if (m.waveform === 0) fail(stage, "waveform", "audio track has no waveform");
+  }
+
+  /* --- rule: scopes state what they measure and carry their units --- */
+  if (stage === "finish") {
+    if (m.scopes.length < 2) fail(stage, "scope-axes", `only ${m.scopes.length} scope shown`);
+    for (const sc of m.scopes) {
+      if (!sc.caption) fail(stage, "scope-axes", "a scope has no caption");
+      if (!sc.hasAxis) fail(stage, "scope-axes", `scope "${sc.caption}" has no axis or unit`);
+    }
+  }
+
+  /* --- rule: the viewer timecode is viewer chrome, not part of the artwork --- */
+  if (m.tcInsideFrame)
+    fail(stage, "viewer-chrome", "viewer timecode overlaps the composition frame");
+
+  /* --- rule: the status bar and the highlighted row name the same object --- */
+  if (m.statusSelection && m.selectedNames.length) {
+    const named = m.statusSelection.replace(/^Selection:\s*/, "");
+    const hit = m.selectedNames.some((n) => named.includes(n) || n.includes(named));
+    if (!hit)
+      fail(stage, "selection", `status bar says "${named}" but the highlighted row is "${m.selectedNames.join(", ")}"`);
+  }
+};
+
+for (const stage of ["composite", "animate", "finish", "review"])
+  await check(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, stage);
+
+/* §1.16: 選択対象ごとの inspector/overlay/graph/section 契約。
+   ?layer= で選択を変え、viewer overlay・EC scope・graph scope・
+   keyable affordance・段階展開が同じ対象を指すことを検査する。
+   旧 variant は §1.15 の構造再現なのでこの pass は current のみ */
+if (V3) {
+  const enc = encodeURIComponent;
+  const cases: [string, Expect][] = [
+    ["composite", { tag: "footage", layer: "Footage — hero_001", vsel: 1 }],
+    ["composite", { tag: "audio", layer: "Audio — VO_take3", vsel: 0 }],
+    ["composite", { tag: "null", layer: "Null — TitleRig", vsel: 0 }],
+    ["composite", { tag: "adjust", layer: "Adjustment — Grade", vsel: 0 }],
+    ["composite", { tag: "vis0", layer: "Shape — Mask_Path", vsel: 0 }],
+    ["composite", { tag: "matte", layer: "Shape — Map Route", vsel: 0 }],
+    ["composite", { tag: "solo-out", vsel: 0, closed: ["Masks", "Effects"] }],
+    ["composite", { tag: "eco", open: ["Masks", "Effects"] }],
+    ["composite", { tag: "ec", closed: ["Transform"] }],
+    ["animate", { tag: "graph-audio", layer: "Audio — VO_take3", vsel: 0, graphScoped: true }],
+    ["animate", { tag: "graph-footage", layer: "Footage — hero_001", vsel: 1, graphScoped: true }],
+  ];
+  for (const [stage, expect] of cases) {
+    const q = expect.layer ? `&layer=${enc(expect.layer)}` : "";
+    const solo = expect.tag === "solo-out" ? `&solo=${enc("Audio — VO_take3")}` : "";
+    const ec = expect.tag === "eco" ? "&eco=mk,fx" : expect.tag === "ec" ? "&ec=tr" : "";
+    await check(`${BASE}/app.html?stage=${stage}${q}${solo}${ec}`, stage, expect);
+  }
+}
+
+await browser.close();
+
+/* ---- report ---- */
+const stageSummaries = Object.entries(facts).map(([stage, m]: [string, any]) => ({
+  stage,
+  rows: `${m.head.length} head / ${m.track.length} track`,
+  rulerMajors: m.ruler.filter((r: any) => r.major).length,
+  propTrail: [...new Set(m.props.map((p: any) => p.value ? +(p.value.x + p.value.w).toFixed(2) : null))],
+  propGroups: [...new Set(m.props.map((p: any) => p.grp))].length,
+  tabs: m.tabs.length,
+}));
+
+console.log("geometry facts");
+for (const s of stageSummaries) console.log(" ", JSON.stringify(s));
+
+if (failures.length === 0) {
+  console.log("\nPASS — all structural contracts hold");
+  process.exit(0);
+}
+
+console.log(`\nFAIL — ${failures.length} contract violation(s)`);
+for (const f of failures) console.log(`  [${f.stage}] ${f.rule}: ${f.detail}`);
+process.exit(1);

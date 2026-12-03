@@ -1,0 +1,44 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "05 ワークスペース / appframe — composite preset / EFFECT CONTROLS (SOURCE TEXT)",
+      "finding": "Packing both Font and Size onto one row in the narrow right rail truncates the Font label to a single letter and clips the font value.",
+      "evidence": "On the second row under SOURCE TEXT, the visible text reads 'F…  Inter Bo… v  Size  96 px', leaving the Font label unreadable."
+    },
+    {
+      "severity": "major",
+      "area": "05 ワークスペース / appframe — composite preset / PROJECT panel footer",
+      "finding": "All four status items in the Project panel footer wrap onto two lines each, creating a cramped, broken multi-line bar.",
+      "evidence": "At the bottom of the PROJECT rail, the footer renders stacked pairs ('3 / comps', '7 / items', 'Preview: / Fit', '8 / bpc') beside the right icon, unlike the single-line TIMELINE footer next to it and the standalone project panel footer above."
+    },
+    {
+      "severity": "major",
+      "area": "02 汎用プリミティブ / menus (toolbar › Aids)",
+      "finding": "The Aids dropdown menu opens to the left of its trigger button rather than left-aligned beneath it, detaching visually from the toolbar column and crowding the neighboring property context menu.",
+      "evidence": "The popover listing 'Lock Viewer', 'Channel: R', and 'Motion Path' is right-aligned to the 'Aids' button, placing most of the menu in the gutter beside 'property ctx — Position' while leaving wide empty space under the toolbar to the right."
+    },
+    {
+      "severity": "minor",
+      "area": "05 ワークスペース / appframe — composite preset / PROJECT panel metadata",
+      "finding": "The inspector summary leaves a dangling middot separator at the end of line 2 before wrapping the resolution, and footage list rows truncate durations mid-number.",
+      "evidence": "Under the top 'hero_001.mov' preview, line 2 reads 'ProRes 422 HQ · 23.976 ·' with '1920×1080' on line 3; the tree rows show 'QuickTime · 1.8 GB · 0…', 'QuickTime · 4.2 GB · 0…', and 'ProRes · 620 MB · 00:0…'."
+    },
+    {
+      "severity": "minor",
+      "area": "05 ワークスペース / appframe — composite preset / EFFECT CONTROLS (TRANSFORM › Scale)",
+      "finding": "The percent unit on the Y scale value collides with the adjacent constrain-proportions link icon.",
+      "evidence": "On the Scale row under TRANSFORM, the '%' glyph after 'Y 109' sits flush against the diagonal link icon with virtually zero horizontal gap."
+    }
+  ],
+  "suggestions": [
+    "In 04 映像制作固有コンポーネント / viewer states, the blue motion path and tangent handles in the 'motion path' and 'path + tangents' cards are very small and sit over the bright white 'FIELD NOTES' text, making them hard to discern at 1x scale; increasing path span or contrast against the title would make those states immediately legible.",
+    "In 04 映像制作固有コンポーネント / render queue, the panel stretches vertically to match the adjacent scopes card, leaving a large empty dark void between 'Audio AAC 48k' and the '3 items  1 rendering' footer; sizing the card to its content height would remove the dead space.",
+    "In 04 映像制作固有コンポーネント / graph — scoped channel / empty state, the left rail shows 'VO_take3 — keyframe なし' while the centered empty-state message refers to 'Footage — hero_001'; matching the layer name across both areas would improve internal consistency.",
+    "In 04 映像制作固有コンポーネント / graph-editor, the '0:00:01:20 Scale 109%' playhead badge sits right against the right bezier tangent diamond of the first peak; offsetting the badge slightly upward would give the handle breathing room.",
+    "In 05 ワークスペース / appframe — composite preset / TIMELINE, the footer reports 'Work Area 0:00–0:03:12' while the ruler work-area highlight spans roughly 0.7s to 3.1s; aligning the visual work-area brackets with the reported range would improve realism."
+  ],
+  "summary": "The component catalog is cohesive and structurally accurate across foundations, timeline rows, ruler ticks, and scopes, but requires fixes for a truncated 'F…' Font label in Effect Controls, two-line wrapping in the Project panel footer, and a leftward-misaligned 'toolbar › Aids' menu popover."
+}

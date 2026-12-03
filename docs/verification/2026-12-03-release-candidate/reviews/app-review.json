@@ -1,0 +1,21 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Center column — bottom strip (TIMELINE — REVIEW)",
+      "finding": "Confirmed: the Review preset specifies 'Timeline, collapsed by default', but the timeline is rendered fully expanded with no visible collapse control, shrinking the Output Preview canvas.",
+      "evidence": "With the 'Review' preset pill active in the top-right toolbar, the 'TIMELINE — REVIEW' panel occupies roughly one-third of the center column height, displaying all 8 layer rows (Grade through Titles_Seq), full Switches/Transform icon columns, and the bottom Switches/Transfer/Timing footer bar; its header shows only 'TIMELINE — REVIEW' with no collapse affordance, and the constrained viewer height leaves wide empty dark margins on both left and right sides of the 16:9 'FIELD NOTES' frame."
+    }
+  ],
+  "suggestions": [
+    "Show the 3 markers listed in the Review panel (01 HOOK at 0:00:00:24, 02 BEAT at 0:00:01:27, 03 OUT at 0:00:03:03) and the Work Area span (0:00:00:12–0:00:03:06) visually on the timeline ruler so the Review panel and timeline stay synchronized.",
+    "Align the 'Switches' column header across all 6 switch icon columns (currently it sits over only the rightmost 3 switch icons, leaving the visibility/solo/lock columns unlabeled).",
+    "Match the visual styling of the final '0:00:04:00' ruler label to the subtle boxed treatment used on '0:00:00:00' through '0:00:03:00' (right-anchoring '0:00:04:00' also narrows its visible gap to '0:00:03:00' compared with the evenly spaced earlier second labels).",
+    "Give the bottommost timeline row ('Titles_Seq') a couple extra pixels of bottom padding so its bar does not sit nearly flush against the timeline footer hairline.",
+    "Needs-verification: the bottom-left status bar displays a blue-outlined 'EC 2 Closed' pill even though Effect Controls is excluded from the Review preset; verify whether this badge is intentional in Review mode.",
+    "In the left Project rail, shorten or reorder footage metadata ('QuickTime · 1.8 GB · 0...') so clip durations are not ellipsized after the first digit."
+  ],
+  "summary": "The Review preset screenshot has clean panel structure, accurate timeline row and playhead alignment, and a polished title-card preview, but departs from the Review preset contract by rendering the timeline fully expanded instead of collapsed by default."
+}

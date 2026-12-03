@@ -1,28 +1,95 @@
-# video-editor-concept
+# STRATA
 
-次世代の映像制作ソフトウェアのコンセプトデザイン。
+レイヤーベースの映像制作ソフトウェアの UI/UX コンセプト。
 
-近年の個人開発映像ソフトに多い「汎用 Web アプリ風 UI / AI Slop 的 UI」の打破を目指し、映像制作という行為そのものから UI/UX・情報設計・操作性・造形美を再構成した、新しい映像制作環境のコンセプトを制作する。
+モーショングラフィックス、コンポジティング、アニメーションを、コンポジション・レイヤー・キーフレームを中心とする一つの制作環境として設計した。カット編集を主とする NLE ではなく、映像の積層と時間変化を扱う制作ツールを想定している。
 
-本 project が作るのは**動くソフトウェアではなくコンセプト成果物**である。正本は `docs/concept/` の設計文書と `mockups/` の静的 HTML/CSS 画面モック。
+**これはコンセプトデザインの公開物であり、動作する編集ソフトウェアではない。** 画面はすべて静的モックアップで、映像処理・レンダリング・制作データの永続編集は対象外。実際に画面を操作して見るには、リポジトリを clone してモックアップをローカルで開く(手順は末尾)。
 
-## Structure
+![STRATA — Composite ワークスペース全景](docs/media/readme/hero-composite.png)
+
+## 同じ選択、同じ時間。作業に応じて面が変わる
+
+STRATA の画面は一つのコンポジションと選択状態を共有し、作業領域が目的ごとに切り替わる。下の4点は同じ作品・同じ再生位置から切り取った部分拡大で、対象の選択と時間はすべての面で共有される。キーフレームの編集状態は Timeline・Graph・Inspector の間で同じものを指し、Scopes はその共有状態を色で確認するための面である。全景と実際の画面遷移はモックアップで確認できる。
+
+### Timeline — 時間軸の編集
+
+レイヤーバー、キーフレーム、オーディオ波形を同じ時間軸上で扱う。
+
+![Timeline 領域の部分拡大](docs/media/readme/detail-timeline.png)
+
+全景: [Composite ワークスペース](docs/media/readme/hero-composite.png) / モックアップ `mockups/app.html?stage=composite`
+
+### Graph — 値の時間変化
+
+選択したプロパティのカーブを、タイムラインとは別の面で編集する。
+
+![Graph 領域の部分拡大](docs/media/readme/detail-graph.png)
+
+全景: [Animate ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/animate-graph.png) / モックアップ `mockups/app.html?stage=animate`
+
+### Scopes — 色の確認
+
+仕上げの段階では波形モニターがタイムラインを置き換え、出力に向けた確認に集中する。
+
+![Scopes 領域の部分拡大](docs/media/readme/detail-scopes.png)
+
+全景: [Finish ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/app-finish.png) / モックアップ `mockups/app.html?stage=finish`
+
+### Inspector — プロパティの確認と編集
+
+選択レイヤーの種類に応じて構成が変わり、値の入力とキーフレームの有無を同じ面で扱う。
+
+![Inspector の Transform 領域](docs/media/readme/detail-inspector.png)
+
+## ワークスペース
+
+一つの作品を、目的に応じた四つの面で開く。
+
+| ワークスペース | 役割 |
+| --- | --- |
+| Composite | レイヤーとプレビューを中心とする既定の制作面(上の全景) |
+| Animate | タイムラインとグラフエディターで時間変化を編集する |
+| Finish | スコープとレンダーキューで確認と出力設定を行う |
+| Review | マーカーとワークエリアを使って作品の確認に集中する |
+
+全景: [Review ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/app-review.png)
+
+## Design system
+
+色、文字、余白、操作状態、プロパティ入力、映像制作固有の部品を共有するコンポーネント体系。カタログでは状態比較やトークン階層を個別の見本として確認できる。
+
+![コンポーネントカタログ — viewer の状態比較](docs/media/readme/catalog-viewer-states.png)
+
+![コンポーネントカタログ — デザイントークン階層](docs/media/readme/catalog-tokens.png)
+
+- [デザインシステム](docs/concept/design-system.md)
+- [制作領域と機能定義](docs/concept/product-definition.md)
+- [情報設計](docs/concept/information-architecture.md)
+
+## Explore the concept
+
+静的 HTML/CSS/JavaScript のモックアップをローカルで閲覧できる。入口ページから各ワークスペースとコンポーネントカタログ、設計ドキュメントへ辿れるよう、リポジトリのルートでサーバーを立てる。
+
+```bash
+python3 -m http.server 8000
+```
+
+ブラウザーで [localhost:8000/mockups/](http://localhost:8000/mockups/) を開く。`mockups/` だけを serve する場合は `python3 -m http.server 8000 -d mockups` で `localhost:8000/` を開けばよいが、その場合は入口ページの Documents リンクが解決しない。
+
+- [操作デモ](docs/verification/2026-12-02-strata-final/operations.mp4)
+- [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
+
+掲載画像は採用案 R5 の実レンダリングとそこからの部分切り出し。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。v0.1.0 の公開範囲とバージョン対応は [ADR-0006](docs/adr/ADR-0006.md) を参照。
+
+## Repository
 
 | Path | 内容 |
 | --- | --- |
-| `docs/concept/` | コンセプト正本(vision・設計思想・情報設計) |
-| `docs/research/` | 既存プロ映像ソフトの分析 |
-| `docs/adr/` | 決定記録 |
-| `mockups/` | 画面モック(静的 HTML/CSS/JS) |
-| `.agents/skills/` | project-local Agent Skills(vendored、`skills-lock.json` で pin) |
-| `quality/profile.json` | project 固有の quality gate 定義 |
+| `docs/concept/` | コンセプト・機能定義・情報設計・デザインシステム |
+| `docs/research/` | 制作ツールの参照分析 |
+| `docs/adr/` | 設計判断 |
+| `docs/verification/` | 実画像・比較・操作証跡 |
+| `mockups/` | 画面モックアップ・コンポーネントカタログ |
 
-## Develop
-
-```bash
-mise install
-bun install
-mise run check
-```
-
-AI agent との作業規約は `AGENTS.md` が正本。Skill の導入版・固定 revision は `skills-lock.json` を参照。
+開発環境のセットアップと検証は `mise install`、`bun install`、`mise run check`。作業規約は [AGENTS.md](AGENTS.md) を参照。

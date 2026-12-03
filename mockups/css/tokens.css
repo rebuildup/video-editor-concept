@@ -1,0 +1,288 @@
+/* STRATA design tokens — docs/concept/design-system.md が正本。
+   ここに生の値を集約し、画面側は token 名だけを参照する。
+
+   階層は 3 段:
+     Tier 1  primitives  生の値。意味を持たず、role だけが参照する
+     Tier 2  roles        面・線・文字・機能色など意味の名を持つ token
+     Tier 3  parts        部品が参照する別名。role と値が同じでも
+                          責務が違えば別 token にする
+
+   重要: var() を含む custom property は「宣言された要素」で解決され、
+   計算済みの値が子孫へ継承される。:root で --btn-bg: var(--bg-control)
+   と書くと :root の --bg-control に固定され、variant が body で
+   --bg-control を上書きしても効かない。そのため「他の token を
+   参照する alias」は必ず body スコープに置き、variant が body に
+   置く値へ追従させる。literal/primitive 参照だけの role は :root でよい。 */
+
+:root {
+  /* ================= Tier 1 — primitives ================= */
+
+  /* neutral ramp。無彩色でごく僅かに寒色。面の明度階層はこの ramp から作る */
+  --p-n0: #08090b;   /* 最深部 */
+  --p-n1: #0b0c0e;   /* sunken / pressed の底 */
+  --p-n2: #101114;   /* app */
+  --p-n3: #17181b;   /* panel */
+  --p-n4: #1f2126;   /* raised / control */
+  --p-n5: #27292e;   /* hover */
+  --p-n6: #31343b;   /* pressed より強い面・境界の補助 */
+  --p-n-press: #1a1c21;  /* 押下面。raised より一段沈む */
+  --p-n-sel: #23262b;    /* 選択行の中立面。hover とは別の段 */
+  --p-n-ov: #202329;     /* 浮遊面。panel より一段明るく浮く */
+
+  /* ink ramp。明るい側の無彩色。i2 は「読ませる補助情報」の下限、
+     i3 は disabled 専用で、読ませる文字に使ってはいけない */
+  --p-i0: #eceef2;
+  --p-i1: #a2a6ad;
+  --p-i2: #84888f;
+  --p-i3: #5b5f66;
+  --p-i-inv: #101114;
+
+  /* line は alpha で定義し、載る面の明度に追従する */
+  --p-line-1: rgba(255, 255, 255, 0.08);
+  --p-line-2: rgba(255, 255, 255, 0.16);
+
+  /* accent。選択・現在時刻・keyframe・playhead・focus の意味記号 */
+  --p-accent: #7aa2ff;
+  --p-accent-press: #6d93f2;
+  --p-accent-soft: rgba(122, 162, 255, 0.15);
+  --p-accent-line: rgba(122, 162, 255, 0.45);
+
+  /* semantic。状態を示す場合にだけ使う */
+  --p-ok: #55b786;
+  --p-warning: #eda744;
+  --p-danger: #ef6a64;
+
+  /* classification。素材・layer の分類色。状態色とは別系統で、
+     色相を 8 等分しつつ知覚明度を揃える。accent の青とは色相を離し、
+     選択状態と分類を見間違えないようにする */
+  --p-cls-1: #8fb0e8;  /* 青 */
+  --p-cls-2: #e8b06a;  /* 橙 */
+  --p-cls-3: #8fd0a0;  /* 緑 */
+  --p-cls-4: #e88aa0;  /* 桃 */
+  --p-cls-5: #7fd0d8;  /* 水色 */
+  --p-cls-6: #c09ae8;  /* 紫 */
+  --p-cls-7: #e0d06a;  /* 黄 */
+  --p-cls-8: #b08a70;  /* 茶 */
+
+  /* ================= Tier 2 — roles (literal / primitive 参照) ================= */
+
+  /* ---------- surface ---------- */
+  --bg-app: var(--p-n2);
+  --bg-panel: var(--p-n3);
+  --bg-raised: var(--p-n4);
+  --bg-hover: var(--p-n5);
+  --bg-sunken: var(--p-n1);
+  --bg-overlay: var(--p-n-ov);
+  /* 押下は hover より一段沈める。面が沈むことで「押した」を示す。
+     旧 variant は自前の sunken を --bg-pressed として上書きする */
+  --bg-pressed: var(--p-n-press);
+  /* 選択行の面。hover とは別の段にして「選ばれている」を区別する。
+     旧 variant は accent-soft の tint を --bg-selected として上書きする */
+  --bg-selected: var(--p-n-sel);
+
+  /* ---------- line ---------- */
+  --line-hairline: var(--p-line-1);
+  --line-strong: var(--p-line-2);
+
+  /* ---------- ink ---------- */
+  --ink-primary: var(--p-i0);
+  --ink-secondary: var(--p-i1);
+  --ink-tertiary: var(--p-i2);
+  /* disabled 専用。tertiary(読ませる補助情報)より一段沈める */
+  --ink-disabled: var(--p-i3);
+  --ink-inverse: var(--p-i-inv);
+
+  /* ---------- accent ---------- */
+  --accent: var(--p-accent);
+  --accent-press: var(--p-accent-press);
+  --accent-soft: var(--p-accent-soft);
+  --accent-line: var(--p-accent-line);
+
+  /* ---------- semantic ---------- */
+  --ok: var(--p-ok);
+  --warning: var(--p-warning);
+  --danger: var(--p-danger);
+
+  /* ---------- label (分類色) ---------- */
+  --label-1: var(--p-cls-1);
+  --label-2: var(--p-cls-2);
+  --label-3: var(--p-cls-3);
+  --label-4: var(--p-cls-4);
+  --label-5: var(--p-cls-5);
+  --label-6: var(--p-cls-6);
+  --label-7: var(--p-cls-7);
+  --label-8: var(--p-cls-8);
+
+  /* ---------- space (4px 基準) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ---------- type ---------- */
+  --font-sans: "Inter", -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-2xs: 10px;
+  --text-2xs-lh: 14px;
+  --text-xs: 11px;
+  --text-xs-lh: 16px;
+  --text-sm: 12px;
+  --text-sm-lh: 18px;
+  --text-md: 13px;
+  --text-md-lh: 20px;
+  --text-lg: 16px;
+  --text-lg-lh: 24px;
+  --text-xl: 20px;
+  --text-xl-lh: 28px;
+
+  /* ---------- dimensions ---------- */
+  --menubar-h: 28px;
+  --toolbar-h: 36px;
+  --panel-head-h: 32px;
+  --tabstrip-h: 28px;
+  --control-h-sm: 20px;
+  --control-h: 24px;
+  --row-h: 24px;
+  --icon-size: 16px;
+  --icon-size-sm: 14px;
+  --icon-size-lg: 20px;
+
+  /* ---------- panel body rhythm ---------- */
+  /* パネル内容の内側余白。全パネルの body はこの 1 値を使う */
+  --panel-pad: 8px;
+  /* パネル head の水平余白。title・controls をこの線に揃える */
+  --panel-head-pad: 8px;
+  /* タイムライン行の高さ(種別ごとの固定値)。head 列と track 列が共有する */
+  --tl-row-h-graphic: 34px;
+  --tl-row-h-audio: 46px;
+  --tl-row-h-video: 62px;
+  --tl-bar-h-graphic: 30px;
+  --tl-bar-h-audio: 38px;
+  --tl-bar-h-video: 54px;
+  /* group / property / keyframe の下位行。layer 行より薄くする */
+  --tl-row-h-sub: 18px;
+  --ruler-h: 24px;
+  --head-w: 240px;
+
+  /* ---------- property row columns ---------- */
+  /* PropertyRow は 3 列固定格子。value 列は全行で同一幅・右揃え */
+  --prop-value-w: 100px;
+  /* stopwatch/keyframe affordance 列 */
+  --prop-affix-w: 16px;
+  /* label 列の最小幅。これ未満は ellipsis */
+  --prop-label-min-w: 96px;
+
+  /* ---------- radius ---------- */
+  --radius-none: 0px;
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* ---------- elevation ----------
+     影は浮遊面だけが持つ。panel・行・control には影を使わない */
+  --shadow-popover: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 24px 64px -24px rgba(0, 0, 0, 0.65);
+
+  /* ---------- motion ---------- */
+  --motion-press: 90ms;
+  --motion-fast: 120ms;
+  --motion-med: 180ms;
+  --ease-out: cubic-bezier(0.22, 0.9, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ================= Tier 2 — roles (alias) + Tier 3 — parts =================
+   ここから下は「別の token を参照する」定義。body に置くことで、
+   variant が body 要素へ書く role 上書き(--bg-raised 等)を
+   alias 解決時に拾える。semantic soft は color-mix で意味色から
+   作るため、variant が --danger 等を変えれば自動で追従する。 */
+body {
+  /* ---------- surface alias ---------- */
+  /* 操作部品の既定面。panel 面と分離する role として独立させる */
+  --bg-control: var(--bg-raised);
+  --bg-control-hover: var(--bg-hover);
+  /* chrome 面。menubar・toolbar・panel head・tab strip・status bar・
+     timeline の ruler/footer など「領域の枠」を担う帯。
+     raised(操作面)より一段明るく取り、内容面(panel)との差を
+     面の明度で分ける(§1.15)。 */
+  --bg-chrome: color-mix(in srgb, var(--bg-raised) 55%, var(--bg-hover));
+
+  /* ---------- line alias ---------- */
+  --line-focus: var(--accent);
+
+  /* ---------- semantic soft(意味色から生成) ---------- */
+  --info: var(--accent);
+  --ok-soft: color-mix(in srgb, var(--ok) 14%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+
+  /* ================= Tier 3 — part references =================
+     部品が実際に参照する別名。role と値が同じでも責務が違えば分ける。
+     部品側は原則この tier を見て、role を直接参照しない。 */
+
+  /* Button */
+  --btn-bg: var(--bg-control);
+  --btn-bg-hover: var(--bg-control-hover);
+  --btn-bg-pressed: var(--bg-pressed);
+  --btn-fg: var(--ink-primary);
+  --btn-fg-hover: var(--ink-primary);
+  --btn-border: var(--line-hairline);
+  --btn-border-hover: var(--line-strong);
+  --btn-radius: var(--radius-sm);
+  --btn-primary-bg: var(--accent);
+  --btn-primary-bg-hover: var(--accent-press);
+  --btn-primary-fg: var(--ink-inverse);
+  --btn-active-bg: var(--accent-soft);
+  --btn-active-fg: var(--accent);
+  --btn-active-border: var(--accent-line);
+  --btn-danger-fg: var(--danger);
+
+  /* IconButton */
+  --icon-btn-fg: var(--ink-secondary);
+  --icon-btn-fg-hover: var(--ink-primary);
+  --icon-btn-bg-hover: var(--bg-control-hover);
+  --icon-btn-active-bg: var(--accent-soft);
+  --icon-btn-active-fg: var(--accent);
+
+  /* Input / Select */
+  --input-bg: var(--bg-sunken);
+  --input-border: var(--line-hairline);
+  --input-border-hover: var(--line-strong);
+  --input-fg: var(--ink-primary);
+  --input-placeholder: var(--ink-tertiary);
+  --input-error-border: var(--danger);
+
+  /* Menu / floating surfaces */
+  --menu-bg: var(--bg-overlay);
+  --menu-border: var(--line-hairline);
+  --menu-fg: var(--ink-primary);
+  --menu-fg-muted: var(--ink-secondary);
+  --menu-item-bg-hover: var(--bg-hover);
+  /* context menu の item hover は menu と別 token。旧規約では
+     .menu が accent-soft、.ctxmenu が bg-hover と分かれていた */
+  --ctxmenu-item-bg-hover: var(--bg-hover);
+  --menu-shadow: var(--shadow-popover);
+  --menu-radius: var(--radius-md);
+
+  /* selection */
+  --selected-bg: var(--bg-selected);
+  --selected-bar: var(--accent);
+  --selected-line: var(--accent-line);
+  --selected-fg: var(--ink-primary);
+
+  /* focus */
+  --focus-ring: var(--accent);
+
+  /* keyframe / playhead */
+  --kf: var(--accent);
+  --playhead: var(--accent);
+
+  /* tooltip */
+  --tooltip-bg: var(--bg-overlay);
+  --tooltip-fg: var(--ink-primary);
+  --tooltip-border: var(--line-hairline);
+  --tooltip-shadow: var(--shadow-popover);
+}
