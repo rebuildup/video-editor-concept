@@ -26,7 +26,7 @@ STRATA の画面は一つのコンポジションと選択状態を共有し、�
 
 ![Graph 領域の部分拡大](docs/media/readme/detail-graph.png)
 
-全景: [Animate ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/animate-graph.png) / モックアップ `mockups/app.html?stage=animate`
+全景: [Animate ワークスペース](docs/media/readme/stage-animate.png) / モックアップ `mockups/app.html?stage=animate`
 
 ### Scopes — 色の確認
 
@@ -34,7 +34,7 @@ STRATA の画面は一つのコンポジションと選択状態を共有し、�
 
 ![Scopes 領域の部分拡大](docs/media/readme/detail-scopes.png)
 
-全景: [Finish ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/app-finish.png) / モックアップ `mockups/app.html?stage=finish`
+全景: [Finish ワークスペース](docs/media/readme/stage-finish.png) / モックアップ `mockups/app.html?stage=finish`
 
 ### Inspector — プロパティの確認と編集
 
@@ -53,7 +53,7 @@ STRATA の画面は一つのコンポジションと選択状態を共有し、�
 | Finish | スコープとレンダーキューで確認と出力設定を行う |
 | Review | マーカーとワークエリアを使って作品の確認に集中する |
 
-全景: [Review ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/app-review.png)
+全景: [Review ワークスペース](docs/media/readme/stage-review.png)
 
 ## Design system
 
@@ -80,7 +80,7 @@ python3 -m http.server 8000
 - [操作デモ](docs/verification/2026-12-02-strata-final/operations.mp4)
 - [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
 
-掲載画像は採用案 R5 の実レンダリングとそこからの部分切り出し。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。v0.1.0 の公開範囲とバージョン対応は [ADR-0006](docs/adr/ADR-0006.md) を参照。
+掲載画像は v0.2.0 候補の現行モックアップを同一条件(1600×900)で撮影した実レンダリングと、そこからの部分切り出し。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。バージョン対応は [ADR-0006](docs/adr/ADR-0006.md) と [v0.2.0 release-candidate 記録](docs/verification/2026-12-03-v020/RELEASE-CANDIDATE.md) を参照。
 
 ## Repository
 
