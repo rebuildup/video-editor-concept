@@ -37,7 +37,12 @@ const pvColor = (swatch, label) =>
 const pvVec = (pairs, keyed = false, attrs = '', link = false, edit = false) => {
   const cells = pairs.map(([v, u], i) =>
     `<span class="pv-v" data-ax="${i === 0 ? 'x' : 'y'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`);
-  if (link) cells.push(`<span class="pv-link" title="Linked">${svgIcon('i-link', 9)}</span>`);
+  /* link icon は末尾の軸セルの内側へ畳む。pg-rows では .pv-v が
+     display:contents の grid item になり、兄弟の .pv-link は
+     列を持たず配置を失うため(app.html の pgVec と同じ構造) */
+  if (link && cells.length)
+    cells[cells.length - 1] = cells[cells.length - 1].replace(/<\/span>$/,
+      `<span class="pv-link" title="Linked">${svgIcon('i-link', 9)}</span></span>`);
   return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}"${attrs} title="X/Y — drag to scrub">${cells.join('')}</span>`;
 };
 const pvRead = (inner, attrs = '') =>

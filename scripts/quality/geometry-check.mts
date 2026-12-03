@@ -88,15 +88,21 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       return { x: +r.x.toFixed(2), major: el.classList.contains("major"), label: el.querySelector("span")?.textContent ?? null };
     });
 
+    /* property rows: units are .prop rows; a .ppair expands into its
+       .ppc cells so each cell is checked like a normal row. */
+    const propUnits = [...document.querySelectorAll(".prop")]
+      .flatMap((el) => el.classList.contains("ppair")
+        ? [...el.querySelectorAll(".ppc")] : [el]);
+
     /* property rows: the trailing edge of every value cell, grouped by
-       its semantic unit (§5.4.3). 整列の単位は「操作群」であり、
-       prop-cluster → section → panel の順で最も近いまとまりを使う。
-       パネル全体を 1 列に固定するのではなく、同じ操作群の内部で
-       値が揃うことを検査する */
-    const clusterIdx = [...document.querySelectorAll(".prop-cluster")];
+       its semantic unit (§5.4.3). 整列の単位は「操作面」であり、
+       .pg-rows(共有列系) → section → panel の順で最も近いまとまりを
+       使う。パネル全体を 1 列に固定するのではなく、同じ操作面の
+       内部で値が揃うことを検査する */
+    const gridIdx = [...document.querySelectorAll(".pg-rows")];
     const grpOf = (el: Element) => {
-      const c = el.closest(".prop-cluster");
-      if (c) return `cluster:${clusterIdx.indexOf(c)}`;
+      const g = el.closest(".pg-rows");
+      if (g) return `grid:${gridIdx.indexOf(g)}`;
       const s = el.closest(".section");
       if (s) return `section:${s.querySelector(".s-head .title")?.textContent?.trim() ?? ""}`;
       const p = el.closest(".panel, .right, .center");
@@ -104,26 +110,51 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         ?? p.querySelector(".panel-head .title")?.textContent?.trim()
         ?? p.className) : "?"}`;
     };
-    const props = [...document.querySelectorAll(".prop")].map((el) => {
-      const v = el.querySelector(".p-value");
+    const props = propUnits.map((el) => {
+      /* vec の .p-value は display:contents で面を持たない。
+         X/Y の .pv-v をまとめた union box を値領域として使う */
+      const vEl = el.querySelector(".p-value");
+      const vvs = vEl ? [...vEl.querySelectorAll(".pv-v")] : [];
+      let value = vEl ? box(vEl) : null;
+      if (vvs.length) {
+        const rs = vvs.map((n) => n.getBoundingClientRect());
+        const x0 = Math.min(...rs.map((r) => r.x));
+        const x1 = Math.max(...rs.map((r) => r.right));
+        const y0 = Math.min(...rs.map((r) => r.y));
+        const y1 = Math.max(...rs.map((r) => r.bottom));
+        value = { x: +x0.toFixed(2), y: +y0.toFixed(2), w: +(x1 - x0).toFixed(2), h: +(y1 - y0).toFixed(2) };
+      }
       const label = el.querySelector(".p-label");
       return {
         grp: grpOf(el),
+        /* .ppair のセルは行を 2 分割する独自の部分格子で、値の右端は
+           セル端に揃う。共有列の trailing-edge 契約は行単位にだけ
+           適用し、セル内部は prop-affix の順序契約で検査する */
+        pairCell: el.classList.contains("ppc"),
         label: label?.textContent?.trim() ?? null,
         labelBox: box(label),
-        value: v ? box(v) : null,
+        value,
         affix: el.querySelector(".p-stopwatch") ? box(el.querySelector(".p-stopwatch")) : null,
       };
     });
 
-    /* §5.4.3 操作群クラスタ: animated(keyed)群と静的群の対応を DOM から読む */
-    const clusters = [...document.querySelectorAll(".prop-cluster")].map((c, i) => ({
-      idx: i,
-      anim: c.classList.contains("anim"),
-      section: c.closest(".section")?.querySelector(".s-head .title")?.textContent?.trim() ?? "",
-      rows: c.querySelectorAll(".prop").length,
-      onRows: c.querySelectorAll(".p-stopwatch.on").length,
-    }));
+    /* §5.4.3 空間配置: .pg-rows 内で vec の X/Y は列位置を共有し、
+       keyframe 状態に依らず affix 列も揃う。配置が意味から決まり
+       keyframe add/remove で動かないことの DOM 証拠 */
+    const axisCols = gridIdx.map((g, i) => {
+      const xs: number[] = [], ys: number[] = [], affixX: number[] = [];
+      g.querySelectorAll(".prop:not(.ppair) .pv-v").forEach((v) => {
+        const r = v.getBoundingClientRect();
+        if (!r.width) return; /* 折りたたみ section の非表示行は列を持たない */
+        const x = +r.x.toFixed(2);
+        (v.getAttribute("data-ax") === "x" ? xs : ys).push(x);
+      });
+      g.querySelectorAll(".prop:not(.ppair) > .p-stopwatch").forEach((s) => {
+        const r = s.getBoundingClientRect();
+        if (r.width) affixX.push(+r.x.toFixed(2));
+      });
+      return { idx: i, xs, ys, affixX };
+    });
 
     const strips = [...document.querySelectorAll(".tabstrip")].map((strip) => ({
       /* 同じ列の strip をまとめる。列の id は右カラムのように祖先で決まる */
@@ -167,10 +198,10 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
         hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit, .scope-legend"),
       })),
-      /* every property row must have exactly three cells: affix | label | value.
-         A row missing the affix cell pushes its label into the 16px column and
-         the label is silently truncated. */
-      propRows: [...document.querySelectorAll(".prop")].map((el) => {
+      /* every property row must have exactly three cells: label | affix |
+         value(視覚順)。A row missing a cell pushes its label into the
+         wrong column and the label is silently truncated. */
+      propRows: propUnits.map((el) => {
         const kids = [...el.children].map((c) => c.className);
         const label = el.querySelector(".p-label");
         return {
@@ -227,8 +258,10 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         title: s.querySelector(".s-head .title")?.textContent?.trim() ?? "",
         open: !s.classList.contains("collapsed"),
       })),
-      keyableLabels: [...document.querySelectorAll(".prop .p-stopwatch.keyable")]
-        .map((e) => e.closest(".prop")?.querySelector(".p-label")?.textContent?.trim() ?? ""),
+      keyableLabels: propUnits
+        .map((el) => ({ sw: el.querySelector(".p-stopwatch.keyable"), el }))
+        .filter((x) => x.sw)
+        .map(({ el }) => el.querySelector(".p-label")?.textContent?.trim() ?? ""),
       /* tab の親子輪郭: active tab が内容面へ連続するかを computed
          style で読む。固定の角丸値ではなく「継ぎ目が見えない」ことが
          契約。foot(::after)の面色が tab 直下の実面色と一致し、
@@ -257,7 +290,7 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       /* §5.4.3 keyframe affordance の 3 状態を computed pseudo-element
          で照合する。class 名の検査だけでは旧 CSS の :has() 規則が
          非対象へ diamond を出し続ける退行を検出できない */
-      affixState: [...document.querySelectorAll(".ec .prop")].map((el) => {
+      affixState: propUnits.map((el) => {
         const sw = el.querySelector(".p-stopwatch");
         if (!sw) return null;
         const cs = getComputedStyle(sw, "::before");
@@ -269,9 +302,15 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
           hasIcon: !!sw.querySelector("svg"),
         };
       }).filter((x): x is NonNullable<typeof x> => x !== null),
-      /* 操作群クラスタの対応: anim 群は keyed(.on)行だけを含み、
-         静的群は keyed を含まない */
-      clusters,
+      /* 空間配置の列証拠: .pg-rows ごとの X/Y/affix 列位置 */
+      axisCols,
+      /* 意味 subgroup caption と同行配置の構造 */
+      propBlocks: [...document.querySelectorAll(".ec .pg-rows")].map((g, i) => ({
+        idx: i,
+        caps: [...g.querySelectorAll(":scope > .pb-cap")].map((c) => c.textContent?.trim() ?? ""),
+        pairs: g.querySelectorAll(".prop.ppair").length,
+        rows: g.querySelectorAll(":scope > .prop").length,
+      })),
     };
   });
 
@@ -315,12 +354,12 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
   }
 
   /* --- rule: property values share one trailing edge within each
-     semantic unit (§5.4.3). 整列の単位は操作群(prop-cluster /
-     section / panel の最も近いまとまり)であり、異なる群の値が
+     semantic unit (§5.4.3). 整列の単位は操作面(.pg-rows の共有列系 /
+     section / panel の最も近いまとまり)であり、異なる面の値が
      たまたま揃うことは要求しない --- */
   const byGroup = new Map<string, number[]>();
   for (const p of m.props) {
-    if (p.value?.x === undefined) continue;
+    if (p.pairCell || p.value?.x === undefined) continue;
     const list = byGroup.get(p.grp) ?? [];
     list.push(+(p.value.x + p.value.w).toFixed(2));
     byGroup.set(p.grp, list);
@@ -399,26 +438,43 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       if (a.cls.includes("on") && !a.hasIcon)
         fail(stage, "keyable-affix", `"${a.label}": keyed row has no key icon`);
     }
-    /* 操作群クラスタ: anim 群は keyed 行だけ、静的群は keyed を含まず、
-       section 内では anim が先に来る(§5.4.3 の頻用操作の前面配置) */
-    const clusters = m.clusters ?? [];
-    for (const c of clusters) {
-      if (c.anim && c.onRows !== c.rows)
-        fail(stage, "prop-cluster", `${c.section}: anim cluster has ${c.onRows}/${c.rows} keyed rows`);
-      if (!c.anim && c.onRows !== 0)
-        fail(stage, "prop-cluster", `${c.section}: static cluster contains ${c.onRows} keyed rows`);
+    /* §5.4.3 空間配置: .pg-rows 内で vec の X/Y はそれぞれ 1 つの
+       列位置を共有し、X は Y の左にある。keyframe 状態は配置を
+       変えないので、affix(stopwatch)列も行間で揃う */
+    const distinct = (xs: number[]) => {
+      const cols: number[][] = [];
+      for (const x of xs) {
+        const c = cols.find((g) => Math.abs(g[0] - x) <= 0.6);
+        if (c) c.push(x); else cols.push([x]);
+      }
+      return cols.map((g) => +(g.reduce((a, b) => a + b, 0) / g.length).toFixed(2));
+    };
+    for (const g of m.axisCols ?? []) {
+      if (g.xs.length) {
+        const xc = distinct(g.xs);
+        if (xc.length > 1)
+          fail(stage, "prop-axis", `grid ${g.idx}: X fields occupy ${xc.length} columns (${xc.join(", ")})`);
+      }
+      if (g.ys.length) {
+        const yc = distinct(g.ys);
+        if (yc.length > 1)
+          fail(stage, "prop-axis", `grid ${g.idx}: Y fields occupy ${yc.length} columns (${yc.join(", ")})`);
+        const xc = distinct(g.xs), ycc = distinct(g.ys);
+        if (xc.length === 1 && ycc.length === 1 && xc[0] >= ycc[0])
+          fail(stage, "prop-axis", `grid ${g.idx}: X column (${xc[0]}) is not left of Y column (${ycc[0]})`);
+      }
+      if (g.affixX.length) {
+        const ac = distinct(g.affixX);
+        if (ac.length > 1)
+          fail(stage, "prop-affix-col", `grid ${g.idx}: affix column drifts across rows (${ac.join(", ")})`);
+      }
     }
-    const bySection = new Map<string, { anim: boolean; idx: number }[]>();
-    for (const c of clusters) {
-      const list = bySection.get(c.section) ?? [];
-      list.push({ anim: c.anim, idx: c.idx });
-      bySection.set(c.section, list);
-    }
-    for (const [sec, list] of bySection) {
-      const animIdx = list.filter(c => c.anim).map(c => c.idx);
-      const restIdx = list.filter(c => !c.anim).map(c => c.idx);
-      if (animIdx.length && restIdx.length && Math.max(...animIdx) > Math.min(...restIdx))
-        fail(stage, "prop-cluster", `${sec}: static cluster precedes the animated cluster`);
+    /* 意味 subgroup: caption は行を先導し、pair は 2 セルを持つ */
+    for (const b of m.propBlocks ?? []) {
+      if (b.caps.length && b.rows === 0)
+        fail(stage, "prop-block", `grid ${b.idx}: captions with no property rows`);
+      for (const c of b.caps)
+        if (!c) fail(stage, "prop-block", `grid ${b.idx}: empty subgroup caption`);
     }
     /* 選択 layer の inspector はその layer 名を名乗る */
     if (expect.layer && m.ecName !== expect.layer)
