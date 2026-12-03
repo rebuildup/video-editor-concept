@@ -4,41 +4,62 @@
 
 モーショングラフィックス、コンポジティング、アニメーションを、コンポジション・レイヤー・キーフレームを中心とする一つの制作環境として設計した。カット編集を主とする NLE ではなく、映像の積層と時間変化を扱う制作ツールを想定している。
 
-![STRATA — Composite ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/composite-default.png)
+**これはコンセプトデザインの公開物であり、動作する編集ソフトウェアではない。** 画面はすべて静的モックアップで、映像処理・レンダリング・制作データの永続編集は対象外。実際に画面を操作して見るには、リポジトリを clone してモックアップをローカルで開く(手順は末尾)。
 
-## Workspaces
+![STRATA — Composite ワークスペース全景](docs/media/readme/hero-composite.png)
 
-### Animate
+## 同じ選択、同じ時間。作業に応じて面が変わる
 
-キーフレームとグラフエディター。コンポジションを確認しながら、プロパティの時間変化を扱う。
+STRATA の画面は一つのコンポジションと選択状態を共有し、作業領域が目的ごとに切り替わる。下の4点は同じ作品から切り取った部分拡大で、キーフレームの状態はどの面でも同じものを指す。全景と実際の画面遷移はモックアップで確認できる。
 
-![Animate — Graph Editor](docs/verification/2026-12-03-strata-v16-r5/after/animate-graph.png)
+### Timeline — 時間軸の編集
 
-### Finish
+レイヤーバー、キーフレーム、オーディオ波形を同じ時間軸上で扱う。
 
-色の確認、出力プレビュー、レンダーキューと出力設定。
+![Timeline 領域の部分拡大](docs/media/readme/detail-timeline.png)
 
-![Finish — Scopes and Render Queue](docs/verification/2026-12-03-strata-v16-r5/after/app-finish.png)
+全景: [Animate ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/animate-graph.png) / モックアップ `mockups/app.html?stage=animate`
 
-### Review
+### Graph — 値の時間変化
 
-作品の確認に集中するプレビュー、マーカー、ワークエリア。
+選択したプロパティのカーブを、タイムラインとは別の面で編集する。
 
-![Review — Preview and Markers](docs/verification/2026-12-03-strata-v16-r5/after/app-review.png)
+![Graph 領域の部分拡大](docs/media/readme/detail-graph.png)
 
-## Properties & interaction
+### Scopes — 色の確認
 
-選択レイヤーの種類に応じた Inspector と、関連するプロパティのグループ化。時間軸上の編集と値の操作を分けながら、キーフレームの状態を共有する設計。
+仕上げの段階では波形モニターがタイムラインを置き換え、出力に向けた確認に集中する。
 
-![Effect Controls — Effects 展開](docs/verification/2026-12-03-strata-v16-r5/after/expand-effects.png)
+![Scopes 領域の部分拡大](docs/media/readme/detail-scopes.png)
 
-[映像レイヤー](docs/verification/2026-12-03-strata-v16-r5/after/footage.png) · [音声レイヤー](docs/verification/2026-12-03-strata-v16-r5/after/audio.png) · [入力フォーカス](docs/verification/2026-12-03-strata-v16-r5/after/focus-editable.png)
+全景: [Finish ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/app-finish.png) / モックアップ `mockups/app.html?stage=finish`
+
+### Inspector — プロパティの確認と編集
+
+選択レイヤーの種類に応じて構成が変わり、値の入力とキーフレームの有無を同じ面で扱う。
+
+![Inspector の Transform 領域](docs/media/readme/detail-inspector.png)
+
+## ワークスペース
+
+一つの作品を、目的に応じた四つの面で開く。
+
+| ワークスペース | 役割 |
+| --- | --- |
+| Composite | レイヤーとプレビューを中心とする既定の制作面(上の全景) |
+| Animate | タイムラインとグラフエディターで時間変化を編集する |
+| Finish | スコープとレンダーキューで確認と出力設定を行う |
+| Review | マーカーとワークエリアを使って作品の確認に集中する |
+
+全景: [Review ワークスペース](docs/verification/2026-12-03-strata-v16-r5/after/app-review.png)
 
 ## Design system
 
-色、文字、余白、角丸、操作状態、プロパティ入力、映像制作固有の部品を共有するコンポーネント体系。
+色、文字、余白、操作状態、プロパティ入力、映像制作固有の部品を共有するコンポーネント体系。カタログでは状態比較やトークン階層を個別の見本として確認できる。
 
-![STRATA — Component Catalog](docs/verification/2026-12-03-strata-v16-r5/after/system-cat-props.png)
+![コンポーネントカタログ — viewer の状態比較](docs/media/readme/catalog-viewer-states.png)
+
+![コンポーネントカタログ — デザイントークン階層](docs/media/readme/catalog-tokens.png)
 
 - [デザインシステム](docs/concept/design-system.md)
 - [制作領域と機能定義](docs/concept/product-definition.md)
@@ -52,14 +73,14 @@
 python3 -m http.server 8000 -d mockups
 ```
 
-ブラウザーで [localhost:8000](http://localhost:8000/) を開くと、ワークスペースやコンポーネントカタログを確認できる。
+ブラウザーで [localhost:8000](http://localhost:8000/) を開くと、入口ページから各ワークスペースとコンポーネントカタログを確認できる。
 
 - [操作デモ](docs/verification/2026-12-02-strata-final/operations.mp4)
 - [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
 
-掲載画像は採用案 R5 の実レンダリング。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。v0.1.0 の公開範囲とバージョン対応は [ADR-0006](docs/adr/ADR-0006.md) を参照。
+掲載画像は採用案 R5 の実レンダリングとそこからの部分切り出し。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。v0.1.0 の公開範囲とバージョン対応は [ADR-0006](docs/adr/ADR-0006.md) を参照。
 
-本プロジェクトの成果物はコンセプトデザインであり、実用の映像編集アプリケーションではない。映像処理・レンダリングエンジン、制作データへの永続的な編集、長尺タイムラインのズームなどは実装対象外または未実装。
+本プロジェクトの成果物はコンセプトデザインであり、実用の映像編集アプリケーションではない。
 
 ## Repository
 
