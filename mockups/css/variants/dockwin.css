@@ -1,0 +1,115 @@
+/* dockwin variant — v0.3.0 T02 の dock/window型。
+   project・viewer・inspector・timeline を desktop 上の window として
+   配置し、window chrome・dock 関係・resize 可能な面で構成する。
+   canvas variant の flat region とは別に、各領域を独立した面として
+   持ち上げる。
+
+   色は cool neutral + teal signal。accent は時間・keyframe・focus の
+   意味記号に限定し、選択は中立面 + 文字 weight で読む。 */
+body.variant-dockwin {
+  --bg-app: #0d1114;
+  --bg-panel: #131a20;
+  --bg-raised: #1b242d;
+  --bg-hover: #24313d;
+  --bg-sunken: #080b0e;
+  --bg-overlay: #17212b;
+  --bg-pressed: #141c24;
+  --bg-selected: #20303c;
+  --line-hairline: rgba(214, 236, 255, 0.08);
+  --line-strong: rgba(214, 236, 255, 0.16);
+  --ink-primary: #e9f1f7;
+  --ink-secondary: #9fb1c0;
+  --ink-tertiary: #6d7f8d;
+  --ink-disabled: #4b5a66;
+  --ink-inverse: #0b0f12;
+  --accent: #63d6c4;
+  --accent-press: #4cc0ae;
+  --accent-soft: rgba(99, 214, 196, 0.16);
+  --accent-line: rgba(99, 214, 196, 0.5);
+  --ok: #6fbf8f;
+  --warning: #e8b45c;
+  --danger: #e0715f;
+  --selected-bar: transparent;
+  --selected-line: var(--line-strong);
+  --focus-ring: var(--accent);
+  --kf: var(--accent);
+  --playhead: var(--accent);
+  --bg-chrome: color-mix(in srgb, var(--bg-raised) 50%, var(--bg-app));
+  --menubar-h: 28px;
+  --toolbar-h: 36px;
+  --panel-head-h: 30px;
+  --radius-md: 8px;
+}
+
+body.variant-dockwin .dockwin {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: 268px minmax(0, 1fr) 324px;
+  grid-template-rows: minmax(0, 1fr) 372px;
+  gap: var(--space-3); padding: var(--space-3);
+  background: var(--bg-app);
+}
+body.variant-dockwin .dw-media { grid-row: 1 / span 2; min-height: 0; }
+body.variant-dockwin .dw-stage { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.variant-dockwin .dw-inspect { grid-column: 3; grid-row: 1 / span 2; min-height: 0; }
+body.variant-dockwin .dw-time { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* window は desktop 面から一段浮く。inset ring + radius + 影で
+   「独立した面」を示し、内側の panel chrome は消して二重枠を避ける。 */
+body.variant-dockwin .dw-media,
+body.variant-dockwin .dw-stage,
+body.variant-dockwin .dw-inspect,
+body.variant-dockwin .dw-time {
+  min-height: 0; border: none; border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-popover);
+  overflow: hidden;
+}
+body.variant-dockwin .dw-media .project-panel,
+body.variant-dockwin .dw-inspect > .panel,
+body.variant-dockwin .dw-time > .panel { width: 100% !important; height: 100%; border: none; border-radius: 0; background: transparent; box-shadow: none; }
+body.variant-dockwin .dw-time > .panel { height: auto !important; flex: 1 1 auto !important; }
+body.variant-dockwin .dw-stage .viewer { border-radius: 0; }
+body.variant-dockwin .dw-stage .viewer .frame { border-radius: 4px; }
+
+/* window の頭は panel-head を window bar として使う。dock 関係は
+   tab strip / panel-head の既存操作に委ね、window ごとの装飾は増やさない。 */
+body.variant-dockwin .dw-media .panel-head,
+body.variant-dockwin .dw-inspect .panel-head,
+body.variant-dockwin .dw-time .panel-head { background: var(--bg-chrome); }
+body.variant-dockwin .dw-stage .tabstrip { border-bottom: 1px solid var(--line-strong); }
+
+body.variant-dockwin .footage .label-bar,
+body.variant-dockwin .footage.media .label-bar { display: none; }
+
+body.variant-dockwin .li.selected::before,
+body.variant-dockwin .ti.selected::before,
+body.variant-dockwin .tr.selected::before,
+body.variant-dockwin .footage.selected::before { display: none; }
+body.variant-dockwin .tl-row.selected .head,
+body.variant-dockwin .tl-row.selected .track { background: var(--selected-bg); box-shadow: none; }
+body.variant-dockwin .tl-row.soloed .head { box-shadow: none; }
+body.variant-dockwin .layer-bar.selected { border-color: var(--line-strong); }
+body.variant-dockwin .tab.active { box-shadow: inset 0 -2px 0 var(--ink-secondary); }
+body.variant-dockwin .seg button.active { color: var(--ink-primary); }
+body.variant-dockwin .icon-btn.active,
+body.variant-dockwin .btn.active { color: var(--ink-primary); }
+
+body.variant-dockwin .btn,
+body.variant-dockwin .input,
+body.variant-dockwin .select,
+body.variant-dockwin .seg { border-radius: var(--radius-sm); }
+body.variant-dockwin .toolgroup { background: var(--bg-sunken); border-color: var(--line-hairline); }
+body.variant-dockwin .menu,
+body.variant-dockwin .ctxmenu,
+body.variant-dockwin .popover,
+body.variant-dockwin .dialog { border-radius: var(--radius-md); }
+
+/* §5.4.3 prop-trail: vec の .pv-v union は well の内側に収まり、
+   scalar の .p-value 外周より 1px 内側へ出る。右端だけを最後の
+   .pv-v の border へ移し、vec/scalar で値列の trailing edge を揃える。 */
+body.variant-dockwin .prop .p-value.pv-vec { border-right-width: 0; }
+body.variant-dockwin .prop .p-value.pv-vec .pv-v:last-child { border-right: 1px solid var(--line-hairline); }
+body.variant-dockwin .prop .p-value.pv-vec.keyed .pv-v:last-child { border-right-color: var(--accent-line); }
+body.variant-dockwin .prop .p-value.pv-vec:hover .pv-v:last-child { border-right-color: var(--line-strong); }
+
+body.variant-dockwin .statusbar { background: var(--bg-panel); }

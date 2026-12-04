@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="css/variants/focus.css">
 <link rel="stylesheet" href="css/variants/rails.css">
 <link rel="stylesheet" href="css/variants/deck.css">
+<link rel="stylesheet" href="css/variants/canvas.css">
+<link rel="stylesheet" href="css/variants/dockwin.css">
 <style>
   body { overflow: hidden; }
   .graphmini { position: absolute; inset: 0; }
@@ -30,26 +32,26 @@ const Q = new URLSearchParams(location.search);
    baseline は r21 の palette・寸法を ?variant=baseline で再現する。
    signal/slate は過去の比較案として残し、workbench のような
    panel 配置の違いに限定し、timeline/head-track/prop の行モデルは共有する。 */
-const VARIANT_NAMES = new Set(['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck']);
+const VARIANT_NAMES = new Set(['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck', 'canvas', 'dockwin']);
 const VARIANT = VARIANT_NAMES.has(Q.get('variant')) ? Q.get('variant') : 'current';
 document.body.classList.add(`variant-${VARIANT}`);
 document.documentElement.dataset.variant = VARIANT;
 /* signal 系の情報設計を共有する variant。構造規約(配置・menu・
    media 行・g-bar・head 幅)は signal.css が担い、current は共有
    tokens.css/ui.css の部品規約をそのまま使う。DOM 分岐は SIGNAL_IA で判定する。 */
-if (['slate', 'signal', 'current', 'focus', 'rails', 'deck'].includes(VARIANT)) document.body.classList.add('variant-signal');
+if (['slate', 'signal', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(VARIANT)) document.body.classList.add('variant-signal');
 /* focus / rails は current の部品体系・DOM 分岐の上に空間構成だけを
    変える次期構成案(§1.15)。variant-current の面規則を共有し、
    差分は各 variant css に閉じ込める。 */
-if (['focus', 'rails', 'deck'].includes(VARIANT)) document.body.classList.add('variant-current');
+if (['focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(VARIANT)) document.body.classList.add('variant-current');
 /* workbench は r21 palette を共有する。baseline.css の token と
    旧状態再現 rule を効かせるため variant-baseline も付ける。 */
 if (VARIANT === 'workbench') document.body.classList.add('variant-baseline');
-const SIGNAL_IA = new Set(['signal', 'slate', 'current', 'focus', 'rails', 'deck']);
+const SIGNAL_IA = new Set(['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin']);
 /* current の次期空間規則(§1.15 / Issue #349-)。variant は過去案の
    再現差分なので、DOM 構造の変更は current だけに出す。
    CSS 側も body.variant-current で scope する。 */
-const CURRENT_V2 = ['current', 'focus', 'rails', 'deck'].includes(VARIANT);
+const CURRENT_V2 = ['current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(VARIANT);
 /* §1.16 の視覚言語・プロパティ UX は current だけに適用する。
    focus / rails / deck は §1.15 時点の評価済み構成として再現を
    維持するため、DOM 分岐は CURRENT_V3、CSS は html[data-variant="current"]
@@ -1473,7 +1475,7 @@ const timeline = (graph = false, collapsed = false, fluid = false) => {
   /* current は timeline へ縦を再配分する(§1.15 round 2 / focus 採用)。
      focus / rails は評価済み構成案として同じ値を variant css に持つ。
      fluid は deck 構成案用で、panel を行内で幅可変にする。 */
-  const tlh = ['current', 'focus', 'rails', 'deck'].includes(VARIANT) ? (graph ? 340 : 364)
+  const tlh = ['current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(VARIANT) ? (graph ? 340 : 364)
     : (graph ? 340 : 320);
   return `
 <div class="panel" style="${fluid ? 'flex:1 1 0%;min-width:0;' : 'flex:none;'}height:${tlh}px;display:flex;flex-direction:column">
@@ -2025,6 +2027,68 @@ function stageDeckReview(){
   </div>${statusbar}`;
 }
 
+/* canvas variant — §T02 の平面/canvas型。media rail・stage・inspector・
+   timeline を一つの canvas 上の領域として置き、dock/window の chrome を
+   持ち込まない。部品と時刻モデルは current 系を共有する。 */
+const canvasShell = (media, stageCol, inspector, bottom) => `
+<div class="canvas">
+  <div class="canvas-media">${media}</div>
+  <div class="canvas-stage">${stageCol}</div>
+  <div class="canvas-inspect">${inspector}</div>
+  <div class="canvas-time">${bottom}</div>
+</div>${statusbar}`;
+const inspEc = `<div class="panel ec" style="height:100%">${effectControls()}</div>`;
+const inspPanel = (inner, cls = '') => `<div class="panel ${cls}" style="height:100%">${inner}</div>`;
+const reviewTlPanel = `<div class="panel" style="height:100%"><div class="panel-head"><span class="title">Timeline — review</span></div>${tlCore(false, CURRENT_V2)}</div>`;
+
+function stageCanvasComposite(){
+  return canvasShell(projectPanel, `${compTabs}${viewer()}`, inspEc, timeline(false, !TLOPEN));
+}
+function stageCanvasAnimate(){
+  return canvasShell(projectPanel, `${compTabs}${viewer()}`, inspEc, timeline(true));
+}
+function stageCanvasFinish(){
+  return canvasShell(projectPanel, `${compTabs}${viewer(false)}`,
+    inspPanel(renderPanel), scopesPanel);
+}
+function stageCanvasReview(){
+  return canvasShell(projectPanel, `${compTabs}${viewer(false)}`,
+    inspPanel(`${previewPanel}<div class="panel-divider"></div>${reviewPanel}`, 'review-side'),
+    reviewTlPanel);
+}
+
+/* dockwin variant — §T02 の dock/window型。project・viewer・inspector・
+   timeline を desktop 上の window として配置し、inspector は全高、
+   timeline は stage の下だけを使う dock 関係にする。 */
+const dockShell = (media, stageCol, inspector, bottom) => `
+<div class="dockwin">
+  <div class="dw-media">${media}</div>
+  <div class="dw-stage">${stageCol}</div>
+  <div class="dw-inspect">${inspector}</div>
+  <div class="dw-time">${bottom}</div>
+</div>${statusbar}`;
+
+function stageDockwinComposite(){
+  return dockShell(projectPanel, `${compTabs}${viewer()}`, inspEc, timeline(false, !TLOPEN));
+}
+function stageDockwinAnimate(){
+  return dockShell(projectPanel, `${compTabs}${viewer()}`, inspEc, timeline(true));
+}
+function stageDockwinFinish(){
+  return dockShell(projectPanel, `${compTabs}${viewer(false)}`,
+    inspPanel(renderPanel), scopesPanel);
+}
+function stageDockwinReview(){
+  return dockShell(projectPanel, `${compTabs}${viewer(false)}`,
+    inspPanel(`${previewPanel}<div class="panel-divider"></div>${reviewPanel}`, 'review-side'),
+    reviewTlPanel);
+}
+
+const canvasStages = {composite:stageCanvasComposite, animate:stageCanvasAnimate,
+  finish:stageCanvasFinish, review:stageCanvasReview};
+const dockStages = {composite:stageDockwinComposite, animate:stageDockwinAnimate,
+  finish:stageDockwinFinish, review:stageDockwinReview};
+
 const baseStages = {composite:stageComposite, animate:stageAnimate, finish:stageFinish, review:stageReview};
 const wbStages = {composite:stageWorkbenchComposite, animate:stageWorkbenchAnimate,
   finish:stageWorkbenchFinish, review:stageWorkbenchReview};
@@ -2037,9 +2101,13 @@ const deckStages = {composite:stageDeckComposite, animate:stageDeckAnimate,
    reachable via ?variant= for comparison; rails now renders identically
    to current (same DOM, same adopted widths via rails.css). */
 const wbLike = ['workbench', 'rails', 'current'].includes(VARIANT);
-const stages = wbLike ? wbStages
+const stages = VARIANT === 'canvas' ? canvasStages
+  : VARIANT === 'dockwin' ? dockStages
+  : wbLike ? wbStages
   : VARIANT === 'deck' ? deckStages : baseStages;
-const fallback = wbLike ? stageWorkbenchComposite
+const fallback = VARIANT === 'canvas' ? stageCanvasComposite
+  : VARIANT === 'dockwin' ? stageDockwinComposite
+  : wbLike ? stageWorkbenchComposite
   : VARIANT === 'deck' ? stageDeckComposite : stageComposite;
 document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage] || fallback)();
 

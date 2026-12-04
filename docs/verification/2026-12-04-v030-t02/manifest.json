@@ -1,0 +1,59 @@
+{
+  "ticket": "396",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/396",
+  "parent": "393",
+  "date": "2026-12-04",
+  "base": {
+    "branch": "release-0-3-0",
+    "baselineTag": "v0.2.0",
+    "baselineSha": "20ce6eb",
+    "specMerge": "9a2ee51"
+  },
+  "comparison": {
+    "url": "mockups/app.html?variant={canvas|dockwin}&stage={composite|animate|finish|review}",
+    "viewports": ["1600x900", "1280x720"],
+    "browser": "Chrome channel via playwright 1.65.2",
+    "dpr": 1,
+    "zoom": 100,
+    "fixture": "same mockups/app.html fixture and timeline model"
+  },
+  "variants": {
+    "canvas": {
+      "topology": "flat canvas: media rail / stage / inspector card / timeline spanning stage+inspector",
+      "theme": "warm neutral + amber signal",
+      "files": [
+        "mockups/css/variants/canvas.css",
+        "shots/canvas-composite-1600.webp",
+        "shots/canvas-animate-1600.webp",
+        "shots/canvas-finish-1600.webp",
+        "shots/canvas-review-1600.webp",
+        "shots/canvas-composite-1280.webp"
+      ]
+    },
+    "dockwin": {
+      "topology": "dock/window: project window / stage window / full-height inspector window / timeline window under stage",
+      "theme": "cool neutral + teal signal",
+      "files": [
+        "mockups/css/variants/dockwin.css",
+        "shots/dockwin-composite-1600.webp",
+        "shots/dockwin-animate-1600.webp",
+        "shots/dockwin-finish-1600.webp",
+        "shots/dockwin-review-1600.webp",
+        "shots/dockwin-composite-1280.webp"
+      ]
+    }
+  },
+  "checks": {
+    "geometry": [
+      "geometry-current.txt",
+      "geometry-canvas.txt",
+      "geometry-dockwin.txt"
+    ],
+    "command": "bun scripts/quality/geometry-check.mts --port 8471 --variant {current|canvas|dockwin} --facts geometry-{current|canvas|dockwin}.json"
+  },
+  "notes": [
+    "canvas/dockwin are isolated variants; current DOM/CSS is not changed for final adoption.",
+    "Owner confirmation points are listed in PROPOSALS.md.",
+    "FC-01..FC-13 and release-to-main are out of scope."
+  ]
+}
