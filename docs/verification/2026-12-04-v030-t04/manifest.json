@@ -1,0 +1,63 @@
+{
+  "ticket": "398",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/398",
+  "parent": "393",
+  "date": "2026-12-05",
+  "base": {
+    "branch": "release-0-3-0",
+    "baseSha": "b61d437",
+    "specDocs": [
+      "docs/concept/visual-control-redesign/spec.md",
+      "docs/concept/visual-control-redesign/acceptance.md",
+      "docs/concept/visual-control-redesign/plan.md",
+      "docs/concept/visual-control-redesign/workspace-information.md"
+    ]
+  },
+  "deliverables": {
+    "informationContract": "docs/concept/visual-control-redesign/workspace-information.md",
+    "canvasImplementation": "mockups/app.html",
+    "canvasVariant": "?variant=canvas",
+    "adoptionRecord": "docs/verification/2026-12-04-v030-t02/PROPOSALS.md#採用判断2026-12-04"
+  },
+  "evidence": {
+    "canvasComposite": "canvas-composite.webp",
+    "canvasDisclosure": "canvas-composite-disclosure.webp",
+    "currentComposite": "current-composite.webp",
+    "geometryCanvas": "geometry-canvas.json",
+    "geometryCanvasLog": "geometry-canvas.txt",
+    "geometryCurrent": "geometry-current.json",
+    "geometryCurrentLog": "geometry-current.txt"
+  },
+  "capture": {
+    "browser": "Chrome channel via playwright",
+    "viewport": "1600x900",
+    "dpr": 1,
+    "imageEncoding": "lossless WebP via cwebp",
+    "surfaces": [
+      "mockups/app.html?variant=canvas",
+      "mockups/app.html?variant=canvas&pinfo=1&tlxfer=1&tliod=1",
+      "mockups/app.html?variant=current"
+    ]
+  },
+  "checks": {
+    "geometryCanvas": "PASS — all structural contracts hold",
+    "geometryCurrent": "PASS — all structural contracts hold",
+    "miseCheck": "mise run check"
+  },
+  "scope": {
+    "in": [
+      "FR-05 PROJECT information placement",
+      "FR-06 classification rail removal",
+      "FR-07 footer/status reduction",
+      "FR-08 time display roles",
+      "FR-10 layer controls placement",
+      "canvas topology provisional implementation"
+    ],
+    "out": [
+      "final theme hue adoption",
+      "all-surface propagation",
+      "FC-01..FC-13 implementation",
+      "release-to-main"
+    ]
+  }
+}

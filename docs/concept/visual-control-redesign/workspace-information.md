@@ -95,4 +95,6 @@
 | FR-09 | canvas topology 前提の情報配置 | canvas variant を正本へ反映、dockwin は fallback 証拠として保持 | topology/theme 独立判断の記録、全 surface 適用 |
 | FR-10 | identity 左 + 高頻度 ops 右 + 低頻度 disclosure | timeline head/menu/Info の再構成 | selected/複数選択/hidden/solo/lock/展開・狭幅・長名 |
 
+Canvas 暫定実装(`?variant=canvas`)はこの契約の第一適用として、`pselectCard` を `?pinfo=1` の時だけ表示し、`tlxfer` / `tliod` を既定 off、statusbar の persistent 項目を current time・selection・cache/error と非既定 aid indicator に絞り、`tl-foot` から render time・work area・duration の常設を外した。theme hue には依存しない。
+
 fixture policy: 長い素材名・ラベル長短・分類なし・色なし・複数選択・solo/lock 混在・work area 端点・zoom in/out・`unit=` 全種・footer aid 多数点灯を最低 1 組ずつ含める。負例は「pselectCard が戻る」「label rail が戻る」「footer に説明 parameter が戻る」「full timecode が目盛へ反復する」「低頻度 layer 操作が head 常設に戻る」を注入して拒否を確認する。
