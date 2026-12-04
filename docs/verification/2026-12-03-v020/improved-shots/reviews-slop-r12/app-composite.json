@@ -1,0 +1,65 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "center canvas — title card art",
+      "finding": "The title card background stacks a soft cream gradient sky with layered polygonal mountains, a horizontal line-art ridge and scattered thin mountains that add no information to a title slate.",
+      "evidence": "Behind the 'FIELD NOTES' type there are at least three overlapping translucent mountain silhouettes plus fine zigzag line art across the lower third of the 1920x1080 frame, plus a small orange ring glyph floating mid-frame with no function."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "center canvas — title card typography",
+      "finding": "Every line of the title card is set in the same all-caps letterspaced treatment, so kicker, headline and subtitle read as one uniform typographic texture with no hierarchy.",
+      "evidence": "'NATURAL SCIENCE DOCUMENTARY', 'FIELD NOTES', 'EPISODE 04 — TIMELINE' and the lower-third 'Dr. Amara Reyes' / 'National Biologist · Pacific Coast' all use wide-tracked uppercase, and the two headline lines 'FIELD'/'NOTES' are set to identical size and weight."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "right panel — Effect Controls",
+      "finding": "Every collapsible section in the Effect Controls panel is rendered as an identical flat rounded block with the same header-bar treatment, flattening the distinction between the active transform data and collapsed empty sections.",
+      "evidence": "TRANSFORM, SOURCE TEXT, MASKS and EFFECTS all appear as same-width bars at the same 40px height with the same disclosure chevron and no surface or spacing difference; MASKS and EFFECTS are visually empty yet given equal visual weight to the populated Transform block."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "timeline — layer rows and right panel",
+      "finding": "Accent hues are distributed decoratively across unrelated layers and controls so color carries no state or category meaning.",
+      "evidence": "The 'Lower Third' row is dusty red, 'Map Route' teal, 'Mask Path' mauve, 'Titles_Seq' mustard and 'Grade' slate blue with no legend or semantic relation, while the same blue is reused for the active Transform toggle, keyframe diamonds and the EP04 marker on the canvas."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "right panel — TRANSFORM parameter rows",
+      "finding": "Numeric readouts in the Transform section are right-aligned to slightly different x positions, so the column of numbers does not form a clean edge.",
+      "evidence": "X 960 / Y 540, X 960 / Y 540, X 110% / Y 110% and the '0°' / '100 %' values sit at inconsistent right offsets within their rows."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "center canvas — corner marks and footer",
+      "finding": "Several canvas overlays read as generated filler marks rather than meaningful viewport or status annotation.",
+      "evidence": "A faint 'EP. 04' sits in the upper-right of the frame with no counterpart label, 'Fit' appears as a lone chip at the bottom-left of the canvas, and the '00:00:01:20' readout at bottom-right repeats the value already shown in the global status bar."
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "timeline — layer track headers and clip chips",
+      "finding": "Layer rows show the same icon, weight and row height regardless of whether they are locked, hidden, soloed or selected, and clip chips are only distinguished by fill color.",
+      "evidence": "The right-hand icon cluster on every row is an identical set of small glyphs at identical opacity, with no differentiated weight for the highlighted 'Title' row beyond a slightly brighter label."
+    }
+  ],
+  "suggestions": [
+    "Reduce the title card background to one quiet surface plus a single structural element (for example a rule or one silhouette band) so the type owns the frame and the orange ring is removed or given a real meaning such as a progress marker.",
+    "Introduce typographic hierarchy on the slate: kicker at small size with looser tracking, headline at a heavier weight and tighter tracking, and the episode line as sentence case, letting the lower third use a mixed-case treatment.",
+    "Differentiate the Effect Controls sections by surface and weight — keep the expanded section on a raised surface with a visible header rule and render collapsed sections as plain text rows without bars.",
+    "Define a palette contract for the timeline (one accent for selection, one for the playhead, neutrals for inactive tracks) and apply one categorical hue family only where a legend explains it.",
+    "Align the Transform readouts to a shared right edge using a fixed numeric column.",
+    "Remove the duplicate 'Fit' and timecode chips or make them convey state that the status bar does not already show, and give the 'EP. 04' corner mark a counterpart label."
+  ],
+  "summary": "The tool chrome is dense and plausibly professional, but the canvas title card leans on decorative gradient/line-art and uniformly letterspaced uppercase, while the Effect Controls panel repeats one card pattern and the timeline scatters accent hues without meaning, so the image still reads partly as generated UI.",
+  "reviewer": "minimax-m3-opencode"
+}

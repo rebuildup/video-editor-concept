@@ -1,0 +1,72 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "画面全体(STRATA — Component Catalog の全セクション)",
+      "finding": "すべての要素が同一背景色・同一角丸・同一内側余白のカード枠に詰め込まれており、サイズ・明度・余白による視覚階層がほぼ存在しない。",
+      "evidence": "Foundations の Swatches、Controls、Media tabs、Effects、Inspector の各行が全て同じ thin-bordered dark panel として整列し、Swatch 行だけが色面を持つという差しかoharされている。"
+    },
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "各セクション内の一覧テーブル(Swatches / Controls / Effect list / Selection / Inspector rows / Media bin)",
+      "finding": "意味的な区切りとしての枠線ではなく、陳列面ごとに四辺 Fresnel 状の hairline が引かれ、情報のまとまりが境界線 而不是の余白と階層で表現されていない。",
+      "evidence": "Swatches ブロック、Controls ブロック、Media tabs 内のテーブルがそれぞれ独立した細枠で囲まれ、行間に区切り線 Lach ではなく外枠が連続している。"
+    },
+    {
+      "severity": "major",
+      "pattern": "密度の均一さ",
+      "area": "Inspector panels (Geometry / Transform / Timeline / Field Notes / effects 各テーブル)",
+      "finding": "重要度に関係なく全行がほぼ同じ visual weight で並べられ、SUMMARY にどの行が操作対象で重要かが示されていない。",
+      "evidence": "Inspector 内の Selection、Media tabs、Field Notes の各行は同じ文字サイズ・同じ高さで密度も等しく、タイムラインの clip 項目も一覧行と同じ重みで並ぶ。"
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "セクション見出しとサブレベルの全体",
+      "finding": "すべての見出しが等幅の tracking 広め uppercase で統一され階層差がなく、verbatimな label 文言が一律で機械的に並んでいる。",
+      "evidence": "FOUNDATIONS、MEDIA TABS、EFFECTS、INSPECTOR、TIMELINE 等の見出しが全て同じ文字幅・同じ tracking の small caps 极少で、GRID / HEIGHT / MODE などのサブレベルも同一フォーマット。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "色 の無自覚さ",
+      "area": "Swatches セクションのカラーチップ列、および Foundations 内footnotesize ラベル",
+      "finding": "状態色と装飾色が区別されずに同一グリッドに並べられ、補助テキストはコントラスト不足の tertiary ink に統一されている。",
+      "evidence": "Swatch 行の 2 段グリッドに warning系の黄、error 系の赤、accent の青、装飾の緑が無関係に混在し、Fail-soft / Small orange text の説明文は背景に対して明度差が小さい。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Controls icon grid、Inspector 行内アイコン、Media tabs ツールバーアイコン",
+      "finding": "アイコンの線幅とサイズ、labelとの baseline 関係が統一されておらず、同じ人家的アイコン群が同一グリッド内に不揃いに並ぶ。",
+      "evidence": "Controls のアイコン行列で Chevron や Circle 系の記号サイズ・線幅がばらつき、行内アイコン (Magnet / Vector / Zoom 等) はラベルに対して上下位置がずれている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "状態 の未設計",
+      "area": "全セクションのボタン・タブ・行 (Media tabs / Selection tree / Inspector / Timeline clips)",
+      "finding": "ボタン・タブ・行に default と active の視覚差がほぼなく、所有要素が同一の dark button として描画されている。",
+      "evidence": "Media tabs の CAM1 / CAM 2 / SOUND / GRAPH / RECORD / VOICEOVER が同質の枠 button であり、Selection tree の項目も Timeline の clip 色以外の active 状態を持たない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Media tabs の Sample clip 欄、Graph の数値列、Effects テーブル",
+      "finding": "中身が実データではなく反復的なダミー値を埋めただけの行群で、視線の流れを作る役割をしていない。",
+      "evidence": "Sample clip が同一の無内容ブロックで、Graph の S1〜S4 行が同形の折れ線、Effects の table は同文字列の列揃えのみ。"
+    }
+  ],
+  "suggestions": [
+    "カードと面板を「背景階調 + 余白差 + コンテンツ密度」の3軸で作り分け、同型の dark box を連続させる部分を最低1段落的とした-gradient hairline の滥用を減らす。",
+    "見出し階層を3段(セクション / グループ / ラベル)に再設計し、tracking は大見出しのみ、small caps はグループ見出しに限定して文字サイズ差を 1.5 倍以上取る。",
+    "状態色を Swatches とは別の「意味の色」凡例に分け、auxiliary ink (Fail-soft、Small orange text) のコントラストを本文比 4.5:1 以上へ上げる。",
+    "Inspector・Timeline の行を操作頻度で階層化し、重要行のみ背景を持ち上げて、走査導線を明示する。",
+    "アイコンを単一 stroke セットと 16px グリッドに統一し、行内アイコンの baseline をテキストの cap-height 中央に合わせる。",
+    "Sample clip / Graph のダミー行は、空状態や実データhint を持つ形に差し替え、意味のない反復を減らす。"
+  ],
+  "summary": "情報量と密度はプロ用途として十分だが、全要素が同種の hairline カードと等幅見出しで平坦化されており、境界線・型・コントラスト・状態設計の弱さが全体的な均質化の原因になっている。",
+  "reviewer": "minimax-m3-opencode"
+}

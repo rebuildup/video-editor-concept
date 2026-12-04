@@ -1,0 +1,42 @@
+{
+  "image": "app-composite",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "programme monitor title card (center canvas)",
+      "finding": "Tracking and uppercase are applied to the kicker, the subtitle and the lower-third role line all at once, so three lines of different hierarchy share one typographic voice.",
+      "evidence": "\"NATURAL SCIENCE DOCUMENTARY\", \"EPISODE 04 — TIDELINE\" and \"MARINE BIOLOGIST · PACIFIC COAST\" all render as wide-tracked uppercase, while the lower-third role line is set in a noticeably smaller, tighter grey variant of the same treatment."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "programme monitor title card, title block left edge",
+      "finding": "The title block's left alignment column is broken by the rule and the lower-third block, which sit at different x offsets from the headline's left edge.",
+      "evidence": "\"FIELD NOTES\" starts at the left guide of the selection box, the short blue rule above it starts slightly further right, and the \"Dr. Amara Reyes\" bar below is inset again to a third position, so three stacked elements share no common optical left edge."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "timeline layer rows, right-hand control cluster",
+      "finding": "The row control cluster mixes stroke weights and optical sizes within a single 12px row, with cross-shaped and gear-like glyphs reading noticeably heavier than the neighbouring eye and lock marks.",
+      "evidence": "In the \"Grade\", \"Title\" and \"Map Route\" rows the move/anchor glyphs and gear icons render heavier and larger than the visibility and lock icons, so the four-icon group does not share one optical weight."
+    },
+    {
+      "severity": "minor",
+      "pattern": "density の均一さ",
+      "area": "Effect Controls panel, TRANSFORM section",
+      "finding": "Every row in the Transform block carries the same label-left / value-right weight, so parameter rows, the linked toggle icons, and the single read-only Parent field all scan at equal emphasis.",
+      "evidence": "Anchor Point, Position, Scale, Rotation, Opacity and Parent each present a small grey label and a right-aligned value with identical spacing, and the keyframe/reset diamonds are the only visual events on the whole panel."
+    }
+  ],
+  "suggestions": [
+    "Give the lower-third a different typographic register from the title card (for example, sentence-case role text at a larger size) so the card does not present four uppercase tracked lines.",
+    "Align the blue kicker rule, the headline, and the lower-third bar to a single left guide so the title block reads as one column.",
+    "Normalize the timeline row icon set to one stroke weight and size family so the eye/lock/diamond/cross cluster has consistent optical weight.",
+    "Differentiate editable Transform rows from the read-only Parent row with a subtler value treatment, giving the panel a clearer scan path."
+  ],
+  "summary": "A dense, credible pro-edit UI whose craft is largely sound, with only minor typographic, alignment, icon-weight and density-uniformity issues and no structural slop patterns.",
+  "reviewer": "minimax-m3-opencode"
+}

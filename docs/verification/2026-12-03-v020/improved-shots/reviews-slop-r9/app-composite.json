@@ -1,0 +1,65 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "Viewer canvas (composition preview)",
+      "finding": "The title card composition is padded with decorative line art — thin zigzag mountain contours, a dashed guide, a red circle-with-crosshair target and a small 'EP. 04' rule — that carry no information and dilute the actual title block.",
+      "evidence": "Faint zigzag contour lines run across the lower third of the beige frame, a dashed vertical/horizontal guide crosses behind the title, and a red circle-plus-crosshair marker floats in the empty right half of the composition."
+    },
+    {
+      "severity": "major",
+      "pattern": "色 の無自覚さ",
+      "area": "Timeline layer rows",
+      "finding": "Layer clips are each filled with a different arbitrary hue (blue, mauve, teal, purple, olive, pink) so colour carries no meaning and the eye reads noise instead of grouping.",
+      "evidence": "The Grade/Vignette/Titles_Seq rows use blue/olive bars, Title is blue, Lower Third is mauve with a pink diamond, Map Route is teal, Mask Path is purple, Titles_Seq is olive-yellow, and the hero_001 strip is grey with red diamond markers."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Effect Controls panel (right)",
+      "finding": "Every control group is presented as the same row-of-fields card with identical label/value alignment, so Transform, Source Text, Masks and Effects have no visual hierarchy difference despite very different importance.",
+      "evidence": "TRANSFORM, SOURCE TEXT, MASKS and EFFECTS sections are stacked with identical spacing, identical chevron headers and identical small-label/field rows; MASKS and EFFECTS are empty collapsed rows indistinguishable in weight from the filled groups."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Project panel media list",
+      "finding": "The media list right-aligns its timecode/duration column inconsistently, producing a ragged right edge instead of one aligned column.",
+      "evidence": "hero_001.mov shows '00:…' truncated and flush to the panel edge, while interview_a.mov shows '00:18:42' ending further left; Ambient_loop.mp3's '10:00' sits on a different optical baseline from the file names above it."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Layer row control clusters (timeline)",
+      "finding": "The per-layer icon clusters mix stroke weights and glyph scales, so the eye cannot scan them as one control set.",
+      "evidence": "Lock, eye, camera, solo, colour-wheel and reset icons in the Grade/Vignette/Lower Third rows render at visibly different sizes and stroke densities, and one selected row highlights a single icon (Title's transform icon) in blue while its neighbours stay grey."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Viewer composition typography",
+      "finding": "The title block uses a very wide uppercase tracked eyebrow above an enormous tight-tracked headline with a tracked uppercase subtitle, creating a formulaic three-tier typographic stack.",
+      "evidence": "'NATURAL SCIENCE DOCUMENTARY' and 'EPISODE 04 — TIDELINE' both sit in widely letter-spaced uppercase, while 'FIELD NOTES' is set in a very heavy condensed weight at near-zero tracking filling half the frame width."
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "Timeline and Effect Controls",
+      "finding": "Almost nothing is shown in an alternate state, so the interface reads as a static rendered image rather than a live surface.",
+      "evidence": "No disabled, hovered or empty placeholder treatments appear; Masks and Effects rows are simply blank chevrons with no 'no effect' wording, and the viewer shows a single static selection frame with no drag or scrub affordance visible."
+    }
+  ],
+  "suggestions": [
+    "Remove the zigzag contour, dashed guide and red crosshair from the title card so the composition contains only the typographic hierarchy and the one data point (EP. 04) it needs.",
+    "Restrict the timeline layer palette to one neutral base plus a single accent reserved for the active selection, letting clip type be distinguished by label rather than by hue.",
+    "Give the right panel a real hierarchy: a dense Transform block with compact rows, and collapsed/disabled treatments for Masks and Effects so emptiness is legible as state.",
+    "Align the Project panel's duration column to a single right-hand edge with one consistent baseline across file name, format and duration.",
+    "Scale the layer control icons to a single optical size and stroke weight, and reserve the blue highlight for the one cluster that is actually active.",
+    "Let the title card's data line ('EP. 04') align to a real margin in the layout grid instead of floating at an arbitrary offset with a rule attached."
+  ],
+  "summary": "The interface is dense and information-rich, but the title-card composition is padded with meaningless decorative line art, the timeline uses arbitrary rainbow layer colours, and the right panel flattens every control group into the same card-like grid, so the craft does not yet meet the level of the underlying information design.",
+  "reviewer": "minimax-m3-opencode"
+}

@@ -1,0 +1,34 @@
+{
+  "image": "app-finish",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Output viewer chrome",
+      "finding": "Repeated outlined badges give routine viewer readouts the same visual treatment as controls.",
+      "evidence": "The resolution and frame rate, OUTPUT PREVIEW label, Fit control, and timecode each sit inside a rounded hairline box around the already framed image."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Project panel media metadata",
+      "finding": "Clipped values and orphaned separators interrupt the rhythm of the metadata lines.",
+      "evidence": "The selected media summary ends its first detail line with a clipped time value, then leaves H.264 alone on a line after a trailing separator. The footage rows below repeat ellipses immediately before their duration column."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Scopes panel",
+      "finding": "The faintest text is used for scale markings that help interpret the plots.",
+      "evidence": "The waveform and RGB Parade tick values are rendered in tiny, muted gray against the near-black plot surface. They are harder to pick out than the adjacent grid lines and traces."
+    }
+  ],
+  "suggestions": [
+    "Set passive viewer readouts directly on the toolbar surface and retain a control treatment for Fit.",
+    "Wrap complete metadata fields together and give the duration column a consistent gutter.",
+    "Raise the contrast of scope tick values and keep the grid visually subordinate."
+  ],
+  "summary": "The preview leads the composition, and the render queue's blue selection and progress bar make the active job easy to locate. The findings are localized to readout styling, metadata wrapping, and scope legibility.",
+  "reviewer": "codex-cli"
+}

@@ -1,0 +1,71 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "viewer / title card background (central canvas)",
+      "finding": "The title card background is built from stacked decorative layers — cream gradient wash, overlapping mountain silhouettes, wireframe contour lines, and a faint grid — that carry no editorial function and compete with the type.",
+      "evidence": "Behind 'FIELD NOTES' there are multiple mountain ridge silhouettes at different opacities, a set of thin zigzag contour polylines running across the lower third, and a visible vertical/horizontal guide grid over the whole canvas."
+    },
+    {
+      "severity": "major",
+      "pattern": "color の無自覚さ",
+      "area": "timeline track rows (Grade / Vignette / TitleRig / Lower Third / Map Route / Mask Path / Titles Seq)",
+      "finding": "Every timeline track is given a saturated, unrelated hue, so color reads as decoration rather than encoding and no category is distinguishable from another.",
+      "evidence": "Olive-brown 'Grade', brown 'Vignette', dusty rose 'Lower Third', teal 'Map Route', muted mauve 'Mask Path', mustard 'Titles Seq', blue 'Title' — seven different hues on adjacent rows."
+    },
+    {
+      "severity": "major",
+      "pattern": "密度の均一さ",
+      "area": "left project/media panel",
+      "finding": "Every media entry carries the same weight and rhythm, so there is no scan path from the selected hero asset down to the folded comps.",
+      "evidence": "hero_001.mov, interview_a.mov, broll_042.mov and ambient_loop.mp3 are typographically identical three-line blocks with the same metadata line, only differing by the thumbnail image and a one-pixel purple selection bar."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "viewer title card — headline lockup",
+      "finding": "The headline is set as a uniform two-line uppercase block with exaggerated tracking and near-identical line spacing, giving a generic display-poster look rather than an editorial one.",
+      "evidence": "'FIELD' / 'NOTES' in wide-tracked uppercase caps at equal size and equal leading, with 'NATURAL SCIENCE DOCUMENTARY' above it in the same tracked-caps treatment."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "right EFFECT CONTROLS panel — transform rows",
+      "finding": "Numeric fields are laid out on an implicit two-column grid whose label column widths vary, so X/Y and scale values do not line up vertically between rows.",
+      "evidence": "'Position' places X 960 / Y 540 while 'Scale' places X 110% / Y 110%, with the value columns offset by a few pixels between the two rows."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "timeline layer header icons (eye / lock / solo / mask / arrow / circle)",
+      "finding": "The repeated control icons in each layer row have visibly different stroke weights and optical sizes, so the row reads as a set of mismatched glyphs rather than a coherent icon set.",
+      "evidence": "The eye, lock and solo glyphs are drawn at different weights, the far-right circle icon differs in size from the arrows beside it, and the diamond keyframe markers on the track bodies are a different shape family again."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "viewer canvas and timeline header",
+      "finding": "Hairline separators and boxes are used to fence regions where surface tone and whitespace should do the grouping.",
+      "evidence": "A 1px outline runs around the canvas area and the tab bar, and each of the 'Switches' / 'Transform' toggle clusters in the timeline header is drawn as a thin bordered box."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "viewer canvas overlay — tiny labels and empty right side of title card",
+      "finding": "Several elements read as generated filler rather than designed content.",
+      "evidence": "The tiny 'FP. 04' label floats alone at the upper right of the card with no counterpart, a red circled-dot annotation sits isolated in the empty area, and the 'EPISODE 04 — TIDELINE' / 'Dr. Amara Reyes' lockups sit with no matching frame."
+    }
+  ],
+  "suggestions": [
+    "Restrict the palette to a neutral chrome plus one accent, and reserve hue for real state (selected, keyed, error) rather than giving each track its own color.",
+    "Reduce the title-card background to a single flat or two-stop field so the type is the only focal element; remove the contour polylines, duplicate ridges and guide grid from the finished frame.",
+    "Break the left panel's uniform stack: give the selected asset a larger thumbnail and clearer title, and demote secondary metadata.",
+    "Set the headline in mixed case with tighter tracking and deliberately different line sizes so the two lines read as one lockup rather than a symmetric block.",
+    "Align the transform field columns on a single value grid, and re-cut the layer-row icons from one stroke weight and one optical size."
+  ],
+  "summary": "The mockup is dense and clearly credible as a pro tool, but its surfaces are over-decorated — stacked gradients, contour art, per-track rainbow colors, uniform typographic blocks and mixed-weight icons — which reads as AI-generated polish rather than art-directed craft.",
+  "reviewer": "minimax-m3-opencode"
+}

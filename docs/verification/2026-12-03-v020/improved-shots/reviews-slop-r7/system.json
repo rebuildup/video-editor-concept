@@ -1,0 +1,57 @@
+{
+  "image": "system",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Foundations 全体(primitives / roles / parts の 3 列、surface、ink / accent / semantic、label — footage colors、spacing、type scale、radius / line)",
+      "finding": "ほぼすべての要素が同寸の角丸カード(深色 panel)に等間隔で詰められ、Foundations / surface / ink / semantic / spacing / type scale / radius の重要度差が視覚的に消えている。",
+      "evidence": "3 つの token 列は等幅の行で、各行は薄い罫線を持つ同一の panel に収められ、その外側にさらに同色の section panel が 2 段重なる。spacing、type scale、radius / line の section も同型の dark panel で、どちらも同じ視覚階層の上furtherに置かれている。"
+    },
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "primitives / roles / parts の 3 列、および label — footage colors、spacing の各行",
+      "finding": "行ごとに水平罫線と列の枠線が付され、意味のない四辺枠でグループ化하려としている。",
+      "evidence": "各 token 行の上下に 1px の横罫線が走り、「radius — 値は tokens.css から解決」「type scale」の section には panel 枠線が引かれている。spacing のバー区間には細いベースラインが横断面し、measurement として意味はあるものの、他の行の枠線群と視覚的に同一の重さで扱われている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "色 color の無自覚さ",
+      "area": "ink / accent / semantic の swatch 列と label — footage colors の 8 swatch",
+      "finding": "状態色(ok / warning / danger / info / accent)と装飾色(label-1..8 の 8 色)が同一段・同一 swatch 寸法で並び、意味の異なる色群が混在している。",
+      "evidence": "右上に accent 青色、ok 緑、warning 黄、danger 赤、info 青が連続し、左下の label row には青・橙・緑・赤・シアン・紫・黄・茶の同寸 swatch が並ぶ。warning の黄と label-7 の黄、accent と info の青は同一系で、役割が読み取れない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "primitives / roles / parts の token 行",
+      "finding": "全 token 行の visual weight が等しく、重要な primitives(accent、bg-raised)は通常行と同じ大きさ・明るさ・余白で扱われ、スキャン導線がない。",
+      "evidence": "40 弱ある token 行はすべて同幅の swatch + 同サイズの 12px 名称 + 右寄せ hex で構成され、accent の青 swatch だけが色によって視線を奪い、primitive / role / part の tier 差は全て同じ strikethrough 線と等しい行高で示されている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "primitives / roles / parts の token 名と hex 列、および section 見出し",
+      "finding": "行内の label 群と値の hex 列が機械的に等間隔・同サイズで、意味の階層ではなく表形式の見栄えになっている。",
+      "evidence": "各行の「—p-n4」「—bg-raised」のラベル列は strike された等幅テキストで、右端の hex(#1f2126)は同サイズで列の位置も揃っている。section 見出し(primitives / roles / parts / surface など)は monospace の小文字のみで見出しとしての重みがなく、「01 Foundations」だけが大きい sans で、断続的な階層になっている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "type scale、spacing、radius / line の各 section",
+      "finding": "説明が「tokens.css から解決」に，内容のない参照だけを書くことで，測定根拠のない空のサンプルになっている。",
+      "evidence": "radius section には「radius — 値は tokens.css から解決」の一行と「radius-none · 0px」「radius-sm · 6px」のラベルだけがあり、spacing section のバーは「bar の長さは token の実寸(1:1)。値は tokens.css から描画時に解決する」と注記するのみで実寸となるべきバーが画面幅に対して極端に短い。"
+    }
+  ],
+  "suggestions": [
+    "Foundations 以外の section 群(ink / semantic、label、spacing、type scale、radius)は panel 枠線と行罫線を外し、section 見出しと余白で区切って，面の数を減らして情報階層を立ち上げる。",
+    "token 行の swatch 寸法か hex の反転・ハイライトで primitive / role / part の tier を視覚的に区別し，strikethrough を semantically 必要な箇所(primitive のみ) に限定する。",
+    "状態色と label(装飾)色を別の段または別セクションに分け，warning 黄と accent/info 青が同一 swatch 列で隣り合う状態を解消する。",
+    "spacing / radius の size specimen は「tokens.css から解決」の注記だけEditors  reliantによらず，実寸または近似スケールのバーと角丸サンプルを画面上で比較可能に見せる。",
+    "type scale の行间的差(10px / 11px など)が判別できないため，sample text を各 step で実寸表示し，行-height の違いが見える scale specimen にする。"
+  ],
+  "summary": "情報量と密度は十分だが，ほぼ全要素が同一の角丸カードと罫線で囲まれており，重要度差・色の役割・タイポグラフィ階層が平坦に潰れた典型的な均一カード構成。",
+  "reviewer": "minimax-m3-opencode"
+}

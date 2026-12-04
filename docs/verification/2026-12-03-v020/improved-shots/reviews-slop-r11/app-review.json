@@ -1,0 +1,43 @@
+{
+  "image": "app-review",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "timeline track header control rows (Grade / Vignette / TitleRig / Title / Lower Third / Map Route / Mask Path / Titles Seq)",
+      "finding": "The icon strips in each row use visibly different optical weights — some glyphs are hairline-thin (the sun/burst, the clock, the crop marks) while others are heavy filled shapes, and the eye/camera/link icons sit at a slightly different optical size and baseline from the crosshair/fade icons beside them.",
+      "evidence": "Row icons at x≈380-545 mix 1px-stroke outlines with solid fills; the 'Title' row's crosshair and dot icons appear larger and darker than the sunburst icon at x≈475 in the same row."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Project panel top section (hero_001.mov thumbnail + metadata) vs Footage rows",
+      "finding": "The top thumbnail block's metadata column wraps mid-token ('00:…', '1920×1080', 'H.264' each on their own line) while the Footage rows below hold single-line metadata, producing an uneven, ragged left column of labels in the same panel.",
+      "evidence": "At x≈85-235, y≈100-165 the description breaks into four short lines with '00:…' truncated, whereas hero_001.mov/interview_a.mov rows at y≈210-295 show 'QuickTime · 1.8 GB · 00:…' on one line."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Preview canvas title card (FIELD NOTES / NATURAL SCIENCE DOCUMENTARY / EPISODE 04 — TIDELINE / Dr. Amara Reyes)",
+      "finding": "Every line of the title card uses the same wide letter-spacing plus uppercase treatment, including the small kicker and the byline name, so the typographic hierarchy is carried by size alone with no contrast in tracking or case to separate roles.",
+      "evidence": "'NATURAL SCIENCE DOCUMENTARY' at y≈194 and 'MARINE BIOLOGIST · PACIFIC COAST' at y≈465 both use ~0.2em uppercase tracking at small sizes, matching the tracking used by the much larger 'FIELD NOTES' headline."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "Right inspector panel (PREVIEW / REVIEW / MARKERS / WORK AREA)",
+      "finding": "Rows in the marker and work-area lists carry nearly identical visual weight and rhythm, so no scan path distinguishes the three markers from the three in/out/duration values despite their different importance.",
+      "evidence": "'01 HOOK', '02 BEAT', '03 OUT' at y≈297-345 and 'In', 'Out', 'Duration' at y≈410-458 use the same row height, same label size and same separator rhythm."
+    }
+  ],
+  "suggestions": [
+    "Vary the title card's typographic voice — let the kicker and byline use tighter tracking and title case while the headline keeps the wide display tracking, so hierarchy does not rest on size alone.",
+    "Rebalance the Project panel: align the top thumbnail block's metadata to the same one-line-per-fact structure used by the Footage rows, or move it into a dedicated bordered sub-header so it reads as a distinct object rather than a wrapped list item.",
+    "Normalize the timeline track-header icon set to one stroke weight and one optical size (and one baseline) so the eye/camera/link/crosshair/fade glyphs read as a single family.",
+    "Differentiate marker rows from work-area rows in the right inspector — e.g. slightly heavier type or tighter row spacing for markers — to create a scan path through the list.",
+    "Trim the right inspector's vertical extent: the PREVIEW / REVIEW blocks sit with generous empty space below Duration, so the panel's information weight is front-loaded and the lower third of the column reads as dead space."
+  ],
+  "summary": "A dense, credible professional-editor UI with strong hierarchy in the canvas and timeline, showing only minor slop in icon-family consistency, panel text alignment, uniform tracking, and list density.",
+  "reviewer": "minimax-m3-opencode"
+}

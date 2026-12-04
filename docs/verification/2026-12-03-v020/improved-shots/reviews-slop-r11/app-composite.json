@@ -1,0 +1,64 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "タイムライン層リスト (中央下部のレイヤー行)",
+      "finding": "全レイヤー行が同一の角丸ピルと同一のアイコン列で並列化され、レイヤー名・所要時間・種別(Grade / Vignette / TitleRig 等)の重要度差が視覚的に潰されている。",
+      "evidence": "Grade, Vignette, TitleRig, Title, Lower Third, Map Route, Mask Path, Titles_Seq, hero_001 の 9 行がほぼ同じ行高・同じ角丸ピル・同じ 8 個のアイコン列で描画されている。"
+    },
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "プレビュー内レイアウトキャンバス (中央画面)",
+      "finding": "テキスト要素が個別の四角 selection box とハンドルで囲まれ、罫線による囲みがグループ化の手段になっている。",
+      "evidence": "「FIELD NOTES」に8個짜리青い矩形ハンドルを持つ選択枠が乗り、その下「Dr. Amara Reyes / MARINE BIOLOGIST · PACIFIC COAST」が別の小さな枠で二重に重なっている。"
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "プレビュー内タイトルデザイン",
+      "finding": "見出し・ 章タイトル・クレジット が全て広い tracking の uppercase で均一に羅列され、サイズ以外の階層的手指が失われ、行長・行間の機械的な均一さが目立ち始めている。",
+      "evidence": "「NATURAL SCIENCE DOCUMENTARY」「EPISODE 04 — TIDELINE」「EP. 04」「MARINE BIOLOGIST · PACIFIC COAST」が同程度に字間を広げられた大文字として並び、階層の差は文字サイズのみ。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Effect Controls パネル (右側) とタイムラインのトラック色",
+      "finding": "意味のない中立色で見出しの階層が失われ、識別用のトラック色が説明なしに多用されて装飾と識別が混同されている。",
+      "evidence": "右パネルの「EFFECT CONTROLS」「Text — Title」「TRANSFORM」「SOURCE TEXT」が同色の淡い灰色で揃い、タイムライン側には説明なしの青・黄・緑・赤・水色・紫・金・黒の 8 色が並置されている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "プレビューキャンバス下部の背景グラフィック",
+      "finding": "背景の等高線状の折れ線群が等間隔で機械的に走り、版面上の意味を持たない線的一致で画面を埋めている。",
+      "evidence": "下部 3 分の 1 に 4〜5 本の平行な山形の折れ線が同間隔で並んでいる。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "タイムラインの行左部アイコン列",
+      "finding": "選択行だけアイコンの絵柄と塗り」が反転した étatになり、他行と視覚重量が一致せず、アイコン群の見た目が揃っていない。",
+      "evidence": "「Title」行の eye アイコンが塗り反転で描かれ、Grade / Map Route 等の線画アイコンと質感が食い違っている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "左ペイン Project ツリー",
+      "finding": "ファイル名・時間コード・解像度の組合せが型どおりに羅列され、実データか生成ダミーかの判別がつかない。",
+      "evidence": "hero_001.mov / interview_a.mov / broll_042.mov / ambient_loop.mp3 に 00:02:14 / 00:18:42 / 00:00:58 / 10:00 と間隔の異なる値が機械的に並ぶ。"
+    }
+  ],
+  "suggestions": [
+    "レイヤー行を重要度で 2〜3 段の階層に分け(主要レイヤーのみ track の彩度・太字ラベル・左端アクセントで差を出す)、同一角丸ピル＋同一アイコン列の列挙を避ける。",
+    "キャンバス上の選択枠は線を引いて四角で囲むのではなく、選択中テキストのみテキストスタイル(色・罫線・背景)で区別し、ハンドルomaturgyは最小限の角ドットに留める。",
+    "クレデンシャル行とプログラム名の tracked uppercase はStructural hierarchy として差itimente(プログラム名のみ tracking を残し、氏名・肩書きは tracking 0 に) 。",
+    "Effect Controls の中見出しFold ごとに上罫線か文字.plugin の色標（選択中・非選択・折りたたみ中）を 3 値で分け、現在のように同色薄灰で並べない。",
+    "背景の等高線状の折れ線群は減らして、主役の版面罫線(放映枠・下部クレジットライン)と競合させない。"
+  ],
+  "summary": "timeline とキャンバスで同一形状の反復(角丸ピル列挙・selection box・tracked uppercase 群)が目立ち、AI 的な均質化と無自覚な色的使用が確認，因而 request-changes とする。",
+  "reviewer": "minimax-m3-opencode"
+}

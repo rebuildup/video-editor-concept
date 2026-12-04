@@ -1,0 +1,65 @@
+{
+  "image": "app-finish",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "center program monitor — title card graphic",
+      "finding": "The title card is dressed with several purely decorative elements — a red target/crosshair reticle, faint grid rules, and a wave of zigzag line art — that carry no information and read as generated ornament.",
+      "evidence": "A red circle-with-crosshair mark floats over empty space right of the headline; faint horizontal/vertical grid lines overlay the cream background; three stacked zigzag polylines run across the lower third with no semantic tie to the title."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "right RENDER QUEUE / OUTPUT MODULE panel",
+      "finding": "Every panel item is rendered as the same flat card with identical corner radius, padding, and a single hairline border, so the render status, the output settings, and the queue list collapse into one undifferentiated stack of boxes.",
+      "evidence": "RENDER QUEUE (with its three clip rows), OUTPUT MODULE, and the row of Format / Resolution / Range / Quality / Audio settings all sit in identical rounded rectangles of the same weight; the Pause and Cancel buttons are the same pill shape as the queue rows."
+    },
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "left PROJECT / media list rows",
+      "finding": "Media items and comps are each wrapped in near-identical hairline-outlined boxes with rounded corners, using borders where spacing and typographic grouping would carry the hierarchy.",
+      "evidence": "hero_001.mov, interview_a.mov, broll_042.mov, ambient_loop.mp3, Title_Sequence, Lower_Third, and Social_Cut each sit inside their own thin grey rounded rectangle, stacked with uniform spacing."
+    },
+    {
+      "severity": "major",
+      "pattern": "color の無自覚さ",
+      "area": "whole application chrome",
+      "finding": "Accent colors are scattered with no system: blue, orange, green, yellow, red, and purple appear on unrelated small marks, and yellow/green are used decoratively on media-type chips and status dots rather than reserved for state.",
+      "evidence": "A yellow vertical bar marks the selected comp while blue and orange dots mark other tabs and comps; green and orange dots label queue states; a yellow line marks the audio item; a red ring appears as a decorative reticle in the monitor — five hues with no stated semantic."
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "top-left app identity and monitor kicker lines",
+      "finding": "Section labels are rendered with wide letter-spacing and uppercase as a default accent, and the hierarchy between the app wordmark, panel headings, and item names is flat.",
+      "evidence": "\"STRATA\" at top-left and \"NATURAL SCIENCE DOCUMENTARY\", \"EPISODE 04 — TIMELINE\", and \"MARINE BIOLOGIST · PACIFIC COAST\" all use tracked-out uppercase at similar weight, while bold display type is reserved for the monitor headline and \"Dr. Amara Reyes\"."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "center monitor — title block",
+      "finding": "The title block's optical alignment is unsettled: the left rules, the kicker, and the headline sit on visibly different left edges, and the reticle floats without alignment to anything.",
+      "evidence": "The blue tick above the kicker starts at a different x than the headline's F, the thin red rule under \"EP. 04\" stops mid-air, and the headline baseline block does not align with the lower-third name rule."
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "monitor overlay and tab row",
+      "finding": "Most of the interface shows a single state, so hover, disabled, and empty conditions are indistinguishable from live ones; the only stateful elements are the three mode tabs and the one selected comp.",
+      "evidence": "The Compose / Animate / Finish / Review tabs are the only visibly differentiated controls; every panel row, scope, and toolbar icon appears in the same resting weight with no inactive treatment."
+    }
+  ],
+  "suggestions": [
+    "Drop the red crosshair reticle and the background grid rules from the title card, and either remove the zigzag line art or tie it to the episode's actual visual subject.",
+    "Group the render queue, output settings, and format rows by surface tint, spacing, and heading weight instead of giving each a bordered rounded card.",
+    "Move the yellow selected-comp bar, blue/orange tab dots, and green queue dots onto a single status palette: one hue for selection, one for progress, one for warning, and leave media-type chips neutral.",
+    "Give the PROJECT list rows a single container with dividers or pure spacing rather than a border per row, so file thumbnails and comp icons read as one list.",
+    "Reserve tracked uppercase for one tier only (either the app wordmark or the monitor's kicker/subtitle lines) and use weight or size for the other tier.",
+    "Align the monitor title block to a single left edge for kicker, headline, and lower-third rule, and either align the reticle to the title grid or remove it."
+  ],
+  "summary": "The mockup is dense and legible overall, but its visual system leans on uniform bordered cards, scattered accent hues, and purely decorative graphics in the program monitor, which reads as generic AI-generated UI styling.",
+  "reviewer": "minimax-m3-opencode"
+}

@@ -1,0 +1,50 @@
+{
+  "image": "app-finish",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "左サイドバー PROJECT ツリー (hero_001.mov / interview_a.mov / broll_042.mov の素材行)",
+      "finding": "各素材行の左端に色付き縦バー(青・紫・緑)が PHY Decoration 以外の用途曖昧なまま付着一个し、罫線的な区切りの代替になっている。",
+      "evidence": "3 つの素材行の左端に個別色の 2px バーがあり、選択行(hero_001.mov)だけが青く、他は紫・緑。選択状態かカテゴリ分類かがラベルや凡例で示されておらず、無意味な装飾に見えて見える。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "左サイドバー Comps セクションおよび右側 OUTPUT MODULE 設定値",
+      "finding": "小ラベルの letter-spacing と uppercase が UI 全体でほぼ均一に適用され、階層のあるラベル設計ではなく機械的な反復になっている。",
+      "evidence": "\"Comps\"、\"Title.Sequence\"、\"Lower_Third\"、\"Social_Cut\" 以及 OUTPUT MODULE の \"Format\" / \"Resolution\" / \"Range\" / \"Quality\" / \"Audio\" がほぼ同幅・同一トラッキングで並ぶ。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "左サイドバー素材・Bin アイコン群 (hero_001.mov / interview_a.mov / broll_042.mov / ambient_loop.mp3 のサムネイル左)",
+      "finding": "Bin アイコン群の線幅と視覚重量が均一でなく、小さいły画の interview_a.mov と broll_042.mov では識別不能なくらいに潰れて見える。",
+      "evidence": "3 つの Bin アイコンがそれぞれ異なる線幅・外枠のTERNATION があり、28px 角のサムネイル上で細部が消える。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "左サイドバー PROJECT ツリー全体",
+      "finding": "素材行|Comps 行|Audio 行の行高と情報量がほぼ同等で、画面内最重要度(選択中の素材)以外も同等の visual weight を持つためスキャン導線が弱い。",
+      "evidence": "hero_001.mov の選択行(背景ハイライトあり)、“Footage”/“Audio”/“Comps” のフォルダ見出し、“ambient_loop.mp3” 行がほぼ同じ行高(約 27px)_same  Rhythm で並ぶ。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "右側 RENDER QUEUE — Social_Cut 行の進行バーと OUTPUT MODULE 見出し",
+      "finding": "進捗バーと Title_Sequence 行の小さな緑ドットなど、機能以外の視覚的アクセントが同一の彩度・形のStopping 省略で重複している。",
+      "evidence": "Social_Cut 行に青の活性进度条、Title_Sequence 行に緑点、Lower_Third 行に黄点、OUTPUT MODULE タイトルに黄点が並置され、状態色と装飾色の役割が混同される。"
+    }
+  ],
+  "suggestions": [
+    "左端の色付き縦バーは、選択状態のみMeaning を持つ single accent に統一するか、素材種別(映像/音声)を明示する icon legend を付ける。",
+    "サイドバー行の行高を段階的に分ける(フォルダ見出し 32px、主要素材 40px、补助情報 24px)ことで、走査の operated hierarchy を作る。",
+    "RENDER QUEUE の点インジケータは、状態色(Done=緑 / Queued=黄 / Rendering=青 accent)のみに限定し、OUTPUT MODULE 見出しの黄点を削除する。",
+    "Bin アイコン群を単一 stroke weight・単一サイズに統一し、サムネイル内では判別できる最小寸法(diff = 2px でも可)を確保する。",
+    "右パネルと下段 SCOPES の見出し・値のトラッキングを段階化し、状態ラベル(値)と操作ラベル(項目)で視覚重量差をつける。"
+  ],
+  "summary": "情報密度と構造はプロ用途として高い水準で、配色・整列・字体階層に目立った slop はないが、サイドバーの色付き縦バー・均一行高・小ラベルの一律トラッキングで、局所的に機械的な反復IZAが残る。",
+  "reviewer": "minimax-m3-opencode"
+}

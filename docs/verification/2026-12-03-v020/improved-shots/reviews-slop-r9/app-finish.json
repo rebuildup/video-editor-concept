@@ -1,0 +1,78 @@
+{
+  "image": "app-finish",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "Program monitor — title card artwork",
+      "finding": "The title card is built from stacked decorative vector motifs (cream gradient background, faint grid of graph-paper lines, zigzag mountain ridgelines, a red crosshair target, a blue corner tick and a blue vertical accent bar) that carry no functional meaning and dilute the one element that matters.",
+      "evidence": "Behind \"FIELD NOTES\" sit a cream-to-white vertical gradient, a faint square grid, three overlapping zigzag polyline ridges, a red circle-with-crosshair at upper right, a thin blue horizontal tick at upper left and a blue vertical bar next to \"Dr. Amara Reyes\"."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "Program monitor — title card typography",
+      "finding": "Every text level on the title card uses wide letter-spacing, so kicker, subtitle, credit name and credit role all read with the same spaced-out treatment and lose hierarchy.",
+      "evidence": "\"N A T U R A L  S C I E N C E  D O C U M E N T A R Y\", \"EPISODE 04 — TIMELINE\", \"MARINE BIOLOGIST · PACIFIC COAST\", \"EP. 04\" and the \"Dr. Amara Reyes\" label are all tracked-out and uppercase; only the name itself deviates."
+    },
+    {
+      "severity": "major",
+      "pattern": "color の無自覚性",
+      "area": "Program monitor — title card accent color",
+      "finding": "Three unrelated accent hues (blue, red, black) are used decoratively at once, and the red crosshair reads as a status/error color even though nothing is selected or failing.",
+      "evidence": "A blue tick and blue bar mark the lower-third name, a red crosshair sits at the upper right, while the mountain ridge lines and headline are near-black."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Scopes panel and right-side inspector",
+      "finding": "Section content is separated by hairline rules and boxed regions rather than by surface and spacing, flattening the panel structure.",
+      "evidence": "Thin 1px borders run around each scope group (Vectorscope, Waveform, RGB Parade, Histogram), a horizontal rule separates RENDER QUEUE from OUTPUT MODULE, and the OUTPUT MODULE list is divided into label/value rows by faint lines."
+    },
+    {
+      "severity": "minor",
+      "pattern": "均一 grid / カード化",
+      "area": "Scopes panel",
+      "finding": "Four scope modules are presented as four equal-width, equal-weight tiles in one row, so the eye has no cue for which matters.",
+      "evidence": "Vectorscope, Waveform, RGB Parade and Histogram occupy identical widths with identical header styling and identical divider rules despite differing information value."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Top-left toolbar and right-side panels",
+      "finding": "Toolbar icons mix filled, outlined and mixed-weight glyphs at visibly different sizes, and the small panel/action icons do not share a stroke weight.",
+      "evidence": "The selection arrow is solid while the mask, track-forward and hand tools are thin outlines; in the inspector the pause and cancel glyphs sit next to text labels at differing optical sizes."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "Project panel — media list",
+      "finding": "All media rows carry nearly identical visual weight; the active selection is only marked by a thin blue bar, so importance scanning depends on reading each line.",
+      "evidence": "hero_001.mov, interview_a.mov, broll_0422.mov and ambient_loop.mp3 are laid out with the same type size, spacing and thumbnail treatment, with the hero_001 row additionally showing a small waveform thumbnail."
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "Render queue panel",
+      "finding": "Queue states are signalled by text and color alone with no designed visual state, so the panel reads as a flat list rather than a status surface.",
+      "evidence": "\"Done\", \"Queued\" and \"Rendering 65%\" are plain right-aligned labels with small colored dots; the active row is only distinguished by a blue progress bar."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Project panel — media metadata",
+      "finding": "Media metadata strings are truncated mid-unit with ellipses, which reads as sample data rather than a designed truncation treatment.",
+      "evidence": "\"QuickTime · 1.8 GB · 00:…\", \"QuickTime · 1920×1080 · 23,976 · H.264\" and \"ProRes · 62… · 00:00:58\" are clipped inconsistently across rows."
+    }
+  ],
+  "suggestions": [
+    "Reduce the title card to one accent hue and one supporting device; drop the red crosshair or fold the mountain ridgelines into a single quiet texture.",
+    "Vary letter-spacing by role: keep tracking on the small uppercase kicker and role line, and set the large headline and the name tight so the type hierarchy is legible.",
+    "Give the scopes row differentiated emphasis (for example one primary scope at larger size) instead of four identical tiles.",
+    "Surface truncation with a designed ellipsis treatment or shorter metadata tokens so no row ends in a raw clipped number.",
+    "Consider slightly stronger differentiation between the outline toolbar tools and the filled selection tool."
+  ],
+  "summary": "The interface chrome is dense and credible, but the program monitor's title card stacks decorative vector motifs and uniformly tracked uppercase type, which reads as generated ornament rather than deliberate design.",
+  "reviewer": "minimax-m3-opencode"
+}

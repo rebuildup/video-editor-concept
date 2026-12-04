@@ -1,0 +1,26 @@
+{
+  "image": "system",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "整列の甘さ",
+      "area": "Foundations の色見本",
+      "finding": "2つのパレットで最後の色だけが次の段へ折り返し、一列で見比べる流れが途切れる。",
+      "evidence": "「ink / accent / semantic」では info だけが左端の2段目にあり、その段の残りが空いている。「label — footage colors」でも label-8 だけが左端の2段目にある。info の段が右側のパネルを押し下げ、左側では surface と footage colors の間に大きな空きが見える。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "token hierarchy の3列表",
+      "finding": "行ごとに3本に分かれた細い罫線が反復し、同じ高さに並ぶトークンの対応よりも各列の境界が目立つ。",
+      "evidence": "primitives、roles、parts は列間の余白と見出しで区別できるが、各列の全データ行に横罫があり、同じ高さで列間の余白を挟んで途切れる。"
+    }
+  ],
+  "suggestions": [
+    "両パレットの色見本を8列で揃え、各色の名前と値を同じ行で見比べられるようにする。",
+    "階層表の罫線は見出しの下に絞り、行の対応は揃ったベースラインと余白で示す。"
+  ],
+  "summary": "色見本の末尾が2か所で孤立し、パレットの比較と左右の面構成を崩している。階層表では罫線を減らすと、行を横に追いやすくなる。",
+  "reviewer": "codex-cli"
+}

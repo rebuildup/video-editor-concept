@@ -1,0 +1,51 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "キャンバス内タイトル「FIELD NOTES」および上部 kicker「NATURAL SCIENCE DOCUMENTARY」",
+      "finding": "見出し・キャプション類に実効太ゴシックと一律の字間拡張が揃い、階層が weight 差ではなくサイズ差に頼っている。",
+      "evidence": "「FIELD NOTES」は太いゴシックで 2 行ラージ、「NATURAL SCIENCE DOCUMENTARY」「EPISODE 04 — TIMELINE」「EP. 04」はいずれも letter-spacing を広げた極小サイズで、3 段のウェイト差が存在しない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "キャンバス内タイトルブロック（x≈450〜780）",
+      "finding": "選択枠 右端 (x≈783) とヘッダの kicker 行 (x≈740) が揃わず、タイトル群の右境界に optical と mathematical の混同がある。",
+      "evidence": "kicker 「NATURAL SCIENCE DOCUMENTARY」右端は x≈740 付近で終わるが、選択枠右端は x≈783、直下の「EPISODE 04 — TIMELINE」右端は x≈630 と、いずれも揃わない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "状態色と装飾色の混同",
+      "area": "右下ステータスバー「Cache ready」「EC 2 Closed」および Graph パネル内マーカー",
+      "finding": "緑ピル「Cache ready」と青ピル「EC 2 Closed」が同じ形・同じ視覚重量で並置され、意味の異なる 2 系統の青が混在している。",
+      "evidence": "ステータスバー右に緑ドット+「Cache ready」、左に青囲み「EC 2 Closed」ピル。Graph 内では playhead が青、選択キーフレームも青で、事前設定された構成を示す青と進行中の青が区別しにくい。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "左パネル素材リストのサムネイルアイコン（Audio の波形、Comps のレイヤー記号）とツールバーアイコン群",
+      "finding": "素材アイコンの重量・グリフの作り方が 他 UI 要素と揃っておらず、混在したアイコンセットが見える。",
+      "evidence": "Audio ファイルのアイコンは極小の縦線Wave、Audiのプレースホルダは「ProRes – 62… 」というUtility行を小文字で埋め、Comps は白の重なりレイヤー記号で、素材種別アイコンとして同一の視覚文法に揃っていない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "左パネル「Footage」内の metadata 行",
+      "finding": "ファイル名の下に Utility の形式情報（形式・サイズ・長さ）が機械的に並列され、意味のない反復行として見える。",
+      "evidence": "hero_001.mov の下に「QuickTime – 1.8 GB – 00:…」「1920×1080 – 23,976 …」「H.264」、broll 042.mov の下に「ProRes – 62… – 00:00:58」と、同種のUtility文字列が truncating された状態で並置されている。"
+    }
+  ],
+  "suggestions": [
+    "「FIELD NOTES」の kicker /サブタイトル / EP 番号でサイズだけでなくウェイト差（細→中→極太の3段か、あるいは全サイズ1種で字間のみ）を使い分け、幅広字間の均一さを崩す。",
+    "タイトルブロックの右端を、選択枠・kicker・サブタイトルで共通の optical な列に揃え直すか、逆に意図的に flush left へ寄せて右の余白を締める。",
+    "ステータスバーの 2 ピルを(Status pill / System pill と)Chip .Channel を分けるか、「Cache ready」を Cache ready のような点付きの lockup に落として Chip との差異を作る。",
+    "Playback 進行を示す青と選択/Keyframe を示す青を、彩度または明度で分離する。",
+    "素材 meta 行から Utility文字列を減らし、判別に必要な情報（fps/-proxy状態など）だけを残す。",
+    "左パネル icon を単一のグリッドと stroke 幅で描き直し、Audio の波形アイコンも他と同じサイズenciesに揃える。"
+  ],
+  "summary": "機能密度・配色・階層の骨格は良好で明らかな slop はないが、タイトルタイポグラフィの均一な字間拡張、右境界の不揃い、状態色と装飾色の混在が軽微な問題として残る。",
+  "reviewer": "minimax-m3-opencode"
+}

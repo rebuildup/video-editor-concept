@@ -1,0 +1,88 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "ページ全体 (Foundations〜Export の全セクション)",
+      "finding": "ほぼすべてのUI要素が同一の角丸カード + 同一の1px枠 + 同一の余白で平坦に詰められ、区画ごとの視覚階層が失われている。",
+      "evidence": "各セクション内の token表、swatch列、ボタン群、panel群がすべて同じ 8px 角丸・同じ枠線・同じ内側 padding で並び、'重要度の高い情報'と'補助的な情報'の面積差・重量差がほぼゼロ。"
+    },
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "セクション見出し行と各 setting panel",
+      "finding": "見出し行や設定パネルが内容imerammedと無関係な細線で囲まれ、surface と余白による階層付けが放棄されている。",
+      "evidence": "ほぼ全セクションの見出しの右端に区切り線記号があり、Token table / Button spec / Sliders spec の各行が表罫線と枠線二重で囲まれている。"
+    },
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "Foundation section の色 swatch 行、および Foundations 内 swatch grid",
+      "finding": "功能性でない多重の gradient / glow / glass / pill が demonstration として大量に使われ、単色の上に变相の影が二重に重なっている。",
+      "evidence": "Foundation の「sample - component - contrast」列の白系 swatch は box-shadow による多重の soft shadow と内側 highlight を持ち、6色並んだ primary/secondary swatch も各々に発光 Airport な縁取りが付く。"
+    },
+    {
+      "severity": "major",
+      "pattern": "placeholder 感",
+      "area": "Button spec / field specimen / Scene list / Clip row の各行",
+      "finding": "ボタンテクスチャが Utility / Primary / Secondary / Ghost / Destructive のように機械的に列挙され、Clipboard text / Input / Validation の見本も「Sample Lorem ipsum」「HINT TEXT」の如き実データではなく反復ダミー。",
+      "evidence": "Button spec の 5 列すべてに「Utility」「Primary」「Secondary」「Ghost」「Destructive」の同一構造表示が並び、Clipboard や Field list では「Clipboard text」「Sample text」「Auto detect…」が縦に並ぶ。"
+    },
+    {
+      "severity": "major",
+      "pattern": "density の均一さ",
+      "area": "Timeline / Inspector / Audio meters を含む各 operation panel",
+      "finding": "重要度に応じた visual weight の差がなく、事実上すべての行が同じ等 weight の hairlines と 8px 文字で埋まり、scan 導線がない。",
+      "evidence": "Inspector panel の項目群と Audio meters の数値列が同等の細線と小文字で並び、「重要」「補助」の 차이가配olorではなく文字サイズ alleenで表現されている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "全セクション見出しとテーブルヘッダ",
+      "finding": "見出しは全項目で uppercase かつ tracking が広く、font-weight の段階が乏しく、数値/文字列/見出しの階層が文字サイズだけでなく tracking と weight で均質に整えられている。",
+      "evidence": "'FOUNDATIONS' 'GRID TYPE' 'PANEL' 'BUTTON SPEC' 'SWATCH SPEC' 'METER SPEC' 等の見出しが一律に小文字・広い字間，而 'Tool search' や 'Workspace' のような主要見出しも同じ tracking。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Foundation swatch grid と timeline track rows",
+      "finding": "accent 色が意味定義なしに多处分散し、同一の青がselection・primary button・track clip・meter graph のように別の役割で併用されている。",
+      "evidence": "Foundation の swatch 行は青・緑・黄・橙・赤・紫の 12 色brightを等間隔で並べ、timeline の track は黄/橙/青/赤の 4 色を機能表示なしで決定している。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "セクション見出し行と panel 内 2 列フォーム",
+      "finding": "多くの見出し行でタイトルと右端の補助テキスト/リンクの baseline が揃わず、2 列フォームの左ラベルと右 control の垂直位置も僅かにずれている。",
+      "evidence": "'Button spec' 'Swatch spec' 'Meters spec' などの見出しで、左タイトルと右側の小 caps ラベルが数 px オフしており、Form section の Type / Order の行でも control の中心がずれている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "Token table / Button spec / Token controls",
+      "finding": "hover / selected / disabled / empty が区別されておらず、全てが同一の静的な一枚絵として見える。",
+      "evidence": "Button spec の Primary は常に彩度の高い塗りとして表示され、hover / pressed / disabled が並列に示されず、token 表にも state 行や empty state の表現が無い。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Icon spec 行、Inspector / Audio panel の icon 列",
+      "finding": "アイコンの stroke 幅と視覚重量がまちまちで、label との baseline も合っていない。",
+      "evidence": "Icon spec のグリッドで「Search」「Share」「Zoom in」「Chevron right”等で線の太さと枠の大きさが揃っておらず、Audio / Inspector の小さなアイコンは文字サイズに対して重さが違う。"
+    }
+  ],
+  "suggestions": [
+    "セクション間に明確な surface（背景明度）の段階差 bestowed ivity を作り、カード枠を\tosmium placateに減らして階層を surface と余白で作る",
+    "Foundation の swatch は「色だけ」を見せ、shadow / glow / gradient は別の「surface / elevation」セクションに分離して装飾の数を<>削減する",
+    "Button spec Instead は 5 列の並列テーブルではなく、実使用点数（primary 1、ghost 2 等）を指示した usage を添える",
+    "token table に state 列（default / hover / active / disabled / focus）を加え、静的1 state を終わらせる",
+    "見出しの tracking を段階付けし、section 見出しのみ uppercase を残して component ラベルは通常の sentence case に戻す",
+    "timeline の track 色を「機能を示す色」ではなく「clip type の凡例」がある状態で使用する",
+    "accent を 1 色（selection/primary 専用）に絞り、meter graph や clip はデータ系列の凡例付き；二是次色相へ分離する",
+    "swatch 群と数値群の間隔を等間隔で終わらせず、重要度に応じて余白を変える"
+  ],
+  "summary": "情報設計は高密度で整理されているが、全要素が同一の角丸カード・hairline 枠・同一 weight で平坦に詰められ、swatch/ボタン見本/フォームが実データなしに機械的に反復されるため、AI 生成的な均一さとダミー感が支配的。",
+  "reviewer": "minimax-m3-opencode"
+}

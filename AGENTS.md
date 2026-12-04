@@ -43,6 +43,7 @@ bunx skills experimental_install --frozen-lockfile
 | 上流の視覚設計基盤 | `.agents/skills/design-discipline/SKILL.md` | **2D 視覚成果物・UI を新規設計または大きく再構成する前に必ず読む** |
 | 視覚方向・brief | `.agents/skills/design-intent/SKILL.md` | 視覚方向が未確定、または `DESIGN-BRIEF.md` を維持する時 |
 | 構図監査 | `.agents/skills/composition-review/SKILL.md` | 完成した画面・ページ全体の構図を原則と照らして監査する時 |
+| AI Slop 評価 | `.agents/skills/ui-slop-review/SKILL.md` | rendered 画像を独立評価して造形の失敗を抽出・正本化・改善する時。契約適合を完了根拠にしない |
 | motion 設計 | `.agents/skills/motion-system/SKILL.md` | animation / motion graphics を設計・実装・改善する時 |
 | Web 標準 | `.agents/skills/modern-web-guidance/SKILL.md` | HTML/CSS/DOM/client-side JS の mockup を書く・直す時 |
 | 品質 gate | `.agents/skills/quality-gate/SKILL.md` | 検証 level・gate・CI を設計・実行・更新する時 |

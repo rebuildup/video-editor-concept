@@ -1,0 +1,41 @@
+{
+  "image": "app-animate",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Graph editor toolbar",
+      "finding": "Individually outlined controls make the toolbar read as a row of separate chips and weaken the grouping between related controls.",
+      "evidence": "At the right end of the graph toolbar, the zoom, frame, and key icons and the Options, Properties, and Auto-Zoom labels each sit inside a separate rounded outline."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Graph editor property list",
+      "finding": "The property markers lack a shared alignment that would make the channels easy to scan.",
+      "evidence": "Scale, Position X, Position Y, and Opacity each have a colored square immediately before the label. The right-aligned text puts the Scale, Position, and Opacity markers at three different horizontal positions."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Graph editor readout",
+      "finding": "Muted text makes the active curve's numerical readouts easy to miss.",
+      "evidence": "The toolbar's 126% readout and the playhead tooltip's Scale 110% use small gray type. In the tooltip, the adjacent timecode is noticeably brighter than the scale value."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Project panel footage thumbnails",
+      "finding": "The thumbnails look like variations of one stock illustration, which weakens their value as visual identifiers for distinct clips.",
+      "evidence": "The hero, interview, and B-roll rows all show a glowing point above layered angular silhouettes, with warm, purple, and green tints respectively."
+    }
+  ],
+  "suggestions": [
+    "Group adjacent graph controls on shared surfaces and reserve stronger outlines for active tools.",
+    "Give channel markers their own aligned column and increase the contrast of the active scale readouts.",
+    "Use distinct stills for the interview and B-roll thumbnails while retaining the illustrated landscape in the composition preview."
+  ],
+  "summary": "The canvas and selected scale curve establish a clear focal hierarchy. The visible craft issues are localized to graph controls and readouts, property alignment, and repetitive footage thumbnails.",
+  "reviewer": "codex-cli"
+}

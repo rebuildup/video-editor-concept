@@ -1,0 +1,42 @@
+{
+  "image": "app-finish",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Composition preview / lower-third block (canvas, lower-left)",
+      "finding": "Eyebrow labels use wide uppercase tracking while the rest of the canvas typography sits at normal tracking, so the letter-spacing convention appears decorative rather than systematic.",
+      "evidence": "\"NATURAL SCIENCE DOCUMENTARY\" and \"EPISODE 04 — TIMELINE\" are set in spaced uppercase small caps, while \"FIELD NOTES\" and \"Dr. Amara Reyes\" use tight, normal tracking at much larger sizes."
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "Composition preview (canvas, upper-right and mid-right)",
+      "finding": "A single hollow orange circle floats over the artwork as a pure decoration with no diegetic or functional meaning.",
+      "evidence": "An outlined orange ring with a center dot sits at roughly x=945,y=410 over the mountain artwork, matching no other element's visual language."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Render Queue panel (right, top)",
+      "finding": "Status dots in the queue list use four different hues (green, amber, blue, orange) with no apparent semantic distinction from each other.",
+      "evidence": "Row indicators are green for Done, amber for Queued, blue for the rendering item, and orange for Lower_Third, so hue carries no consistent status meaning."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Project panel asset rows (left, hero_001.mov / interview_a.mov / broll_042.mov)",
+      "finding": "Secondary metadata lines are right-truncated inconsistently, producing ragged, non-aligned text ends between rows.",
+      "evidence": "\"QuickTime · 1.8 GB · 00:…\" ends mid-glyph while the row below shows \"QuickTime · 18:42\" and the third \"ProRes · 62… · 00:00:58\", with differing truncation points per row."
+    }
+  ],
+  "suggestions": [
+    "Give the orange ring a purpose (cursor/selection indicator, annotation marker) or remove it, since a lone decorative circle reads as leftover filler.",
+    "Reduce uppercase tracking to one level within the canvas typography, or apply consistent wide tracking to the secondary caption lines so the convention reads as a system.",
+    "Reduce the render-queue status dots to a semantic set (idle/running/done) so colour stops being decorative.",
+    "Give the project panel metadata column a fixed width with a uniform ellipsis so every row truncates at the same x position."
+  ],
+  "summary": "The mockup is visually disciplined and professional with a coherent editorial palette and functional density; only minor decorative and consistency nits remain, so no changes are required.",
+  "reviewer": "minimax-m3-opencode"
+}

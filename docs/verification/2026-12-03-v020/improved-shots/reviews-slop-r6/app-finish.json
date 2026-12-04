@@ -1,0 +1,50 @@
+{
+  "image": "app-finish",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "program viewer canvas — title card typography",
+      "finding": "Tracked-out uppercase eyebrow and the small-caps metadata lines (EP. 04, NATURAL SCIENCE DOCUMENTARY) give the title card the generic letter-spaced-caps look shared by countless generated title templates.",
+      "evidence": "\"N A T U R A L  S C I E N C E  D O C U M E N T A R Y\" and \"E P . 0 4\" are both spaced-out uppercase with wide tracking, and the same treatment recurs on \"EPISODE 04 — TIDELINE\"."
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "program viewer canvas — title card and lower-third",
+      "finding": "The viewer leans on the usual decorative title-card kit: a horizontal hairline accent bar above the headline and a vertical accent bar left of the name, both used purely as ornaments.",
+      "evidence": "A short white rule sits above \"NATURAL SCIENCE DOCUMENTARY\" at upper-left, and a vertical white bar precedes \"Dr. Amara Reyes\" at lower-left, with no informational role attached to either."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "project panel — asset rows",
+      "finding": "Media metadata in the project panel is not aligned to a shared column, so duration and file-type labels sit at ragged horizontal positions row to row.",
+      "evidence": "Rows show \"00:…\", \"QuickTime · 1.8 GB · 00:…\", \"1920×1080 · 23.976 · H.264\" with the trailing values wrapping to different lengths and different indentation from row to row."
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "right panel — render queue and output module",
+      "finding": "Render-queue rows and the Output Module label/value list use identical weight and spacing, so the actively rendering item and the finished item read with the same visual emphasis except for a thin progress bar.",
+      "evidence": "\"Title.Sequence — Done\", \"Lower_Third — Queued\" and the highlighted \"Social_Cut — Rendering 65%\" rows are separated only by a 1px divider and a blue selection tint on the active row."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "top toolbar and panel headers",
+      "finding": "Toolbar glyphs mix noticeably different optical weights and sizes, and the selected-state tabs use a filled pill in a way that reads inconsistently with the flat panel language.",
+      "evidence": "In the top-left icon row, some glyphs are thin 1px strokes while the selected \"Finish\" tab is a solid filled rounded pill, and the hamburger/panel icons at the right of the Scopes header differ in size from the toolbar icons."
+    }
+  ],
+  "suggestions": [
+    "Reduce the tracking on the small uppercase metadata lines so the tracked-out look is reserved for the single headline moment rather than applied to every secondary line.",
+    "Give the accent bars a functional tie (e.g. aligning them to the eyebrow text or naming them as speaker-type markers) or drop them and let the type alone carry the title card.",
+    "Introduce shared columns or baseline grid for the project-panel metadata so duration/size values align vertically across asset types.",
+    "Increase contrast in hierarchy inside the render queue — e.g. dim the completed row's text relative to the active one — so scanning order matches operational importance.",
+    "Normalize toolbar icon stroke width and optical size, and reconsider the filled pill for the active tab in favour of an underline or inset marker consistent with the rest of the dark chrome."
+  ],
+  "summary": "A dense, well-organized professional editing UI with coherent dark chrome, believable scope data and a convincing title card; the only slop is a light layer of generic tracked-out caps, ornamental accent rules and minor alignment/stroke inconsistencies, so the image is approvable.",
+  "reviewer": "minimax-m3-opencode"
+}

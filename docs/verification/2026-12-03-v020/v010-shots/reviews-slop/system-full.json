@@ -1,0 +1,48 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "Foundations and general primitives",
+      "finding": "Repeated outer outlines give simple specimens the same visual treatment as panels and create several layers of framing around small controls.",
+      "evidence": "The icon inventory and spacing samples sit inside full rounded outlines. The input group adds another rounded outline around five individually bordered fields, and the dialog example adds a specimen frame around the dialog's own frame."
+    },
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "Composite components and video-production panels",
+      "finding": "Equal-height cards give sparse and dense examples the same footprint, making the section harder to scan.",
+      "evidence": "Gaussian Blur has one property row and fills a card as tall as the adjacent Transform specimen with its many rows. Render Queue extends to the bottom of the four-chart Scopes panel, leaving a long gap between its Audio setting and footer."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Foundations captions and graph-editor scales",
+      "finding": "Dim gray text weakens labels that readers need to interpret the specimens.",
+      "evidence": "The spacing values fade against the dark surface beneath the bright blue bars. In Graph Editor, the axis units and tick values recede much more than the blue curve they explain."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Menus specimen, toolbar Aids",
+      "finding": "The Aids dropdown straddles two specimen columns, weakening its visual connection to its trigger.",
+      "evidence": "The Aids button sits at the left edge of the fourth column, while most of the open menu extends left into the third column beside the Position menu."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "Scopes, Waveform and RGB Parade",
+      "finding": "The scope traces look like generic line-chart examples and give the panel the feel of a placeholder.",
+      "evidence": "The luma waveform consists of two thin, smooth undulating lines, and each RGB Parade channel is drawn as a single clean curve with rounded peaks."
+    }
+  ],
+  "suggestions": [
+    "Group foundations and small controls with captions and spacing. Reserve outer outlines for specimens that need a visible surface boundary.",
+    "Let Gaussian Blur and Render Queue follow their content height, and give Scopes a layout sized for its plots.",
+    "Increase the contrast of scale values and axis labels, align the Aids dropdown to its trigger, and use scope imagery with visible signal density."
+  ],
+  "summary": "The dense workspace reads as a professional editing tool. The catalog around it relies heavily on repeated outlines and equal-height cards, which flatten the hierarchy and make individual examples harder to scan.",
+  "reviewer": "codex-cli"
+}

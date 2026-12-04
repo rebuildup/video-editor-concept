@@ -1,0 +1,65 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "画面全体 (Component Catalog 全体構成)",
+      "finding": "ほぼ全コンポーネントが同寸・同角丸のダークカードに等分割して詰められ、視覚階層が失われている",
+      "evidence": "FILE BROWSER / ATTRIBUTES / COLLECTIONS / TOOLBAR / GRAPH / MEDIA POOL 等，面积の異なる情報塊が全て 1px 枠の同一トーンの角丸パネルで並置され， SECTION 見出しによる強弱の階層が見られない"
+    },
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "属性セクション (FILE INFO / EFFECTS / TRANSFORM / COMPOSITE 等)",
+      "finding": "意味のある区切りであるべき属性グループが全て同種の四辺 hairline 枠で囲まれ，境界 spaghetti になっている",
+      "evidence": "FILE INFO 内，Camera / Duration / Timecode / File format / Codec の各行が独立した 1px 枠ボックスで区切られ，Groups / Tag / Marker / Note の各テーブルも罫線格子状"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "UI palette swatch 列および GLOBAL THEMES カード群",
+      "finding": "装飾用途の同时也 Semantic 用途のカラーチップが同一視認重みで並ぶため，状態色と装飾色が混同される",
+      "evidence": "PALETTE セクションの 2 行約 30 個の無意味な色 chips と，THEMES セクションの青紫/緑/橙/赤スウォッチがすべて同サイズ同彩度で並置され，どちらも「推奨色」を意味(Task/I/O の緑青)に見せる也对比が同等"
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "Icon grid (APP SHELL / MEDIA ICONS)",
+      "finding": "アイコン群の視覚重量とグリッド寸法が均一で，selection 状態も描画質も単一に見えない",
+      "evidence": "MEDIA ICONS の 2 行 × 多数列のアイコンが全て同じ stroke幅・同じ bounding box で並ぶため，カテゴリ差が失われ，全部が「同じ大きさの印」に見える"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "WORKSPACE アプリ画面 (下部Approximately 1/4)",
+      "finding": "ツールバー/パネルの見出しが全 Capitals + wide letter-spacing で統一され，階層差别が字面ではなくケースで代替されている",
+      "evidence": "左 media list の「Media」「Library」「Markers」、右 inspector の「Inspector」「Timecode」「Sizing」「Transform」「Composite」の各ラベルが同一の tracked-out uppercase treatmentreceiving され，重要度差がcaps でしか示されていない"
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "EXPORT / RENDER および SETTINGS ダイアログ群",
+      "finding": "ダイアログ群とチャート群が全て resting state で描画され，focus/hover/disabled/empty の提示が一切ない",
+      "evidence": "EXPORT ダイアログ，Caption dialog，SETTINGS の color picker，audio curves が全て同じ static トーンで，選択中の項目やEditable な要素の指示が視覚的に読めない"
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "RESEARCH PANEL (下部右、Waveform / Loudness エリア)",
+      "finding": "重要度无关な複数の metrics が同 weight で縦積みにされ，スキャン導線がない",
+      "evidence": "Meter / Peak / RMS / Loudness の各行，および peak green / rms yellow / crest orange の 3 系列ELECT meter が同サイズ・同明度で横一列に並び，何|TYPICALに重要かが読み取れない"
+    }
+  ],
+  "suggestions": [
+    "属性グループは「枠で囲む」のではなく，面 tone 差 + 行間余白 + 小見出しの 3 段構成で区切り，全体の区切り線数を 1/3 以下に削減する",
+    "FILTERS / GLOBAL THEMES / PALETTE の色チップは「和应用色（意味あり）」と「素材パレット（装飾）」を分離し，前者を 1段目のみ秩序よく整列させる",
+    "Level / Size / Capacity / View などのラベル階層の大小を typography の weight と size で作り，uppercase 表記を UI 全体でなくシリーズ見出しに限定する",
+    "WORKSPACE 画面では inspector の fold 状態，media clip の selected state，transport の active state を明示し，一 state's 画像ではなく界面として見せる",
+    "Ruler の tick を major / minor の 2 段で濃度差と長さ差のある表現にし，白 space 内の等間隔な点列が格子に見える 부분을減らす",
+    "EXPORT / SETTINGS 系ダイアログの主要アクション（Primary button）と無効項目を視覚に載せ，副次 dialog 群の重複感を減らす"
+  ],
+  "summary": "機能情報量と密度は十分だが，全 card 等分・hairline 枠滥用・caps 見出し・多色チップにより階層と状態設計が flattening しており，「使う道具」ではなく「整列した部品表」に見えるため再設計を要する。",
+  "reviewer": "minimax-m3-opencode"
+}

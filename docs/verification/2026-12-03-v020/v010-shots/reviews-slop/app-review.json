@@ -1,0 +1,41 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "placeholder 感",
+      "area": "Project panel, Footage thumbnails",
+      "finding": "The three source thumbnails repeat the same visual motif closely enough that they provide little help distinguishing the clips at a glance.",
+      "evidence": "hero_001.mov, interview_a.mov, and broll_042.mov each show a bright spot above angular mountain silhouettes. The most apparent difference at thumbnail size is the warm, violet, or green tint."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Timeline, column headers and layer controls",
+      "finding": "Low-contrast ink makes the dense control columns harder to scan.",
+      "evidence": "The Switches and Transform headers are small and muted, and several glyphs under Transform nearly disappear against the dark rows. The same columns become much easier to pick out where the selected Title row uses blue."
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "Timeline, Titles_Seq bar",
+      "finding": "The heavy gradient makes this bar visually inconsistent with neighboring bars and obscures its label.",
+      "evidence": "The Titles_Seq bar fades from a bright olive top edge into a near-black lower half around its label. The adjacent Mask_Path bar has a much more even fill."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Review inspector, timecode columns",
+      "finding": "The two stacked timecode lists end on different right edges, breaking the scan line between them.",
+      "evidence": "The HOOK, BEAT, and OUT timecodes sit close to the panel edge. The In, Out, and Duration timecodes immediately below end visibly farther left."
+    }
+  ],
+  "suggestions": [
+    "Give each footage thumbnail a distinct subject or framing that reads at its displayed size.",
+    "Increase the contrast of the timeline column headers and available controls while keeping secondary states subdued.",
+    "Use a more even fill on Titles_Seq and align both Review timecode groups to a shared right inset."
+  ],
+  "summary": "The preview anchors the dense workspace. Repeated footage imagery is the strongest source of placeholder feel, while muted timeline controls and inconsistent finish in the lower panels weaken scanability.",
+  "reviewer": "codex-cli"
+}

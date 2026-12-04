@@ -1,0 +1,41 @@
+{
+  "image": "app-finish",
+  "verdict": "approve",
+  "slop_findings": [
+    {
+      "severity": "minor",
+      "pattern": "均一 grid / カード化",
+      "area": "下部 SCOPES パネル（Vectorscope / Waveform / RGB Parade / Histogram）",
+      "finding": "4つのスコープが同一幅の等分カードに横一列で詰められ、均可視 IMPORTANT差が失われている。",
+      "evidence": "4つのグラフ領域が等幅・等余白で並び、どれも同量の枠線と凡例配置で視覚重量が同一になっている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "Program パネル下部の comp / media リスト（Footage / Audio / Comps）",
+      "finding": "ラベルとタイムコードが全行同じ weight・同じ字サイズで、階層.microsoft でなく一律に並置される。",
+      "evidence": "`hero_001.mov`、`ambient_loop.mp3`、`Title_Sequence` 等の名称行がすべて同一サイズ・同一)で、タイムコードも同じトーンの等幅小文字で並ぶ。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "左 Program リストと下部ステータスバー",
+      "finding": "accent（黄・緑・青・赤）が状態表示と装飾的に混在し、何が何を示すのか読めない。",
+      "evidence": "Footage の三本に黄色／緑の縦バーが付く一方、Comps にも無意味な黄バーがあり、下部バーの `EC 2 Closed` は青枠、`Cache ready` は緑点と、同一画面内で色意味が一定しない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "左 Program プレビュー領域（hero_001.mov サムネイルとメタ情報行）",
+      "finding": "プレビュー列の左端が折り返し行（`H.264`）のインデントで僅かにずれており、基準線が揺れている。",
+      "evidence": "`1920×1080` / `23,976` / `H.264` の3行目が上の2行より内側に寄っている。"
+    }
+  ],
+  "suggestions": [
+    "4つのスコープのうち Waveform を基準幅として他の可変幅にするか、選択中の1つを大型表示し他を小さく退避させると 情報重要度 hierarchy が生まれる。",
+    "Comps 一覧の無意味な黄色縦バーを廃止し、選択中 comp のみを色付ける状態に絞る。",
+    "左パネルのタイムコードを等幅・同トーンで揃えるか、hover 時のみ表示する仕様にすると行間の強弱が生まれる。"
+  ],
+  "summary": "ENCIAの道具としての情報設計と密度は高水準で、明確な Blocker 的な Slop はないが、スコープ列の均一カード化とリスト行の等 weight／色意味の散在に改善余地がある。",
+  "reviewer": "minimax-m3-opencode"
+}

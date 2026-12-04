@@ -1,0 +1,33 @@
+{
+  "image": "app-review",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "Timeline ruler and layer bars",
+      "finding": "Repeated outlines give ruler labels and layer-name tags nearly the same visual emphasis as clip boundaries. This makes it harder to scan the starts and ends of clips.",
+      "evidence": "The ruler timecodes sit in dark rectangular boxes, and the Grade, Vignette, Title, Lower Third, Map Route, and Mask_Path bars each place a dark name tag inside an already outlined bar."
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "Timeline, Titles_Seq row",
+      "finding": "The bright upper edge gives the Titles_Seq bar a raised appearance and draws attention away from its keyframes.",
+      "evidence": "The olive bar fades sharply from a bright top edge to a dark base, while the nearby Title, Lower Third, and Map Route bars have comparatively even fills."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Timeline footer",
+      "finding": "The work-area range and duration recede into the footer because the small numerals have weak contrast against the panel.",
+      "evidence": "The Work Area range beneath the tracks and the Duration readout at the far right use visibly dimmer gray than the transport labels and the current timecode."
+    }
+  ],
+  "suggestions": [
+    "Keep the clip boundaries and selected-layer outline. Set the ruler timecodes and clip names directly on their existing surfaces.",
+    "Use a flatter fill for Titles_Seq and give the work-area and duration readouts a slightly brighter text color."
+  ],
+  "summary": "The composition preview is a clear focal point and the selected layer is easy to identify. The timeline needs a stronger hierarchy so clip boundaries, keyframes, and timing readouts are easier to scan.",
+  "reviewer": "codex-cli"
+}

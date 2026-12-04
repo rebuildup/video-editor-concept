@@ -1,0 +1,64 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "タイムラインのレイヤー(clip)行 area",
+      "finding": "各レイヤーのクリップが同一の角丸長方形で同一高さ・同一パディングで並ぶため、視覚階層が平坦でプリミティブの反復に見える",
+      "evidence": "Grade / Vignette / TitleRig / Title / Lower Third / Map Route / Mask Path / Titles_Seq / hero_001 の9行すべてが同型の角丸バーで、Title以外は色相だけが違う無関係な色相群(pink / teal / purple / olive / maroon)になっている"
+    },
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "タイムラインの clip 名ラベルとキーフレームマーカー",
+      "finding": "クリップ名ラベルとキーフレームマーカーに発光omatteのような彩度の高い色が使われ、情報機能ではなく装飾としての色になっている",
+      "evidence": "clip 内 라ベル ‘Title’ ‘Map Route’ ‘Mask Path’ ‘Titles_Seq’ ‘hero_001’ が彩度の高い背景チップで抜き出され、菱形マーカー (Title に7個、hero_001 に多数) がシアン / ピンク / イエロー / ブルーとランダムに散らばってotal 4色を越えている"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "中央プレビューのタイトル ‘FIELD NOTES’ と ‘EPISODE 04 — TIDELINE’",
+      "finding": "主要見出しとサブ見出しがともに tracking 広めの uppercase で、hierarchical difference は size のみに依存し weight 差・ case 差がない",
+      "evidence": "‘NATURAL SCIENCE DOCUMENTARY’ ‘FIELD NOTES’ ‘EPISODE 04 — TIDELINE’ ‘MARINE BIOLOGIST · PACIFIC COAST’ がすべて大文字・equal letter-spacing で配置され、階層が文字サイズ1変数だけに依存している"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "Effect Controls パネルと Timeline 行眼的",
+      "finding": "ハイライト(選択)色・装飾色・状態色が同一視認性地散らばり、‘何が何色か’ の規則が読めない",
+      "evidence": "Effect Controls の ‘Text — Title’ 見出しと ‘Fill #E8E9EC’ スワッチは白系 반면、timeline の選択行 Title は青系背景、Vignette は黄色系バーかつ他の行とは別色の罫線で、最後の ‘Titles_Seq’ は黄緑、Selectionバーは薄い黄 — 選択/装飾/恰幅の用途が色Facetで分離されていない"
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "中央プレビューの ‘Dr. Amara Reyes’ ロwer-third ブロックと ‘EP. 04’ マーク",
+      "finding": "lower-third の左罫線＋テキストの垂直位置がプレビューフレーム下端に対して窮屈で、タイトル文字列のベースラインが ‘FIELD NOTES’ の行 rhythm と揃っていない",
+      "evidence": "‘Dr. Amara Reyes / MARINE BIOLOGIST · PACIFIC COAST’ は y≈420-435 でフレーム下端(y≈483)まで大きな空きがあり、‘EP. 04’ 右上は title box の右端(x≈1065)より外側で、内側の右端と揃っていない"
+    },
+    {
+      "severity": "minor",
+      "pattern": "density の均一さ",
+      "area": "左側 Projectパネルとタイムライン左の layer control 列",
+      "finding": "ほぼ全行が同一点数・同一視認重量の小さなアイコン列を持ち、重要度差の扫描導線が作られない",
+      "evidence": "各 layer 行の eye / lock / speaker / gear / 移動 / マーク / 复制アイコンが全て同じ薄い灰色 12px 前後 size で並び、選択行(Title)のみ青变为する以外、意味差が icon 側に体现されていない"
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "左側 Project パネルの Footage / Audio リスト",
+      "finding": "素材名とメタデータが総称 Kristall「生きたダミー」 COLORのみで、固有性がなく generated-looking なデータに見える",
+      "evidence": "‘hero_001.mov’ ‘interview_a.mov’ ‘broll_042.mov’ ‘ambient_loop.mp3’ が 4件だけ並び、thumbnail は全て同一の紫/紺の山.;\n"
+    }
+  ],
+  "suggestions": [
+    "clip 名ラベルを chip 背景・発光ではなくtypography の階層(小・regular・muted ink)で示し、色は layer 種別の意味(映像/音声/図形/文字)だけに割り当てる",
+    "キーフレaismaker の色数を1 (シアン) + selection color に絞り、位置と形状で意味を区別する",
+    "中央プレビューの lower-third はタイトル block と左罫線を共有した grid に載せ、baseline を揃える",
+    "layer control の icon 群は hover/active 状態を定義し、無効(lock 中など)は減光させる",
+    "Project パネルの素材に固有の color 分布を持たせ、同一 placeholder の山 repeated を避ける"
+  ],
+  "summary": "情報設計と密度は良好だが、timeline 側の同一型 clip カードと彩度の高い装飾色 (マーカー / ラベルチップ / 行ごとの色相) が slop _Air を_noise として強く作り、形の情報設計が色股份的彩色で上書きされているため request-changes。",
+  "reviewer": "minimax-m3-opencode"
+}

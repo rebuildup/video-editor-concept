@@ -1,0 +1,71 @@
+{
+  "image": "app-composite",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "装飾のための装飾",
+      "area": "composition viewer center-right (crosshair / circle element)",
+      "finding": "A red crosshair-and-circle motif sits on the beige canvas with no visible functional or compositional relationship to the title lockup, reading as randomly placed decoration.",
+      "evidence": "Red circle with horizontal and vertical tick lines floating at roughly the upper-right third of the beige program frame, far from the 'FIELD NOTES' title and the 'EP.04' marker, in the only saturated red on screen."
+    },
+    {
+      "severity": "major",
+      "pattern": "typography の AI 臭",
+      "area": "composition viewer — 'FIELD NOTES' headline and 'NATURAL SCIENCE DOCUMENTARY' eyebrow",
+      "finding": "The headline uses a geometric sans set in massive, uniformly tight weight with no optical hierarchy against the small letter-spaced uppercase eyebrow, a generic AI-mockup title-card convention.",
+      "evidence": "'FIELD NOTES' occupies ~60% of the frame in heavy black caps; the eyebrow 'NATURAL SCIENCE DOCUMENTARY' above it is wide-tracked uppercase at ~9px, and 'EPISODE 04 — TIDELINE' below repeats the same wide-tracked uppercase treatment with no contrast in structure."
+    },
+    {
+      "severity": "major",
+      "pattern": "uniform grid / カード化",
+      "area": "right panel 'EFFECT CONTROLS'",
+      "finding": "Every control group is flattened into identical bordered rows with the same label-value rhythm, so TRANSFORM values, dividers, and section headers all read at one visual weight.",
+      "evidence": "'Anchor Point / Position / Scale / Rotation / Opacity / Parent' each sit in a uniform row with a hairline bottom border, and 'MASKS' and 'EFFECTS' are empty collapsed rows with the same hairline treatment as populated rows, despite being much lower importance."
+    },
+    {
+      "severity": "major",
+      "pattern": "density の均一さ",
+      "area": "timeline layer list (Grade, Vignette, TitleRig, Title, Lower Third, Map Route, Mask Path, Titles.Seq, hero_001)",
+      "finding": "All nine layer rows carry an identical run of ~10 small control icons at the same visual weight, giving no scan path for which layers are meaningful or active.",
+      "evidence": "Each row repeats eye, lock, padlock, target, gear, move, fit, and info glyphs at identical size and stroke weight; the currently selected 'Title' row is distinguished only by a faint blue outline."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "timeline layer rows and panel separators",
+      "finding": "Hairline rules bracket nearly every layer row and section, using borders where indentation, surface tone, or row height would group better.",
+      "evidence": "Horizontal 1px lines run under each of the nine layer names, and additional hairlines separate the Transform values block from the Source Text block in the right panel."
+    },
+    {
+      "severity": "minor",
+      "pattern": "icon/label の不統一",
+      "area": "timeline layer row icon strips and the right panel 'Position' row",
+      "finding": "Icon stroke weights and optical sizes vary across the repeated control strips, and the Position row's chain link icon is noticeably heavier and lower than its label baseline.",
+      "evidence": "The 'Position' row shows a bold blue chain glyph at the far right, larger and vertically dropped relative to the 'X 960 Y 540' numerals next to it, while neighboring rows use thin diamond and lock outlines."
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "timeline clip blocks (Title, Lower Third, Map Route, Mask Path, Titles.Seq)",
+      "finding": "Five different muted pastel clip colors are used with no discernible semantic mapping, and the brown 'Vignette' bar uses a different family again, so color carries no information.",
+      "evidence": "Title is slate-blue, Lower Third is dusty red, Map Route is sage, Mask Path is muted violet, Titles.Seq is olive-gold, and Vignette is a dark tan bar — none correspond to a state or layer type."
+    },
+    {
+      "severity": "minor",
+      "pattern": "placeholder 感",
+      "area": "left PROJECT panel media bin",
+      "finding": "Thumbnail content is generic generated-looking placeholder imagery and the list contains truncated, low-information rows.",
+      "evidence": "The 'hero_001.mov' thumbnail is a flat wavy-line squiggle on beige, 'broll_042.mov' shows a dark indistinct blob, and metadata strings break mid-token as 'QuickTime ... 00:…', 'ProRes ... 62…'."
+    }
+  ],
+  "suggestions": [
+    "Replace the red crosshair circle with either nothing or a functional element (anchor-point readout, safe-area guide) that connects to the selected title layer.",
+    "Differentiate the composition's text hierarchy with a contrasting typeface for 'FIELD NOTES' (for example a serif or condensed grotesk) so the title card does not read as a default geometric-sans mockup.",
+    "Give the Effect Controls panel real hierarchy: group values under collapsible labeled sub-sections and drop hairline borders in favor of spacing and a single tone shift per group.",
+    "Reduce the timeline layer-row icon set to the few controls that actually matter and render inactive ones dimmer, so the selected and animated rows read first.",
+    "Map clip colors to layer type or role (image, video, adjustment, graphic) instead of one pastel per row."
+  ],
+  "summary": "The composite shows a competent, information-dense editor UI, but the beige title card leans on generic headline typography and a purposeless red ornament, while the right panel and timeline flatten everything into uniform bordered rows and uniform-weight icons.",
+  "reviewer": "minimax-m3-opencode"
+}

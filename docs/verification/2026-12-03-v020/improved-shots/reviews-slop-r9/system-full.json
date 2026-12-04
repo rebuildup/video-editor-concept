@@ -1,0 +1,64 @@
+{
+  "image": "system-full",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "均一 grid / カード化",
+      "area": "全体 (foundations / controls / panels セクション全体)",
+      "finding": "ほぼ全ての部品が同一の角丸・同一，表面の暗色カードに等間隔で詰められ，画面がフラットなカード行列に分解され上位の視覚階層が失われている。",
+      "evidence": "各セクションが同じ幅・同じ内側余白・同じ角丸のカード枠の反復で，各ブロックの重みがほぼ等しく，右列の余白も均一なグリッド Affected になっている。"
+    },
+    {
+      "severity": "major",
+      "pattern": "hairline box の乱用",
+      "area": "背景色 swatch 行・状態 preview 行・icon grid・テーブル行 (foundations 内)",
+      "finding": "グループ化の代わりに 1px の枠線で面と面を区切っており，特に swatch 群と icon 群が同じ罫線盒子に等分되어内容が平坦に並んでいる。",
+      "evidence": "color / spacing / typography の preview 行すべてに等間隔の 1px 罫線と角丸枠が引かれ，その中に同種のリ Pv のみが並ぶ構造になっている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "typography の AI 臭",
+      "area": "各セクション見出し (Foundations / Controls / Fonts / Audio / Comfy / Workflow)",
+      "finding": "見出しが全て同一の字間・同一サイズ・同一 weight で小 caps 風『Font scale』『Icon style』の上付き小見出しが機械的に反復され，階層ではなく等間隔のラベル行になっている。",
+      "evidence": "セクション見出しの左右位置・字間・大きさがほぼ同一で，その下に同じ Templates の小見出しが等間隔で続き，文字情報量の差ではなく配置だけが階層を担っている。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "装飾のための装飾",
+      "area": "preview 背景・badge・小型 graph のカード (audio 解析・timeline preview 周辺)",
+      "finding": "意味を持たない淡いグラデーション背景やぼかし，发光系の badge が複数箇所で(content ではない)装飾として使い回され，黄色／青の accent が機能表示と装飾で混在している。",
+      "evidence": "各 preview カードに微妙な radial グラデーションが乗り，小さな黄色いハイライト badge がボタンの真上に。後付けの glow 스럽게見える。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "color の無自覚さ",
+      "area": "swatch 列 (foundations の Color / Surface)",
+      "finding": "多色の accent swatch が並置され，状態色(緑・赤)と装飾色(紫・水色・ピンク)が同一の chip 扱いで，判断根拠を持たない色群になっている。",
+      "evidence": "赤・緑・青・紫・ピンク等 10 種前後の chip が等間隔・等サイズで並び，「Surface / Accent / State」の区別が視覚的に示されていない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "state の未設計",
+      "area": "timeline / transport / audio 各ミ DUI",
+      "finding": "selected・hover・disabled・empty の区別がほぼ見受けられず，Mu Control の M Solo arm の表示が単一eses のみで静的状态しかない。",
+      "evidence": "タイムラインのトラック行とトリイPlayback ボタンはすべて同一の明度で，選択中トラックや無効ボタンの階調差が確認できない。"
+    },
+    {
+      "severity": "minor",
+      "pattern": "密度の均一さ",
+      "area": "foundations の icon grid と audio 解析テーブル",
+      "finding": "重要度の低い icon 群や解析数値の行が 主要な凡例・注意書きと同じ visual weight を持ち，スキャン導線になる強調がteg無くなる。",
+      "evidence": "36 個の icon が均一グリッドで並び，その脇の有効値一覧も同じ淡い ink で記載される。"
+    }
+  ],
+  "suggestions": [
+    "カード表面・罫線・余白の 3 段で階層を作り，同種カードが 2 段以上連続するブロックは面 (surface) を単位にまとめ直す。",
+    "foundations の色面・icon 面は「swatch grid / icon sheet」として独立した.Token 観chand にし，应用 rule は実画面の中で見せる。",
+    "timel イン must の A と B や 選択中 Clip の高さで，强弱差をつけると，同じ card 群でも情報 hierarchy が見える。",
+    "装飾グラデーションを排し，预想 preview には実データ由来の造形だけを使う。",
+    "M/Solo などの状態表示は disabled / selected で ink の強さを変えるだけで，色数を増やさない。"
+  ],
+  "summary": "機能量と情報密度は高いが，全域で同一カード・同一罫線・同一タイポの平坦な繰り返しになり，視覚階層と状態表現_missing なため再設計が望まれる。",
+  "reviewer": "minimax-m3-opencode"
+}

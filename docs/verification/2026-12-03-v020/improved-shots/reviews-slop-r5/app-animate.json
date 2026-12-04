@@ -1,0 +1,34 @@
+{
+  "image": "app-animate",
+  "verdict": "request-changes",
+  "slop_findings": [
+    {
+      "severity": "major",
+      "pattern": "color の無自覚さ",
+      "area": "Graph editor axes and property list",
+      "finding": "The graph gives its measurement labels too little contrast at the rendered size, making precise values harder to scan.",
+      "evidence": "The vertical scale from 40 to 140, the 0s–4s time ticks, and the Position X, Position Y, and Opacity readouts use small muted gray text against the near-black graph. The blue curve and keyframes are much easier to pick out than the labels needed to interpret them."
+    },
+    {
+      "severity": "minor",
+      "pattern": "整列の甘さ",
+      "area": "Graph editor property list",
+      "finding": "The swatches and property names lack a common left edge, which makes the list harder to scan.",
+      "evidence": "The Position X and Position Y squares align with each other. The Opacity square sits farther right, and the Scale square sits farther right again inside the selected row."
+    },
+    {
+      "severity": "minor",
+      "pattern": "hairline box の乱用",
+      "area": "Graph toolbar above the plot",
+      "finding": "Individual outlines add visual noise across closely related controls.",
+      "evidence": "The two arrow controls and the curve control each have a rounded outline. The right-hand run repeats the treatment around the icon buttons, Options, Properties, and Auto-Zoom."
+    }
+  ],
+  "suggestions": [
+    "Increase contrast on the axis ticks and property values while keeping the blue accent for the active curve and playhead.",
+    "Align the property swatches and names in fixed columns, with numeric values aligned separately.",
+    "Use spacing to group adjacent graph commands and reserve outlines for controls whose state or affordance needs emphasis."
+  ],
+  "summary": "The composition preview has a clear focal point and the active curve is easy to locate. The graph’s muted measurement labels, staggered property list, and repeated control outlines make precise animation work harder to scan.",
+  "reviewer": "codex-cli"
+}
