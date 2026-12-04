@@ -40,7 +40,7 @@
 
 ## Key entities and state
 
-Theme role (surface/ink/semantic/selection/focus/time/category), Control family, Semantic slot, Information placement (persistent/contextual/on-demand), Workspace topology, Layer identity, Time representation, Finding, Acceptance evidence. 選択、hover、focus、pressed、keyed、分類、時刻は独立。現行の time / selection / work area / graph mode の共有意味を保つ。操作を隠す場合は keyboard/focus/明示開示を用意し hover 専用にしない。
+Theme role (surface/ink/semantic/selection/focus/time/category), Control family, Semantic slot, Information placement (persistent/contextual/on-demand), Workspace topology, Layer identity, Time representation, Finding, Acceptance evidence. Workspace topology と Theme は独立した判断軸であり、片方の採用をもう片方の採用とみなさない。選択、hover、focus、pressed、keyed、分類、時刻は独立。現行の time / selection / work area / graph mode の共有意味を保つ。操作を隠す場合は keyboard/focus/明示開示を用意し hover 専用にしない。
 
 ## Success criteria
 
