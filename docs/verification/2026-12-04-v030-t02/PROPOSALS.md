@@ -56,6 +56,13 @@ role/state/selection/focus/artwork の分離は両案で同じにする: surface
 
 第一候補は `canvas`。作品面と timeline の面積が大きく、chrome を減らし、将来の複数 view を canvas 上の領域として拡張しやすい。`dockwin` は inspector 常駐と dock/tab の操作系を重視する場合の fallback として残す。最終採用は所有者確認後に ADR または正本更新へ記録する。
 
+## 採用判断(2026-12-04)
+
+- topology: `canvas` を暫定採用する。`dockwin` は fallback として `?variant=dockwin` に隔離保持し、削除しない。
+- theme: `canvas` / `dockwin` 両案の hue family は不採用。画面全体を特定色相に染める設計を廃止し、無彩色主体・機能色限定で再構成する。
+- 判断軸: topology と theme は独立に判断する。T03/T04 統合後の実画像で最終採用を決め、暫定案を完成扱いしない。
+- T04 への引継ぎ: PROJECT/media・inspector・time display・layer controls は `canvas` topology 前提で再設計し、theme hue には依存させない。
+
 ## Non-scope
 
 - `current` への最終適用は T05 以降。T02 では variant として隔離する。
