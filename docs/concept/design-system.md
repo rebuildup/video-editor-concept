@@ -85,7 +85,7 @@ footage・layer に付ける分類色。状態色とは別系統で、素材の�
 | `--label-7` | `#6a6a8a` | 藍色 |
 | `--label-8` | `#8a6a5a` | 赤褐色 |
 
-label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の縁・project panel の footage)に加え、layer bar と graph editor の curve/keyframe marker をその layer の label 色で tint する(AE/Cavalry と同じく、bar の色が layer↔プロパティの対応を担う)。面の塗りとしては低 alpha の tint に留め、面そのものを label 色で塗り潰さない。
+label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の縁・project panel の footage)に加え、layer bar と graph editor の curve/keyframe marker をその layer の label 色で tint する(AE/Cavalry と同じく、bar の色が layer↔プロパティの対応を担う)。面の塗りとしては低 alpha の tint に留め、面そのものを label 色で塗り潰さない。v0.3.0 では PROJECT 行頭の分類 rail を既定にせず、label 色は冗長 cue に限定する(§1.17 / `workspace-information.md` §2)。
 
 ### 1.2 スペーシング
 
@@ -243,7 +243,7 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 | error | `--danger` の輪郭または文字 | エラー状態 |
 | warning | `--warning` の輪郭または文字 | 注意状態 |
 
-状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。
+状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。v0.3.0 では control family ごとの必須 state は `control-system.md` §2 が正本であり、本表は共通語彙の参照に留める。
 
 ### 1.10 採用方向(旧)— precision
 
@@ -515,6 +515,17 @@ Inspector の再設計では、基準候補の縦列構成に対し、関連す�
 
 比較画像、参照分析、代表操作の状態遷移、部品の状態・サイズ・親子関係の実物、変更範囲の契約検証を証跡とする。新しいテーマや variant の量産、単純な CSS の丸角化、既存機能の削減を合格としない。利用者受入と release-class の承認境界は維持する。
 
+### 1.17 採用方向 — v0.3.0 visual & control redesign
+
+Issue #393 / PR #394 を正本とする v0.3.0 の採用契約。詳細な配置・制御・状態の正本は `docs/concept/visual-control-redesign/` の `spec.md`・`control-system.md`・`workspace-information.md`、決定経緯は `docs/adr/ADR-0008.md` を参照する。
+
+- **topology**: `canvas`(平面/canvas 型)を暫定採用する。`dockwin` は fallback として比較・隔離保持し、削除しない。
+- **theme**: hue family は採用しない。画面全体を特定色相に染めず、無彩色主体・機能色限定で再構成する。色は surface / ink / semantic / selection / focus / time / category の role で読み、色相そのものを契約にしない。
+- **control**: semantic slot・control family・state vocabulary は `control-system.md` が正本。旧来の固定 3 列・値 well・個別 state 実装を supersede する。
+- **information placement**: persistent / contextual / on-demand の分類と FR-05〜FR-10 の配置は `workspace-information.md` が正本。PROJECT 分類 rail の常設、footer/status の説明 parameter 常設、timecode の三重表示、layer 操作列の全常設を supersede する。
+- **supersede 対象**: §1.1 Label の分類 rail 既定、§1.9 の個別 state 表現、§3.5 PropertyRow の固定構造、§4.10 ProjectPanel/FootageItem の label rail、§4.2 Timeline の layer 操作列・timecode 配置、§5.3 StatusBar の常設 parameter、§5.4.3 の固定列前提。これらは本節と v0.3.0 正本が優先する。
+- **将来構想**: FC-01〜FC-13 は `future-concepts.md` の未決要求として保持し、実装済みとみなさない。
+
 ## 2. 汎用プリミティブ
 
 デスクトップアプリケーションとして必要な基本部品。すべて Foundations の token と状態規約に従う。
@@ -657,6 +668,7 @@ Effect Controls 内の 1 つのプロパティの行。label・value・stopwatch
 - value は性質別の typed value とし、配置は操作群の関係に応じて §5.4.3・§1.16 に従う
 - stopwatch はキーフラウを示す小さなアイコン
 - hover 時に `--bg-hover` を適用する
+- v0.3.0 では固定の label/value/stopwatch 3 列ではなく `control-system.md` の semantic slot を使う
 
 ### 3.6 MenuBar
 
@@ -843,7 +855,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - 上部に SearchInput を持つ。検索は item 名の部分一致で一覧を filter し(app の `?q=`)、残った item がある group のみ表示する。0 件の時は no-match を示し、footer の件数は filter 後の値に連動する
 - bins・footage・compositions・assets を TreeView で表示する
 - footage は thumbnail・label 色・duration を持つ
-- label 色は行頭の縦棒または icon の縁で示す
+- v0.3.0 では行頭の分類 rail を既定にせず、group + kind icon + label chip/filter で分類する。label 色は冗長 cue に留める(§1.17)
 
 #### FootageItem
 
@@ -851,7 +863,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 
 - `--row-h` の高さ
 - thumbnail(16:9 または 4:3)を左端に持つ
-- label 色を行頭の縦棒で示す
+- label 色は冗長 cue に留め、行頭 rail を既定にしない(§1.17)
 - footage 名・duration・type icon を表示する
 - selected 時は対象の面・輪郭で示し、分類色や時間軸の対応を損なわない（§1.16）
 
@@ -896,7 +908,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 画面下部の状態表示(Should)。
 
 - `--bg-panel` を面に使い、上に `--line-hairline`
-- 現在時間・選択対象・zoom・fps・cache 状態を表示する
+- v0.3.0 では現在時間の編集可能 primary field・選択対象・cache/error・非既定 aid indicator に限定し、zoom/fps 等の説明 parameter を常設しない(`workspace-information.md` FR-05/FR-09)
 - `--text-2xs` で表示する
 
 ## 5.4 内部構造と組合せの規約

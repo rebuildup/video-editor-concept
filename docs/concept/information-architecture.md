@@ -151,6 +151,8 @@ STRATA は 4 つの独立した状態を同時に持つ。
 | 色の客観的情報 | Scopes(E タブまたは Finish の時間帯。§1.1) | 色の判断は scope で行う |
 | 素材の一覧 | C Project panel | 検索と分類の対象 |
 
+v0.3.0 では `canvas` topology を暫定採用し、情報の所在は `visual-control-redesign/workspace-information.md` の persistent / contextual / on-demand に従う。現在時間は transport/viewer の編集可能 primary field を正本とし、statusbar は read-only mirror に留める。PROJECT 詳細は selection / Info / 開示へ移し、footer・statusbar の説明 parameter 常設をやめる。
+
 ## 6. 主要タスクの経路
 
 ### 6.1 素材を選んでコンポジションに積む
