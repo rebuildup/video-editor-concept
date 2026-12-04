@@ -381,6 +381,77 @@ document.documentElement.dataset.variant = CAT_VARIANT;
       </div>
     </div>
 
+    <h3 class="span-all">control families — semantic slots / states</h3>
+
+    <div class="spec" style="grid-column:span 2">
+      <div class="spec-label">semantic slots — label / affix / value / unit / aux / status</div>
+      <div class="specimen" style="width:100%;padding:var(--space-2)">
+        <div id="cat-control-slots"></div>
+        <div class="small muted" style="margin-top:var(--space-2)">同じ alignment group では affix・unit・link・keyed の有無で label/値/操作 anchor が動かない。値は右端の slot、補助操作は値の内側に畳む</div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">family states — action / toggle / choice / value</div>
+      <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-3)">
+        <div class="col">
+          <span class="cat-sub">action</span>
+          <div class="row">
+            <button class="btn primary">Render</button>
+            <button class="btn">Queue</button>
+            <button class="btn ghost">Cancel</button>
+            <button class="btn danger">Delete</button>
+            <button class="btn" disabled>Disabled</button>
+            <button class="btn" style="box-shadow:inset 0 0 0 2px var(--focus-ring)">Focus</button>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">toggle / tool</span>
+          <div class="row">
+            <button class="icon-btn" aria-pressed="false" title="Undo"><svg><use href="icons.svg#i-undo"/></svg></button>
+            <button class="icon-btn active" aria-pressed="true" title="Play"><svg><use href="icons.svg#i-play"/></svg></button>
+            <button class="icon-btn" disabled aria-pressed="false" title="Redo"><svg><use href="icons.svg#i-redo"/></svg></button>
+            <span class="toolgroup">
+              <button class="icon-btn active" aria-pressed="true" title="Select"><svg><use href="icons.svg#i-select"/></svg></button>
+              <button class="icon-btn" aria-pressed="false" title="Hand"><svg><use href="icons.svg#i-hand"/></svg></button>
+              <button class="icon-btn" aria-pressed="false" title="Zoom"><svg><use href="icons.svg#i-zoom"/></svg></button>
+            </span>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">choice / value</span>
+          <div class="row">
+            <div class="seg"><button class="active" aria-pressed="true">Draft</button><button aria-pressed="false">Final</button><button aria-pressed="false" disabled>Archive</button></div>
+            <select class="select"><option>H.264</option><option>ProRes 422</option></select>
+            <select class="select" disabled><option>Disabled</option></select>
+            <label class="check"><input type="checkbox" checked>Enabled</label>
+            <input type="checkbox" class="switch" checked>
+          </div>
+        </div>
+        <div class="col">
+          <span class="cat-sub">error / disabled / editable</span>
+          <div class="row">
+            <input class="input error" value="invalid frame rate">
+            <input class="input num-input" value="12.0">
+            <input class="input" disabled value="disabled">
+            <span class="slider-wrap" style="width:96px"><span class="slider-track"></span><span class="slider-fill"></span><input type="range" class="slider" value="60" disabled></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">disclosure — section open / closed</div>
+      <div class="specimen" style="display:flex;flex-direction:column;gap:var(--space-2)">
+        <div class="section" style="width:100%">
+          <div class="s-head" data-ec="tr" role="button" tabindex="0" aria-expanded="true"><svg class="twirl open" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Transform</span><span class="spacer"></span><span class="small muted">open</span></div>
+          <div class="s-body"><span class="small muted">開いた section は body を持ち、閉じた section は header だけを残す。開閉は click と keyboard focus の両方で到達できる。</span></div>
+        </div>
+        <div class="section collapsed" style="width:100%">
+          <div class="s-head" data-ec="mk" role="button" tabindex="0" aria-expanded="false"><svg class="twirl" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">Masks</span><span class="spacer"></span><span class="small muted">closed</span></div>
+        </div>
+      </div>
+    </div>
 
     <h3 class="span-all">一覧・表</h3>
     <div class="spec">
@@ -1332,6 +1403,24 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   document.getElementById('cat-props').innerHTML = CV3
     ? `<div class="pg-rows"><div class="pu">${CAT_PROP_ROWS.slice(0, 2).join('')}</div><div class="pu">${CAT_PROP_ROWS.slice(2, 4).join('')}</div>${CAT_PROP_ROWS.slice(4).join('')}</div>`
     : CAT_PROP_ROWS.join('');
+
+  /* control-family specimen — semantic slot の組合せを同じ alignment group
+     に置き、unit/link/keyed/read-only の有無で値の基準が動かないことを
+     DOM geometry で検査できる形にする(FR-03/T03)。 */
+  const CAT_SLOT_ROWS = [
+    propRow('Position', pvVec([['960'], ['540']], true, '', false, CV3), 'keyed'),
+    propRow('Scale', pvVec([['100', '%'], ['100', '%']], false, '', true, CV3), 'keyable'),
+    propRow('Rotation', pvNum('-15', '°'), 'keyable'),
+    propRow('Opacity', pvNum('100', '%', true), 'keyed'),
+    propRow('Level', pvNum('-6.0', 'dB', true), 'keyed'),
+    propRow('In Point', pvRead('0:00:01:20')),
+    propRow('Resample', pvChoice('Bilinear')),
+    propRow('Layer Name', pvText('Hero Title', false, '', true)),
+    propRow('Matte — Alpha', pvRead('None')),
+  ];
+  document.getElementById('cat-control-slots').innerHTML = CV3
+    ? `<div class="pg-rows"><div class="pu">${CAT_SLOT_ROWS.slice(0, 4).join('')}</div>${CAT_SLOT_ROWS.slice(4).join('')}</div>`
+    : CAT_SLOT_ROWS.join('');
 
   /* timeline specimen — app と同じ行モデル(tlBuildRows)から head/track を生成 */
   const CAT_LAYERS = [

@@ -1,0 +1,44 @@
+{
+  "ticket": "397",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/397",
+  "parent": "393",
+  "date": "2026-12-04",
+  "base": {
+    "branch": "release-0-3-0",
+    "baseSha": "eb346c0",
+    "specDocs": [
+      "docs/concept/visual-control-redesign/spec.md",
+      "docs/concept/visual-control-redesign/acceptance.md",
+      "docs/concept/visual-control-redesign/plan.md"
+    ]
+  },
+  "deliverables": {
+    "controlContract": "docs/concept/visual-control-redesign/control-system.md",
+    "catalog": "mockups/system.html",
+    "catalogSection": "control families — semantic slots / states"
+  },
+  "evidence": {
+    "catalogSlots": "catalog-slots.webp",
+    "catalogStates": "catalog-states.webp",
+    "catalogDisclosure": "catalog-disclosure.webp",
+    "geometryFacts": "geometry-current.json",
+    "geometryLog": "geometry-current.txt",
+    "geometryCommand": "bun scripts/quality/geometry-check.mts --port 8490 --facts docs/verification/2026-12-04-v030-t03/geometry-current.json"
+  },
+  "capture": {
+    "browser": "Chrome channel via playwright",
+    "viewport": "1600x1000",
+    "dpr": 1,
+    "zoom": 100,
+    "imageEncoding": "lossless WebP via cwebp",
+    "surface": "mockups/system.html?variant=current (default)"
+  },
+  "checks": {
+    "geometry": "PASS — all structural contracts hold",
+    "miseCheck": "mise run check"
+  },
+  "scope": {
+    "in": ["FR-03 semantic slots", "FR-04 control families/states", "catalog specimens", "fixture policy for T06"],
+    "out": ["final theme/topology adoption", "app-wide application", "FC-01..FC-13 implementation", "release-to-main"]
+  }
+}
