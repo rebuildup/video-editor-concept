@@ -1,0 +1,63 @@
+{
+  "ticket": "399",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/399",
+  "parent": "393",
+  "phase": "T05",
+  "date": "2026-12-05",
+  "base": {
+    "branch": "release-0-3-0",
+    "specDocs": [
+      "docs/adr/ADR-0008.md",
+      "docs/concept/visual-control-redesign/control-system.md",
+      "docs/concept/visual-control-redesign/workspace-information.md",
+      "docs/concept/design-system.md"
+    ]
+  },
+  "deliverables": {
+    "adoptedSurface": "mockups/app.html (default variant=current renders canvas shell + adopted information contract)",
+    "canvasShellCss": "mockups/css/variants/canvas.css (shell-canvas = adopted topology structure; variant-canvas = T02 evaluation visuals kept on ?variant=canvas only)",
+    "dockwinFallback": "mockups/css/variants/dockwin.css + dockShell (fallback topology, achromatic theme, same information contract)",
+    "catalog": "mockups/system.html (canvas/dockwin variants added; adopted-IA specimens)",
+    "index": "mockups/index.html (full variant list + shell-canvas)",
+    "geometryContract": "scripts/quality/geometry-check.mts (.panel.ec inspector selectors; adopted tlxfer/tliod toggle directions)"
+  },
+  "adoptedContract": {
+    "topology": "canvas (provisional, ADR-0008)",
+    "theme": "achromatic base + functional colors only",
+    "informationPlacement": "workspace-information.md — pselect off by default (?pinfo=1 disclosure), tlxfer/tliod off by default, classification cue as chip not rail, reduced statusbar/tl-foot parameters",
+    "visualLanguage": "§1.16 contracts remain scoped to current only; canvas/dockwin keep evaluated visuals as reproduction surfaces"
+  },
+  "evidence": {
+    "currentComposite": "current-composite.webp",
+    "currentCompositeDisclosure": "current-composite-disclosure.webp",
+    "currentAnimate": "current-animate.webp",
+    "canvasComposite": "canvas-composite.webp",
+    "dockwinComposite": "dockwin-composite.webp",
+    "catalogCurrent": "catalog-current.webp",
+    "geometryCurrent": "geometry-current.json",
+    "geometryCurrentLog": "geometry-current.txt",
+    "geometryCanvas": "geometry-canvas.json",
+    "geometryCanvasLog": "geometry-canvas.txt",
+    "geometryDockwin": "geometry-dockwin.json",
+    "geometryDockwinLog": "geometry-dockwin.txt"
+  },
+  "capture": {
+    "browser": "Chrome channel via playwright",
+    "viewport": "1600x900",
+    "dpr": 1,
+    "imageEncoding": "lossless WebP via cwebp",
+    "surfaces": [
+      "mockups/app.html?stage=composite",
+      "mockups/app.html?stage=composite&pinfo=1&tlxfer=1&tliod=1",
+      "mockups/app.html?stage=animate",
+      "mockups/app.html?variant=canvas",
+      "mockups/app.html?variant=dockwin",
+      "mockups/system.html"
+    ]
+  },
+  "verification": {
+    "geometryCheck": "PASS for --variant current / canvas / dockwin",
+    "miseRunCheck": "PASS",
+    "domProbe": "pselect=0, lc-chip=7, label-bar=0, .canvas present, statusbar reduced, tl-foot toggles moved to timeline menu"
+  }
+}

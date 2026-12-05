@@ -82,8 +82,10 @@ const thumbArt = (kind, variant) =>
     ? window.STRATA_THUMB_ART(variant)
     : `<svg style="width:${kind === 'footage' ? 18 : 14}px;height:${kind === 'footage' ? 18 : 14}px;color:var(--ink-tertiary)"><use href="icons.svg#${kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`;
 
-const footageMediaRow = (it, { selected = false, meta = '', attrs = '' } = {}) =>
-  `<div class="footage media${selected ? ' selected' : ''}"${attrs} style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span><span class="fbody"><span class="fname">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span></div>`;
+/* labelMode: 'rail' は左端の縦 bar、'chip' は行頭の小 chip。
+   採用 IA では分類色を冗長 cue として小さく出し、rail を既定にしない。 */
+const footageMediaRow = (it, { selected = false, meta = '', attrs = '', labelMode = 'rail' } = {}) =>
+  `<div class="footage media${selected ? ' selected' : ''}"${attrs} style="padding-left:22px">${labelMode === 'chip' ? `<span class="lc-chip" style="background:var(--${it.lc})" title="${it.lc}"></span>` : `<span class="label-bar" style="background:var(--${it.lc})"></span>`}<span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span><span class="fbody"><span class="fname">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span></div>`;
 
 /* pselect(選択 item カード)。spec は current の技術メタ行。 */
 const pselectCard = (it, { showSpec = false } = {}) =>

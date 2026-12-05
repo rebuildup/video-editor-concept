@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="css/variants/focus.css">
 <link rel="stylesheet" href="css/variants/rails.css">
 <link rel="stylesheet" href="css/variants/deck.css">
+<link rel="stylesheet" href="css/variants/canvas.css">
+<link rel="stylesheet" href="css/variants/dockwin.css">
 <script src="comp-art.js"></script>
 <script src="js/ui-kit.js"></script>
 <style>
@@ -28,17 +30,23 @@
 <body>
 <script>
 /* app.html と同じく既定は現行の設計システム(current)。比較用に
-   ?variant=current|baseline|editorial|precision|workbench|signal|slate を受け付ける。
-   signal/slate は過去の比較案で、current は共有 tokens.css/ui.css を使う。 */
-const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck']
+   ?variant=current|baseline|editorial|precision|workbench|signal|slate|
+   focus|rails|deck|canvas|dockwin を受け付ける。
+   signal/slate は過去の比較案で、current は共有 tokens.css/ui.css を使う。
+   canvas/dockwin は ADR-0008 の topology 評価案と fallback 再現。 */
+const CAT_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck', 'canvas', 'dockwin']
   .includes(new URLSearchParams(location.search).get('variant'))
   ? new URLSearchParams(location.search).get('variant') : 'current';
 document.body.classList.add(`variant-${CAT_VARIANT}`);
-if (['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
+if (['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARIANT)) document.body.classList.add('variant-signal');
 /* catalog の current も実画面と同じ面規則で描く。variant-current を
    付けないと panel-head・prop grid・timeline 行が app と別の
    baseline 面で出て、標本と実画面の見た目が乖離する(§1.15) */
-if (['current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT)) document.body.classList.add('variant-current');
+if (['current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARIANT)) document.body.classList.add('variant-current');
+/* app.html と同じく、current は canvas topology を採用しているため
+   shell-canvas の構造規約を catalog にも適用する(ADR-0008)。
+   variant-canvas の評価時視覚規約は ?variant=canvas の再現面だけに残す。 */
+if (['current', 'canvas'].includes(CAT_VARIANT)) document.body.classList.add('shell-canvas');
 if (CAT_VARIANT === 'workbench') document.body.classList.add('variant-baseline');
 document.documentElement.dataset.variant = CAT_VARIANT;
 </script>
@@ -1365,8 +1373,11 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      catalog の複合標本は app.html と同じ描画定義を通す。
      実行時依存(t2p・値評価・art)だけ fixture env で注入し、
      構造・状態・寸法の乖離を防ぐ(§1.15 / Issue #352)。 */
-  const CV2 = ['current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT);
+  const CV2 = ['current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARIANT);
   const CV3 = CAT_VARIANT === 'current';
+  /* ADR-0008 / workspace-information.md: 採用 IA を持つ 3 surface。
+     project 行の分類 cue は rail ではなく chip で出す。 */
+  const CAT_ADOPTED_IA = ['current', 'canvas', 'dockwin'].includes(CAT_VARIANT);
   const catEnv = (over = {}) => ({
     t2p: s => s * 25,
     tlPropValue: (l, p) => p.v || '',
@@ -1374,7 +1385,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     waveformSvg: () => window.STRATA_WAVEFORM(),
     layerMarkers: [], graphSelIdx: () => null, playheadT: 1.68,
     currentV2: CV2, currentV3: CV3,
-    signalIA: ['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT),
+    signalIA: ['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARIANT),
     timeEnd: 4,
     axisLabel: s => `0:00:0${Math.floor(s)}:${String(Math.round((s % 1) * 24)).padStart(2, '0')}`,
     iodT: s => s.toFixed(1), compMarkers: [],
@@ -1472,7 +1483,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
 
   /* current 系 variant で app が出す timeline 装飾を catalog にも揃える。
      colhead(ops 列見出し)は currentV2、solo ボタンは signalIA の条件。 */
-  const CAT_SIGNAL_IA = ['signal', 'slate', 'current', 'focus', 'rails', 'deck'].includes(CAT_VARIANT);
+  const CAT_SIGNAL_IA = ['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARIANT);
   const COLHEAD = `<div class="tl-colhead" title="Layer switches · Transform controls"><span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span></div>`;
   if (CV2) {
     document.getElementById('cat-tl-corner').innerHTML = COLHEAD;
@@ -1512,11 +1523,11 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   document.getElementById('cat-ws-pbody').innerHTML =
     pselectCard(WS_PITEMS[0], { showSpec: CV2 })
     + tiRow('i-folder', 'Footage')
-    + WS_PITEMS.slice(0, 3).map(it => footageMediaRow(it, { selected: it === WS_PITEMS[0], meta: it.meta })).join('')
+    + WS_PITEMS.slice(0, 3).map(it => footageMediaRow(it, { selected: it === WS_PITEMS[0], meta: it.meta, labelMode: CAT_ADOPTED_IA ? 'chip' : 'rail' })).join('')
     + tiRow('i-folder', 'Audio', ' style="margin-top:var(--space-2)"')
-    + footageMediaRow(WS_PITEMS[3], { meta: WS_PITEMS[3].meta })
+    + footageMediaRow(WS_PITEMS[3], { meta: WS_PITEMS[3].meta, labelMode: CAT_ADOPTED_IA ? 'chip' : 'rail' })
     + tiRow('i-folder', 'Comps', ' style="margin-top:var(--space-2)"')
-    + WS_PITEMS.slice(4).map(it => footageMediaRow(it, { meta: it.meta })).join('');
+    + WS_PITEMS.slice(4).map(it => footageMediaRow(it, { meta: it.meta, labelMode: CAT_ADOPTED_IA ? 'chip' : 'rail' })).join('');
 
   /* slider の filled 部分。::-webkit-slider-progress が使えないため、
      thumb 中心までの px を実測して .slider-fill に写す。 */

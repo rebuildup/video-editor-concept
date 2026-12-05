@@ -379,12 +379,15 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       checker: document.querySelectorAll(".viewer .checker").length,
       /* §1.16 selection-scoped contracts: inspector・overlay・graph が
          選択 layer と同じ対象を指すことを DOM から読む */
-      ecName: document.querySelector(".right.panel .effect-head .ename")
+      /* inspector は shell ごとに wrapper が違う(workbench=.right.panel、
+         canvas/dockwin=.canvas-inspect/.dw-inspect)。EC panel 自体は
+         どの shell でも .panel.ec を持つ */
+      ecName: document.querySelector(".panel.ec .effect-head .ename")
         ?.textContent?.trim() ?? null,
       vselCount: document.querySelectorAll(".vsel").length,
       gEmpty: !!document.querySelector(".g-empty"),
       gcNa: document.querySelectorAll(".gc.na").length,
-      sectionStates: [...document.querySelectorAll(".right.panel .section")].map((s) => ({
+      sectionStates: [...document.querySelectorAll(".panel.ec .section")].map((s) => ({
         title: s.querySelector(".s-head .title")?.textContent?.trim() ?? "",
         open: !s.classList.contains("collapsed"),
       })),
@@ -793,7 +796,9 @@ if (V3) {
     });
   };
   const base: any = await measure("");
-  for (const q of ["&tlops=0", "&tlxfer=0", "&tliod=0", "&tlops=0&tlxfer=0&tliod=0"]) {
+  /* 採用 IA(ADR-0008)では tlops 既定 on・tlxfer/tliod 既定 off。
+     toggle は実際に状態を変える向きで与え、固定 slot 契約を検査する */
+  for (const q of ["&tlops=0", "&tlxfer=1", "&tliod=1", "&tlops=0&tlxfer=1&tliod=1"]) {
     const m2: any = await measure(q);
     const tag = q.replaceAll("&", " ").trim();
     if (m2.headW !== base.headW || m2.cornerW !== base.cornerW)

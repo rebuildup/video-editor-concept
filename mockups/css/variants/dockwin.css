@@ -4,37 +4,10 @@
    canvas variant の flat region とは別に、各領域を独立した面として
    持ち上げる。
 
-   色は cool neutral + teal signal。accent は時間・keyframe・focus の
-   意味記号に限定し、選択は中立面 + 文字 weight で読む。 */
+   ADR-0008 で採用された achromatic theme に従い、面・線・ink・accent の
+   role は tokens.css の neutral ramp をそのまま使う。ここでは色を
+   上書きせず、dockwin 固有の寸法だけを調整する。 */
 body.variant-dockwin {
-  --bg-app: #0d1114;
-  --bg-panel: #131a20;
-  --bg-raised: #1b242d;
-  --bg-hover: #24313d;
-  --bg-sunken: #080b0e;
-  --bg-overlay: #17212b;
-  --bg-pressed: #141c24;
-  --bg-selected: #20303c;
-  --line-hairline: rgba(214, 236, 255, 0.08);
-  --line-strong: rgba(214, 236, 255, 0.16);
-  --ink-primary: #e9f1f7;
-  --ink-secondary: #9fb1c0;
-  --ink-tertiary: #6d7f8d;
-  --ink-disabled: #4b5a66;
-  --ink-inverse: #0b0f12;
-  --accent: #63d6c4;
-  --accent-press: #4cc0ae;
-  --accent-soft: rgba(99, 214, 196, 0.16);
-  --accent-line: rgba(99, 214, 196, 0.5);
-  --ok: #6fbf8f;
-  --warning: #e8b45c;
-  --danger: #e0715f;
-  --selected-bar: transparent;
-  --selected-line: var(--line-strong);
-  --focus-ring: var(--accent);
-  --kf: var(--accent);
-  --playhead: var(--accent);
-  --bg-chrome: color-mix(in srgb, var(--bg-raised) 50%, var(--bg-app));
   --menubar-h: 28px;
   --toolbar-h: 36px;
   --panel-head-h: 30px;
