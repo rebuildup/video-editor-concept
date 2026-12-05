@@ -27,10 +27,19 @@ const PORT = opt("port", "8471");
 const ROOT = opt("root", "mockups");
 const VARIANT = opt("variant", "");
 const FACTS = opt("facts", "");
+/* T06: --defect=<id> injects a known defect before measurement and
+   --only=<stage> restricts the run to one stage, so negative fixtures
+   can prove that a specific rule ID rejects a specific defect without
+   paying for the full matrix every time. */
+const DEFECT = opt("defect", "");
+const ONLY = opt("only", "");
 const BASE = `http://localhost:${PORT}`;
 /* §1.16 の視覚言語は current だけに適用される。旧 variant は
    §1.15 時点の構造を再現するため、契約も variant で分岐する */
 const V3 = VARIANT === "" || VARIANT === "current";
+/* ADR-0008 採用 IA の surface。FR-06 分類 rail・FR-08 目盛・
+   R06a scroll fade はこの集合にだけ適用する */
+const ADOPTED = ["", "current", "canvas", "dockwin"].includes(VARIANT);
 
 type Failure = { stage: string; rule: string; detail: string };
 const failures: Failure[] = [];
@@ -55,9 +64,56 @@ type Expect = {
   catalog?: boolean;
 };
 
+/* T06 negative fixtures: each defect reproduces one historically
+   observed or contract-named failure mode. The negative runner asserts
+   that the expected rule ID fires — a bare FAIL count proves nothing. */
+const applyDefect = async (pg: typeof page, defect: string) => {
+  switch (defect) {
+    /* FR-02: four-sided accent frame on the selected timeline bar */
+    case "sel-frame":
+      await pg.addStyleTag({ content: ".layer-bar.selected{border:1px solid var(--accent)!important}" });
+      break;
+    /* FR-02: outline instead of border on the selected project row */
+    case "sel-outline":
+      await pg.addStyleTag({ content: ".footage.selected{outline:2px solid #ff4444!important}" });
+      break;
+    /* FR-02: inset ring on the selected project row */
+    case "sel-inset":
+      await pg.addStyleTag({ content: ".footage.selected{box-shadow:inset 0 0 0 2px var(--accent)!important}" });
+      break;
+    /* FR-03: keyed rows' value boxes shifted right — the trailing
+       edge must not move when keyframe state changes */
+    case "prop-shift":
+      await pg.addStyleTag({ content: ".prop .p-value.keyed{transform:translateX(14px)!important}" });
+      break;
+    /* FR-03: X/Y vec columns swapped — X must stay left of Y */
+    case "vec-swap":
+      await pg.addStyleTag({ content: ".pg-rows .pv-v[data-ax='x']{grid-column:4!important}.pg-rows .pv-v[data-ax='y']{grid-column:3!important}" });
+      break;
+    /* FR-06: classification colour rail on project rows (pseudo) */
+    case "class-rail":
+      await pg.addStyleTag({ content: ".footage{position:relative}.project-panel .footage::after{content:'';position:absolute;left:0;top:3px;bottom:3px;width:3px;background:var(--accent);border-radius:2px}" });
+      break;
+    /* FR-08: every major tick carries a full timecode again */
+    case "ruler-long":
+      await pg.evaluate(() => {
+        document.querySelectorAll(".tl-ticks .tick.major span")
+          .forEach((s) => { s.textContent = "00:00:00:00"; });
+      });
+      break;
+    /* R06a: decorative bottom fade back on the timeline rows */
+    case "tl-fade":
+      await pg.addStyleTag({ content: ".tl-rows{mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)!important}" });
+      break;
+    default:
+      throw new Error(`unknown defect: ${defect}`);
+  }
+};
+
 const check = async (url: string, stage: string, expect: Expect = {}) => {
   await page.goto(url, { waitUntil: "load" });
   await page.waitForTimeout(300);
+  if (DEFECT) await applyDefect(page, DEFECT);
 
   const m = await page.evaluate(() => {
     const box = (el: Element | null) => {
@@ -90,7 +146,16 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
        .tl-ticks ごとの独立した時間軸としてグループ化する */
     const tickOf = (el: Element) => {
       const r = el.getBoundingClientRect();
-      return { x: +r.x.toFixed(2), major: el.classList.contains("major"), label: el.querySelector("span")?.textContent ?? null };
+      const sp = el.querySelector("span");
+      const sr = sp?.getBoundingClientRect();
+      return {
+        x: +r.x.toFixed(2), major: el.classList.contains("major"),
+        label: sp?.textContent ?? null,
+        /* FR-08: label の実占有幅。長い timecode の反復と
+           目盛ラベル同士の衝突を幾何で検査する */
+        labelX: sr ? +sr.x.toFixed(2) : null,
+        labelW: sr ? +sr.width.toFixed(2) : null,
+      };
     };
     const rulerGroups = [...document.querySelectorAll(".tl-ticks")].map((t) =>
       [...t.querySelectorAll(".tick")].map(tickOf));
@@ -290,6 +355,45 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       }
     }
 
+    /* FR-06: Project 行頭の分類 rail。採用面では分類 cue は小 chip
+       (8px 角)で、行高に渡る細い縦線は element/pseudo/gradient を
+       問わず禁止。label-bar(旧 rail)と全高 pseudo strip を検出する */
+    const classRails: string[] = [];
+    for (const el of document.querySelectorAll(".footage")) {
+      const r = el.getBoundingClientRect();
+      if (!r.height) continue;
+      for (const bar of el.querySelectorAll(".label-bar")) {
+        const cs = getComputedStyle(bar);
+        /* .label-bar は分類 rail そのもの。採用面では chip に
+           置き換わるため、サイズに関わらず存在自体が違反 */
+        if (cs.display !== "none" && cs.visibility !== "hidden" &&
+            !transparent(cs.backgroundColor))
+          classRails.push(`el:${sig(el)} .label-bar`);
+      }
+      for (const pseudo of ["::before", "::after"] as const) {
+        const pcs = getComputedStyle(el, pseudo);
+        if (!pcs.content || pcs.content === "none" || pcs.content === "normal" ||
+            pcs.opacity === "0") continue;
+        const w = px(pcs.width), h = px(pcs.height);
+        const bw = px(pcs.borderLeftWidth), br = px(pcs.borderRightWidth);
+        const stripW = (w > 0 && w <= 6) || (bw > 0 && bw <= 3) || (br > 0 && br <= 3);
+        const painted = !transparent(pcs.backgroundColor) ||
+          (pcs.borderLeftStyle !== "none" && bw > 0) ||
+          (pcs.borderRightStyle !== "none" && br > 0);
+        /* position 指定の pseudo は computed height が used px を返す。
+           auto/0 の pseudo は可視の rail を作らないので対象外 */
+        if (stripW && painted && h >= r.height * 0.5)
+          classRails.push(`pseudo:${sig(el, pseudo)}`);
+      }
+    }
+
+    /* R06a: timeline の head/rows に装飾 fade を掛けない。
+       mask が残ると最終行と行内操作が gradient に隠れる */
+    const tlMasks = [".tl-head", ".tl-rows"].map((s) => {
+      const el = document.querySelector(s);
+      return el ? { sel: s, mask: getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage } : null;
+    }).filter(Boolean);
+
     /* §5.8 PropertyRow optional elements: pv-read is a display-only
        value. It must not carry any editing affordance. */
     const readOnly = [...document.querySelectorAll(".p-value.pv-read")].map((el) => ({
@@ -305,6 +409,8 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       graph: box(document.querySelector(".graph")),
       decorativeLines,
       decorativeFrames,
+      classRails,
+      tlMasks,
       readOnly,
       tlHead: box(document.querySelector(".tl-head")),
       tlCorner: box(document.querySelector(".tl-corner")),
@@ -355,11 +461,15 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
           const sides = [
             painted("Top"), painted("Right"), painted("Bottom"), painted("Left"),
           ];
+          const outlinePainted =
+            px(cs.outlineWidth) > 0 && cs.outlineStyle !== "none" &&
+            !tr(cs.outlineColor);
           return {
             cls: el.className,
             before: getComputedStyle(el, "::before").content,
             ring: cs.boxShadow,
             frame: sides.every(Boolean),
+            outline: outlinePainted,
           };
         }),
       /* §1.16 tabs: active は丸みのある選択面。下線 accent は使わない */
@@ -508,6 +618,50 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     }
   }
 
+  /* --- FR-08: adopted ruler labels are short position labels, not
+     repeated full timecodes, and adjacent labels must not collide --- */
+  if (ADOPTED) {
+    for (const [gi, ticks] of (m.rulerGroups ?? [m.ruler]).entries()) {
+      const majors = ticks.filter((r: any) => r.major && r.label);
+      if (majors.length < 3) continue;
+      const long = majors.filter((r: any) =>
+        (r.label ?? "").includes(":") || (r.label ?? "").length > 5);
+      if (long.length / majors.length > 0.5)
+        fail(stage, "ruler-label",
+          `ruler ${gi}: ${long.length}/${majors.length} major labels are full timecodes (${long.slice(0, 3).map((r: any) => r.label).join(", ")})`);
+      const sorted = [...majors].sort((a: any, b: any) => a.labelX - b.labelX);
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1], cur = sorted[i];
+        if (prev.labelX != null && prev.labelW != null && cur.labelX != null &&
+            prev.labelX + prev.labelW > cur.labelX + 1)
+          fail(stage, "ruler-label",
+            `ruler ${gi}: labels "${prev.label}" and "${cur.label}" overlap`);
+      }
+    }
+  }
+
+  /* --- FR-06 / R06a / coverage: adopted-surface contracts --- */
+  if (ADOPTED) {
+    for (const rail of m.classRails ?? [])
+      fail(stage, "class-rail", `project row shows a classification rail: ${rail}`);
+    for (const t of m.tlMasks ?? []) {
+      if (t.mask && t.mask !== "none")
+        fail(stage, "tl-scroll-fade", `${t.sel} carries a decorative mask (${t.mask})`);
+    }
+    /* T06: 計測対象が空なら PASS にしない。selector の空振りや
+       描画欠落を「違反なし」と誤認しないための coverage 契約 */
+    if (!expect.catalog && stage === "composite") {
+      if (!m.selSurfaces?.length)
+        fail(stage, "measurement-coverage", "no selected surfaces were measured");
+      if (!m.props?.length)
+        fail(stage, "measurement-coverage", "no property rows were measured");
+      const majors = (m.rulerGroups ?? [m.ruler]).flat()
+        .filter((r: any) => r.major).length;
+      if (majors < 3)
+        fail(stage, "measurement-coverage", `only ${majors} major ruler ticks measured`);
+    }
+  }
+
   /* --- rule: property values share one trailing edge within each
      semantic unit (§5.4.3). 整列の単位は操作面(.pg-rows の共有列系 /
      section / panel の最も近いまとまり)であり、異なる面の値が
@@ -555,6 +709,8 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         fail(stage, "selection-surface", `${s.cls}: selection still uses an inset ring (${s.ring})`);
       if (s.frame)
         fail(stage, "selection-surface", `${s.cls}: selection still uses a four-sided frame`);
+      if (s.outline)
+        fail(stage, "selection-surface", `${s.cls}: selection still uses an outline`);
     }
     for (const t of m.activeTabs) {
       if (t.radius === "0px")
@@ -752,8 +908,23 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
   }
 };
 
-for (const stage of ["composite", "animate", "finish", "review"])
+for (const stage of ["composite", "animate", "finish", "review"]) {
+  if (ONLY && stage !== ONLY) continue;
   await check(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, stage);
+}
+
+/* --only restricts negative-fixture runs to the single stage; the
+   catalog / per-selection / optional-geometry passes are skipped. */
+if (ONLY) {
+  await browser.close();
+  if (failures.length === 0) {
+    console.log("\nPASS — all structural contracts hold");
+    process.exit(0);
+  }
+  console.log(`\nFAIL — ${failures.length} contract violation(s)`);
+  for (const f of failures) console.log(`  [${f.stage}] ${f.rule}: ${f.detail}`);
+  process.exit(1);
+}
 
 /* §6 component catalog: shared parts must satisfy the same §5.8
    contracts (frames, decorative lines, PropertyRow optional slots).
