@@ -224,6 +224,13 @@ const feetLabel = (sec) => {
 const axisLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
   : TIME_UNIT === 'count' ? String(Math.round(sec * FPS)).padStart(5, '0')
   : TIME_UNIT === 'feet' ? feetLabel(sec) : tc(sec);
+/* ruler 目盛の短いラベル。timecode の全桁は transport/viewer/statusbar
+   の precision-time home が担い、目盛は位置同定だけに使う
+   (workspace-information §4)。unit が変われば精度も追従する。 */
+const rulerLabel = (sec) => TIME_UNIT === 'timecode' ? `${Math.round(sec)}s`
+  : TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
+  : TIME_UNIT === 'count' ? String(Math.round(sec * FPS))
+  : feetLabel(sec);
 const graphTimeLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
   : TIME_UNIT === 'count' ? String(Math.round(sec * FPS)).padStart(5, '0')
   : TIME_UNIT === 'feet' ? feetLabel(sec) : `${sec}s`;
@@ -519,12 +526,25 @@ const pMetaText = (it) => {
   return `${lead ? `<span class="fmeta-txt">${lead}</span>` : ''}${sep}${dur}`;
 };
 const pRow = (it) => SIGNAL_IA.has(VARIANT)
-  ? footageMediaRow(it, {
+  ? footageMediaRow(it, ADOPTED_IA ? {
+      selected: it.name === PSEL.name,
+      attrs: ` data-pitem="${it.name}"`,
+      /* FR-06: label rail を既定にせず、分類色は小 chip の冗長 cue に留める */
+      labelMode: 'chip',
+      /* 第二行の meta 帯は既定にしない。type/size は列 menu
+         (?pcols=)が有効化した時だけ inline の従属 cue として出し、
+         duration は右端の固定 slot に置く(workspace-information §3) */
+      inline: ['type', 'size']
+        .filter(k => PCOLSET.includes(k))
+        .map(k => it[k])
+        .filter(v => v && v !== '—')
+        .join(' · '),
+      trail: PCOLSET.includes('duration') && it.duration && it.duration !== '—' ? it.duration : '',
+    } : {
       selected: it.name === PSEL.name,
       meta: pMetaText(it),
       attrs: ` data-pitem="${it.name}"`,
-      /* FR-06: label rail を既定にせず、分類色は小 chip の冗長 cue に留める */
-      labelMode: ADOPTED_IA ? 'chip' : 'rail',
+      labelMode: 'rail',
     })
   : `<div class="footage${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.thumb ? ' art' : ''}"${it.thumb ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.thumb ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fname">${it.name}</span>${PCOLSET.includes('type') ? `<span class="ftype">${it.type}</span>` : ''}${PCOLSET.includes('size') ? `<span class="fsize">${it.size}</span>` : ''}${PCOLSET.includes('duration') ? `<span class="fdur">${it.duration}</span>` : ''}</div>`;
 
@@ -781,7 +801,7 @@ const viewer = (authoring = true) => `
   })()}
   ${authoring ? '' : '<div class="vstate">OUTPUT PREVIEW</div>'}
   <div class="res">${CURRENT_V2 ? `1920×1080 · ${FPS} fps` : `1920×1080 · Fit · ${FPS}`}</div>
-  <div class="tc">${axisLabel(PLAYHEAD_T)}</div>
+  <div class="tc"${ADOPTED_IA ? ' contenteditable="true" tabindex="0" title="Current time — 精密な時刻の primary home"' : ''}>${axisLabel(PLAYHEAD_T)}</div>
   <button class="mag" data-vzoom title="Magnification">${VZOOM ? `${VZOOM}%` : 'Fit'}</button>
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
 </div>`;
@@ -802,8 +822,14 @@ const ecSection = (key, title, body, defOpen) => {
 /* current v2: 実体のない tab を並べる代わりに panel-head を使う。
    TabStrip は切替先が実在するときだけの部品で、1 本の内容しかない
    パネルに複数 tab を見せかけない(§5.4.1/§5.4.2)。 */
-const effectHead = CURRENT_V2 ? `
-<div class="panel-head"><span class="title">Effect Controls</span><span class="spacer"></span>
+/* EC の閉じ section 数は statusbar ではなく Effect Controls panel
+   自身が示す(workspace-information §4: selection 詳細)。0 件なら出さない */
+const ecBadge = () => {
+  const n = ecClosedCount();
+  return ADOPTED_IA && n ? `<span class="ec-state num">${n} closed</span>` : '';
+};
+const effectHead = () => CURRENT_V2 ? `
+<div class="panel-head"><span class="title">Effect Controls</span>${ecBadge()}<span class="spacer"></span>
   <button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>
 </div>` : `
 <div class="tabstrip etabs">
@@ -923,7 +949,7 @@ const EC_UNITS = {
 };
 /* 同じ文脈で同行に置く prop の組。意味の共通する値だけを対象にし、
    無関係な scalar 同士を横に並べて意味対応を曍めない */
-const EC_PAIRS = { 'Source Text': [['Font', 'Size']] };
+const EC_PAIRS = {};
 
 const ecPropsGrid = (props, l) =>
   `<div class="pg-rows">${props.map(p => inspPropGrid(p, l)).join('')}</div>`;
@@ -1072,12 +1098,13 @@ const inspSections = (l) =>
    layer に存在しない section を数えると、Audio 選択時に
    存在しない Masks/Effects の分まで表示されてしまう。 */
 const ecClosedCount = () => {
-  if (!CURRENT_V3) return EC_CLOSED.size;
+  /* V2 の EC は st/tr/mk が常設 section。SHUT 既定の閉じも数える */
+  if (!CURRENT_V3) return ['st', 'tr', 'mk'].filter(k => !ecIsOpen(k)).length;
   return ecSectionSpecs(SELECTED_LAYER).filter(s => !ecOpenState(s.key, s.defOpen)).length;
 };
 
 const effectControls = () => {
-  if (!CURRENT_V3) return `${effectHead}
+  if (!CURRENT_V3) return `${effectHead()}
 <div class="panel-body">
   <div class="effect-head">
     <span class="ename" style="color:var(--ink-secondary)">Text — Title</span>
@@ -1116,7 +1143,7 @@ const effectControls = () => {
   </div>
 </div>`;
   const l = SELECTED_LAYER;
-  return `${effectHead}
+  return `${effectHead()}
 <div class="panel-body">
   <div class="effect-head">
     <span class="ename" style="color:var(--ink-secondary)">${l.name}</span>
@@ -1406,8 +1433,9 @@ const TLENV = {
   layerMarkers: LMARKERS ? LAYER_MARKERS : [],
   graphSelIdx: (l, p) => TL_PROP_KEYS[l.name]?.[p.name] ? graphSelIdx() : null,
   playheadT: PLAYHEAD_T, currentV2: CURRENT_V2, currentV3: CURRENT_V3, signalIA: SIGNAL_IA.has(VARIANT),
-  soloActive: SOLO_ACTIVE,
-  timeEnd: TIME_END, axisLabel, iodT, compMarkers: COMP_MARKERS,
+  soloActive: SOLO_ACTIVE, adoptedIA: ADOPTED_IA,
+  tlXfer: TLXFER, tlIods: TLIODS,
+  timeEnd: TIME_END, axisLabel, rulerLabel: ADOPTED_IA ? rulerLabel : undefined, iodT, compMarkers: COMP_MARKERS,
 };
 const ROWS = tlBuildRows(LAYERS);
 
@@ -1418,9 +1446,13 @@ const tlCore = (graph = false, collapsed = false) => {
   const wideCls = CURRENT_V3
     ? (graph ? '' : ' tl-wide')
     : (graph || (!TLXFER && !TLIODS) ? '' : ' tl-wide');
+  /* 採用 IA の head は常設 ops を vis/solo/lock に圧縮した分だけ
+     狭くする。xops/iods は既定で DOM に出さない(env.tlXfer/tlIods)
+     ので、列見出しの Switches/Transform も実列に合わせる */
+  const adoptedCls = ADOPTED_IA && !graph ? ' tl-adopted' : '';
   return `
-  <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${wideCls}" style="flex:1;min-height:0">
-    <div class="tl-ruler"><div class="tl-corner">${CURRENT_V2 && !graph ? `
+  <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${wideCls}${adoptedCls}" style="flex:1;min-height:0">
+    <div class="tl-ruler"><div class="tl-corner">${CURRENT_V2 && !graph && !ADOPTED_IA ? `
       <div class="tl-colhead" title="Layer switches · Transform controls">
         <span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span>
       </div>` : ''}</div>
@@ -1881,7 +1913,7 @@ const statusPrimary = ADOPTED_IA
 const statusbar = `
 <div class="statusbar">
   ${statusPrimary}
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${CURRENT_V3 ? (ecClosedCount() ? `<span class="aid">EC ${ecClosedCount()} Closed</span>` : '') : (EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : '')}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : (ADOPTED_IA ? '' : '<span class="aid warn">Transfer Off</span>')}${TLIODS ? '' : (ADOPTED_IA ? '' : '<span class="aid warn">Timing Off</span>')}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${ADOPTED_IA ? '' : (CURRENT_V3 ? (ecClosedCount() ? `<span class="aid">EC ${ecClosedCount()} Closed</span>` : '') : (EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : ''))}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : (ADOPTED_IA ? '' : '<span class="aid warn">Transfer Off</span>')}${TLIODS ? '' : (ADOPTED_IA ? '' : '<span class="aid warn">Timing Off</span>')}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: ${stage === 'finish' ? 'Social_Cut' : SELECTED_LAYER.name}</span>

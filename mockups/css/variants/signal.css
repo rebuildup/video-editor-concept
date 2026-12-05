@@ -208,3 +208,9 @@ body.variant-signal:not(.variant-current):not(.variant-slate) .seg button[disabl
   opacity: .7;
 }
 body.variant-signal:not(.variant-current):not(.variant-slate) .seg button.active { background: var(--accent-soft); }
+
+/* 採用 IA(R06): timeline head の常設 ops を vis/solo/lock に圧縮した
+   分だけ head 幅を詰める。variant-current の .tl-wide=320px や
+   非 current の 288px を上書きするため、同詳細度で後置する */
+body.variant-signal .tl-adopted { --head-w: 208px; }
+body.variant-signal .tl-wide.tl-adopted { --head-w: 208px; }

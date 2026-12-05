@@ -524,6 +524,10 @@ Issue #393 / PR #394 を正本とする v0.3.0 の採用契約。詳細な配置
 - **control**: semantic slot・control family・state vocabulary は `control-system.md` が正本。旧来の固定 3 列・値 well・個別 state 実装を supersede する。
 - **information placement**: persistent / contextual / on-demand の分類と FR-05〜FR-10 の配置は `workspace-information.md` が正本。PROJECT 分類 rail の常設、footer/status の説明 parameter 常設、timecode の三重表示、layer 操作列の全常設を supersede する。
 - **supersede 対象**: §1.1 Label の分類 rail 既定、§1.9 の個別 state 表現、§3.5 PropertyRow の固定構造、§4.10 ProjectPanel/FootageItem の label rail、§4.2 Timeline の layer 操作列・timecode 配置、§5.3 StatusBar の常設 parameter、§5.4.3 の固定列前提。これらは本節と v0.3.0 正本が優先する。
+- **選択の輪郭**: 採用面では選択を「面 + 明度 + 文字」で示し、内側リング・inset ring・四辺に近い装飾枠を選択の既定表現にしない。輪郭は focus-visible・操作面・媒体・計測面の契約(§5.8)に限る。§1.16・§5.8 中の「面 + 輪郭」はこの区別で読む。
+- **timeline head**: 採用面では head の常設列を identity + 高頻度 ops(vis/solo/lock)に圧縮し、transfer controls・IODS・低頻度 ops(shy/parent/matte)は menu / disclosure / Inspector へ移す。§5.8 の「optional column を固定 slot で保持し head 幅を変えない」規約は採用面では適用せず、head 幅は常設列の内容に従う。
+- **PROJECT 行**: 採用面では name / kind / duration を 1 行の主 slot に置き、type / size / spec の第二行 meta 帯を既定にしない。詳細は列 menu または Item Info disclosure が担う。
+- **時刻**: 目盛は短い位置ラベル、precision timecode は transport / viewer の編集可能 field を primary home とし、statusbar は同じ値の read-only mirror に留める。EC の閉じ section 数は Effect Controls panel が示し、statusbar の説明 aid にしない。
 - **将来構想**: FC-01〜FC-13 は `future-concepts.md` の未決要求として保持し、実装済みとみなさない。
 
 ## 2. 汎用プリミティブ

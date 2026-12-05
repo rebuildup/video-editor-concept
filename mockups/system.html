@@ -1386,6 +1386,10 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     layerMarkers: [], graphSelIdx: () => null, playheadT: 1.68,
     currentV2: CV2, currentV3: CV3,
     signalIA: ['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARIANT),
+    adoptedIA: CAT_ADOPTED_IA,
+    /* 採用 IA の既定: xops/iods は head に出さず、目盛は短いラベル */
+    tlXfer: !CAT_ADOPTED_IA, tlIods: !CAT_ADOPTED_IA,
+    rulerLabel: CAT_ADOPTED_IA ? (s => `${Math.round(s)}s`) : undefined,
     timeEnd: 4,
     axisLabel: s => `0:00:0${Math.floor(s)}:${String(Math.round((s % 1) * 24)).padStart(2, '0')}`,
     iodT: s => s.toFixed(1), compMarkers: [],
@@ -1485,7 +1489,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      colhead(ops 列見出し)は currentV2、solo ボタンは signalIA の条件。 */
   const CAT_SIGNAL_IA = ['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARIANT);
   const COLHEAD = `<div class="tl-colhead" title="Layer switches · Transform controls"><span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span></div>`;
-  if (CV2) {
+  if (CV2 && !CAT_ADOPTED_IA) {
     document.getElementById('cat-tl-corner').innerHTML = COLHEAD;
     document.getElementById('cat-ws-corner').innerHTML = COLHEAD;
     document.getElementById('cat-g-channels').innerHTML = [
@@ -1520,14 +1524,21 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   ];
   const tiRow = (icon, label, style = '') =>
     `<div class="ti"${style}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#${icon}"/></svg>${label}</div>`;
+  /* 採用 IA の project 行は app と同じ単一行構造(name/kind/duration +
+     inline spec)を通す。非採用 variant は従来の 2 行 meta を維持 */
+  const catPRow = (it, sel = false) => footageMediaRow(it, CAT_ADOPTED_IA ? {
+    selected: sel, labelMode: 'chip',
+    inline: [it.type, it.size].filter(v => v && v !== '—').join(' · '),
+    trail: it.duration,
+  } : { meta: it.meta, labelMode: 'rail' });
   document.getElementById('cat-ws-pbody').innerHTML =
     pselectCard(WS_PITEMS[0], { showSpec: CV2 })
     + tiRow('i-folder', 'Footage')
-    + WS_PITEMS.slice(0, 3).map(it => footageMediaRow(it, { selected: it === WS_PITEMS[0], meta: it.meta, labelMode: CAT_ADOPTED_IA ? 'chip' : 'rail' })).join('')
+    + WS_PITEMS.slice(0, 3).map(it => catPRow(it, it === WS_PITEMS[0])).join('')
     + tiRow('i-folder', 'Audio', ' style="margin-top:var(--space-2)"')
-    + footageMediaRow(WS_PITEMS[3], { meta: WS_PITEMS[3].meta, labelMode: CAT_ADOPTED_IA ? 'chip' : 'rail' })
+    + catPRow(WS_PITEMS[3])
     + tiRow('i-folder', 'Comps', ' style="margin-top:var(--space-2)"')
-    + WS_PITEMS.slice(4).map(it => footageMediaRow(it, { meta: it.meta, labelMode: CAT_ADOPTED_IA ? 'chip' : 'rail' })).join('');
+    + WS_PITEMS.slice(4).map(it => catPRow(it)).join('');
 
   /* slider の filled 部分。::-webkit-slider-progress が使えないため、
      thumb 中心までの px を実測して .slider-fill に写す。 */

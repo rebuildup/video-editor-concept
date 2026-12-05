@@ -1495,12 +1495,8 @@ html[data-variant="current"] .footage {
   margin: 0 var(--space-1);
   border-radius: var(--radius-sm);
 }
-html[data-variant="current"] .li.selected,
-html[data-variant="current"] .ti.selected,
-html[data-variant="current"] .tr.selected,
-html[data-variant="current"] .footage.selected {
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
+/* 選択は面+明度+文字で示し、内側輪郭の装飾枠は既定表現にしない
+   (R02 / workspace-information §2)。focus-visible の環は別状態。 */
 html[data-variant="current"] .li.selected::before,
 html[data-variant="current"] .ti.selected::before,
 html[data-variant="current"] .tr.selected::before,
@@ -1523,26 +1519,21 @@ html[data-variant="current"] .tl-row.soloed .head {
   width: calc(100% - var(--space-2));
   border-radius: var(--radius-sm);
 }
-html[data-variant="current"] .tl-row.selected .head {
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
 html[data-variant="current"] .tl-row.selected .head::before,
 html[data-variant="current"] .tl-row.selected .track::before {
   content: none;
 }
-/* solo は選択とは別の状態。選択の中立面+弱い輪郭と区別するため、
-   accent-soft の面と accent の輪郭で「いま solo 対象」を示す。
-   soloed が選択も兼ねる場合はこちらを優先する */
+/* solo は選択とは別の状態。accent-soft の面で「いま solo 対象」を
+   示し、輪郭枠は選択・solo どちらの既定表現にもしない */
 html[data-variant="current"] .tl-row.soloed .head {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: none;
 }
 
-/* graph channel の選択。raise 面 + accent-line の輪郭で、
-   channel 名と現在値の読み取り面を一段持ち上げる */
+/* graph channel の選択。raise 面だけで示し、輪郭は付けない */
 html[data-variant="current"] .graph .g-channels .gc.sel {
   background: var(--bg-selected);
-  border-color: var(--selected-line);
+  border-color: transparent;
 }
 
 /* ---------- tabs: 下線ではなく丸みのある選択面 ---------- */
@@ -1714,7 +1705,6 @@ html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-value {
 html[data-variant="current"] .pv-e,
 html[data-variant="current"] .pv-vn[contenteditable] {
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-hairline);
   border-radius: var(--radius-xs);
   padding: 0 2px;
 }
@@ -1818,6 +1808,77 @@ html[data-variant="current"] .seg button + button { border-left: none; }
 html[data-variant="current"] .tl-row .head .pwatch.keyable::before {
   content: ""; width: 6px; height: 6px;
   border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+
+/* ---------- R04: PROJECT 行の単一行階層 ---------- */
+/* 採用 IA の footage 行は thumb + name/kind + duration の 1 行。
+   type/size/spec は inline の従属 cue、第二行の meta 帯は出さない */
+.footage.media.flat { min-height: 32px; }
+.footage.media.flat .thumb { width: 40px; height: 24px; }
+.footage.media.flat .fbody.flat { flex-direction: row; align-items: baseline;
+  gap: var(--space-2); }
+.footage.media.flat .fbody.flat .fname { flex: none; max-width: 55%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footage.media.flat .fmeta-inline { flex: 1 1 auto; min-width: 0;
+  font-size: var(--text-2xs); color: var(--ink-tertiary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footage.media.flat .ftrail { flex: none; margin-left: auto;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+/* ---------- R05: 時刻表示の棲み分け ---------- */
+/* 目盛ラベルは位置同定だけに使う。workarea 帯の上で文字が沈まない
+   よう、採用面では個別の暗い背景 chip を外す */
+html[data-variant="current"] .tl-ticks .tick span,
+html[data-variant="canvas"] .tl-ticks .tick span,
+html[data-variant="dockwin"] .tl-ticks .tick span,
+html[data-variant="current"] .tl-ticks .marker span,
+html[data-variant="canvas"] .tl-ticks .marker span,
+html[data-variant="dockwin"] .tl-ticks .marker span {
+  background: transparent;
+}
+/* viewer の .tc は precision-time の primary home。編集可能な
+   ことを静止状態から読めるよう、値面として扱う */
+.viewer .tc[contenteditable] { cursor: text; }
+.viewer .tc[contenteditable]:hover { color: var(--ink-primary); }
+/* EC の閉じ section 数は panel-head の状態表示。statusbar の
+   説明 aid とは別系統 */
+.ec-state { font-size: var(--text-2xs); color: var(--ink-tertiary); }
+
+/* ---------- R06: timeline head の圧縮 ---------- */
+/* 常設 ops が vis/solo/lock の 3 列になった分、head 幅を詰める。
+   prop/group 行の値列もこの幅の中で ellipsis に収める */
+html[data-variant="current"] .tl-adopted,
+html[data-variant="canvas"] .tl-adopted,
+html[data-variant="dockwin"] .tl-adopted { --head-w: 208px; }
+/* 末尾行が viewport 下端で欠けて見えないよう、scroll 末尾に
+   1 行分の余白を持たせる(到達可能性の構造的保証) */
+.tl-rows { padding-bottom: var(--tl-row-h-graphic); }
+.tl-head { padding-bottom: var(--tl-row-h-graphic); }
+
+/* ---------- R07: graph channel / toolbar ---------- */
+/* channel は marker・name・value を独立に揃える。name は可変長を
+   ellipsis で吸収し、value は行の右端で全行共通に揃える */
+.graph .g-channels .gc { display: flex; width: 100%; box-sizing: border-box; }
+.graph .g-channels .gc-name { flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph .g-channels .gc-val { flex: none; margin-left: auto; }
+/* graph toolbar は枠付き button の連打をやめ、面のない操作群にする。
+   group 分けは余白(spacer)が担い、状態は面+色で示す */
+html[data-variant="current"] .graph .g-bar .btn,
+html[data-variant="canvas"] .graph .g-bar .btn,
+html[data-variant="dockwin"] .graph .g-bar .btn {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+html[data-variant="current"] .graph .g-bar .btn:hover,
+html[data-variant="canvas"] .graph .g-bar .btn:hover,
+html[data-variant="dockwin"] .graph .g-bar .btn:hover {
+  background: var(--bg-hover);
+}
+html[data-variant="current"] .graph .g-bar .btn.active,
+html[data-variant="canvas"] .graph .g-bar .btn.active,
+html[data-variant="dockwin"] .graph .g-bar .btn.active {
+  background: var(--accent-soft); color: var(--accent); border-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

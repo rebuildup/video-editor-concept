@@ -338,8 +338,8 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
           labelScroll: label ? label.scrollWidth : 0,
         };
       }),
-      /* §1.16 selection surface: 選択対象は面+輪郭で示し、
-         左端ライン(::before bar)を既定表現にしない */
+      /* v0.3.0 R02: 選択は面+明度+文字で示す。::before の端 bar も
+         inset ring も既定表現にしない。輪郭は focus-visible のみ */
       selSurfaces: [...document.querySelectorAll(
         ".li.selected, .ti.selected, .tr.selected, .footage.selected, .tl-row.selected .head")]
         .map((el) => ({
@@ -536,8 +536,8 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     for (const s of m.selSurfaces) {
       if (s.before !== "none")
         fail(stage, "selection-surface", `${s.cls}: selection still uses a ::before edge bar`);
-      if (!s.ring.includes("inset"))
-        fail(stage, "selection-surface", `${s.cls}: selection has no inset ring (${s.ring || "none"})`);
+      if (s.ring.includes("inset"))
+        fail(stage, "selection-surface", `${s.cls}: selection still uses an inset ring (${s.ring})`);
     }
     for (const t of m.activeTabs) {
       if (t.radius === "0px")

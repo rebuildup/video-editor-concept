@@ -2,7 +2,7 @@
   "ticket": "399",
   "issue": "https://github.com/rebuildup/video-editor-concept/issues/399",
   "parent": "393",
-  "phase": "T05",
+  "phase": "T05-R",
   "date": "2026-12-05",
   "base": {
     "branch": "release-0-3-0",
@@ -19,7 +19,16 @@
     "dockwinFallback": "mockups/css/variants/dockwin.css + dockShell (fallback topology, achromatic theme, same information contract)",
     "catalog": "mockups/system.html (canvas/dockwin variants added; adopted-IA specimens)",
     "index": "mockups/index.html (full variant list + shell-canvas)",
-    "geometryContract": "scripts/quality/geometry-check.mts (.panel.ec inspector selectors; adopted tlxfer/tliod toggle directions)"
+    "geometryContract": "scripts/quality/geometry-check.mts (.panel.ec inspector selectors; adopted tlxfer/tliod toggle directions)",
+    "rPass": {
+      "theme": "mockups/css/tokens.css — new achromatic ramp (deep-contrast candidate) + limited functional colors; rationale docs/verification/2026-12-05-v030-t05/R01-THEME.md",
+      "selection": "ui.css — decorative selection frames removed (inset ring/border/::before); surface+text selection; solo via accent-soft surface",
+      "inspector": "app.html/ui-kit.js/ui.css — EC_PAIRS unpacked (Font/Size separate rows), pv-e well border removed, semantic slots on real screens",
+      "project": "ui-kit.js footageMediaRow flat mode — single-line name/kind/duration + inline spec + trail duration",
+      "time": "app.html/ui-kit.js — rulerLabel short ticks (0s..4s), viewer .tc editable primary home, statusbar read-only mirror, EC closed count moved to EC panel head",
+      "timelineHead": "ui-kit.js/app.html/signal.css — adopted head = identity + vis/solo/lock only; xops/iods removed from DOM by default; head-w 208px; colhead hidden; rows bottom padding",
+      "graph": "ui.css — .gc flex marker/name/value independent alignment; .g-bar flat buttons with surface state"
+    }
   },
   "adoptedContract": {
     "topology": "canvas (provisional, ADR-0008)",
@@ -39,7 +48,12 @@
     "geometryCanvas": "geometry-canvas.json",
     "geometryCanvasLog": "geometry-canvas.txt",
     "geometryDockwin": "geometry-dockwin.json",
-    "geometryDockwinLog": "geometry-dockwin.txt"
+    "geometryDockwinLog": "geometry-dockwin.txt",
+    "detailInspector": "detail-inspector.webp",
+    "detailProject": "detail-project.webp",
+    "detailTimeline": "detail-timeline.webp",
+    "rMeasurements": "r-measurements.json",
+    "r01Theme": "R01-THEME.md"
   },
   "capture": {
     "browser": "Chrome channel via playwright",
@@ -58,6 +72,11 @@
   "verification": {
     "geometryCheck": "PASS for --variant current / canvas / dockwin",
     "miseRunCheck": "PASS",
-    "domProbe": "pselect=0, lc-chip=7, label-bar=0, .canvas present, statusbar reduced, tl-foot toggles moved to timeline menu"
+    "domProbe": "pselect=0, lc-chip=7, label-bar=0, .canvas present, statusbar reduced, tl-foot toggles moved to timeline menu",
+    "rPass": "geometry-check PASS current/canvas/dockwin; DOM probe: headW=208px, ops=3/row, xops=0, iods=0, tickLabels=0s..4s, flatRows=7, fmetaRows=0, selRings=none, ecState=2 closed, statusEC=false, tcEditable=true, EC value trailing edges spread=0px"
+  },
+  "correction": {
+    "issue": "#399 R01-R07",
+    "date": "2026-12-05"
   }
 }
