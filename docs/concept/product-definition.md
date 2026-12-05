@@ -206,6 +206,8 @@ STRATA の操作は、コンポジティングの discipline が共有する語�
 | Parent | 親レイヤーへのリンク。設定されていると transform を親から継承する |
 | Matte | トラックマットの参照と種類(luma / alpha / inverted)を示す |
 
+v0.3.0 では canvas topology を暫定採用し、layer 行は高頻度 switch(Visibility / Solo / Lock 程度)だけを常設し、Shy / Parent / Matte 等の低頻度操作は disclosure または Info へ移す。操作の意味と到達経路は維持し、配置は `visual-control-redesign/workspace-information.md` FR-10 に従う。
+
 ### コンテキストメニュー
 
 制作対象ごとに固有の右クリックメニューを持つ。汎用的な項目だけで構成せず、その対象に対して実際に行える操作を並べる。メニューは対象の近傍に出し、項目の選択は対象の選択状態に従う。

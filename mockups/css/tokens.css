@@ -17,35 +17,38 @@
 :root {
   /* ================= Tier 1 — primitives ================= */
 
-  /* neutral ramp。無彩色でごく僅かに寒色。面の明度階層はこの ramp から作る */
-  --p-n0: #08090b;   /* 最深部 */
-  --p-n1: #0b0c0e;   /* sunken / pressed の底 */
-  --p-n2: #101114;   /* app */
-  --p-n3: #17181b;   /* panel */
-  --p-n4: #1f2126;   /* raised / control */
-  --p-n5: #27292e;   /* hover */
-  --p-n6: #31343b;   /* pressed より強い面・境界の補助 */
-  --p-n-press: #1a1c21;  /* 押下面。raised より一段沈む */
-  --p-n-sel: #23262b;    /* 選択行の中立面。hover とは別の段 */
-  --p-n-ov: #202329;     /* 浮遊面。panel より一段明るく浮く */
+  /* neutral ramp。無彩色でごく僅かに寒色。面の明度階層はこの ramp から作る。
+     v0.3.0 R01: 実寸 3 案(graphite-cool / true-neutral / deep-contrast)を
+     同一画面で比較し、deep-contrast を採用。根拠は
+     docs/verification/2026-12-05-v030-t05/R01-THEME.md */
+  --p-n0: #07080a;   /* 最深部 */
+  --p-n1: #0a0b0d;   /* sunken / pressed の底 */
+  --p-n2: #0e1013;   /* app */
+  --p-n3: #14161b;   /* panel */
+  --p-n4: #1b1e25;   /* raised / control */
+  --p-n5: #242832;   /* hover */
+  --p-n6: #2e333d;   /* pressed より強い面・境界の補助 */
+  --p-n-press: #151821;  /* 押下面。raised より一段沈む */
+  --p-n-sel: #20242c;    /* 選択行の中立面。hover とは別の段 */
+  --p-n-ov: #1d212a;     /* 浮遊面。panel より一段明るく浮く */
 
   /* ink ramp。明るい側の無彩色。i2 は「読ませる補助情報」の下限、
      i3 は disabled 専用で、読ませる文字に使ってはいけない */
-  --p-i0: #eceef2;
-  --p-i1: #a2a6ad;
-  --p-i2: #84888f;
-  --p-i3: #5b5f66;
-  --p-i-inv: #101114;
+  --p-i0: #f2f4f8;
+  --p-i1: #a8adb8;
+  --p-i2: #8a909b;
+  --p-i3: #61666f;
+  --p-i-inv: #0e1013;
 
   /* line は alpha で定義し、載る面の明度に追従する */
   --p-line-1: rgba(255, 255, 255, 0.08);
   --p-line-2: rgba(255, 255, 255, 0.16);
 
   /* accent。選択・現在時刻・keyframe・playhead・focus の意味記号 */
-  --p-accent: #7aa2ff;
-  --p-accent-press: #6d93f2;
-  --p-accent-soft: rgba(122, 162, 255, 0.15);
-  --p-accent-line: rgba(122, 162, 255, 0.45);
+  --p-accent: #86aaff;
+  --p-accent-press: #7699f5;
+  --p-accent-soft: rgba(134, 170, 255, 0.15);
+  --p-accent-line: rgba(134, 170, 255, 0.45);
 
   /* semantic。状態を示す場合にだけ使う */
   --p-ok: #55b786;

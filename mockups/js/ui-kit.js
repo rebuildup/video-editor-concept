@@ -82,8 +82,19 @@ const thumbArt = (kind, variant) =>
     ? window.STRATA_THUMB_ART(variant)
     : `<svg style="width:${kind === 'footage' ? 18 : 14}px;height:${kind === 'footage' ? 18 : 14}px;color:var(--ink-tertiary)"><use href="icons.svg#${kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`;
 
-const footageMediaRow = (it, { selected = false, meta = '', attrs = '' } = {}) =>
-  `<div class="footage media${selected ? ' selected' : ''}"${attrs} style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span><span class="fbody"><span class="fname">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span></div>`;
+/* labelMode: 'rail' は左端の縦 bar、'chip' は行頭の小 chip。
+   採用 IA では分類色を冗長 cue として小さく出し、rail を既定にしない。 */
+const footageMediaRow = (it, { selected = false, meta = '', attrs = '', labelMode = 'rail',
+  inline = '', trail = null } = {}) => {
+  /* trail を渡す採用 IA では 1 行構造にする。name/kind/duration が
+     主 slot、type/size 等の spec は inline の従属 cue に留め、
+     第二行の meta 帯を既定にしない(workspace-information §3)。 */
+  const flat = trail != null;
+  const body = flat
+    ? `<span class="fbody flat"><span class="fname" title="${it.name}">${it.name}</span>${inline ? `<span class="fmeta-inline">${inline}</span>` : ''}</span>${trail ? `<span class="ftrail">${trail}</span>` : ''}`
+    : `<span class="fbody"><span class="fname" title="${it.name}">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span>`;
+  return `<div class="footage media${flat ? ' flat' : ''}${selected ? ' selected' : ''}"${attrs} style="padding-left:22px">${labelMode === 'chip' ? `<span class="lc-chip" style="background:var(--${it.lc})" title="${it.lc}"></span>` : `<span class="label-bar" style="background:var(--${it.lc})"></span>`}<span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span>${body}</div>`;
+};
 
 /* pselect(選択 item カード)。spec は current の技術メタ行。 */
 const pselectCard = (it, { showSpec = false } = {}) =>
@@ -156,8 +167,17 @@ const tlOpCol = (icon, on, title, cls) =>
    「off(切ってある)」と「そもそも無い」を区別する。 */
 const tlLayerOps = (l, env) => {
   const v2 = !!(env && env.currentV2);
+  const adopted = !!(env && env.adoptedIA);
   const na = (has) => (v2 && !has) ? 'na' : '';
   const soloCol = `<span class="opcol${l.solo ? ' on' : ''}${env && env.soloActive && !l.solo ? ' muted' : ''}" title="${l.solo ? 'Clear Solo' : `Solo ${l.name}`}" data-solo-layer="${l.name}"><svg><use href="icons.svg#i-solo"/></svg></span>`;
+  /* 採用 IA の head 常設 ops は高頻度の vis/solo/lock のみ。
+     shy/parent/matte は context menu と Inspector が担う
+     (workspace-information §5)。 */
+  if (adopted) return `<span class="ops">
+  ${tlOpCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
+  ${soloCol}
+  ${tlOpCol('i-lock', !!l.lock, l.lock ? 'Unlock layer' : 'Lock layer')}
+</span>`;
   return `<span class="ops">
   ${tlOpCol(l.vis === 0 ? 'i-eye-off' : 'i-eye', false, l.vis === 0 ? 'Show layer' : 'Hide layer')}
   ${soloCol}
@@ -210,7 +230,7 @@ const tlHeadCell = (r, env) => {
     return `<div class="tl-row ${r.cls}${l.cls ? ' ' + l.cls : ''}${l.vis === 0 ? ' dim' : ''}${rowSoloCls(l, env)}${rowSoloedCls(l)}" data-ctx="layer"><div class="head"${env.currentV3 ? '' : ' style="width:100%"'}>
       <span class="twirl${open ? ' open' : ''}">${svgIcon(open ? 'i-chev-d' : 'i-chev-r', 10)}</span>
       <span class="ticon">${svgIcon(l.icon)}</span>
-      <span class="lname" title="${l.name}">${lDisp(l)}</span>${tlLayerOps(l, env)}${tlXferOps(l, env)}${env.signalIA ? '' : tlIodsCell(l, env)}</div></div>`;
+      <span class="lname" title="${l.name}">${lDisp(l)}</span>${tlLayerOps(l, env)}${env.tlXfer === false ? '' : tlXferOps(l, env)}${env.signalIA || env.tlIods === false ? '' : tlIodsCell(l, env)}</div></div>`;
   }
   if (r.type === 'group')
     return `<div class="tl-row h-s${rowSoloCls(r.l, env)}" data-ctx="group"><div class="head"><span style="width:18px"></span>
@@ -288,8 +308,12 @@ const tlRulerTicks = (env) => {
   let out = '';
   for (let s = 0; s <= env.timeEnd; s += 0.5) {
     const major = Number.isInteger(s);
+    /* 採用 IA の目盛は zoom/単位に応じた短いラベル。timecode の
+       全桁は precision-time の home(transport/viewer/statusbar)が担い、
+       目盛は位置の同定だけに使う(workspace-information §4)。 */
+    const lbl = env.rulerLabel ? env.rulerLabel(s) : env.axisLabel(s);
     out += `<div class="tick${major ? ' major' : ''}" style="left:${env.t2p(s)}%">`
-         + (major ? `<span${s === env.timeEnd ? ' style="left:auto;right:0"' : ''}>${env.axisLabel(s)}</span>` : '') + `</div>`;
+         + (major ? `<span${s === env.timeEnd ? ' style="left:auto;right:0"' : ''}>${lbl}</span>` : '') + `</div>`;
   }
   return out;
 };
