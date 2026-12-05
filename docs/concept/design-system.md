@@ -528,6 +528,7 @@ Issue #393 / PR #394 を正本とする v0.3.0 の採用契約。詳細な配置
 - **timeline head**: 採用面では head の常設列を identity + 高頻度 ops(vis/solo/lock)に圧縮し、transfer controls・IODS・低頻度 ops(shy/parent/matte)は menu / disclosure / Inspector へ移す。§5.8 の「optional column を固定 slot で保持し head 幅を変えない」規約は採用面では適用せず、head 幅は常設列の内容に従う。
 - **PROJECT 行**: 採用面では name / kind / duration を 1 行の主 slot に置き、type / size / spec の第二行 meta 帯を既定にしない。詳細は列 menu または Item Info disclosure が担う。
 - **時刻**: 目盛は短い位置ラベル、precision timecode は transport / viewer の編集可能 field を primary home とし、statusbar は同じ値の read-only mirror に留める。EC の閉じ section 数は Effect Controls panel が示し、statusbar の説明 aid にしない。
+- **timeline scroll**: 採用面では `.tl-head`/`.tl-rows` に下端 fade(mask)を掛けない。最終行や行内操作が gradient に隠れると scroll 到達性と操作性を損なうため、scroll 可能なのは `.panel-body` の一覧に限る。§4.2 系の scroll-fade 記述はこの区別で読む。
 - **将来構想**: FC-01〜FC-13 は `future-concepts.md` の未決要求として保持し、実装済みとみなさない。
 
 ## 2. 汎用プリミティブ

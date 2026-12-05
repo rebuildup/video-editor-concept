@@ -91,8 +91,8 @@ const footageMediaRow = (it, { selected = false, meta = '', attrs = '', labelMod
      第二行の meta 帯を既定にしない(workspace-information §3)。 */
   const flat = trail != null;
   const body = flat
-    ? `<span class="fbody flat"><span class="fname">${it.name}</span>${inline ? `<span class="fmeta-inline">${inline}</span>` : ''}</span>${trail ? `<span class="ftrail">${trail}</span>` : ''}`
-    : `<span class="fbody"><span class="fname">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span>`;
+    ? `<span class="fbody flat"><span class="fname" title="${it.name}">${it.name}</span>${inline ? `<span class="fmeta-inline">${inline}</span>` : ''}</span>${trail ? `<span class="ftrail">${trail}</span>` : ''}`
+    : `<span class="fbody"><span class="fname" title="${it.name}">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span>`;
   return `<div class="footage media${flat ? ' flat' : ''}${selected ? ' selected' : ''}"${attrs} style="padding-left:22px">${labelMode === 'chip' ? `<span class="lc-chip" style="background:var(--${it.lc})" title="${it.lc}"></span>` : `<span class="label-bar" style="background:var(--${it.lc})"></span>`}<span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span>${body}</div>`;
 };
 

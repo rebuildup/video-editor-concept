@@ -146,6 +146,9 @@ const PCOLSET = (() => {
   const v = (Q.get('pcols') || '').split(',').map(s => s.trim()).filter(c => PCOLALL.includes(c));
   return v.length ? v : PCOLALL;
 })();
+/* R04a: 列既定(全列)では type/size を行へ出さず name を優先する。
+   明示的な ?pcols= 指定がある時だけ inline cue として復帰させる */
+const PCOLS_EXPLICIT = (Q.get('pcols') || '').trim() !== '';
 /* 採用 topology では選択 item の詳細 card を既定で出さず、?pinfo=1 の時だけ
    project panel へ戻す(FR-05: 詳細は selection/Info/開示へ移す)。 */
 const PINFO = ['1', 'true'].includes(Q.get('pinfo') || '');
@@ -525,21 +528,32 @@ const pMetaText = (it) => {
   const sep = lead && dur ? ' · ' : '';
   return `${lead ? `<span class="fmeta-txt">${lead}</span>` : ''}${sep}${dur}`;
 };
+/* R04a: 既定 rail の狭い幅で name を優先するため、duration の
+   表記だけを短くする。素材は H:MM:SS→M:SS、comp の timecode は
+   秒へ丸める。全文 spec は pselect / Item Info が担う */
+const trailDur = (d) => {
+  const tc = d.match(/^0:00:(\d{2}):(\d{2})$/);
+  if (tc) return `${+tc[1] * 60 + +tc[2]}s`;
+  const hms = d.match(/^00:(\d{2}):(\d{2})$/);
+  return hms ? `${+hms[1]}:${hms[2]}` : d;
+};
 const pRow = (it) => SIGNAL_IA.has(VARIANT)
   ? footageMediaRow(it, ADOPTED_IA ? {
       selected: it.name === PSEL.name,
       attrs: ` data-pitem="${it.name}"`,
       /* FR-06: label rail を既定にせず、分類色は小 chip の冗長 cue に留める */
       labelMode: 'chip',
-      /* 第二行の meta 帯は既定にしない。type/size は列 menu
-         (?pcols=)が有効化した時だけ inline の従属 cue として出し、
+      /* 第二行の meta 帯は既定にしない。type/size は明示的な
+         ?pcols= 指定がある時だけ inline の従属 cue として出し、
          duration は右端の固定 slot に置く(workspace-information §3) */
-      inline: ['type', 'size']
-        .filter(k => PCOLSET.includes(k))
-        .map(k => it[k])
-        .filter(v => v && v !== '—')
-        .join(' · '),
-      trail: PCOLSET.includes('duration') && it.duration && it.duration !== '—' ? it.duration : '',
+      inline: PCOLS_EXPLICIT
+        ? ['type', 'size']
+          .filter(k => PCOLSET.includes(k))
+          .map(k => it[k])
+          .filter(v => v && v !== '—')
+          .join(' · ')
+        : '',
+      trail: PCOLSET.includes('duration') && it.duration && it.duration !== '—' ? trailDur(it.duration) : '',
     } : {
       selected: it.name === PSEL.name,
       meta: pMetaText(it),
@@ -911,7 +925,7 @@ const pgVec = (v, keyed, link, edit) => {
     fields[i] = fields[i].replace(/<\/span>$/, '') +
       `<span class="pv-link" title="Linked"><svg width="9" height="9"><use href="icons.svg#i-link"/></svg></span></span>`;
   }
-  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}">${fields.join('')}</span>`;
+  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}">${fields.join('')}</span>`;
 };
 
 const inspPropGrid = (p, l) => {
@@ -2191,9 +2205,9 @@ document.querySelectorAll('.tl-body').forEach(body => {
 });
 
 /* scroll 可能な panel-body は下端を fade させ、続きがあることを示す。
-   半分に切れた行が timeline の divider に接するのを「崩れ」ではなく
-   scroll 状態として読めるようにする(外部レビューで繰り返し指摘)。 */
-document.querySelectorAll('.panel-body, .tl-head, .tl-rows').forEach(body => {
+   R06a: timeline の head/rows には fade を掛けない(最終行・行内操作が
+   gradient に隠れないようにするため)。半見え行は余白で scroll 状態を示す。 */
+document.querySelectorAll('.panel-body').forEach(body => {
   const update = () => body.classList.toggle('scroll-fade',
     body.scrollHeight - body.clientHeight - body.scrollTop > 4);
   update();
