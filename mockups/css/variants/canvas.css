@@ -3,72 +3,53 @@
    一つの canvas 上の領域として配置する。dock/window の chrome を
    持ち込まず、面の明度・整列・余白で関係を示す。
 
-   色は warm neutral + amber signal。accent は時間・keyframe・
-   focus の意味記号に限定し、選択は中立面 + 文字 weight で読む。 */
-body.variant-canvas {
-  --bg-app: #16120d;
-  --bg-panel: #1e1913;
-  --bg-raised: #292219;
-  --bg-hover: #332a1f;
-  --bg-sunken: #100d09;
-  --bg-overlay: #241e16;
-  --bg-pressed: #1a1610;
-  --bg-selected: #2e2719;
-  --line-hairline: rgba(255, 238, 214, 0.08);
-  --line-strong: rgba(255, 238, 214, 0.16);
-  --ink-primary: #f3ead8;
-  --ink-secondary: #b9a98d;
-  --ink-tertiary: #877a64;
-  --ink-disabled: #5d5546;
-  --ink-inverse: #14100b;
-  --accent: #e6b45c;
-  --accent-press: #d69f43;
-  --accent-soft: rgba(230, 180, 92, 0.16);
-  --accent-line: rgba(230, 180, 92, 0.48);
-  --ok: #6fbf8f;
-  --warning: #e8b45c;
-  --danger: #e0715f;
-  --selected-bar: transparent;
-  --selected-line: var(--line-strong);
-  --focus-ring: var(--accent);
-  --kf: var(--accent);
-  --playhead: var(--accent);
-  --bg-chrome: color-mix(in srgb, var(--bg-raised) 42%, var(--bg-app));
+   ADR-0008 で採用された achromatic theme に従い、面・線・ink・accent の
+   role は tokens.css の neutral ramp をそのまま使う。ここでは色を
+   上書きせず、canvas 固有の寸法だけを調整する。
+
+   selector は 2 系統に分かれる:
+     shell-canvas  採用 topology の構造・寸法。current(採用 surface)と
+                  ?variant=canvas(評価再現)の両方へ適用する
+     variant-canvas T02 評価時の視覚規約。採用 surface では §1.16 の
+                  選択面・tab・prop 契約を優先するため再現面だけに残す */
+body.shell-canvas {
   --menubar-h: 30px;
   --toolbar-h: 40px;
   --panel-head-h: 30px;
   --radius-md: 10px;
 }
 
-body.variant-canvas .canvas {
+body.shell-canvas .canvas {
   flex: 1; min-height: 0; display: grid;
   grid-template-columns: 232px minmax(0, 1fr) 300px;
   grid-template-rows: minmax(0, 1fr) 348px;
   gap: var(--space-2); padding: var(--space-2);
   background: var(--bg-sunken);
 }
-body.variant-canvas .canvas-media { grid-row: 1 / span 2; min-height: 0; }
-body.variant-canvas .canvas-stage { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-body.variant-canvas .canvas-inspect { grid-column: 3; grid-row: 1; min-height: 0; }
-body.variant-canvas .canvas-time { grid-column: 2 / span 2; grid-row: 2; min-height: 0; display: flex; flex-direction: column; }
+body.shell-canvas .canvas-media { grid-row: 1 / span 2; min-height: 0; }
+body.shell-canvas .canvas-stage { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+body.shell-canvas .canvas-inspect { grid-column: 3; grid-row: 1; min-height: 0; }
+body.shell-canvas .canvas-time { grid-column: 2 / span 2; grid-row: 2; min-height: 0; display: flex; flex-direction: column; }
 
-body.variant-canvas .canvas .panel {
+body.shell-canvas .canvas .panel {
   background: var(--bg-panel); border: none; border-radius: var(--radius-md);
   box-shadow: none; overflow: hidden;
 }
-body.variant-canvas .canvas .panel-head { border-bottom-color: var(--line-hairline); }
-body.variant-canvas .canvas .panel-foot { border-top-color: var(--line-hairline); }
-body.variant-canvas .canvas-media .project-panel,
-body.variant-canvas .canvas-inspect > .panel { width: 100% !important; height: 100%; }
-body.variant-canvas .canvas-time > .panel { flex: 1 1 auto !important; height: auto !important; min-height: 0; }
-body.variant-canvas .canvas-stage .viewer { border-radius: var(--radius-md); }
-body.variant-canvas .canvas-stage .viewer .frame { border-radius: 6px; }
+body.shell-canvas .canvas .panel-head { border-bottom-color: var(--line-hairline); }
+body.shell-canvas .canvas .panel-foot { border-top-color: var(--line-hairline); }
+body.shell-canvas .canvas-media .project-panel,
+body.shell-canvas .canvas-inspect > .panel { width: 100% !important; height: 100%; }
+body.shell-canvas .canvas-time > .panel { flex: 1 1 auto !important; height: auto !important; min-height: 0; }
+body.shell-canvas .canvas-stage .viewer { border-radius: var(--radius-md); }
+body.shell-canvas .canvas-stage .viewer .frame { border-radius: 6px; }
+body.shell-canvas .statusbar { background: var(--bg-panel); }
+
+/* ---- 以下は ?variant=canvas の評価再現に限定する視覚規約 ---- */
 
 /* canvas では分類 rail を既定表示にしない。種別は thumb/icon と
    group header で読み、色は label palette の意味記号に限定する。 */
 body.variant-canvas .footage .label-bar,
 body.variant-canvas .footage.media .label-bar { display: none; }
-body.variant-canvas .pselect { border: 1px solid var(--line-hairline); border-radius: var(--radius-sm); }
 
 /* 選択は中立面 + 文字 weight。accent bar / inset ring / 四辺枠を
    selection affordance として使わない。 */
@@ -79,7 +60,7 @@ body.variant-canvas .footage.selected::before { display: none; }
 body.variant-canvas .tl-row.selected .head,
 body.variant-canvas .tl-row.selected .track { background: var(--selected-bg); box-shadow: none; }
 body.variant-canvas .tl-row.soloed .head { box-shadow: none; }
-body.variant-canvas .layer-bar.selected { border-color: var(--line-strong); }
+body.variant-canvas .layer-bar.selected { border-color: transparent; }
 body.variant-canvas .tab.active { box-shadow: inset 0 -2px 0 var(--ink-secondary); }
 body.variant-canvas .seg button.active { color: var(--ink-primary); }
 body.variant-canvas .icon-btn.active,
@@ -104,5 +85,3 @@ body.variant-canvas .prop .p-value.pv-vec { border-right-width: 0; }
 body.variant-canvas .prop .p-value.pv-vec .pv-v:last-child { border-right: 1px solid var(--line-hairline); }
 body.variant-canvas .prop .p-value.pv-vec.keyed .pv-v:last-child { border-right-color: var(--accent-line); }
 body.variant-canvas .prop .p-value.pv-vec:hover .pv-v:last-child { border-right-color: var(--line-strong); }
-
-body.variant-canvas .statusbar { background: var(--bg-panel); }

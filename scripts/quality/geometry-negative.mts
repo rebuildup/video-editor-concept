@@ -1,0 +1,71 @@
+#!/usr/bin/env bun
+/**
+ * T06 negative fixtures for geometry-check.
+ *
+ * Each case injects one known defect via `geometry-check.mts --defect`
+ * and asserts that the *expected rule ID* rejects it — not merely that
+ * the run fails. A detector that stays silent on a seeded defect is a
+ * coverage hole (acceptance.md FR-11).
+ *
+ * Usage:
+ *   bun scripts/quality/geometry-negative.mts [--port 8471] [--root mockups] [--out results.json]
+ */
+
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+
+const PORT = opt("port", "8471");
+const ROOT = opt("root", "mockups");
+const OUT = opt("out", "");
+const VARIANT = opt("variant", "current");
+
+type Case = { defect: string; rule: string; fr: string };
+const CASES: Case[] = [
+  /* FR-02: 選択の装飾枠・outline・inset ring */
+  { defect: "sel-frame", rule: "selection-surface", fr: "FR-02" },
+  { defect: "sel-outline", rule: "selection-surface", fr: "FR-02" },
+  { defect: "sel-inset", rule: "selection-surface", fr: "FR-02" },
+  /* FR-03: keyed で値端が動く / X-Y 列の逆転 */
+  { defect: "prop-shift", rule: "prop-trail", fr: "FR-03" },
+  { defect: "vec-swap", rule: "prop-axis", fr: "FR-03" },
+  /* FR-06: Project 行頭の分類 rail */
+  { defect: "class-rail", rule: "class-rail", fr: "FR-06" },
+  /* FR-08: 全目盛の長い timecode 反復 */
+  { defect: "ruler-long", rule: "ruler-label", fr: "FR-08" },
+  /* R06a: timeline rows への装飾 fade */
+  { defect: "tl-fade", rule: "tl-scroll-fade", fr: "R06a" },
+];
+
+const results = CASES.map((c) => {
+  const r = spawnSync("bun", [
+    "scripts/quality/geometry-check.mts",
+    "--variant", VARIANT, "--only", "composite",
+    "--defect", c.defect, "--port", PORT, "--root", ROOT,
+  ], { encoding: "utf8" });
+  const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+  const fired = out.includes(`[composite] ${c.rule}`);
+  return {
+    defect: c.defect, expectedRule: c.rule, fr: c.fr,
+    exitCode: r.status, ruleFired: fired,
+    failLines: out.split("\n").filter((l) => l.includes("[composite]")).slice(0, 6),
+  };
+});
+
+for (const r of results) {
+  console.log(`${r.ruleFired ? "PASS" : "FAIL"} ${r.defect} -> ${r.expectedRule} (${r.fr})`);
+  for (const l of r.failLines) console.log(`      ${l.trim()}`);
+}
+
+const bad = results.filter((r) => !r.ruleFired);
+if (OUT) writeFileSync(OUT, JSON.stringify({ variant: VARIANT, results }, null, 2) + "\n");
+if (bad.length) {
+  console.log(`\nFAIL — ${bad.length} defect(s) not rejected by the expected rule`);
+  process.exit(1);
+}
+console.log(`\nPASS — all ${results.length} negative fixtures rejected by their expected rule IDs`);

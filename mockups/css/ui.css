@@ -903,6 +903,10 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .pcols .pcol.active { color: var(--ink-primary); font-weight: 600; }
 .pcols .pcol .pdir { font-style: normal; margin-left: 2px; }
 .label-bar { width: 3px; height: 14px; border-radius: 1px; flex: none; }
+/* 採用 IA の分類 cue。rail より弱い冗長 cue として、行頭に小さい chip を置く。
+   色そのものが情報なので文字は持たず、tool tip で kind 名を補う。 */
+.lc-chip { width: 8px; height: 8px; border-radius: 2px; flex: none;
+  align-self: center; opacity: .85; }
 /* project panel の選択 item preview。AE の Project panel 上部にある
    thumbnail + info area に相当し、一覧の選択状態を情報として固定する。 */
 .pselect { display: flex; align-items: center; gap: var(--space-2);
@@ -1140,9 +1144,11 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .statusbar .aid.warn { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
 .statusbar .spacer { flex: 1; }
 
-/* scroll 可能な panel は下端を fade させ、続きがあることを示す。
-   scroll 端の半見え行を「崩れ」ではなく scroll 状態として読ませる。 */
-.panel-body.scroll-fade, .tl-head.scroll-fade, .tl-rows.scroll-fade {
+/* scroll 可能な panel-body は下端を fade させ、続きがあることを示す。
+   R06a: timeline の head/rows には掛けない。最終行や行内の
+   操作が gradient に沈むと scroll 到達性と操作性を損なうため、
+   端の半見え行は padding による余白で scroll 状態として読ませる */
+.panel-body.scroll-fade {
   mask-image: linear-gradient(to bottom,
   #000 calc(100% - 28px), transparent 100%); }
 
@@ -1464,7 +1470,9 @@ body.variant-current .layer-bar {
 }
 body.variant-current .layer-bar.selected {
   background: color-mix(in srgb, var(--lb, var(--accent)) 50%, var(--bg-sunken));
-  border-color: var(--accent);
+  /* R02a: 選択 bar の装飾的四辺枠は置かない。識別は面の明度と
+     bar-label の文字で担う。枠は focus-visible / canvas 編集枠のみ */
+  border-color: transparent;
 }
 /* ops 列の分類。状態群(eye/solo/lock/shy)と関係群(parent/matte)の
    間に hairline を置き、適用外の op は na でさらに沈める */
@@ -1491,12 +1499,8 @@ html[data-variant="current"] .footage {
   margin: 0 var(--space-1);
   border-radius: var(--radius-sm);
 }
-html[data-variant="current"] .li.selected,
-html[data-variant="current"] .ti.selected,
-html[data-variant="current"] .tr.selected,
-html[data-variant="current"] .footage.selected {
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
+/* 選択は面+明度+文字で示し、内側輪郭の装飾枠は既定表現にしない
+   (R02 / workspace-information §2)。focus-visible の環は別状態。 */
 html[data-variant="current"] .li.selected::before,
 html[data-variant="current"] .ti.selected::before,
 html[data-variant="current"] .tr.selected::before,
@@ -1519,26 +1523,21 @@ html[data-variant="current"] .tl-row.soloed .head {
   width: calc(100% - var(--space-2));
   border-radius: var(--radius-sm);
 }
-html[data-variant="current"] .tl-row.selected .head {
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
 html[data-variant="current"] .tl-row.selected .head::before,
 html[data-variant="current"] .tl-row.selected .track::before {
   content: none;
 }
-/* solo は選択とは別の状態。選択の中立面+弱い輪郭と区別するため、
-   accent-soft の面と accent の輪郭で「いま solo 対象」を示す。
-   soloed が選択も兼ねる場合はこちらを優先する */
+/* solo は選択とは別の状態。accent-soft の面で「いま solo 対象」を
+   示し、輪郭枠は選択・solo どちらの既定表現にもしない */
 html[data-variant="current"] .tl-row.soloed .head {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: none;
 }
 
-/* graph channel の選択。raise 面 + accent-line の輪郭で、
-   channel 名と現在値の読み取り面を一段持ち上げる */
+/* graph channel の選択。raise 面だけで示し、輪郭は付けない */
 html[data-variant="current"] .graph .g-channels .gc.sel {
   background: var(--bg-selected);
-  border-color: var(--selected-line);
+  border-color: transparent;
 }
 
 /* ---------- tabs: 下線ではなく丸みのある選択面 ---------- */
@@ -1710,9 +1709,24 @@ html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-value {
 html[data-variant="current"] .pv-e,
 html[data-variant="current"] .pv-vn[contenteditable] {
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-hairline);
   border-radius: var(--radius-xs);
   padding: 0 2px;
+}
+/* R03a: 操作可能な値は「値セル 1 面」で示し、X/Y・単位・編集面の
+   各断片が別々の小矩形にならないようにする。面は .p-value.editable
+   が担い、内側の .pv-e/.pv-vn は透明にする。read-only(pv-read)と
+   非編集値は面を持たず、操作可否が形で区別できる */
+html[data-variant="current"] .p-value.editable {
+  background: var(--bg-sunken);
+  border-radius: var(--radius-xs);
+}
+html[data-variant="current"] .p-value.editable .pv-e,
+html[data-variant="current"] .p-value.editable .pv-vn[contenteditable] {
+  background: transparent;
+  padding: 0;
+}
+html[data-variant="current"] .p-value.editable .pv-e:focus {
+  background: var(--bg-hover);
 }
 
 /* effect の子 property は effect-head の見出しで既にまとまっている。
@@ -1814,6 +1828,83 @@ html[data-variant="current"] .seg button + button { border-left: none; }
 html[data-variant="current"] .tl-row .head .pwatch.keyable::before {
   content: ""; width: 6px; height: 6px;
   border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
+}
+
+/* ---------- R04: PROJECT 行の単一行階層 ---------- */
+/* 採用 IA の footage 行は thumb + name/kind + duration の 1 行。
+   type/size/spec は inline の従属 cue、第二行の meta 帯は出さない */
+.footage.media.flat { min-height: 32px; gap: 4px; padding-right: 4px; }
+/* R04a: 232px rail で全 baseline 名が省略なく収まるよう、
+   thumb と gap を詰めて name slot を優先する */
+.footage.media.flat .thumb { width: 32px; height: 20px; }
+.footage.media.flat .fbody.flat { flex: 1 1 auto; min-width: 0; flex-direction: row;
+  align-items: baseline; gap: var(--space-2); }
+/* R04a: name を最優先に面積配分する。spec(inline)は name より先に
+   縮み、name は残り幅を使う。長名/狭幅の省略は title と
+   Item Info disclosure が全文経路を担保する */
+.footage.media.flat .fbody.flat .fname { flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footage.media.flat .fmeta-inline { flex: 0 3 auto; min-width: 0; max-width: 42%;
+  font-size: var(--text-2xs); color: var(--ink-tertiary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footage.media.flat .ftrail { flex: none; margin-left: auto;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+/* ---------- R05: 時刻表示の棲み分け ---------- */
+/* 目盛ラベルは位置同定だけに使う。workarea 帯の上で文字が沈まない
+   よう、採用面では個別の暗い背景 chip を外す */
+html[data-variant="current"] .tl-ticks .tick span,
+html[data-variant="canvas"] .tl-ticks .tick span,
+html[data-variant="dockwin"] .tl-ticks .tick span,
+html[data-variant="current"] .tl-ticks .marker span,
+html[data-variant="canvas"] .tl-ticks .marker span,
+html[data-variant="dockwin"] .tl-ticks .marker span {
+  background: transparent;
+}
+/* viewer の .tc は precision-time の primary home。編集可能な
+   ことを静止状態から読めるよう、値面として扱う */
+.viewer .tc[contenteditable] { cursor: text; }
+.viewer .tc[contenteditable]:hover { color: var(--ink-primary); }
+/* EC の閉じ section 数は panel-head の状態表示。statusbar の
+   説明 aid とは別系統 */
+.ec-state { font-size: var(--text-2xs); color: var(--ink-tertiary); }
+
+/* ---------- R06: timeline head の圧縮 ---------- */
+/* 常設 ops が vis/solo/lock の 3 列になった分、head 幅を詰める。
+   prop/group 行の値列もこの幅の中で ellipsis に収める */
+html[data-variant="current"] .tl-adopted,
+html[data-variant="canvas"] .tl-adopted,
+html[data-variant="dockwin"] .tl-adopted { --head-w: 208px; }
+/* 末尾行が viewport 下端で欠けて見えないよう、scroll 末尾に
+   1 行分の余白を持たせる(到達可能性の構造的保証) */
+.tl-rows { padding-bottom: var(--tl-row-h-graphic); }
+.tl-head { padding-bottom: var(--tl-row-h-graphic); }
+
+/* ---------- R07: graph channel / toolbar ---------- */
+/* channel は marker・name・value を独立に揃える。name は可変長を
+   ellipsis で吸収し、value は行の右端で全行共通に揃える */
+.graph .g-channels .gc { display: flex; width: 100%; box-sizing: border-box;
+  justify-content: flex-start; text-align: left; }
+.graph .g-channels .gc-name { flex: 1 1 auto; min-width: 0; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph .g-channels .gc-val { flex: none; margin-left: auto; text-align: right; }
+/* graph toolbar は枠付き button の連打をやめ、面のない操作群にする。
+   group 分けは余白(spacer)が担い、状態は面+色で示す */
+html[data-variant="current"] .graph .g-bar .btn,
+html[data-variant="canvas"] .graph .g-bar .btn,
+html[data-variant="dockwin"] .graph .g-bar .btn {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+html[data-variant="current"] .graph .g-bar .btn:hover,
+html[data-variant="canvas"] .graph .g-bar .btn:hover,
+html[data-variant="dockwin"] .graph .g-bar .btn:hover {
+  background: var(--bg-hover);
+}
+html[data-variant="current"] .graph .g-bar .btn.active,
+html[data-variant="canvas"] .graph .g-bar .btn.active,
+html[data-variant="dockwin"] .graph .g-bar .btn.active {
+  background: var(--accent-soft); color: var(--accent); border-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

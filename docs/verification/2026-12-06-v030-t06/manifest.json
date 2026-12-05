@@ -1,0 +1,24 @@
+{
+  "ticket": "400",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/400",
+  "parent": "393",
+  "phase": "T06",
+  "date": "2026-12-06",
+  "stackedOn": "399 / PR #407 (T05 corrective, awaiting owner review)",
+  "deliverables": {
+    "geometryCheck": "scripts/quality/geometry-check.mts — new rules class-rail (FR-06), ruler-label (FR-08), tl-scroll-fade (R06a), measurement-coverage (FR-11); selection-surface extended to outline + four-sided frame on .layer-bar.selected/.gc.sel; --defect/--only flags for negative fixtures",
+    "negativeRunner": "scripts/quality/geometry-negative.mts — per-defect runs asserting the expected rule ID fires",
+    "catalogFix": "mockups/system.html — project-panel specimen now carries both chip cue and label rail, switched by variant (adopted shows chip)",
+    "coverageLedger": "docs/verification/2026-12-06-v030-t06/COVERAGE.md"
+  },
+  "evidence": {
+    "coverage": "COVERAGE.md",
+    "negativeResults": "negative-results.json"
+  },
+  "verification": {
+    "geometryCheck": "PASS --variant current / canvas / dockwin / signal",
+    "negativeFixtures": "8/8 defects rejected by expected rule IDs (negative-results.json)",
+    "knownFlakes": "signal waveform rule flaked once (PASS on re-run); measurement-coverage correctly failed an unrendered page during negative runs",
+    "miseRunCheck": "PASS"
+  }
+}
