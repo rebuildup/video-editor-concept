@@ -2,7 +2,7 @@
 # Capture the STRATA design-variant comparison renders to lossless WebP.
 #
 # Usage:
-#   scripts/mockups/capture-design-variants.sh [output-dir]
+#   scripts/mockups/captureDesignVariants.sh [output-dir]
 #
 # Defaults to docs/verification/latest-variant-shots/. Requires playwright,
 # Google Chrome (--channel chrome), cwebp, python3. Serves mockups/ on $PORT.

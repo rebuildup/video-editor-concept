@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/* Regenerate the README media under docs/media/readme/ from current mockups.
+/* Regenerate the README media under docs/media/ from current mockups.
    Serves mockups/ on $PORT (default 8473), captures viewport and element
    regions with Playwright, and writes PNG. Requires playwright + Chrome. */
 import { chromium } from "playwright";
@@ -8,7 +8,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
-const OUT = join(ROOT, "docs/media/readme");
+const OUT = join(ROOT, "docs/media");
 const PORT = process.env.PORT ?? "8473";
 const BASE = `http://localhost:${PORT}`;
 mkdirSync(OUT, { recursive: true });
@@ -51,7 +51,7 @@ await shot("stage-animate.png", "/app.html?stage=animate");
 await shot("stage-finish.png", "/app.html?stage=finish");
 await shot("stage-review.png", "/app.html?stage=review");
 await shot(
-  "catalog-viewer-states.png",
+  "catalogViewerStates.png",
   "/system.html",
   '.spec:has(.spec-label:text-is("viewer states — authoring / 選択操作 / motion path / tangents / draft / review"))',
 );
