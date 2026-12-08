@@ -5,6 +5,8 @@
    timeline 系は実行時依存(t2p・値評価・art・flag)を env で注入し、
    app は実データ、catalog は fixture で同じ関数を通す。 */
 
+/* oxlint-disable no-unused-vars -- top-level consts are the shared API consumed by app.html / system.html as classic-script globals. */
+
 const svgIcon = (id, px = 11) =>
   `<svg style="width:${px}px;height:${px}px"><use href="icons.svg#${id}"/></svg>`;
 
@@ -272,7 +274,7 @@ const tlTrackCell = (r, env) => {
        env.graphSelIdx(l, p) は graph 対象なら選択 index、
        対象外なら null を返す。 */
     const gi = env.graphSelIdx ? env.graphSelIdx(r.l, r.p) : null;
-    const selI = gi != null
+    const selI = gi !== null && gi !== undefined
       ? Math.min(gi, r.p.kf.length - 1)
       : r.p.kf.reduce((bi, t, i) =>
           Math.abs(t - env.playheadT) < Math.abs(r.p.kf[bi] - env.playheadT) ? i : bi, 0);
