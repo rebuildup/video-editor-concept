@@ -30,6 +30,7 @@
 <script src="foundation/modules.js"></script>
 <script src="foundation/commands.js"></script>
 <script src="foundation/editors.js"></script>
+<script src="foundation/panels.js"></script>
 <script src="foundation/model.js"></script>
 <script src="foundation/rows.js"></script>
 <script src="foundation/interact.js"></script>
@@ -57,6 +58,10 @@ if (['focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(VARIANT)) document.
    ?variant=canvas の再現面の両方へ付ける。variant-canvas(T02 評価時の
    視覚規約)は ?variant=canvas だけに残し、current には §1.16 を優先させる。 */
 if (['current', 'canvas'].includes(VARIANT)) document.body.classList.add('shell-canvas');
+/* MF-10: theme は role token の差替のみ。?theme=paper 等で同一
+   spec/操作のまま配色だけを交換する。 */
+const THEME = ['paper'].includes(Q.get('theme') || '') ? Q.get('theme') : '';
+if (THEME) document.body.dataset.theme = THEME;
 /* workbench は r21 palette を共有する。baseline.css の token と
    旧状態再現 rule を効かせるため variant-baseline も付ける。 */
 if (VARIANT === 'workbench') document.body.classList.add('variant-baseline');
@@ -744,7 +749,7 @@ const vpathOverlay = () => {
   return `<svg class="vpath" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="${d.join(' ')}"/>${dots}${tans}${cur}</svg>`;
 };
 
-const viewer = (authoring = true) => `
+const viewer = (authoring = true, zoom = VZOOM) => `
 <div class="viewer${authoring ? '' : ' review'}${VLOCK ? ' locked' : ''}${VCHAN ? ' chan-' + VCHAN : ''}${authoring && VRES !== 'full' ? ' vres-' + VRES : ''}">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <filter id="vchan-r" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0"/></filter>
@@ -756,7 +761,7 @@ const viewer = (authoring = true) => `
   ${(() => {
     const n = VLAYOUT === '4' ? 4 : VLAYOUT === '2' ? 2 : 1;
     const labels = ['Active Camera', 'Custom View 1', 'Custom View 2', 'Custom View 3'];
-    const frames = Array.from({ length: n }, (_, i) => `<div class="frame"${n === 1 && VZOOM ? ` style="height:${(88 * VZOOM / 100).toFixed(1)}cqh"` : ''}${(n === 1 || i === 0) && authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
+    const frames = Array.from({ length: n }, (_, i) => `<div class="frame"${n === 1 && zoom ? ` style="height:${(88 * zoom / 100).toFixed(1)}cqh"` : ''}${(n === 1 || i === 0) && authoring ? ' data-ctx="viewer"' : ''}>${compArt('app', viewerXf())}
       ${i === 0 && authoring && GUIDES ? guidesOverlay() : ''}
       ${i === 0 && authoring && VROI ? '<div class="roi"><span class="roi-tag">ROI</span></div>' : ''}
       ${i === 0 && authoring && (VPATH || VTAN) && !GRAPH_SCOPED ? vpathOverlay() : ''}
@@ -768,7 +773,7 @@ const viewer = (authoring = true) => `
   ${authoring ? '' : '<div class="vstate">OUTPUT PREVIEW</div>'}
   <div class="res">${CURRENT_V2 ? `1920×1080 · ${FPS} fps` : `1920×1080 · Fit · ${FPS}`}</div>
   <div class="tc"${ADOPTED_IA ? ' contenteditable="true" tabindex="0" title="Current time — 精密な時刻の primary home"' : ''}>${axisLabel(PLAYHEAD_T)}</div>
-  <button class="mag" data-vzoom title="Magnification">${VZOOM ? `${VZOOM}%` : 'Fit'}</button>
+  <button class="mag" data-vzoom title="Magnification">${zoom ? `${zoom}%` : 'Fit'}</button>
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
 </div>`;
 
@@ -2288,6 +2293,74 @@ function stageDockwinReview(){
     reviewTlPanel);
 }
 
+/* MF-08: panel content modules + shells + workspace specs.
+   Panels know only their own render and view-local state; shells own
+   slot geometry; the spec maps slot → instance. Shared state (time,
+   selection, channels) flows through ctx — here the existing globals.
+   ?stage=workspace&ws=canvas|dock renders the SAME spec through two
+   shells; ?wsdrop=<slot> / ?wsswap=<slot>:<panel> prove swap/removal
+   needs no edits to sibling panels. */
+STRATA_PANELS.registerPanel({ id: 'project', render: () => projectPanel });
+STRATA_PANELS.registerPanel({ id: 'viewer',
+  viewState: { zoom: 0, authoring: true },
+  render: (inst) => `${inst.viewState.authoring ? compTabs : ''}${viewer(inst.viewState.authoring, inst.viewState.zoom)}` });
+STRATA_PANELS.registerPanel({ id: 'inspector', render: () => inspEc });
+STRATA_PANELS.registerPanel({ id: 'timeline',
+  viewState: { graph: false, collapsed: !TLOPEN },
+  render: (inst) => timeline(inst.viewState.graph, inst.viewState.collapsed) });
+STRATA_PANELS.registerPanel({ id: 'scopes',
+  render: () => `<div class="panel" style="height:100%">${scopesPanel}</div>` });
+STRATA_PANELS.registerPanel({ id: 'render',
+  render: () => `<div class="panel" style="height:100%;display:flex;flex-direction:column"><div class="panel-head" style="flex:none"><span class="title">Render Queue</span></div><div style="flex:1;overflow:auto">${renderPanel}</div></div>` });
+STRATA_PANELS.registerPanel({ id: 'review',
+  render: () => inspPanel(`${previewPanel}<div class="panel-divider"></div>${reviewPanel}`, 'review-side') });
+
+STRATA_PANELS.registerShell({ id: 'canvas', slots: ['media', 'stage', 'inspect', 'time'],
+  wrap: (s) => canvasShell(s.media || '', s.stage || '', s.inspect || '', s.time || '') });
+STRATA_PANELS.registerShell({ id: 'dock', slots: ['media', 'stage', 'inspect', 'time', 'aux'],
+  wrap: (s) => {
+    const stageCol = `${s.stage || ''}${s.aux ? `<div class="splitter h" style="flex:none;height:6px"></div><div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">${s.aux}</div>` : ''}`;
+    return `<div class="dock"><div class="main" style="display:flex;flex-direction:column;min-width:0;flex:1">
+      <div style="display:flex;flex:1;min-height:0">
+        <div class="dw-media" style="width:240px;flex:none">${s.media || ''}</div>
+        <div class="splitter v"></div>
+        <div class="dw-stage" style="flex:1;display:flex;flex-direction:column;min-width:0">${stageCol}</div>
+      </div>
+      <div class="splitter h"></div>
+      <div class="dw-time" style="height:280px;flex:none">${s.time || ''}</div>
+    </div>
+    <div class="splitter v"></div>
+    <div class="dw-inspect" style="width:340px;flex:none">${s.inspect || ''}</div>
+    </div>${statusbar}`;
+  } });
+
+const WS_SPEC = {
+  shell: Q.get('ws') === 'dock' ? 'dock' : 'canvas',
+  slots: {
+    media: { panel: 'project' },
+    stage: { panel: 'viewer', viewState: { authoring: true, zoom: 0 } },
+    inspect: { panel: 'inspector' },
+    time: { panel: 'timeline', viewState: { graph: false, collapsed: !TLOPEN } },
+    /* second viewer instance: independent view-local zoom, shared
+       time/selection through the same globals */
+    aux: { panel: 'viewer', viewState: { authoring: false, zoom: 200 } },
+  },
+};
+{ /* proof modifiers: removal/swap touch the spec only */
+  const drop = Q.get('wsdrop');
+  if (drop && WS_SPEC.slots[drop]) delete WS_SPEC.slots[drop];
+  const swap = (Q.get('wsswap') || '').split(':');
+  if (swap.length === 2 && WS_SPEC.slots[swap[0]]) {
+    const cur = WS_SPEC.slots[swap[0]];
+    WS_SPEC.slots[swap[0]] = { ...(typeof cur === 'string' ? { panel: cur } : cur), panel: swap[1] };
+  }
+}
+function stageWorkspace() {
+  const r = STRATA_PANELS.compose(WS_SPEC, {});
+  if (r.missing.length) console.warn('[strata] workspace:', r.missing);
+  return r.html;
+}
+
 const canvasStages = {composite:stageCanvasComposite, animate:stageCanvasAnimate,
   finish:stageCanvasFinish, review:stageCanvasReview};
 const dockStages = {composite:stageDockwinComposite, animate:stageDockwinAnimate,
@@ -2311,7 +2384,8 @@ const fallback = ['current', 'canvas'].includes(VARIANT) ? stageCanvasComposite
   : VARIANT === 'dockwin' ? stageDockwinComposite
   : wbLike ? stageWorkbenchComposite
   : VARIANT === 'deck' ? stageDeckComposite : stageComposite;
-document.getElementById('app').innerHTML = menubar + toolbar + (stages[stage] || fallback)();
+document.getElementById('app').innerHTML = menubar + toolbar +
+  (stage === 'workspace' ? stageWorkspace() : (stages[stage] || fallback)());
 
 /* head 列と track 列は別々の scroll container。行高が一致していても
    scroll がずれると対応が崩れるため、scrollTop を同期する。
