@@ -3,8 +3,16 @@ STRATA desktop video-compositing app mockup review.
 Context: dark neutral pro-tool UI (layer/comp workflow in the After Effects
 family). Evaluate the rendered screenshot against these invariants. The
 canonical source for the structural rules is
-`docs/concept/design-system.md` §5.4; the review should agree with it, and
-report where the screenshot departs from it.
+`docs/concept/design-system.md` §5.4 plus the adopted v0.3.0 contract
+(ADR-0008 topology, §1.17 information placement, Issue #399 R01–R07 /
+R01a–R07a); the review should agree with them, and report where the
+screenshot departs from them. This spec judges the ADOPTED surfaces —
+`app.html` default (`?variant=current`) and the `canvas` / `dockwin`
+variants, plus `system.html`. Do not apply the old v0.2.0 contracts
+(§1.16 decorative selection outlines, classification rails, permanent
+operation columns, full-timecode ruler ticks) to these surfaces; where a
+reproduction variant is reviewed on purpose, say so and judge it against
+its own recorded contract.
 
 Layout contract (critical):
 - Menubar top, toolbar below, then main row: left Project rail | center
@@ -25,14 +33,39 @@ Structural contract (critical — this is what recurs):
   that is a defect.
 - Timeline: the playhead is one vertical line, and it lines up with the
   same instant in the ruler, the layer bars and the viewer timecode.
-- Property rows (canonical: design-system.md §5.4.3 / §1.16): alignment is
+- Property rows (canonical: design-system.md §5.4.3 / §1.17): alignment is
   defined per operation group, not by one fixed 3-column grid. Within a
   group, labels, values, units and the keyframe affordance must line up
   consistently; values must not drift sideways between sibling rows of the
-  same group. The keyframe affordance sits in the group's shared affix
-  column next to the values — its exact x is NOT required to be left of the
-  label. Long values ellipsize inside their column; they must not widen the
-  column or spill over the panel edge.
+  same group. Each editable value is ONE continuous value face — number,
+  unit, sync/link and keyframe affordance sit in independent slots that do
+  not shift the value's trailing edge. The keyframe affordance sits in the
+  group's shared affix column next to the values — its exact x is NOT
+  required to be left of the label. Long values ellipsize inside their
+  column; they must not widen the column or spill over the panel edge.
+- Project rows (adopted IA): the item NAME is the primary content and must
+  be readable at the default panel width — a name truncated mid-string with
+  no visible full-text path is a defect. Kind/duration may appear as compact
+  secondary cues; type/size/spec belong behind explicit disclosure, not a
+  permanent second line. Classification is a small chip cue, NEVER a thin
+  colored rail/bar at the row's leading edge.
+- Timeline head (adopted IA): by default the head carries layer identity and
+  the vis/solo/lock switches only. Permanent operation columns (transfer,
+  timing, per-prop ops) are off by default; their absence is correct, not a
+  missing feature. The head is compressed (~200px), not the old fixed width.
+- Timeline ruler (adopted IA): major ticks use adaptive SHORT labels that
+  change precision with zoom. The same full timecode repeated on every tick
+  is a defect. The precise editable timecode lives in the viewer; the
+  statusbar may mirror it read-only.
+- Timeline rows: content must stay reachable — no decorative bottom fade or
+  mask that leaves the last visible row dimmed or its controls unreachable.
+  Scrollable overflow is fine; unreachable content is not.
+- Status bar / timeline footer (adopted IA): no repeated explanatory
+  parameter readouts that duplicate the inspector or viewer. The EC closed
+  count lives in the Effect Controls panel head, not the statusbar.
+- Graph editor channels (Animate): each channel shows marker, name and
+  value as independent columns — names share a common left edge, values a
+  common right edge, markers their own column.
 - Tabs: one line each, never wrapped onto a second line. The active tab is
   shown by a rounded selection surface (design-system.md §5.4.2 / §1.16),
   not by an underline.
@@ -46,9 +79,12 @@ Visual craft:
 - Consistent 4px spacing rhythm; aligned edges; no cramped or floating
   elements.
 - State expression: selection is expressed per target type via surface,
-  lightness and outline (design-system.md §1.16) — distinguish selected,
-  hover, pressed, keyed and solo states; do not expect one identical
-  left-edge bar on every kind of row.
+  lightness and text (design-system.md §1.17 / ADR-0008) — distinguish
+  selected, hover, pressed, keyed and solo states; do not expect one
+  identical left-edge bar on every kind of row. A decorative four-sided
+  frame, colored outline, inset ring or leading-edge rail on a selected
+  row/bar is a defect. Keyboard `:focus-visible` outlines and the canvas
+  editing bounding box are functional exceptions, not decoration.
 - Typography: sans for labels, mono tabular for timecode/numeric values;
   legible at 11-13px.
 - Layer bars in timeline show trim handles and keyframe diamonds; audio shows

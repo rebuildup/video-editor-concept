@@ -27,10 +27,25 @@ const PORT = opt("port", "8471");
 const ROOT = opt("root", "mockups");
 const VARIANT = opt("variant", "");
 const FACTS = opt("facts", "");
+/* T06: --defect=<id> injects a known defect before measurement and
+   --only=<stage> restricts the run to one stage, so negative fixtures
+   can prove that a specific rule ID rejects a specific defect without
+   paying for the full matrix every time. */
+const DEFECT = opt("defect", "");
+const ONLY = opt("only", "");
 const BASE = `http://localhost:${PORT}`;
 /* §1.16 の視覚言語は current だけに適用される。旧 variant は
    §1.15 時点の構造を再現するため、契約も variant で分岐する */
 const V3 = VARIANT === "" || VARIANT === "current";
+/* ADR-0008 採用 IA の surface。FR-06 分類 rail・FR-08 目盛・
+   R06a scroll fade はこの集合にだけ適用する */
+const ADOPTED = ["", "current", "canvas", "dockwin"].includes(VARIANT);
+
+/* duration 短縮の正本は mockups/ui-kit.js の共有 helper。
+   classic script の top-level const は page.evaluate からも
+   同じ global lexical scope で解決できる */
+declare const durToSec: (d: string, fps?: number) => number | null;
+declare const fmtDurShort: (sec: number) => string;
 
 type Failure = { stage: string; rule: string; detail: string };
 const failures: Failure[] = [];
@@ -55,9 +70,92 @@ type Expect = {
   catalog?: boolean;
 };
 
+/* T06 negative fixtures: each defect reproduces one historically
+   observed or contract-named failure mode. The negative runner asserts
+   that the expected rule ID fires — a bare FAIL count proves nothing. */
+const applyDefect = async (pg: typeof page, defect: string) => {
+  switch (defect) {
+    /* FR-02: four-sided accent frame on the selected timeline bar */
+    case "sel-frame":
+      await pg.addStyleTag({ content: ".layer-bar.selected{border:1px solid var(--accent)!important}" });
+      break;
+    /* FR-02: outline instead of border on the selected project row */
+    case "sel-outline":
+      await pg.addStyleTag({ content: ".footage.selected{outline:2px solid #ff4444!important}" });
+      break;
+    /* FR-02: inset ring on the selected project row */
+    case "sel-inset":
+      await pg.addStyleTag({ content: ".footage.selected{box-shadow:inset 0 0 0 2px var(--accent)!important}" });
+      break;
+    /* FR-03: keyed rows' value boxes shifted right — the trailing
+       edge must not move when keyframe state changes */
+    case "prop-shift":
+      await pg.addStyleTag({ content: ".prop .p-value.keyed{transform:translateX(14px)!important}" });
+      break;
+    /* FR-03: X/Y vec columns swapped — X must stay left of Y */
+    case "vec-swap":
+      await pg.addStyleTag({ content: ".pg-rows .pv-v[data-ax='x']{grid-column:4!important}.pg-rows .pv-v[data-ax='y']{grid-column:3!important}" });
+      break;
+    /* FR-06: classification colour rail on project rows (pseudo) */
+    case "class-rail":
+      await pg.addStyleTag({ content: ".footage{position:relative}.project-panel .footage::after{content:'';position:absolute;left:0;top:3px;bottom:3px;width:3px;background:var(--accent);border-radius:2px}" });
+      break;
+    /* FR-08: every major tick carries a full timecode again */
+    case "ruler-long":
+      await pg.evaluate(() => {
+        document.querySelectorAll(".tl-ticks .tick.major span")
+          .forEach((s) => { s.textContent = "00:00:00:00"; });
+      });
+      break;
+    /* R06a: decorative bottom fade back on the timeline rows */
+    case "tl-fade":
+      await pg.addStyleTag({ content: ".tl-rows{mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)!important}" });
+      break;
+    /* R04c: name slot squeezed so baseline names clip again */
+    case "name-clip":
+      await pg.addStyleTag({ content: ".project-panel .footage.media.flat .fname{max-width:30px!important}" });
+      break;
+    /* R04b: comp timecode misread as mm:ss — trail shows raw seconds */
+    case "dur-wrong":
+      await pg.evaluate(() => {
+        const f = document.querySelector(".project-panel .footage.media.flat .ftrail");
+        if (f) f.textContent = "240s";
+      });
+      break;
+    /* R03b: one numeric glyph shifted off the group's anchor column */
+    case "anchor-shift":
+      await pg.evaluate(() => {
+        const n = document.querySelector(".pg-rows .pv-vn, .pg-rows .pv-e");
+        if (n instanceof HTMLElement) n.style.transform = "translateX(-9px)";
+      });
+      break;
+    /* R03b: editable values lose the sunken affordance face */
+    case "face-strip":
+      await pg.addStyleTag({ content: ".p-value.editable,.pg-rows .prop .p-value.pv-vec.editable .pv-v,.pg-rows .pv-v{background:transparent!important}" });
+      break;
+    /* R03c: the digits move while the unit slot stays fixed — the
+       digit+unit combined edge is unchanged, so only a numeric-only
+       anchor can reject this */
+    case "unit-num-shift":
+      await pg.evaluate(() => {
+        const n = document.querySelector(".pg-rows .pv-v:has(.pv-unit:not(:empty)) .pv-vn");
+        if (n instanceof HTMLElement) n.style.transform = "translateX(-9px)";
+      });
+      break;
+    /* R08: scopes stacked vertically again — one isolated plot, the
+       rest pushed below the visible area */
+    case "scope-stack":
+      await pg.addStyleTag({ content: ".scope{flex-direction:column!important}.panel-body{flex-direction:column!important}" });
+      break;
+    default:
+      throw new Error(`unknown defect: ${defect}`);
+  }
+};
+
 const check = async (url: string, stage: string, expect: Expect = {}) => {
   await page.goto(url, { waitUntil: "load" });
   await page.waitForTimeout(300);
+  if (DEFECT) await applyDefect(page, DEFECT);
 
   const m = await page.evaluate(() => {
     const box = (el: Element | null) => {
@@ -90,7 +188,16 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
        .tl-ticks ごとの独立した時間軸としてグループ化する */
     const tickOf = (el: Element) => {
       const r = el.getBoundingClientRect();
-      return { x: +r.x.toFixed(2), major: el.classList.contains("major"), label: el.querySelector("span")?.textContent ?? null };
+      const sp = el.querySelector("span");
+      const sr = sp?.getBoundingClientRect();
+      return {
+        x: +r.x.toFixed(2), major: el.classList.contains("major"),
+        label: sp?.textContent ?? null,
+        /* FR-08: label の実占有幅。長い timecode の反復と
+           目盛ラベル同士の衝突を幾何で検査する */
+        labelX: sr ? +sr.x.toFixed(2) : null,
+        labelW: sr ? +sr.width.toFixed(2) : null,
+      };
     };
     const rulerGroups = [...document.querySelectorAll(".tl-ticks")].map((t) =>
       [...t.querySelectorAll(".tick")].map(tickOf));
@@ -123,6 +230,18 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         ?? p.querySelector(".panel-head .title")?.textContent?.trim()
         ?? p.className) : "?"}`;
     };
+    /* R03b: alpha-based "has a painted face" test. bg-sunken computes
+       as color(srgb …), so exact color strings cannot be compared. */
+    const noFace = (c: string) =>
+      !c || c === "transparent" || c === "rgba(0, 0, 0, 0)" ||
+      /,\s*0\)$/.test(c) || /\/\s*0\s*\)$/.test(c);
+    const rangeRight = (node: Node) => {
+      const r = document.createRange();
+      r.selectNodeContents(node);
+      const b = r.getBoundingClientRect();
+      r.detach();
+      return +b.right.toFixed(2);
+    };
     const props = propUnits.map((el) => {
       /* vec の .p-value は display:contents で面を持たない。
          X/Y の .pv-v をまとめた union box を値領域として使う */
@@ -138,6 +257,42 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         value = { x: +x0.toFixed(2), y: +y0.toFixed(2), w: +(x1 - x0).toFixed(2), h: +(y1 - y0).toFixed(2) };
       }
       const label = el.querySelector(".p-label");
+      /* R03c numeric anchors: Range rect of the numeric glyphs alone
+         (.pv-e / .pv-vn / first text node). numR is the trailing edge
+         of the digits — the anchor that must line up across a group.
+         The unit is an independent slot and must never be folded into
+         the anchor (digit+unit used to hide an 8.6px numeric shift).
+         Invisible (collapsed) rows have no box and are skipped. */
+      const pvEl = el.querySelector(".p-value");
+      const pvVvs = pvEl ? [...pvEl.querySelectorAll(".pv-v")] : [];
+      const numScopes = pvVvs.length ? pvVvs : (pvEl ? [pvEl] : []);
+      const nums = numScopes.map((sc) => {
+        if (!sc.getBoundingClientRect().width) return { ax: sc.getAttribute("data-ax") || null, numR: null, unitR: null };
+        const ed = sc.querySelector(".pv-e, .pv-vn");
+        let numR: number | null = null;
+        if (ed) numR = rangeRight(ed);
+        else {
+          for (const n of sc.childNodes) {
+            if (n.nodeType === 3 && n.textContent?.trim()) { numR = rangeRight(n); break; }
+          }
+        }
+        const unit = sc.querySelector(".pv-unit");
+        const unitR = unit ? +unit.getBoundingClientRect().right.toFixed(2) : null;
+        return {
+          ax: sc.getAttribute("data-ax") || null,
+          numR, unitR,
+        };
+      });
+      /* R03b affordance: editable values must paint the sunken face
+         (per .pv-v inside .pg-rows where the vec container is
+         display:contents, on .p-value elsewhere); read-only and
+         static values must paint none */
+      const editable = !!pvEl && (pvEl.classList.contains("editable") ||
+        !!pvEl.querySelector("[contenteditable]"));
+      const pvCs = pvEl ? getComputedStyle(pvEl) : null;
+      const faceScopes = pvVvs.length && pvCs?.display === "contents" ? pvVvs : (pvEl ? [pvEl] : []);
+      const anyFace = faceScopes.some((sc) => !noFace(getComputedStyle(sc).backgroundColor));
+      const faceBad = editable ? !anyFace : anyFace;
       return {
         grp: grpOf(el),
         /* .ppair のセルは行を 2 分割する独自の部分格子で、値の右端は
@@ -148,6 +303,11 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         labelBox: box(label),
         value,
         affix: el.querySelector(".p-stopwatch") ? box(el.querySelector(".p-stopwatch")) : null,
+        nums, editable, faceBad,
+        /* R03c: only pv-num cells carry a numeric slot. choice/text/
+           color/read rows have no numeric glyphs and must not enter
+           the anchor comparison */
+        numeric: !!pvEl && pvEl.classList.contains("pv-num"),
       };
     });
 
@@ -290,6 +450,71 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       }
     }
 
+    /* FR-06: Project 行頭の分類 rail。採用面では分類 cue は小 chip
+       (8px 角)で、行高に渡る細い縦線は element/pseudo/gradient を
+       問わず禁止。label-bar(旧 rail)と全高 pseudo strip を検出する */
+    const classRails: string[] = [];
+    for (const el of document.querySelectorAll(".footage")) {
+      const r = el.getBoundingClientRect();
+      if (!r.height) continue;
+      for (const bar of el.querySelectorAll(".label-bar")) {
+        const cs = getComputedStyle(bar);
+        /* .label-bar は分類 rail そのもの。採用面では chip に
+           置き換わるため、サイズに関わらず存在自体が違反 */
+        if (cs.display !== "none" && cs.visibility !== "hidden" &&
+            !transparent(cs.backgroundColor))
+          classRails.push(`el:${sig(el)} .label-bar`);
+      }
+      for (const pseudo of ["::before", "::after"] as const) {
+        const pcs = getComputedStyle(el, pseudo);
+        if (!pcs.content || pcs.content === "none" || pcs.content === "normal" ||
+            pcs.opacity === "0") continue;
+        const w = px(pcs.width), h = px(pcs.height);
+        const bw = px(pcs.borderLeftWidth), br = px(pcs.borderRightWidth);
+        const stripW = (w > 0 && w <= 6) || (bw > 0 && bw <= 3) || (br > 0 && br <= 3);
+        const painted = !transparent(pcs.backgroundColor) ||
+          (pcs.borderLeftStyle !== "none" && bw > 0) ||
+          (pcs.borderRightStyle !== "none" && br > 0);
+        /* position 指定の pseudo は computed height が used px を返す。
+           auto/0 の pseudo は可視の rail を作らないので対象外 */
+        if (stripW && painted && h >= r.height * 0.5)
+          classRails.push(`pseudo:${sig(el, pseudo)}`);
+      }
+    }
+
+    /* R04b/R04c: project rail rows. nameOver is the Range-rect glyph
+       overflow past the element box (no tolerance); trail is checked
+       against the canonical shortening of the declared data-dur at
+       data-fps — the same durToSec/fmtDurShort the row renderer used */
+    const projRows = [...document.querySelectorAll(".project-panel .footage.media.flat")].map((el) => {
+      const fname = el.querySelector(".fname");
+      let nameOver: number | null = null;
+      if (fname) {
+        const rr = document.createRange();
+        rr.selectNodeContents(fname);
+        const rb = rr.getBoundingClientRect();
+        rr.detach();
+        nameOver = +(rb.right - fname.getBoundingClientRect().right).toFixed(2);
+      }
+      const ftrail = el.querySelector(".ftrail");
+      const dur = el.getAttribute("data-dur") ?? "";
+      const fps = parseFloat(el.getAttribute("data-fps") ?? "") || 30;
+      const sec = durToSec(dur, fps);
+      return {
+        name: el.getAttribute("data-pitem") ?? fname?.textContent?.trim() ?? "",
+        nameOver,
+        trail: ftrail?.textContent?.trim() ?? null,
+        want: ftrail && sec !== null ? fmtDurShort(sec) : null,
+      };
+    });
+
+    /* R06a: timeline の head/rows に装飾 fade を掛けない。
+       mask が残ると最終行と行内操作が gradient に隠れる */
+    const tlMasks = [".tl-head", ".tl-rows"].map((s) => {
+      const el = document.querySelector(s);
+      return el ? { sel: s, mask: getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage } : null;
+    }).filter(Boolean);
+
     /* §5.8 PropertyRow optional elements: pv-read is a display-only
        value. It must not carry any editing affordance. */
     const readOnly = [...document.querySelectorAll(".p-value.pv-read")].map((el) => ({
@@ -305,6 +530,9 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       graph: box(document.querySelector(".graph")),
       decorativeLines,
       decorativeFrames,
+      classRails,
+      projRows,
+      tlMasks,
       readOnly,
       tlHead: box(document.querySelector(".tl-head")),
       tlCorner: box(document.querySelector(".tl-corner")),
@@ -321,10 +549,24 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       },
       waveform: document.querySelectorAll(".layer-bar.audio svg").length,
       /* scopes must carry their own axes and units */
-      scopes: [...document.querySelectorAll(".scope")].map((el) => ({
-        caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
-        hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit, .scope-legend"),
-      })),
+      scopes: [...document.querySelectorAll(".scope")].map((el) => {
+        const r = el.getBoundingClientRect();
+        const plot = el.querySelector(".scope-plot")?.getBoundingClientRect();
+        const svg = el.querySelector(".scope-plot svg")?.getBoundingClientRect();
+        return {
+          caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
+          hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit, .scope-legend"),
+          /* R08: placement contract — every scope must keep a real plot
+             inside the viewport, side by side with its siblings */
+          rect: { x: +r.x.toFixed(2), y: +r.y.toFixed(2), r: +r.right.toFixed(2), b: +r.bottom.toFixed(2) },
+          plot: plot ? { x: +plot.x.toFixed(2), y: +plot.y.toFixed(2),
+            r: +plot.right.toFixed(2), b: +plot.bottom.toFixed(2),
+            w: +plot.width.toFixed(2), h: +plot.height.toFixed(2) } : null,
+          hasSvg: !!svg && svg.width > 0 && svg.height > 0,
+          inViewport: r.left >= -0.5 && r.top >= -0.5 &&
+            r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5,
+        };
+      }),
       /* every property row must have exactly three cells: label | affix |
          value(視覚順)。A row missing a cell pushes its label into the
          wrong column and the label is silently truncated. */
@@ -355,11 +597,15 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
           const sides = [
             painted("Top"), painted("Right"), painted("Bottom"), painted("Left"),
           ];
+          const outlinePainted =
+            px(cs.outlineWidth) > 0 && cs.outlineStyle !== "none" &&
+            !tr(cs.outlineColor);
           return {
             cls: el.className,
             before: getComputedStyle(el, "::before").content,
             ring: cs.boxShadow,
             frame: sides.every(Boolean),
+            outline: outlinePainted,
           };
         }),
       /* §1.16 tabs: active は丸みのある選択面。下線 accent は使わない */
@@ -508,6 +754,50 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     }
   }
 
+  /* --- FR-08: adopted ruler labels are short position labels, not
+     repeated full timecodes, and adjacent labels must not collide --- */
+  if (ADOPTED) {
+    for (const [gi, ticks] of (m.rulerGroups ?? [m.ruler]).entries()) {
+      const majors = ticks.filter((r: any) => r.major && r.label);
+      if (majors.length < 3) continue;
+      const long = majors.filter((r: any) =>
+        (r.label ?? "").includes(":") || (r.label ?? "").length > 5);
+      if (long.length / majors.length > 0.5)
+        fail(stage, "ruler-label",
+          `ruler ${gi}: ${long.length}/${majors.length} major labels are full timecodes (${long.slice(0, 3).map((r: any) => r.label).join(", ")})`);
+      const sorted = [...majors].sort((a: any, b: any) => a.labelX - b.labelX);
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1], cur = sorted[i];
+        if (prev.labelX != null && prev.labelW != null && cur.labelX != null &&
+            prev.labelX + prev.labelW > cur.labelX + 1)
+          fail(stage, "ruler-label",
+            `ruler ${gi}: labels "${prev.label}" and "${cur.label}" overlap`);
+      }
+    }
+  }
+
+  /* --- FR-06 / R06a / coverage: adopted-surface contracts --- */
+  if (ADOPTED) {
+    for (const rail of m.classRails ?? [])
+      fail(stage, "class-rail", `project row shows a classification rail: ${rail}`);
+    for (const t of m.tlMasks ?? []) {
+      if (t.mask && t.mask !== "none")
+        fail(stage, "tl-scroll-fade", `${t.sel} carries a decorative mask (${t.mask})`);
+    }
+    /* T06: 計測対象が空なら PASS にしない。selector の空振りや
+       描画欠落を「違反なし」と誤認しないための coverage 契約 */
+    if (!expect.catalog && stage === "composite") {
+      if (!m.selSurfaces?.length)
+        fail(stage, "measurement-coverage", "no selected surfaces were measured");
+      if (!m.props?.length)
+        fail(stage, "measurement-coverage", "no property rows were measured");
+      const majors = (m.rulerGroups ?? [m.ruler]).flat()
+        .filter((r: any) => r.major).length;
+      if (majors < 3)
+        fail(stage, "measurement-coverage", `only ${majors} major ruler ticks measured`);
+    }
+  }
+
   /* --- rule: property values share one trailing edge within each
      semantic unit (§5.4.3). 整列の単位は操作面(.pg-rows の共有列系 /
      section / panel の最も近いまとまり)であり、異なる面の値が
@@ -528,6 +818,75 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     }
     if (clusters.length > 1)
       fail(stage, "prop-trail", `group "${grp}": value trailing edge differs across rows: ${clusters.map((g) => g[0]).join(", ")}`);
+  }
+
+  /* --- R04b/R04c: project rail. duration trail must equal the
+     canonical shortening of the declared source duration+fps, and
+     every baseline name must render without glyph overflow --- */
+  if (ADOPTED) {
+    for (const p of m.projRows ?? []) {
+      if (p.nameOver !== null && p.nameOver > 0.5)
+        fail(stage, "project-name-fit", `"${p.name}": name glyphs overflow the row by ${p.nameOver}px`);
+      if (p.trail !== null && p.want !== null && p.trail !== p.want)
+        fail(stage, "project-duration", `"${p.name}": trail "${p.trail}" != canonical "${p.want}"`);
+    }
+  }
+
+  /* --- R03c: numeric anchors + affordance faces (§1.16 current
+     のみ。canvas/dockwin は評価対象の旧視覚を保持し、catalog は
+     部品 specimen 面なので app inspector の affordance 契約の
+     対象外) ---
+     同一 semantic unit 内で、数値 glyph そのものの右端 anchor は
+     対応 slot ごとに 1 CSS px 以内で一致する。unit は独立 slot で
+     あり anchor に畳み込まない — digit+unit の合算は数値だけが
+     動く欠陥を隠す。比較対象が不足する group/axis は PASS にせず
+     未検証として fail する */
+  if (V3 && !expect.catalog) {
+    const anchorGroups = new Map<string, { right: number; label: string }[]>();
+    const bucketExpected = new Map<string, number>();
+    const grpNumericRows = new Map<string, number>();
+    for (const p of m.props) {
+      if (p.pairCell || !p.numeric) continue;
+      grpNumericRows.set(p.grp, (grpNumericRows.get(p.grp) ?? 0) + 1);
+      for (const n of p.nums ?? []) {
+        const key = `${p.grp}|${n.ax ?? "scalar"}`;
+        bucketExpected.set(key, (bucketExpected.get(key) ?? 0) + 1);
+        if (n.numR === null || n.numR === undefined) continue;
+        const list = anchorGroups.get(key) ?? [];
+        list.push({ right: n.numR, label: p.label ?? "?" });
+        anchorGroups.set(key, list);
+      }
+    }
+    for (const [key, expected] of bucketExpected) {
+      const rs = anchorGroups.get(key) ?? [];
+      if (expected >= 2 && rs.length < 2)
+        fail(stage, "prop-anchor",
+          `group "${key}": only ${rs.length}/${expected} numeric anchors measurable — comparison target insufficient`);
+      if (rs.length < 2) continue;
+      const lo = Math.min(...rs.map((r) => r.right));
+      const hi = Math.max(...rs.map((r) => r.right));
+      if (hi - lo > 1)
+        fail(stage, "prop-anchor",
+          `group "${key}": numeric anchors spread ${(hi - lo).toFixed(1)}px across ${rs.map((r) => r.label).join(", ")}`);
+    }
+    /* 数値行が複数ある group で、どの軸 bucket も 2 件以上を
+       実測できない場合は整列を検証できていない — 未検証を
+       PASS にしない */
+    for (const [grp, count] of grpNumericRows) {
+      if (count < 2) continue;
+      const comparable = [...anchorGroups.entries()]
+        .some(([k, rs]) => k.startsWith(`${grp}|`) && rs.length >= 2);
+      if (!comparable)
+        fail(stage, "prop-anchor",
+          `group "${grp}": ${count} numeric rows but no axis bucket yielded >=2 measurable anchors`);
+    }
+    /* affordance: editable ⇒ sunken の値面、read-only/静的 ⇒ 面なし。
+       keyed が面を消してはいけない(.p-value.keyed:not(.editable)) */
+    for (const p of m.props) {
+      if (p.faceBad)
+        fail(stage, "value-affordance",
+          `"${p.label}": ${p.editable ? "editable value has no sunken face" : "non-editable value carries a face"}`);
+    }
   }
 
   /* --- rule: keyframe affordance and label keep a readable order ---
@@ -555,6 +914,8 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         fail(stage, "selection-surface", `${s.cls}: selection still uses an inset ring (${s.ring})`);
       if (s.frame)
         fail(stage, "selection-surface", `${s.cls}: selection still uses a four-sided frame`);
+      if (s.outline)
+        fail(stage, "selection-surface", `${s.cls}: selection still uses an outline`);
     }
     for (const t of m.activeTabs) {
       if (t.radius === "0px")
@@ -730,13 +1091,36 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     if (m.waveform === 0) fail(stage, "waveform", "audio track has no waveform");
   }
 
-  /* --- rule: scopes state what they measure and carry their units --- */
+  /* --- rule: scopes state what they measure, carry their units, and
+     stay readable side by side (R08: the canvas-shell finish once
+     stacked the four scopes vertically — one isolated 120px plot,
+     the rest clipped or off-screen) --- */
   if (stage === "finish") {
-    if (m.scopes.length < 2) fail(stage, "scope-axes", `only ${m.scopes.length} scope shown`);
+    if (m.scopes.length !== 4)
+      fail(stage, "scope-axes", `expected 4 scopes, found ${m.scopes.length}`);
+    const plots = m.scopes.map((s) => s.plot).filter(Boolean) as
+      { x: number; y: number; r: number; b: number; w: number; h: number }[];
+    for (const [i, a] of plots.entries()) {
+      for (const b of plots.slice(i + 1)) {
+        if (a.x < b.r && a.r > b.x && a.y < b.b && a.b > b.y)
+          fail(stage, "scope-layout", "scope plots overlap each other");
+      }
+    }
     for (const sc of m.scopes) {
       if (!sc.caption) fail(stage, "scope-axes", "a scope has no caption");
       if (!sc.hasAxis) fail(stage, "scope-axes", `scope "${sc.caption}" has no axis or unit`);
+      if (!sc.plot) { fail(stage, "scope-layout", `scope "${sc.caption}" has no plot`); continue; }
+      if (!sc.hasSvg) fail(stage, "scope-layout", `scope "${sc.caption}" plot has no drawing`);
+      if (sc.plot.w < 80 || sc.plot.h < 60)
+        fail(stage, "scope-layout", `scope "${sc.caption}" plot too small (${sc.plot.w}x${sc.plot.h})`);
+      if (!sc.inViewport)
+        fail(stage, "scope-layout", `scope "${sc.caption}" is outside the viewport`);
     }
+    /* 全 scope が同一の横帯に並び、行の右端を越えないこと。
+       縦積み・横スクロール・片側への偏りを配置回帰として拒否する */
+    const tops = m.scopes.map((s) => s.rect?.y ?? 0);
+    if (tops.length === 4 && Math.max(...tops) - Math.min(...tops) > 4)
+      fail(stage, "scope-layout", `scope tops differ by ${(Math.max(...tops) - Math.min(...tops)).toFixed(1)}px — scopes are not on one row`);
   }
 
   /* --- rule: the viewer timecode is viewer chrome, not part of the artwork --- */
@@ -752,8 +1136,23 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
   }
 };
 
-for (const stage of ["composite", "animate", "finish", "review"])
+for (const stage of ["composite", "animate", "finish", "review"]) {
+  if (ONLY && stage !== ONLY) continue;
   await check(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, stage);
+}
+
+/* --only restricts negative-fixture runs to the single stage; the
+   catalog / per-selection / optional-geometry passes are skipped. */
+if (ONLY) {
+  await browser.close();
+  if (failures.length === 0) {
+    console.log("\nPASS — all structural contracts hold");
+    process.exit(0);
+  }
+  console.log(`\nFAIL — ${failures.length} contract violation(s)`);
+  for (const f of failures) console.log(`  [${f.stage}] ${f.rule}: ${f.detail}`);
+  process.exit(1);
+}
 
 /* §6 component catalog: shared parts must satisfy the same §5.8
    contracts (frames, decorative lines, PropertyRow optional slots).

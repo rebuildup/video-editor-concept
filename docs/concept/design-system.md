@@ -1066,6 +1066,9 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 - **作品内のタイポグラフィは書体・case・tracking で階層を分ける**。title card の kicker・見出し・byline をすべて uppercase + 広い letter-spacing にすると、サイズ差だけが階層の手がかりになり「機械的に tracking した文字の反復」に見える。役割の違う行は mono / sentence case / 通常 tracking へ振り分ける
 - **作品内の記号は被写体の文脈に接地させる**。空の中央に浮く円環は reticle・target marker と読まれ「目的不明の装飾」になる。太陽・月のような図版の記号は地平線・稜線など被写体の構造に接する位置へ置き、奥行きは輪郭線の反復ではなく面(霞の斜面)と線(彫り線)の役割分担で作る
 - **入口ページの hero headline は type scale の上限を超えてよい**。index の h2 を scale 最大値に留めると artwork・本文・補足 rail と同じ視覚重みに flatten される。主張の大きさが役割である箇所では scale 外のサイズを取り、focal を 1 つ作る
+- **一覧の識別情報は既定幅で読める状態に保つ**。project 行のように名前が同一性を担う一覧で、既定の panel 幅に対して全件の名前が途中で切れる構成は「省略の美学」ではなく情報の欠落である。名前を最優先に面積を配分し、種別・尺・spec は短い cue か開示経路へ移す。長名・狭幅での省略は許容するが、全文への明示経路を必須とする
+- **scroll 領域の端を装飾 gradient で隠さない**。`.panel-body` のような scroll 容器の下端に fade を掛けると、最後の可視行が暗く沈み操作対象が阻害される。内容の到達性は scroll 自体で担保し、fade は情報を運ばない装飾として置かない
+- **選択の装飾枠・分類 rail を既定にしない**(§1.17)。selected 行/bar への四辺 frame・outline・inset ring・左端の色 rail は、面と文字による選択表現が成立した後では視線を奪う二重の枠になる。focus-visible と canvas の編集枠は機能として区別する
 
 ## 5.5 視覚品質の検証経路
 

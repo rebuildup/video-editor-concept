@@ -126,10 +126,14 @@ const footageMediaRow = (it, { selected = false, meta = '', attrs = '', labelMod
      主 slot、type/size 等の spec は inline の従属 cue に留め、
      第二行の meta 帯を既定にしない(workspace-information §3)。 */
   const flat = trail !== null;
+  /* R04b: flat 行は宣言した duration と fps を data 属性で保持し、
+     描画された trail が正本の短縮結果と一致するかを検査できる
+     ようにする(geometry-check の project-duration rule) */
+  const durAttrs = flat ? ` data-dur="${it.duration ?? ''}" data-fps="${durItemFps(it)}"` : '';
   const body = flat
     ? `<span class="fbody flat"><span class="fname" title="${it.name}">${it.name}</span>${inline ? `<span class="fmeta-inline">${inline}</span>` : ''}</span>${trail ? `<span class="ftrail">${trail}</span>` : ''}`
     : `<span class="fbody"><span class="fname" title="${it.name}">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span>`;
-  return `<div class="footage media${flat ? ' flat' : ''}${selected ? ' selected' : ''}"${attrs} style="padding-left:22px">${labelMode === 'chip' ? `<span class="lc-chip" style="background:var(--${it.lc})" title="${it.lc}"></span>` : `<span class="label-bar" style="background:var(--${it.lc})"></span>`}<span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span>${body}</div>`;
+  return `<div class="footage media${flat ? ' flat' : ''}${selected ? ' selected' : ''}"${attrs}${durAttrs} style="padding-left:22px">${labelMode === 'chip' ? `<span class="lc-chip" style="background:var(--${it.lc})" title="${it.lc}"></span>` : `<span class="label-bar" style="background:var(--${it.lc})"></span>`}<span class="thumb${it.kind === 'footage' ? ' art' : ''}"${it.kind === 'footage' ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${thumbArt(it.kind, it.thumb)}</span>${body}</div>`;
 };
 
 /* pselect(選択 item カード)。spec は current の技術メタ行。 */

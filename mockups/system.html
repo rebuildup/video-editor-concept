@@ -48,6 +48,15 @@ if (['current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(CAT_VARI
    variant-canvas の評価時視覚規約は ?variant=canvas の再現面だけに残す。 */
 if (['current', 'canvas'].includes(CAT_VARIANT)) document.body.classList.add('shell-canvas');
 if (CAT_VARIANT === 'workbench') document.body.classList.add('variant-baseline');
+/* 採用 IA の project 行は chip cue、旧来 variant は label rail。
+   静的 specimen は両方を持ち、既定(採用)は chip 表示。
+   非採用 variant では rail を出して chip を畳む */
+if (!['current', 'canvas', 'dockwin'].includes(CAT_VARIANT)) {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.cat-cue-rail').forEach(e => { e.style.display = ''; });
+    document.querySelectorAll('.cat-cue-chip').forEach(e => { e.style.display = 'none'; });
+  });
+}
 document.documentElement.dataset.variant = CAT_VARIANT;
 </script>
 <svg style="display:none"><use href="icons.svg#i-play"/></svg>
@@ -1068,26 +1077,26 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           <div class="panel-body">
             <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Footage</div>
             <div class="footage" style="padding-left:22px">
-              <span class="label-bar" style="background:var(--label-1)"></span>
+              <span class="lc-chip cat-cue-chip" style="background:var(--label-1)"></span><span class="label-bar cat-cue-rail" style="background:var(--label-1);display:none"></span>
               <span class="thumb art cat-th" data-kind="ridge"></span>
               <span class="fname">hero_001.mov</span>
               <span class="fdur">00:02:14</span>
             </div>
             <div class="footage" style="padding-left:22px">
-              <span class="label-bar" style="background:var(--label-4)"></span>
+              <span class="lc-chip cat-cue-chip" style="background:var(--label-4)"></span><span class="label-bar cat-cue-rail" style="background:var(--label-4);display:none"></span>
               <span class="thumb art cat-th" data-kind="studio"></span>
               <span class="fname">interview_a.mov</span>
               <span class="fdur">00:18:42</span>
             </div>
             <div class="footage" style="padding-left:22px">
-              <span class="label-bar" style="background:var(--label-6)"></span>
+              <span class="lc-chip cat-cue-chip" style="background:var(--label-6)"></span><span class="label-bar cat-cue-rail" style="background:var(--label-6);display:none"></span>
               <span class="thumb art cat-th" data-kind="forest"></span>
               <span class="fname">broll_042.mov</span>
               <span class="fdur">00:00:58</span>
             </div>
             <div class="ti"><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#i-folder"/></svg>Audio</div>
             <div class="footage" style="padding-left:22px">
-              <span class="label-bar" style="background:var(--label-3)"></span>
+              <span class="lc-chip cat-cue-chip" style="background:var(--label-3)"></span><span class="label-bar cat-cue-rail" style="background:var(--label-3);display:none"></span>
               <span class="thumb" style="display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#i-audio"/></svg></span>
               <span class="fname">ambient_loop.mp3</span>
               <span class="fdur">10:00</span>
