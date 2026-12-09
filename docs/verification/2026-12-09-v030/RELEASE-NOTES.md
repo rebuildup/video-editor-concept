@@ -1,0 +1,54 @@
+# STRATA v0.3.0 — Visual & Control Redesign
+
+v0.2.0 の公開面を土台に、全画面の視覚・制御・情報配置を再設計したリリース候補。**動作する編集ソフトウェアではなく、画面はすべて静的モックアップです。**
+
+## 主な変更
+
+- **採用情報アーキテクチャ** — `variant=current` を既定面とし、canvas shell(平面/canvas 型 topology、ADR-0008 で暫定採用)の上に採用情報契約を実装。`?variant=canvas` / `?variant=dockwin` は topology 評価用に隔離保持
+- **テーマ再構成** — 色相固定を廃止し、無彩色主体・機能色限定の role ベース配色へ。3 候補を同一 fixture で比較し暫定採用(`docs/verification/2026-12-05-v030-t05/R01-THEME.md`、所有者受入待ち)
+- **Inspector 数値契約** — 単位・link・keyframe・同期の有無で数値の基準点が動かない semantic slot 構造。値の完全表示と numeric-only 整列を両立(R03c/R03d)。`value-clip` / `prop-anchor` / `value-affordance` 等の機械検出つき
+- **PROJECT 行** — 分類 rail を廃止し単一行の name/kind/duration 構成へ。長名は Range 実測で見切れゼロ、全文は title / Item Info で到達可能
+- **Timeline head / footer** — 採用 head は identity + vis/solo/lock のみ(208px)、低頻度操作は既定で DOM から除去し optional toggle で復帰。footer/status の説明 parameter 常設を廃止
+- **時間表示** — 目盛は zoom 適応の短縮表記、精密 timecode は viewer の編集可能フィールドに集約し `nav({t})` で URL・playhead・statusbar と同期
+- **Finish scopes** — 4 scope を同一横帯に配置(R08)。canvas/dockwin 両 shell で検証
+- **検出契約** — `scripts/quality/geometry-check.mts` に selection-surface / class-rail / project-duration / project-name-fit / prop-anchor / value-affordance / value-clip / scope-layout / ruler-label / tl-scroll-fade 等を追加。負例 fixture は 15 件、全て期待 rule ID で reject
+- **公開面** — README 掲載画像を現行モックアップから再生成、v0.3.0 の release notes / release-candidate 記録を整備
+
+## 公開物
+
+- `README.md` — 作品紹介と閲覧手順(画像は v0.3.0 候補の実レンダリング)
+- `mockups/` — 画面モックアップ(app.html の Composite / Animate / Finish / Review、コンポーネントカタログ system.html、入口ページ index.html)
+- `docs/concept/visual-control-redesign/` — v0.3.0 要求正本(spec / acceptance / control-system / workspace-information / future-concepts)
+- `docs/adr/` — ADR-0001〜0008(採用契約は ADR-0008)
+- `docs/verification/` — T05 証跡・T06 coverage ledger・T08 before/after 証跡・本 release 記録
+
+## 閲覧方法
+
+v0.2.0 と同じ。リポジトリを clone し、ルートで静的サーバーを起動して `/mockups/` を開く。
+
+```bash
+python3 -m http.server 8000
+# http://localhost:8000/mockups/
+```
+
+採用面は `mockups/app.html`(既定 `variant=current`)。topology 比較は `?variant=canvas` / `?variant=dockwin`。
+
+## 検証
+
+```bash
+mise install && bun install
+mise run check                              # vendored skills 契約
+bun run check:geometry                      # 全 variant・全 stage の構造契約
+bun scripts/quality/geometry-negative.mts   # 15 負例が期待 rule ID で reject
+```
+
+## 既知の制限(所有者判断待ち)
+
+- **テーマは暫定** — 無彩色 role 構成は暫定採用。`R01-THEME.md` の候補比較に対する所有者受入が freeze の前提
+- **topology は暫定** — canvas を暫定採用、dockwin は fallback 保持。視覚言語は v0.2.0 の slate に近いとの評価があり、FR-01/FR-09・SC-05 は所有者未受入
+- **視覚的な既知制限** — `?pinfo=1` の詳細 metadata に clipping、optional(`tlops`)layer 名の省略表示。全文は Item Info / pselect card / title tooltip で到達可能であることを確認済みだが、最終判断は所有者の実画像レビューに委ねる
+- **visualAcceptance: PENDING** — T08 全 25 画像の所有者受入が未実施。agent 側の pixel 評価で代替していない
+
+## バージョン対応
+
+この候補は release line `release-0-3-0` の merge commit `b4fa295` を指す。公開契約の正本は `docs/adr/ADR-0008.md`、品質契約は `docs/concept/design-system.md` §5.8 系および `docs/concept/visual-control-redesign/acceptance.md`、検証記録は `docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md` を参照。`main` への統合と GitHub Release/tag の発行は所有者の明示承認まで行わない。

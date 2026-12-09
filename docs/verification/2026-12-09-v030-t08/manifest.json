@@ -5,7 +5,7 @@
   "parent": "393",
   "phase": "T08-prep",
   "date": "2026-12-09",
-  "status": "freeze-candidate evidence — all ticket PRs merged into release-0-3-0; #415 value-clip fix applied and evidence recaptured at the pinned head; visual acceptance remains owner-pending",
+  "status": "freeze-candidate evidence — all ticket PRs merged into release-0-3-0; owner candidate review of b4fa295 recorded below; visualAcceptance stays PENDING pending owner decision",
   "source": {
     "before": {
       "ref": "v0.2.0 baseline evidence",
@@ -15,8 +15,17 @@
       "copiedTo": "before/"
     },
     "after": {
-      "branch": "415",
-      "head": "159618344a46791be7dddd0ba666eb55d658630e",
+      "captureSource": {
+        "branch": "415",
+        "head": "159618344a46791be7dddd0ba666eb55d658630e",
+        "note": "SHA of the mockup source the shots were rendered from (pre-merge ticket head; identical tree content to the merged fix)"
+      },
+      "candidate": {
+        "branch": "release-0-3-0",
+        "head": "b4fa295c111746f43227cb6e70baa7bfb92a2496",
+        "note": "merge commit of PR #416 into release-0-3-0; the freeze candidate presented for owner decision"
+      },
+      "integration": "all ticket PRs (#407/#408/#413/#412/#414/#416) merged into release-0-3-0; release→main not merged (owner approval pending)",
       "includes": [
         "#399 T05 contract through third re-review round (9934474): R03c numeric-only anchor measurement, R08 finish scope layout restored",
         "#400 T06 detection rules incl. numeric-only prop-anchor + scope-layout rule (ce72e60)",
@@ -61,11 +70,14 @@
     "negativeFixtures": "15/15 defects rejected by expected rule IDs incl. val-clip → value-clip (docs/verification/2026-12-06-v030-t06/negative-results.json)",
     "rPassMeasurements": "docs/verification/2026-12-05-v030-t05/r-measurements.json — durRows/durEdge/projRows Range overflow/propGroups anchors+affordance+unitAuxConflicts/tcSync all pass; value-clip rule PASS on all variants",
     "imageIntegrity": "all 25 shots verified at declared viewport (1600x900 shots, 1280x720, 1920x1080, system-full 1600x8245 full-page) via PIL dimension check; md5 dedupe confirms 20 unique images / 5 parity alias pairs",
-    "visualAcceptance": "PENDING — owner review of rendered images required by SC; agent-side pixel review not substituted"
+    "visualAcceptance": "PENDING — owner review of rendered images required by SC; agent-side pixel review not substituted",
+    "ownerReview": "b4fa295 candidate review (issue #402 comment, 2026-12-09): #415 accepted and closed; 20 distinct image cases + inspector crop inspected; numeric-only anchors and full value visibility coexist; Finish scope layout retained across current/canvas/dockwin; PROJECT names/durations and ruler modes retained; 15/15 negative results recorded (tests not independently rerun); no new blocking regression on reviewed primary surfaces. Not accepted: FR-01/09, SC-05 (visual language still close to v0.2.0 slate; topology remains fixed-panel canvas). Known visual limitations for final owner decision: pinfo detail metadata clipping, optional layer name truncation — full information remains accessible via Item Info / pselect card / title attributes. Candidate may be presented for owner decision; README/release notes/final proof prepared; no main merge/publication."
   },
   "knownLimitations": [
     "theme selection is provisional (R01-THEME.md); owner acceptance required before freeze",
-    "shots were recaptured at 1596183 (#415 fix); the T08 evidence commit itself sits on top of that head",
+    "shots were captured at 1596183; the freeze candidate head is the release-0-3-0 merge b4fa295 (see source.after.candidate)",
+    "pinfo detail metadata clipping and optional (tlops) layer name truncation remain visual limitations; full text is reachable via Item Info / pselect card / title tooltips — flagged for final owner decision",
+    "visual language remains close to v0.2.0 slate and topology is the fixed-panel canvas variant, not Figma-like freeform — FR-01/09 and SC-05 are NOT owner-accepted per the b4fa295 review",
     "release→main merge and GitHub Release/tag are out of scope until explicit owner approval"
   ]
 }
