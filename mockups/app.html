@@ -824,174 +824,24 @@ const inspRow = (label, valueHtml, cls = '', affix = '') =>
    contenteditable で「ここは入力できる」という状態だけを再現する。 */
 const pvE = (txt) => `<span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">${txt}</span>`;
 
-/* LAYERS[].groups[].props の型付き descriptor を inspector の値へ変換する。
-   t: vec|num|pct|choice|text|color|read、keyable:false は keyframe
-   affordance を出さない、ro:true は値を表示専用にする。 */
-const propValue = (p, v, keyed, edit) => {
-  switch (p.t) {
-    case 'vec': {
-      const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
-      return pvVec(pairs, keyed, '', !!p.link, edit);
-    }
-    case 'num': case 'pct': {
-      const unit = p.t === 'pct' ? '%' : (p.u || '');
-      const inner = `${p.sl && ESLIDER ? pslider(p.sl) : ''}${edit ? pvE(v) : v}`;
-      return pvNum(inner, unit, keyed, '', edit);
-    }
-    case 'choice': return pvChoice(v, keyed);
-    case 'text': return pvText(edit ? pvE(v) : v, keyed, '', edit);
-    case 'color': return pvColor(v, v);
-    default: return pvRead(v);
-  }
-};
-
-/* prop の型付き descriptor から表示に必要な値・状態を取り出す。
-   行・格子・block の各描画が同じ意味を共有する。 */
-const inspPropParts = (p, l) => {
-  /* Text — Title の Transform は playhead 時刻の評価値を出す。
-     curve を持つのはこの layer の Position/Scale/Opacity だけなので、
-     他の layer の同名 property に Title の値を流用しない。 */
-  const dyn = l.name === 'Text — Title' && ['Position', 'Scale', 'Opacity'].includes(p.name);
-  let v = p.v;
-  if (dyn) {
-    if (p.name === 'Position') v = `${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`;
-    else if (p.name === 'Scale') v = `${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%`;
-    else v = `${Math.round(propValueAt('opacity', PLAYHEAD_T))}`;
-  }
-  const keyed = !!(p.kf && p.kf.length) || !!p.sw;
-  const keyable = !!p.keyable;
-  const affix = !keyable || p.ro ? '' : keyed ? ' on' : ' keyable';
-  /* keyframe 可否と編集可否は別の軸。Text/Font のような
-     keyframe 対象でない property も値は編集できる。 */
-  const edit = !p.ro && ['num', 'pct', 'vec', 'text'].includes(p.t);
-  return { v, keyed, keyable, affix, edit, dyn };
-};
-
-/* ---- Inspector 操作体系(§1.16/§5.4.3 採用構造: surfaces) ----
-   .pg-rows の subgrid で [label | affix | X | Y] の列系を共有し、
-   vec の X/Y を列位置へ対応付ける。vec の .p-value は
-   display:contents にして .pv-v を列 item にし、link icon は
-   Y 面の内側へ畳む。scalar は列 3-5 を占める。
-   EC_UNITS/EC_PAIRS が意味 unit の面(.pu)と同行配置を担う。 */
-const pgVec = (v, keyed, link, edit) => {
-  const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
-  const fields = pairs.map(([val, u = ''], i) =>
-    `<span class="pv-v" data-ax="${i ? 'y' : 'x'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${val}</span><i class="pv-unit">${u}</i></span>`);
-  if (link && fields.length) {
-    const i = fields.length - 1;
-    fields[i] = fields[i].replace(/<\/span>$/, '') +
-      `<span class="pv-link" title="Linked"><svg width="9" height="9"><use href="icons.svg#i-link"/></svg></span></span>`;
-  }
-  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}">${fields.join('')}</span>`;
-};
-
-const inspPropGrid = (p, l) => {
-  const { v, keyed, affix, edit, dyn } = inspPropParts(p, l);
-  const valueHtml = p.t === 'vec' ? pgVec(v, keyed, !!p.link, edit) : propValue(p, v, keyed, edit);
-  return inspRow(p.name, valueHtml, `i3${dyn ? ' dyn' : ''}`, affix);
-};
-
-/* surfaces: 意味の共通する項目の組(Anchor+Position 等)を面(.pu)で
-   まとめ、単独項目は素の行にする。同じ .pg-rows の列系を全行で
-   共有する。関連する値は .ppair として 1 行に並べる
-   (Font+Size のような同じ文脈の値) */
-const inspPairCell = (p, l) => {
-  const { v, keyed, affix, edit } = inspPropParts(p, l);
-  return `<span class="ppc"><span class="p-label">${p.name}</span><span class="p-stopwatch${affix}">${affix.includes('on') ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span>${propValue(p, v, keyed, edit)}</span>`;
-};
-const inspPair = (l, a, b) =>
-  `<div class="prop ppair">${inspPairCell(a, l)}${inspPairCell(b, l)}</div>`;
-
-/* group ごとの意味 unit 割当。意味の共通する項目だけを面(.pu)で
-   まとめ、単独項目には面も見出しも付けない(round 4/5 レビュー:
-   項目名から自明な群に caption を重ねると密度を損なう)。
-   ここに無い group は caption 無しの .pg-rows として描く */
-const EC_UNITS = {
-  'Transform': [
-    { surface: true, names: ['Anchor Point', 'Position'] },
-    { surface: true, names: ['Scale', 'Rotation'] },
-    { names: ['Opacity'] },
-    { names: ['Parent'] },
-  ],
-  'Source Text': [
-    { names: ['Text'] },
-    { surface: true, names: ['Font', 'Size', 'Fill'] },
-  ],
-};
-/* 同じ文脈で同行に置く prop の組。意味の共通する値だけを対象にし、
-   無関係な scalar 同士を横に並べて意味対応を曍めない */
-const EC_PAIRS = {};
-
 /* layoutMode class shared by every .pg-rows producer —
    param rows (STRATA_ROWS) と旧経路・補助行で同じ段組を使う */
 const pgRowsMode = () => (typeof LAYOUT_MODE !== 'undefined' && LAYOUT_MODE !== 'full' ? ` lm-${LAYOUT_MODE}` : '');
 
-const ecPropsGrid = (props, l) =>
-  `<div class="pg-rows${pgRowsMode()}">${props.map(p => inspPropGrid(p, l)).join('')}</div>`;
-
-/* unit 内の prop 列を HTML へ。pair 対象が連続していれば .ppair にまとめる */
-const ecEmitCells = (cells, groupName, l) => {
-  const out = [];
-  for (let i = 0; i < cells.length; i++) {
-    const p = cells[i];
-    const pair = (EC_PAIRS[groupName] || []).find(([a]) => a === p.name);
-    if (pair && cells[i + 1] && cells[i + 1].name === pair[1]) {
-      out.push(inspPair(l, p, cells[i + 1]));
-      i++;
-    } else {
-      out.push(inspPropGrid(p, l));
-    }
-  }
-  return out.join('');
-};
-
-/* unit 割当を prop descriptor へ解決する。戻り値は
-   { surface, cells } の列で、未割当 prop は末尾の { cells } へ */
-const ecResolveUnits = (groupName, props) => {
-  const units = EC_UNITS[groupName];
-  if (!units) return [{ cells: props }];
-  const byName = new Map(props.map(p => [p.name, p]));
-  const used = new Set();
-  const out = [];
-  for (const u of units) {
-    const cells = [];
-    for (const n of u.names) {
-      const p = byName.get(n);
-      if (!p || used.has(n)) continue;
-      used.add(n);
-      cells.push(p);
-    }
-    if (cells.length) out.push({ surface: u.surface, cells });
-  }
-  const rest = props.filter(p => !used.has(p.name));
-  if (rest.length) out.push({ cells: rest });
-  return out;
-};
-
-/* unit 割当を prop descriptor へ解決する。意味の共通する項目の
-   列だけを面で包み、未割当・単独項目は素の行にする */
-const ecPropsUnits = (groupName, props, l) => {
-  const resolved = ecResolveUnits(groupName, props);
-  if (resolved.length === 1 && !resolved[0].surface) return ecPropsGrid(props, l);
-  const out = [];
-  for (const u of resolved) {
-    const inner = ecEmitCells(u.cells, groupName, l);
-    out.push(u.surface ? `<div class="pu">${inner}</div>` : inner);
-  }
-  return `<div class="pg-rows${pgRowsMode()}">${out.join('')}</div>`;
-};
-
-/* group body は ParamDef registry が正本(MF-03/MF-04)。
-   registry に無い group(旧 fixture・未移行)だけ従来の
-   name-keyed 描画へ fallback する — M05 で旧経路を撤去する。 */
-const ecGroupBody = (groupName, props, l) => {
+/* group body は ParamDef registry が唯一の経路(MF-03/MF-04/MF-11)。
+   全 fixture group は STRATA_MODEL.build が登録するため、未登録は
+   fixture の不整合 — 黙って旧経路へ落とさず diagnostic を残す。 */
+const ecGroupBody = (groupName, l) => {
   const g = (l.groups || []).find(x => x.name === groupName);
   /* module/fx groups carry their own channel owner (model.js) */
   const ownerId = (g && g._ownerId) || l.id || STRATA_PARAMS.slug(l.name);
   const gid = g ? (g.id || STRATA_PARAMS.slug(g.name)) : STRATA_PARAMS.slug(groupName);
   const entry = STRATA_CHANNELS._groups.get(`${ownerId}.${gid}`);
-  if (entry) return STRATA_ROWS.renderGroup(ownerId, entry, paramEnv());
-  return ecPropsUnits(groupName, props, l);
+  if (!entry) {
+    STRATA_CHANNELS._errors.push(`${l.id || l.name}/${groupName}: unregistered param group — section skipped`);
+    return '';
+  }
+  return STRATA_ROWS.renderGroup(ownerId, entry, paramEnv());
 };
 
 /* kind 固有の補助 section。値は fixture に存在するものだけを出す。
@@ -1023,11 +873,9 @@ const ecSectionSpecs = (l) => {
     const isTr = g.name === 'Transform';
     const primary = !isTr && (l.kind === 't' ? g.name === 'Source Text'
       : ['g', 'a', 's'].includes(l.kind));
-    const props = [...g.props];
-    if (isTr) props.push({ name:'Parent', v:l.parent || 'None', t:'choice', keyable:0 });
     specs.push({
       key: isTr ? 'tr' : `g-${g.name.toLowerCase().replace(/\s+/g, '-')}`,
-      title: g.name, body: ecGroupBody(g.name, props, l),
+      title: g.name, body: ecGroupBody(g.name, l),
       defOpen: isTr || primary || !!g._defOpen,
     });
   }
@@ -1276,7 +1124,7 @@ const XF = (over = {}) => {
   /* kf を持つ prop は sw(keyframe switch on)も立てる。
      timeline の pwatch・Transfer lit 判定は sw を見る。
      id は ParamDef の安定 identity — name は label に留まる(MF-01)。
-     layout.units は EC_UNITS の name 表を prop id 参照へ移したもの。 */
+     layout.units は旧 EC_UNITS の name 表を prop id 参照へ移したもの。 */
   const sw = (kf, explicit) => explicit ?? (kf ? 1 : 0);
   return { name:'Transform', id:'transform', open:!!over.open,
     layout:{ units:[
@@ -1577,7 +1425,14 @@ const TLENV = {
   /* filmstrip は後段で定義されるため呼び出し時に解決する */
   filmstrip: (dur, kind) => filmstrip(dur, kind),
   layerMarkers: LMARKERS ? LAYER_MARKERS : [],
-  graphSelIdx: (l, p) => TL_PROP_KEYS[l.name]?.[p.name] ? graphSelIdx() : null,
+  graphSelIdx: (l, p) => {
+    /* graph 対象判定は channel id(ownerId.propId)で行う。
+       名前照合は置かない(MF-02)。vec prop は axis を持つが
+       timeline row は prop 単位なので axis は問わない。 */
+    const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
+    const k = PARAM_KEY[propKey];
+    return k && ownerId === k[0] && propId === k[1] ? graphSelIdx() : null;
+  },
   playheadT: PLAYHEAD_T, currentV2: CURRENT_V2, currentV3: CURRENT_V3, signalIA: SIGNAL_IA.has(VARIANT),
   soloActive: SOLO_ACTIVE, adoptedIA: ADOPTED_IA,
   tlXfer: TLXFER, tlIods: TLIODS,
