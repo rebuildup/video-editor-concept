@@ -1,0 +1,69 @@
+{
+  "schema": "v030-t08-evidence/1",
+  "ticket": "402",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/402",
+  "parent": "393",
+  "phase": "T08-prep",
+  "date": "2026-12-09",
+  "status": "preparation — blocked by #401 (T07) and owner re-review of #407/#408; freeze proof is not final",
+  "source": {
+    "before": {
+      "ref": "v0.2.0 baseline evidence",
+      "dir": "docs/verification/2026-12-04-v030-baseline/",
+      "baselineTag": "v0.2.0",
+      "baselineSha": "20ce6eb0fc0b2a2abd6ac5b714ce0cb395f86929",
+      "copiedTo": "before/"
+    },
+    "after": {
+      "branch": "402",
+      "head": "2d529ddcbbeca0f81f4f43d88083204b5f89caee",
+      "includes": [
+        "#399 T05 third-round contract (fea467b): R03b/R04b/R04c/R05a",
+        "#400 T06 detection rules + 12 negative fixtures (2d529dd)",
+        "ADR-0008 adopted IA: variant=current default, canvas/dockwin topology candidates",
+        "provisional achromatic theme (R01-THEME.md, owner acceptance pending)"
+      ]
+    }
+  },
+  "capture": {
+    "script": "scripts/mockups/t08-fullscreen.sh",
+    "probe": "scripts/mockups/t08-fullscreen.mts",
+    "manifest": "t08-capture-manifest.json",
+    "browser": "Chrome channel via playwright",
+    "deviceScaleFactor": 1,
+    "imageEncoding": "lossless WebP via cwebp",
+    "viewports": ["1600x900", "1280x720", "1920x1080"],
+    "parity": "case names and fixture paths mirror docs/verification/2026-12-04-v030-baseline/manifest.json; after-shots in shots/ pair 1:1 with before/ copies"
+  },
+  "surfaces": {
+    "baselineParity": [
+      "composite-1600", "composite-expanded-1600", "composite-project-interview-1600",
+      "composite-unit-frames-1600", "composite-unit-count-1600", "composite-unit-feet-1600",
+      "composite-1280", "composite-wide-1920",
+      "animate-1600", "finish-1600", "review-1600",
+      "catalog-1600", "index", "system", "system-full",
+      "app-composite", "app-animate", "app-finish", "app-review"
+    ],
+    "adoptedAdditions": [
+      "adopted-canvas-composite (?variant=canvas)",
+      "adopted-dockwin-composite (?variant=dockwin)",
+      "adopted-pinfo-disclosure (?pinfo=1)",
+      "adopted-optional-all (?tlxfer=1&tliod=1&tlops=1)",
+      "adopted-animate-graph (stage=animate channels)",
+      "adopted-catalog-current (system.html?variant=current)"
+    ]
+  },
+  "verification": {
+    "geometryCheck": "PASS for variant default/current/canvas/dockwin/signal (scripts/quality/geometry-check.mts, all stages incl. catalog)",
+    "negativeFixtures": "12/12 defects rejected by expected rule IDs (docs/verification/2026-12-06-v030-t06/negative-results.json)",
+    "rPassMeasurements": "docs/verification/2026-12-05-v030-t05/r-measurements.json — durRows/durEdge/projRows Range overflow/propGroups anchors+affordance/tcSync all pass",
+    "imageIntegrity": "all 26 shots verified 1600x900 (or declared viewport) via sips; system-full 1600x8245 full-page",
+    "visualAcceptance": "PENDING — owner review of rendered images required by SC; agent-side pixel review not substituted"
+  },
+  "knownLimitations": [
+    "T07 (#401) FC-01〜FC-13 handoff confirmation not yet done — T08 is formally blocked until it lands",
+    "theme selection is provisional (R01-THEME.md); owner acceptance required before freeze",
+    "PRs #407/#408 await owner re-review of the third-round contract",
+    "release→main merge and GitHub Release/tag are out of scope until explicit owner approval"
+  ]
+}
