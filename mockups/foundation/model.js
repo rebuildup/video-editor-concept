@@ -25,14 +25,55 @@ window.STRATA_MODEL = (() => {
     };
   }
 
+  /* MF-06: layer modules and effect instances contribute param groups
+     through the same build path as fixture groups. A layer's `module`
+     id resolves to a registered FeatureModule whose `params` are group
+     defs; `l.fx[]` entries do the same under an effect-scoped owner id
+     so channels never collide with the layer's own props. Unregistered
+     modules/effects are skipped with a diagnostic — the rest of the
+     model still builds (local fallback, MF-07). */
+  function moduleGroups(l, ownerId) {
+    const M = window.STRATA_MODULES;
+    const out = [];
+    const push = (moduleId, fxOwnerId, prefix) => {
+      const m = M && M.get(moduleId);
+      if (!m) {
+        C._errors.push(`${l.id || l.name}: unregistered module "${moduleId}" — section skipped`);
+        return;
+      }
+      for (const pg of m.params || []) {
+        const gid = pg.id || P.slug(pg.label || pg.name || 'group');
+        out.push({
+          id: `${prefix}${gid}`, name: pg.label || pg.name || gid,
+          props: (pg.props || []).map(p => ({ ...p })), layout: pg.layout,
+          _ownerId: fxOwnerId, _module: moduleId, _defOpen: true,
+        });
+      }
+    };
+    if (l.module) push(l.module, ownerId, '');
+    for (const fx of l.fx || []) {
+      if (fx.enabled === 0) continue;
+      if (fx.module) push(fx.module, `${ownerId}-fx-${fx.id || P.slug(fx.module)}`, 'fx-');
+    }
+    return out;
+  }
+
   /* curves: { '<ownerId>.<propId>.<axis|"">': {pts,def,unit} }
      keyed state and link specs come from the legacy descriptor. */
   function build(layers, { curves = {} } = {}) {
     C._errors.length = 0;
     for (const l of layers) {
       const ownerId = l.id || P.slug(l.name);
-      for (const g of l.groups || []) {
+      /* module/fx groups join l.groups so every surface (inspector
+         sections, statusbar closed-count) sees them through the same
+         spec path as fixture groups */
+      const groups = [...(l.groups || []), ...moduleGroups(l, ownerId)];
+      if (groups.length !== (l.groups || []).length) l.groups = groups;
+      for (const g of groups) {
         const gid = g.id || P.slug(g.name);
+        /* module/fx groups carry their own channel owner; fixture
+           groups belong to the layer */
+        const gOwnerId = g._ownerId || ownerId;
         const defs = [];
         const paramIds = [];
         /* Transform carries the layer's parent reference as a param —
@@ -45,7 +86,7 @@ window.STRATA_MODEL = (() => {
         props.forEach((p, i) => {
           const pid = p.id || `p${i}`;
           paramIds.push(pid);
-          const def = P.defFromLegacy(ownerId, gid, { ...p, id: pid }, i);
+          const def = P.defFromLegacy(gOwnerId, gid, { ...p, id: pid }, i);
           def.default = P.valueFromLegacy(def, p.v);
           if (!C.registerDef(def)) return;
           const propId = pid;
@@ -53,23 +94,23 @@ window.STRATA_MODEL = (() => {
             value: def.default,
             keyed: !!(p.kf && p.kf.length) || !!p.sw,
             linked: p.link ? { mode: 'match',
-              target: { ownerId, propId, axis: 'x' } } : null,
+              target: { ownerId: gOwnerId, propId, axis: 'x' } } : null,
           };
           /* per-axis curves: host supplies '<owner>.<pid>.<axis>' */
           const instCurves = {};
           for (const ax of (P.isVec(def.type) ? def.axes.map(a => a.id) : [''])) {
-            const cv = curves[`${ownerId}.${propId}.${ax}`] || curves[`${ownerId}.${propId}`];
+            const cv = curves[`${gOwnerId}.${propId}.${ax}`] || curves[`${gOwnerId}.${propId}`];
             if (cv) instCurves[ax] = cv;
           }
           if (Object.keys(instCurves).length) instInit.curves = instCurves;
-          C.registerInstance(ownerId, propId, def, instInit);
+          C.registerInstance(gOwnerId, propId, def, instInit);
           /* write stable ids back so timeline/graph resolve channels
              without name lookups */
           p.pid = propId;
           defs.push(def);
         });
-        const gd = groupDefOf(ownerId, { ...g, id: gid });
-        C.registerGroup(ownerId, gd, defs);
+        const gd = groupDefOf(gOwnerId, { ...g, id: gid });
+        C.registerGroup(gOwnerId, gd, defs);
       }
     }
     return { errors: C._errors };

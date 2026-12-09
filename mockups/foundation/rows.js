@@ -39,6 +39,22 @@ window.STRATA_ROWS = (() => {
     const keyed = !!inst.state.keyed;
     const editable = !!def.editable && !inst.state.readonly;
     const attrs = ` data-param="${esc(def.id)}"`;
+    /* MF-07: def.editor names a module-registered editor extension.
+       Registered → dedicated cell that opens the extension; missing →
+       standard editor below (local fallback; diagnostic recorded by
+       STRATA_MODULES.editorFor at bind time). */
+    if (def.editor && window.STRATA_MODULES &&
+        STRATA_MODULES.editorInfo && STRATA_MODULES.editorInfo(def.editor)) {
+      const d = C.displayParam(ownerId, propId, env);
+      const text = d.ok ? d.parts[0].text : '—';
+      const unit = d.ok ? (d.parts[0].unit || '') : (def.unit || '');
+      /* icon leads the cluster so .pv-edtext's right edge abuts the
+         fixed unit slot exactly like .pv-e — the numeric anchor
+         contract (R03c) measures glyph right edges per group */
+      return `<span class="p-value pv-num pv-editor${keyed ? ' keyed' : ''}${editable ? ' editable' : ''}"${attrs} data-editor="${esc(def.editor)}">`
+        + `<svg class="pv-edicon" width="9" height="9"><use href="icons.svg#i-twirl"/></svg>`
+        + `<span class="pv-edtext">${esc(text)}</span><span class="pv-unit">${esc(unit)}</span></span>`;
+    }
     switch (def.type) {
       case 'vector2': case 'vector3': {
         const cells = vecCells(def, ownerId, propId, inst, env);

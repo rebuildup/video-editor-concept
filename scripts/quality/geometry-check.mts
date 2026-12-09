@@ -279,7 +279,7 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       const numScopes = pvVvs.length ? pvVvs : (pvEl ? [pvEl] : []);
       const nums = numScopes.map((sc) => {
         if (!sc.getBoundingClientRect().width) return { ax: sc.getAttribute("data-ax") || null, numR: null, unitR: null };
-        const ed = sc.querySelector(".pv-e, .pv-vn");
+        const ed = sc.querySelector(".pv-e, .pv-vn, .pv-edtext");
         let numR: number | null = null;
         if (ed) numR = rangeRight(ed);
         else {
