@@ -41,7 +41,7 @@ const shot = async (name: string, path: string, sel?: string) => {
 await shot("hero-composite.png", "/app.html?stage=composite");
 await shot("detail-timeline.png", "/app.html?stage=composite", ".tl");
 await shot("detail-graph.png", "/app.html?stage=animate", ".graph");
-await shot("detail-scopes.png", "/app.html?stage=finish", 'div[style*="height:196px"]');
+await shot("detail-scopes.png", "/app.html?stage=finish", "div.panel-body:has(.scope)");
 await shot(
   "detail-inspector.png",
   "/app.html?stage=composite",
