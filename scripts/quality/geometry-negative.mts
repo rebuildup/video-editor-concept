@@ -53,6 +53,9 @@ const CASES: Case[] = [
   { defect: "unit-num-shift", rule: "prop-anchor", fr: "R03c" },
   /* R08: Finish の 4 scope が縦積み・画面外へ押し出される配置回帰 */
   { defect: "scope-stack", rule: "scope-layout", fr: "R08", stage: "finish" },
+  /* R03d: anchor を保ったまま数値セルを圧縮し末尾を見切れさせる。
+     numeric anchor PASS を clip の免罪符にしない独立 rule が必須 */
+  { defect: "val-clip", rule: "value-clip", fr: "R03d" },
 ];
 
 const results = CASES.map((c) => {

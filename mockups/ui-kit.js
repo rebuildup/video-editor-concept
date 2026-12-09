@@ -37,7 +37,7 @@ const pvColor = (swatch, label) =>
 /* edit=true のとき各軸の数値を contenteditable にし、mockup 上で
    実際に値を書き換えられる状態を作る(編集エンジンは持たない)。 */
 const pvVec = (pairs, keyed = false, attrs = '', link = false, edit = false) => {
-  const cells = pairs.map(([v, u], i) =>
+  const cells = pairs.map(([v, u = ''], i) =>
     `<span class="pv-v" data-ax="${i === 0 ? 'x' : 'y'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${v}</span><i class="pv-unit">${u}</i></span>`);
   /* link icon は末尾の軸セルの内側へ畳む。pg-rows では .pv-v が
      display:contents の grid item になり、兄弟の .pv-link は
