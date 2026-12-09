@@ -395,7 +395,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* 型付きの値。数値は単位を分離し、色は swatch を先に置き、
    選択は label + chevron で「開ける」ことを形で示す。 */
 .prop .p-value.pv-num { justify-content: flex-end; }
-.prop .p-value .pv-unit { flex: none; color: var(--ink-tertiary); }
+/* 単位は数値とは独立した固定 slot に置く。幅を内容なりにすると
+   単位の有無で数値の右端がずれ、軸をまたいだ基準点が揃わない
+   (R03c)。slot は空でも確保し、unit 文字は slot の左端から出す */
+.prop .p-value .pv-unit { flex: none; width: 3ch; text-align: left;
+  color: var(--ink-tertiary); }
 .prop .p-value.pv-color { justify-content: flex-start; gap: var(--space-1); }
 .prop .p-value .pv-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none;
   border: 1px solid var(--line-strong); }
@@ -1682,7 +1686,7 @@ html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="x"] {
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { grid-column: 4; }
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v { min-width: 0; }
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-link { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { position: relative; padding-right: 20px; }
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { position: relative; padding-right: 26px; }
 /* R03b: editable な数値は「sunken の値面」を持つのが一貫した
    affordance。pg-rows では .p-value.pv-vec が display:contents で
    面を描けないため、編集可能な vec は軸セル(.pv-v)単位で同じ
