@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // T05 R-pass evidence probe: captures the adopted surfaces at 1600x900 and
-// measures the R01a-R07a + R03b/R04b/R04c/R05a contract on the live DOM.
+// measures the R01a-R07a + R03b/R03c/R04b/R04c/R05a/R08 contract on the live DOM.
 // PNG frames go to the scratch dir passed as argv[3]; r-measurements.json
 // is written to the verification dir passed as argv[4].
 // See scripts/mockups/r-evidence.sh.
@@ -29,6 +29,7 @@ const shots: [string, string][] = [
   ["current-composite", "app.html?variant=current"],
   ["current-composite-disclosure", "app.html?variant=current&pinfo=1"],
   ["current-animate", "app.html?variant=current&stage=animate"],
+  ["current-finish", "app.html?variant=current&stage=finish"],
   ["canvas-composite", "app.html?variant=canvas"],
   ["dockwin-composite", "app.html?variant=dockwin"],
   ["catalog-current", "system.html?variant=current"],
@@ -121,14 +122,21 @@ const comp = await page.evaluate(() => {
       const unit = c.querySelector(".pv-unit");
       const ub = unit ? unit.getBoundingClientRect() : null;
       const aux = [...c.querySelectorAll(".pv-link, .eyedrop, .pslider")]
-        .map(a => { const ab = a.getBoundingClientRect(); return { l: r1(ab.left), r: r1(ab.right) }; });
+        .map(a => { const ab = a.getBoundingClientRect();
+          return { l: r1(ab.left), r: r1(ab.right), t: r1(ab.top), b: r1(ab.bottom) }; });
+      /* R03c: unit and aux are independent slots — record both edges of
+         the unit slot and whether it actually overlaps any aux ink. */
+      const unitRect = ub && ub.width ? { l: r1(ub.left), r: r1(ub.right), t: r1(ub.top), b: r1(ub.bottom) } : null;
+      const unitAuxOverlap = !!(unitRect && aux.some(a =>
+        a.l < unitRect.r && a.r > unitRect.l && a.t < unitRect.b && a.b > unitRect.t));
       return {
         ax: c.getAttribute("data-ax") || null,
         left: r1(b.left), right: r1(b.right),
         faceBg: cs.backgroundColor,
         num: nums,
-        unitR: ub ? r1(ub.right) : null,
+        unit: unitRect,
         aux,
+        unitAuxOverlap,
       };
     });
     const slotRight = Math.max(...cellInfos.map(c => c.right));
@@ -140,6 +148,7 @@ const comp = await page.evaluate(() => {
     const containerBg = pvCs.display === "contents" ? "rgba(0, 0, 0, 0)" : pvCs.backgroundColor;
     return {
       label, kind: isVec ? "vec" : "scalar", editable, readOnly,
+      numeric: pv.classList.contains("pv-num"),
       slotRight: r1(slotRight), containerBg,
       cells: cellInfos,
     };
@@ -148,18 +157,20 @@ const comp = await page.evaluate(() => {
   const propGroups = groups.map(g => {
     const rows = [...g.querySelectorAll(".prop")].map(measureRow).filter(Boolean);
     const rights = rows.map(r => r.slotRight);
-    /* R03b numeric anchors: within one group, the right edge of each
-       row's numeric text cluster (digits + unit) must agree within
-       1 CSS px for corresponding slots — X cells with X cells, Y
-       with Y, scalars with scalars. Box-edge alignment alone does
-       not prove the glyphs line up. */
+    /* R03c numeric anchors: the anchor is the right edge of the
+       numeric glyphs themselves — never digits+unit combined. Only
+       pv-num cells enter a bucket; choice/text/color/read rows have
+       no numeric slot and must not dilute the comparison. Within one
+       group, X cells compare with X, Y with Y, scalars with scalars,
+       regardless of unit presence, link state, digit count or sign. */
     const anchorBuckets: Record<string, number[]> = {};
+    let unitAuxConflicts = 0;
     for (const r of rows) for (const c of r.cells) {
-      if (!c.num) continue;
-      const textRight = Math.max(c.num.right, c.unitR ?? -Infinity);
-      if (!Number.isFinite(textRight)) continue;
+      if (c.unitAuxOverlap) unitAuxConflicts++;
+      if (!r.numeric || !c.num) continue;
+      if (!Number.isFinite(c.num.right)) continue;
       const key = c.ax || "scalar";
-      (anchorBuckets[key] ||= []).push(textRight);
+      (anchorBuckets[key] ||= []).push(c.num.right);
     }
     const anchorSpreads = Object.fromEntries(Object.entries(anchorBuckets)
       .map(([k, xs]) => [k, xs.length > 1 ? r1(Math.max(...xs) - Math.min(...xs)) : 0]));
@@ -168,6 +179,7 @@ const comp = await page.evaluate(() => {
       count: rows.length,
       rights: [...new Set(rights.map(r1))],
       anchorSpreads,
+      unitAuxConflicts,
       rows,
     };
   }).filter(g => g.count > 0);
@@ -352,7 +364,49 @@ const anim = await page.evaluate(() => {
   };
 });
 
-const m = { composite: comp, animate: anim };
+/* ---- finish stage measurements (R08) ----
+   All four scopes must be laid out side by side inside the adopted
+   shell: count, plot rects, viewport containment, pairwise overlap
+   and clipping are measured — an isolated scope or a scope pushed
+   out of the visible area is a fail, not a pass. */
+await page.goto(`${base}/app.html?variant=current&stage=finish`, { waitUntil: "load" });
+await page.waitForTimeout(600);
+const finish = await page.evaluate(() => {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const vw = innerWidth, vh = innerHeight;
+  const scopes = [...document.querySelectorAll(".scope")].map(s => {
+    const r = s.getBoundingClientRect();
+    const plot = s.querySelector(".scope-plot")?.getBoundingClientRect();
+    const svg = s.querySelector(".scope-plot svg")?.getBoundingClientRect();
+    return {
+      cap: s.querySelector(".scope-cap")?.textContent?.trim().slice(0, 24) || null,
+      rect: { l: r1(r.left), t: r1(r.top), r: r1(r.right), b: r1(r.bottom) },
+      plot: plot ? { l: r1(plot.left), t: r1(plot.top), r: r1(plot.right), b: r1(plot.bottom),
+        w: r1(plot.width), h: r1(plot.height) } : null,
+      svgBox: svg ? { w: r1(svg.width), h: r1(svg.height) } : null,
+      inViewport: r.left >= 0 && r.top >= 0 && r.right <= vw + 0.5 && r.bottom <= vh + 0.5,
+    };
+  });
+  const plots = scopes.map(s => s.plot).filter(Boolean) as { l: number; t: number; r: number; b: number }[];
+  const overlaps: string[] = [];
+  for (let i = 0; i < plots.length; i++) for (let j = i + 1; j < plots.length; j++) {
+    const a = plots[i], b = plots[j];
+    if (a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t)
+      overlaps.push(`scope${i}~scope${j}`);
+  }
+  const row = document.querySelector(".scope")?.parentElement?.getBoundingClientRect();
+  return {
+    scopeCount: scopes.length,
+    scopes,
+    pairwisePlotOverlaps: overlaps,
+    rowOverflowX: row ? r1(Math.max(...scopes.map(s => s.rect.r)) - row.right) : null,
+    allInViewport: scopes.every(s => s.inViewport),
+    minPlotArea: plots.length ? Math.min(...plots.map(p => p.w * p.h)) : 0,
+    viewport: { w: vw, h: vh },
+  };
+});
+
+const m = { composite: comp, animate: anim, finish };
 writeFileSync(join(outDir, "r-measurements.json"), JSON.stringify(m, null, 2));
 console.log(JSON.stringify(m, null, 1));
 await browser.close();

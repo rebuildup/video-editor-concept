@@ -27,7 +27,7 @@ const pslider = (pct) => (typeof ESLIDER !== 'undefined' && ESLIDER)
    pv-read は編集できない値の枠なし readout — すべての値が同じ
    黒い矩形に見えると、編集可能かどうかが形から読めない。 */
 const pvNum = (inner, unit = '', keyed = false, attrs = '', edit = false) =>
-  `<span class="p-value pv-num${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}"${attrs}>${inner}${unit ? `<span class="pv-unit">${unit}</span>` : ''}</span>`;
+  `<span class="p-value pv-num${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}"${attrs}>${inner}<span class="pv-unit">${unit}</span></span>`;
 const pvChoice = (inner, keyed = false, attrs = '') =>
   `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${inner}</span><svg style="width:9px;height:9px"><use href="icons.svg#i-chev-d"/></svg></span>`;
 const pvText = (inner, keyed = false, attrs = '', edit = false) =>
@@ -38,7 +38,7 @@ const pvColor = (swatch, label) =>
    実際に値を書き換えられる状態を作る(編集エンジンは持たない)。 */
 const pvVec = (pairs, keyed = false, attrs = '', link = false, edit = false) => {
   const cells = pairs.map(([v, u], i) =>
-    `<span class="pv-v" data-ax="${i === 0 ? 'x' : 'y'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${v}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`);
+    `<span class="pv-v" data-ax="${i === 0 ? 'x' : 'y'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${v}</span><i class="pv-unit">${u}</i></span>`);
   /* link icon は末尾の軸セルの内側へ畳む。pg-rows では .pv-v が
      display:contents の grid item になり、兄弟の .pv-link は
      列を持たず配置を失うため(app.html の pgVec と同じ構造) */

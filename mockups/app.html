@@ -914,7 +914,7 @@ const inspPropParts = (p, l) => {
 const pgVec = (v, keyed, link, edit) => {
   const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
   const fields = pairs.map(([val, u], i) =>
-    `<span class="pv-v" data-ax="${i ? 'y' : 'x'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${val}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`);
+    `<span class="pv-v" data-ax="${i ? 'y' : 'x'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${val}</span><i class="pv-unit">${u}</i></span>`);
   if (link && fields.length) {
     const i = fields.length - 1;
     fields[i] = fields[i].replace(/<\/span>$/, '') +
@@ -1168,7 +1168,7 @@ const effectControls = () => {
    waveform は IRE 目盛、vectorscope は target box を持つ。 */
 const scopesPanel = `
 ${CURRENT_V2 ? panelHead('Scopes', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>'}
-<div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
+<div class="panel-body" style="display:flex;flex-direction:row;gap:var(--space-2);padding:var(--space-2)">
   <div class="scope scope-v">
     <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
     <div class="scope-plot square">
