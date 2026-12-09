@@ -1,0 +1,297 @@
+#!/usr/bin/env bun
+/**
+ * MF-01〜05 contract proof for mockups/foundation/*.
+ *
+ * Loads app.html and asserts the parameter-foundation contracts from
+ * docs/concept/modular-foundation/contracts.md against the real rendered
+ * DOM and the channel registry — not just the module internals.
+ *
+ *   bun scripts/quality/foundation-contract.mts [--port 8471] [--root mockups]
+ *
+ * Requires a static server for --root (same convention as
+ * geometry-check.mts).
+ */
+import { chromium } from "playwright";
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+const PORT = opt("port", "8471");
+const BASE = `http://localhost:${PORT}`;
+
+type Check = { id: string; ok: boolean; detail: string };
+const checks: Check[] = [];
+const check = (id: string, ok: boolean, detail = "") =>
+  checks.push({ id, ok, detail });
+
+const browser = await chromium.launch({ channel: "chrome" });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+page.setDefaultNavigationTimeout(120000);
+const pageErrors: string[] = [];
+page.on("pageerror", (e) => pageErrors.push(e.message));
+
+const open = async (query = "") => {
+  await page.goto(`${BASE}/app.html${encodeURI(query)}`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".app > *", { timeout: 60000 });
+};
+
+await open("");
+
+/* ---------- MF-01: typed ParamDef schema + validation ---------- */
+const mf01 = await page.evaluate(() => {
+  const P = STRATA_PARAMS;
+  const errs = (def: any, seen = new Set()) => P.validateParamDef(def, seen);
+  const base = { id: "t.g.p", type: "number", default: 0, editable: true, animatable: true };
+  return {
+    valid: errs({ ...base }),
+    unknownType: errs({ ...base, type: "bogus" }).length,
+    dup: errs(base, new Set(["t.g.p"])).length,
+    choiceEmpty: errs({ ...base, id: "t.g.c", type: "choice", choices: [] }).length,
+    vecAxes: errs({ ...base, id: "t.g.v", type: "vector2", axes: [{ id: "x" }] }).length,
+    rangeDefault: errs({ ...base, id: "t.g.r", range: { min: 0, max: 10 }, default: 99 }).length,
+    unitless: errs({ ...base, id: "t.g.u", unit: null }).length,
+    parseClamp: P.parseParamValue(
+      { ...base, range: { min: 0, max: 100 } }, "150").value,
+    parseReject: P.parseParamValue(base, "abc").ok,
+    parseVecBad: P.parseParamValue(
+      { ...base, id: "t.g.v2", type: "vector2",
+        axes: [{ id: "x" }, { id: "y" }] }, "1").ok,
+    registryErrors: STRATA_CHANNELS._errors.length,
+    defCount: STRATA_CHANNELS._defs.size,
+    channelCount: STRATA_CHANNELS._channels.size,
+  };
+});
+check("MF-01.valid-def", mf01.valid.length === 0, mf01.valid.join(";"));
+check("MF-01.rejects", mf01.unknownType > 0 && mf01.dup > 0 && mf01.choiceEmpty > 0 &&
+  mf01.vecAxes > 0 && mf01.rangeDefault > 0, JSON.stringify(mf01));
+check("MF-01.unitless-ok", mf01.unitless === 0);
+check("MF-01.parse-clamp", mf01.parseClamp === 100, `got ${mf01.parseClamp}`);
+check("MF-01.parse-reject", mf01.parseReject === false);
+check("MF-01.parse-vec-count", mf01.parseVecBad === false);
+check("MF-01.registry-clean", mf01.registryErrors === 0 && mf01.defCount > 0,
+  `defs=${mf01.defCount} channels=${mf01.channelCount}`);
+
+/* ---------- MF-02: stable identity, single evaluation path ---------- */
+const mf02 = await page.evaluate(() => {
+  const C = STRATA_CHANNELS;
+  const instA = C.getChannel("text-title", "scale", "x").inst;
+  const instB = C.getChannel("solid-warm-grade", "scale", "x").inst;
+  const t = PLAYHEAD_T;
+  return {
+    distinctInstances: instA !== instB,
+    animatedVsStatic: {
+      title: C.evaluateChannel("text-title", "scale", "x", { t }).value,
+      solid: C.evaluateChannel("solid-warm-grade", "scale", "x", { t }).value,
+    },
+    /* propValueAt / evaluateChannel / inspector DOM must agree */
+        propValueAtScale: propValueAt("scale", t),
+    channelScale: C.evaluateChannel("text-title", "scale", "x",
+      { t, graphTarget: graphChannelTarget, selIdx: graphSelIdx(), interp: graphInterp() }).value,
+    domScale: [...document.querySelectorAll(
+      '[data-param="text-title.transform.scale"] .pv-vn')]
+      .map(n => n.textContent).join(","),
+    /* same display name, different owners → different def ids */
+    sizeIds: ["adj-vignette", "text-title"].map(o =>
+      [...C._defs.values()].filter(d => d.id.startsWith(`${o}.`) && d.id.endsWith(".size"))
+        .map(d => d.id)),
+    /* identity is id-based: label is display-only */
+    defById: C._defs.get("text-title.transform.position")?.label,
+  };
+});
+check("MF-02.distinct-instances", mf02.distinctInstances === true);
+check("MF-02.curve-vs-static",
+  mf02.animatedVsStatic.title !== mf02.animatedVsStatic.solid,
+  JSON.stringify(mf02.animatedVsStatic));
+check("MF-02.single-eval",
+  Math.abs(mf02.propValueAtScale - mf02.channelScale) < 0.001 &&
+  mf02.domScale.split(",").every(s =>
+    Math.abs(parseFloat(s) - Math.round(mf02.channelScale)) <= 1),
+  `pvAt=${mf02.propValueAtScale} ch=${mf02.channelScale} dom=${mf02.domScale}`);
+check("MF-02.same-name-distinct-id",
+  mf02.sizeIds[0]?.[0] !== mf02.sizeIds[1]?.[0] &&
+  mf02.sizeIds.every(a => a.length === 1), JSON.stringify(mf02.sizeIds));
+check("MF-02.label-not-id", mf02.defById === "Position");
+
+/* ---------- MF-03: shared editor path (commit/validate/clamp) ---------- */
+const mf03 = await page.evaluate(() => {
+  const C = STRATA_CHANNELS;
+  const rot = C.commitChannel("text-title", "rotation", null, "45");
+  const bad = C.commitChannel("text-title", "rotation", null, "abc");
+  const clamp = C.commitChannel("adj-grade", "exposure", null, "150");
+  /* vec axis commit on a static vector (Anchor of Solid layer) */
+  const vecAx = C.commitChannel("solid-warm-grade", "anchor", "x", "111");
+  const vecAxSnap = {
+    x: C.getChannel("solid-warm-grade", "anchor", "x").inst.value[0].value,
+    y: C.getChannel("solid-warm-grade", "anchor", "y").inst.value[1].value,
+  };
+  const vecAll = C.commitChannel("solid-warm-grade", "anchor", null, "222, 333");
+  return {
+    rot: rot.ok && C.displayParam("text-title", "rotation", {}).text === "45°",
+    badRejected: bad.ok === false,
+    clamp: clamp.ok && clamp.value === 100,
+    vecAx: vecAx.ok && vecAxSnap.x === 111 && vecAxSnap.y === 540,
+    vecAll: vecAll.ok &&
+      C.displayParam("solid-warm-grade", "anchor", {}).text === "222, 333",
+  };
+});
+check("MF-03.scalar-commit", mf03.rot);
+check("MF-03.reject-invalid", mf03.badRejected);
+check("MF-03.clamp-range", mf03.clamp);
+check("MF-03.vec-axis-commit", mf03.vecAx);
+check("MF-03.vec-whole-commit", mf03.vecAll);
+
+/* DOM-level commit: Enter on .pv-e writes through commitChannel */
+await page.locator('[data-param="text-title.transform.rotation"] .pv-e')
+  .evaluate((el: HTMLElement) => {
+    el.textContent = "30";
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+const domCommit = await page.evaluate(() =>
+  STRATA_CHANNELS.displayParam("text-title", "rotation", {}).text);
+check("MF-03.dom-commit", domCommit === "30°", domCommit);
+
+/* scrub: pointer drag on a static vec axis commits once */
+await open("?layer=Solid — Warm Grade");
+const vn = page.locator(
+  '[data-param="solid-warm-grade.transform.anchor"] .pv-vn[data-ax="x"]');
+const box = await vn.boundingBox();
+const before = await page.evaluate(() =>
+  STRATA_CHANNELS.getChannel("solid-warm-grade", "anchor", "x").inst.value[0].value);
+if (box) {
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 24, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+}
+const after = await page.evaluate(() =>
+  STRATA_CHANNELS.getChannel("solid-warm-grade", "anchor", "x").inst.value[0].value);
+check("MF-03.scrub-commit", Math.abs(after - before - 24) <= 1,
+  `before=${before} after=${after}`);
+
+/* ---------- MF-04: layoutMode + widths, anchors/clips ---------- */
+/* measure numeric anchors (Range right edge of .pv-e/.pv-vn) per
+   (grid, axis) bucket and horizontal clip — mirrors the geometry
+   gate's prop-anchor/value-clip contract at contract-test level */
+const measure = () => page.evaluate(() => {
+  const rr = (n: Node) => {
+    const r = document.createRange(); r.selectNodeContents(n);
+    const b = r.getBoundingClientRect(); r.detach();
+    return +b.right.toFixed(2);
+  };
+  const out: any[] = [];
+  document.querySelectorAll(".pg-rows").forEach((grid, gi) => {
+    const buckets = new Map<string, number[]>();
+    grid.querySelectorAll(".prop").forEach((row) => {
+      const label = row.querySelector(".p-label")?.textContent?.trim();
+      /* numeric anchor contract applies to pv-num cells only — text/
+         choice/color values have no numeric slot (same scope rule as
+         the geometry gate) */
+      row.querySelectorAll(".p-value.pv-num .pv-e, .p-value.pv-num .pv-vn")
+        .forEach((el) => {
+        const ax = (el as HTMLElement).dataset.ax ||
+          (el as HTMLElement).closest(".pv-v")?.getAttribute("data-ax") || "s";
+        const host = (el as HTMLElement).closest(".pv-v, .p-value") as HTMLElement;
+        const hb = host?.getBoundingClientRect();
+        const er = rr(el);
+        const clip = (el as HTMLElement).scrollWidth - (el as HTMLElement).clientWidth;
+        const over = hb ? er - hb.right : 0;
+        out.push({ gi, ax, label, right: er, clip, over });
+        const k = `${gi}|${ax}`;
+        buckets.set(k, [...(buckets.get(k) || []), er]);
+      });
+    });
+    const spreads = [...buckets.entries()].map(([k, v]) => ({
+      k, spread: +(Math.max(...v) - Math.min(...v)).toFixed(2), n: v.length }));
+    out.push({ spreads });
+  });
+  return out;
+});
+
+const layoutChecks: { mode: string; ecw: string; spreads: number; clips: number }[] = [];
+for (const [mode, ecw] of [
+  ["", ""], ["&layout=narrow", ""], ["&layout=dense", ""],
+  ["", "&ecw=240"], ["&layout=narrow", "&ecw=240"], ["", "&ecw=520"],
+] as const) {
+  await open(`?layer=Text — Title${ecw}${mode}`);
+  const m = await measure();
+  const spreads = m.filter(x => x.spreads).flatMap(x => x.spreads)
+    .filter(s => s.n >= 2).map(s => s.spread);
+  const maxSpread = Math.max(0, ...spreads);
+  const bad = m.filter(x => !x.spreads && (x.clip > 1 || x.over > 1));
+  layoutChecks.push({ mode: mode || "full", ecw: ecw || "320", spreads: maxSpread, clips: bad.length });
+  check(`MF-04.${mode ? mode.slice(8) : "full"}${ecw ? ecw.slice(5) : ""}-anchor`,
+    maxSpread <= 1.0, `maxSpread=${maxSpread}`);
+  check(`MF-04.${mode ? mode.slice(8) : "full"}${ecw ? ecw.slice(5) : ""}-clip`,
+    bad.length === 0, `${bad.length} clipped cells`);
+}
+
+/* narrow must actually re-flow (label on own row), dense must tighten */
+await open("?layer=Text — Title&layout=narrow");
+const narrowFlow = await page.evaluate(() => {
+  const row = document.querySelector('.prop:has([data-param="text-title.transform.position"])');
+  const l = row?.querySelector(".p-label")?.getBoundingClientRect();
+  const v = row?.querySelector(".pv-vn")?.getBoundingClientRect();
+  return l && v ? v.top > l.bottom - 2 : null;
+});
+check("MF-04.narrow-reflow", narrowFlow === true);
+await open("?layer=Text — Title");
+const fullFlow = await page.evaluate(() => {
+  const row = document.querySelector('.prop:has([data-param="text-title.transform.position"])');
+  const l = row?.querySelector(".p-label")?.getBoundingClientRect();
+  const v = row?.querySelector(".pv-vn")?.getBoundingClientRect();
+  return l && v ? Math.abs(v.top - l.top) < 8 : null;
+});
+check("MF-04.full-inline", fullFlow === true);
+
+/* ---------- MF-05: link/state semantics ---------- */
+const mf05 = await page.evaluate(() => {
+  const C = STRATA_CHANNELS;
+  const ch = (o: string, p: string, a: string | null) => C.getChannel(o, p, a);
+  /* linked commit writes every axis — one operation, all projections */
+  C.commitChannel("solid-warm-grade", "scale", "x", "120");
+  const linkedY = C.evaluateChannel("solid-warm-grade", "scale", "y", {}).value;
+  const linkedX = C.evaluateChannel("solid-warm-grade", "scale", "x", {}).value;
+  /* unlink → axes become independent */
+  const inst = ch("solid-warm-grade", "scale", "x").inst;
+  const saved = inst.state.linked;
+  inst.state.linked = null;
+  C.commitChannel("solid-warm-grade", "scale", "y", "80");
+  const unlinked = {
+    x: C.evaluateChannel("solid-warm-grade", "scale", "x", {}).value,
+    y: C.evaluateChannel("solid-warm-grade", "scale", "y", {}).value,
+  };
+  inst.state.linked = saved;
+  const relinkedY = C.evaluateChannel("solid-warm-grade", "scale", "y", {}).value;
+  /* keyed vs animatable vs editable are distinct axes */
+  const posDef = C._defs.get("text-title.transform.position");
+  const parentDef = C._defs.get("text-title.transform.parent");
+  const textDef = C._defs.get("text-title.source-text.text");
+  const posInst = ch("text-title", "position", "x").inst;
+  return {
+    linkedX, linkedY,
+    unlinked,
+    relinkedY,
+    posKeyed: posInst.state.keyed === true && posDef.animatable === true,
+    parentNotKeyable: parentDef.keyable === false && parentDef.animatable === false,
+    textEditableNotAnimatable: textDef.editable === true && textDef.animatable === false,
+  };
+});
+check("MF-05.linked-commit", mf05.linkedX === 120 && mf05.linkedY === 120,
+  `x=${mf05.linkedX} y=${mf05.linkedY}`);
+check("MF-05.unlink-independent",
+  mf05.unlinked.x === 120 && mf05.unlinked.y === 80, JSON.stringify(mf05.unlinked));
+check("MF-05.relink-resolves", mf05.relinkedY === 120, `y=${mf05.relinkedY}`);
+check("MF-05.state-axes",
+  mf05.posKeyed && mf05.parentNotKeyable && mf05.textEditableNotAnimatable,
+  JSON.stringify(mf05));
+
+/* ---------- summary ---------- */
+const failed = checks.filter(c => !c.ok);
+for (const c of checks)
+  console.log(`${c.ok ? "PASS" : "FAIL"} ${c.id}${c.detail ? ` — ${c.detail}` : ""}`);
+console.log(`\n${checks.length - failed.length}/${checks.length} contract checks pass` +
+  (pageErrors.length ? `\npage errors: ${pageErrors.join(" | ")}` : ""));
+await browser.close();
+if (failed.length || pageErrors.length) process.exit(1);
