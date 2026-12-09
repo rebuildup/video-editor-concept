@@ -47,8 +47,13 @@ const CASES: Shot[] = [
   { name: "adopted-dockwin-composite", path: "/app.html?variant=dockwin" },
   { name: "adopted-pinfo-disclosure", path: "/app.html?variant=current&pinfo=1" },
   { name: "adopted-optional-all", path: "/app.html?variant=current&tlxfer=1&tliod=1&tlops=1" },
-  { name: "adopted-animate-graph", path: "/app.html?variant=current&stage=animate" },
-  { name: "adopted-catalog-current", path: "/system.html?variant=current" },
+  /* variant=current is the default, so ?variant=current URLs render
+     identically to the unqualified baseline-parity paths — adopted
+     additions must exercise surfaces the parity set cannot reach.
+     canvas/dockwin finish carry the R08 scope-layout contract in the
+     two topology shells. */
+  { name: "adopted-canvas-finish", path: "/app.html?variant=canvas&stage=finish" },
+  { name: "adopted-dockwin-finish", path: "/app.html?variant=dockwin&stage=finish" },
 ];
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -62,6 +67,9 @@ for (const c of CASES) {
   await page.screenshot({
     path: join(pngDir, `${c.name}.png`),
     fullPage: !!c.fullPage,
+    /* system.html is a heavy catalog page; under load the default
+       30s screenshot budget is not enough */
+    timeout: 120000,
   });
   captured.push({ name: c.name, path: c.path, viewport, fullPage: !!c.fullPage });
   await page.close();
