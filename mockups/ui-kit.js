@@ -91,7 +91,7 @@ const footageMediaRow = (it, { selected = false, meta = '', attrs = '', labelMod
   /* trail を渡す採用 IA では 1 行構造にする。name/kind/duration が
      主 slot、type/size 等の spec は inline の従属 cue に留め、
      第二行の meta 帯を既定にしない(workspace-information §3)。 */
-  const flat = trail != null;
+  const flat = trail !== null;
   const body = flat
     ? `<span class="fbody flat"><span class="fname" title="${it.name}">${it.name}</span>${inline ? `<span class="fmeta-inline">${inline}</span>` : ''}</span>${trail ? `<span class="ftrail">${trail}</span>` : ''}`
     : `<span class="fbody"><span class="fname" title="${it.name}">${it.name}</span>${meta ? `<span class="fmeta">${meta}</span>` : ''}</span>`;

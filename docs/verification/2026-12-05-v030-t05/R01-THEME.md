@@ -16,9 +16,9 @@ neutral/ink/accent ramp を、削除ではなく実寸比較で再設計した�
 | b-neutral | `r01-candidate-b-neutral.webp` | 完全無彩色(R=G=B)。明度段を独立に設定 app `#111111` | 完全無彩色の灰 `#ededed`〜`#5c5c5c` |
 | c-deep | `r01-candidate-c-deep.webp` | 一段深い面 + 明るい ink。app `#0e1013` | 冷寄りの灰 `#f2f4f8`〜`#61666f` |
 
-- 生成 script: `scripts/mockups/r01-theme-candidates.mts`
+- 生成 script: `scripts/mockups/r01ThemeCandidates.mts`
   (`:root` の Tier-1 primitives を差し替えて同一 fixture を撮影)
-- 測定 script: `scripts/mockups/r01-theme-metrics.mts`
+- 測定 script: `scripts/mockups/r01ThemeMetrics.mts`
   (computed style から WCAG コントラストと面の明度段差を算出)
 - 採用値: `mockups/css/tokens.css` Tier-1 primitives
 
