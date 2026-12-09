@@ -40,6 +40,14 @@ const CASES: Case[] = [
   { defect: "ruler-long", rule: "ruler-label", fr: "FR-08" },
   /* R06a: timeline rows への装飾 fade */
   { defect: "tl-fade", rule: "tl-scroll-fade", fr: "R06a" },
+  /* R04c: project 名が rail 幅で clip される */
+  { defect: "name-clip", rule: "project-name-fit", fr: "R04c" },
+  /* R04b: comp timecode を mm:ss と誤読した duration trail */
+  { defect: "dur-wrong", rule: "project-duration", fr: "R04b" },
+  /* R03b: 数値 glyph の anchor が group の対応 slot からずれる */
+  { defect: "anchor-shift", rule: "prop-anchor", fr: "R03b" },
+  /* R03b: editable 値から sunken の affordance 面が消える */
+  { defect: "face-strip", rule: "value-affordance", fr: "R03b" },
 ];
 
 const results = CASES.map((c) => {

@@ -38,7 +38,8 @@
       "exitCode": 1,
       "ruleFired": true,
       "failLines": [
-        "  [composite] prop-trail: group \"grid:0\": value trailing edge differs across rows: 1580, 1594"
+        "  [composite] prop-trail: group \"grid:0\": value trailing edge differs across rows: 1580, 1594",
+        "  [composite] prop-anchor: group \"grid:0|scalar\": numeric anchors spread 14.0px across Rotation, Opacity"
       ]
     },
     {
@@ -84,6 +85,56 @@
       "ruleFired": true,
       "failLines": [
         "  [composite] tl-scroll-fade: .tl-rows carries a decorative mask (linear-gradient(rgb(0, 0, 0) 55%, rgba(0, 0, 0, 0) 100%))"
+      ]
+    },
+    {
+      "defect": "name-clip",
+      "expectedRule": "project-name-fit",
+      "fr": "R04c",
+      "exitCode": 1,
+      "ruleFired": true,
+      "failLines": [
+        "  [composite] project-name-fit: \"hero_001.mov\": name glyphs overflow the row by 51.78px",
+        "  [composite] project-name-fit: \"interview_a.mov\": name glyphs overflow the row by 61.09px",
+        "  [composite] project-name-fit: \"broll_042.mov\": name glyphs overflow the row by 50.95px",
+        "  [composite] project-name-fit: \"ambient_loop.mp3\": name glyphs overflow the row by 75.25px",
+        "  [composite] project-name-fit: \"Title_Sequence\": name glyphs overflow the row by 56.56px",
+        "  [composite] project-name-fit: \"Lower_Third\": name glyphs overflow the row by 40.61px"
+      ]
+    },
+    {
+      "defect": "dur-wrong",
+      "expectedRule": "project-duration",
+      "fr": "R04b",
+      "exitCode": 1,
+      "ruleFired": true,
+      "failLines": [
+        "  [composite] project-duration: \"hero_001.mov\": trail \"240s\" != canonical \"2:14\""
+      ]
+    },
+    {
+      "defect": "anchor-shift",
+      "expectedRule": "prop-anchor",
+      "fr": "R03b",
+      "exitCode": 1,
+      "ruleFired": true,
+      "failLines": [
+        "  [composite] prop-anchor: group \"grid:0|x\": numeric anchors spread 9.0px across Anchor Point, Position, Scale"
+      ]
+    },
+    {
+      "defect": "face-strip",
+      "expectedRule": "value-affordance",
+      "fr": "R03b",
+      "exitCode": 1,
+      "ruleFired": true,
+      "failLines": [
+        "  [composite] value-affordance: \"Anchor Point\": editable value has no sunken face",
+        "  [composite] value-affordance: \"Position\": editable value has no sunken face",
+        "  [composite] value-affordance: \"Scale\": editable value has no sunken face",
+        "  [composite] value-affordance: \"Rotation\": editable value has no sunken face",
+        "  [composite] value-affordance: \"Opacity\": editable value has no sunken face",
+        "  [composite] value-affordance: \"Parent\": editable value has no sunken face"
       ]
     }
   ]

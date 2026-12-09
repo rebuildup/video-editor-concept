@@ -41,6 +41,12 @@ const V3 = VARIANT === "" || VARIANT === "current";
    R06a scroll fade はこの集合にだけ適用する */
 const ADOPTED = ["", "current", "canvas", "dockwin"].includes(VARIANT);
 
+/* duration 短縮の正本は mockups/ui-kit.js の共有 helper。
+   classic script の top-level const は page.evaluate からも
+   同じ global lexical scope で解決できる */
+declare const durToSec: (d: string, fps?: number) => number | null;
+declare const fmtDurShort: (sec: number) => string;
+
 type Failure = { stage: string; rule: string; detail: string };
 const failures: Failure[] = [];
 const facts: Record<string, unknown> = {};
@@ -104,6 +110,28 @@ const applyDefect = async (pg: typeof page, defect: string) => {
     /* R06a: decorative bottom fade back on the timeline rows */
     case "tl-fade":
       await pg.addStyleTag({ content: ".tl-rows{mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)!important}" });
+      break;
+    /* R04c: name slot squeezed so baseline names clip again */
+    case "name-clip":
+      await pg.addStyleTag({ content: ".project-panel .footage.media.flat .fname{max-width:30px!important}" });
+      break;
+    /* R04b: comp timecode misread as mm:ss — trail shows raw seconds */
+    case "dur-wrong":
+      await pg.evaluate(() => {
+        const f = document.querySelector(".project-panel .footage.media.flat .ftrail");
+        if (f) f.textContent = "240s";
+      });
+      break;
+    /* R03b: one numeric glyph shifted off the group's anchor column */
+    case "anchor-shift":
+      await pg.evaluate(() => {
+        const n = document.querySelector(".pg-rows .pv-vn, .pg-rows .pv-e");
+        if (n instanceof HTMLElement) n.style.transform = "translateX(-9px)";
+      });
+      break;
+    /* R03b: editable values lose the sunken affordance face */
+    case "face-strip":
+      await pg.addStyleTag({ content: ".p-value.editable,.pg-rows .prop .p-value.pv-vec.editable .pv-v,.pg-rows .pv-v{background:transparent!important}" });
       break;
     default:
       throw new Error(`unknown defect: ${defect}`);
@@ -188,6 +216,18 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         ?? p.querySelector(".panel-head .title")?.textContent?.trim()
         ?? p.className) : "?"}`;
     };
+    /* R03b: alpha-based "has a painted face" test. bg-sunken computes
+       as color(srgb …), so exact color strings cannot be compared. */
+    const noFace = (c: string) =>
+      !c || c === "transparent" || c === "rgba(0, 0, 0, 0)" ||
+      /,\s*0\)$/.test(c) || /\/\s*0\s*\)$/.test(c);
+    const rangeRight = (node: Node) => {
+      const r = document.createRange();
+      r.selectNodeContents(node);
+      const b = r.getBoundingClientRect();
+      r.detach();
+      return +b.right.toFixed(2);
+    };
     const props = propUnits.map((el) => {
       /* vec の .p-value は display:contents で面を持たない。
          X/Y の .pv-v をまとめた union box を値領域として使う */
@@ -203,6 +243,43 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         value = { x: +x0.toFixed(2), y: +y0.toFixed(2), w: +(x1 - x0).toFixed(2), h: +(y1 - y0).toFixed(2) };
       }
       const label = el.querySelector(".p-label");
+      /* R03b numeric anchors: Range rect of the actual numeric glyphs
+         (.pv-e / .pv-vn / first text node) plus the unit edge, per
+         value cell. textR is the trailing edge of the numeric text
+         cluster — the anchor that must line up across a group.
+         Invisible (collapsed) rows have no box and are skipped. */
+      const pvEl = el.querySelector(".p-value");
+      const pvVvs = pvEl ? [...pvEl.querySelectorAll(".pv-v")] : [];
+      const numScopes = pvVvs.length ? pvVvs : (pvEl ? [pvEl] : []);
+      const nums = numScopes.map((sc) => {
+        if (!sc.getBoundingClientRect().width) return { ax: sc.getAttribute("data-ax") || null, textR: null };
+        const ed = sc.querySelector(".pv-e, .pv-vn");
+        let numR: number | null = null;
+        if (ed) numR = rangeRight(ed);
+        else {
+          for (const n of sc.childNodes) {
+            if (n.nodeType === 3 && n.textContent?.trim()) { numR = rangeRight(n); break; }
+          }
+        }
+        const unit = sc.querySelector(".pv-unit");
+        const unitR = unit ? +unit.getBoundingClientRect().right.toFixed(2) : null;
+        const edges = [numR, unitR].filter((x): x is number => x !== null);
+        return {
+          ax: sc.getAttribute("data-ax") || null,
+          numR, unitR,
+          textR: edges.length ? Math.max(...edges) : null,
+        };
+      });
+      /* R03b affordance: editable values must paint the sunken face
+         (per .pv-v inside .pg-rows where the vec container is
+         display:contents, on .p-value elsewhere); read-only and
+         static values must paint none */
+      const editable = !!pvEl && (pvEl.classList.contains("editable") ||
+        !!pvEl.querySelector("[contenteditable]"));
+      const pvCs = pvEl ? getComputedStyle(pvEl) : null;
+      const faceScopes = pvVvs.length && pvCs?.display === "contents" ? pvVvs : (pvEl ? [pvEl] : []);
+      const anyFace = faceScopes.some((sc) => !noFace(getComputedStyle(sc).backgroundColor));
+      const faceBad = editable ? !anyFace : anyFace;
       return {
         grp: grpOf(el),
         /* .ppair のセルは行を 2 分割する独自の部分格子で、値の右端は
@@ -213,6 +290,7 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         labelBox: box(label),
         value,
         affix: el.querySelector(".p-stopwatch") ? box(el.querySelector(".p-stopwatch")) : null,
+        nums, editable, faceBad,
       };
     });
 
@@ -387,6 +465,32 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       }
     }
 
+    /* R04b/R04c: project rail rows. nameOver is the Range-rect glyph
+       overflow past the element box (no tolerance); trail is checked
+       against the canonical shortening of the declared data-dur at
+       data-fps — the same durToSec/fmtDurShort the row renderer used */
+    const projRows = [...document.querySelectorAll(".project-panel .footage.media.flat")].map((el) => {
+      const fname = el.querySelector(".fname");
+      let nameOver: number | null = null;
+      if (fname) {
+        const rr = document.createRange();
+        rr.selectNodeContents(fname);
+        const rb = rr.getBoundingClientRect();
+        rr.detach();
+        nameOver = +(rb.right - fname.getBoundingClientRect().right).toFixed(2);
+      }
+      const ftrail = el.querySelector(".ftrail");
+      const dur = el.getAttribute("data-dur") ?? "";
+      const fps = parseFloat(el.getAttribute("data-fps") ?? "") || 30;
+      const sec = durToSec(dur, fps);
+      return {
+        name: el.getAttribute("data-pitem") ?? fname?.textContent?.trim() ?? "",
+        nameOver,
+        trail: ftrail?.textContent?.trim() ?? null,
+        want: ftrail && sec !== null ? fmtDurShort(sec) : null,
+      };
+    });
+
     /* R06a: timeline の head/rows に装飾 fade を掛けない。
        mask が残ると最終行と行内操作が gradient に隠れる */
     const tlMasks = [".tl-head", ".tl-rows"].map((s) => {
@@ -410,6 +514,7 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       decorativeLines,
       decorativeFrames,
       classRails,
+      projRows,
       tlMasks,
       readOnly,
       tlHead: box(document.querySelector(".tl-head")),
@@ -682,6 +787,54 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     }
     if (clusters.length > 1)
       fail(stage, "prop-trail", `group "${grp}": value trailing edge differs across rows: ${clusters.map((g) => g[0]).join(", ")}`);
+  }
+
+  /* --- R04b/R04c: project rail. duration trail must equal the
+     canonical shortening of the declared source duration+fps, and
+     every baseline name must render without glyph overflow --- */
+  if (ADOPTED) {
+    for (const p of m.projRows ?? []) {
+      if (p.nameOver !== null && p.nameOver > 0.5)
+        fail(stage, "project-name-fit", `"${p.name}": name glyphs overflow the row by ${p.nameOver}px`);
+      if (p.trail !== null && p.want !== null && p.trail !== p.want)
+        fail(stage, "project-duration", `"${p.name}": trail "${p.trail}" != canonical "${p.want}"`);
+    }
+  }
+
+  /* --- R03b: numeric anchors + affordance faces (§1.16 current
+     のみ。canvas/dockwin は評価対象の旧視覚を保持し、catalog は
+     部品 specimen 面なので app inspector の affordance 契約の
+     対象外) ---
+     同一 semantic unit 内で、数値 text cluster(digit+unit)の
+     右端 anchor は対応 slot ごとに 1 CSS px 以内で一致する。
+     box 端の一致だけでは glyph の整列を証明できない */
+  if (V3 && !expect.catalog) {
+    const anchorGroups = new Map<string, { right: number; label: string }[]>();
+    for (const p of m.props) {
+      if (p.pairCell) continue;
+      for (const n of p.nums ?? []) {
+        if (n.textR === null || n.textR === undefined) continue;
+        const key = `${p.grp}|${n.ax ?? "scalar"}`;
+        const list = anchorGroups.get(key) ?? [];
+        list.push({ right: n.textR, label: p.label ?? "?" });
+        anchorGroups.set(key, list);
+      }
+    }
+    for (const [key, rs] of anchorGroups) {
+      if (rs.length < 2) continue;
+      const lo = Math.min(...rs.map((r) => r.right));
+      const hi = Math.max(...rs.map((r) => r.right));
+      if (hi - lo > 1)
+        fail(stage, "prop-anchor",
+          `group "${key}": numeric anchors spread ${(hi - lo).toFixed(1)}px across ${rs.map((r) => r.label).join(", ")}`);
+    }
+    /* affordance: editable ⇒ sunken の値面、read-only/静的 ⇒ 面なし。
+       keyed が面を消してはいけない(.p-value.keyed:not(.editable)) */
+    for (const p of m.props) {
+      if (p.faceBad)
+        fail(stage, "value-affordance",
+          `"${p.label}": ${p.editable ? "editable value has no sunken face" : "non-editable value carries a face"}`);
+    }
   }
 
   /* --- rule: keyframe affordance and label keep a readable order ---
