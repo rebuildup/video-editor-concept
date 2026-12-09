@@ -6,7 +6,7 @@
 
 v0.3.0 の公開は未承認のため release-0-3-0 を継続する。dcd47fc は比較元の候補として保存し、旧候補を最終 freeze と扱わない。最新正式 aude/design-skills を適用し、system-quality、design-refinement、design-discipline、layout-system 等の採用能力に従う。静的モックの技術基盤を維持し、必要がないフレームワーク移行を行わない。
 
-- M01 — 責務・重複・依存 audit / architecture comparison（MF-01〜12）。型・状態・登録・描画・配置・操作の所有者を列挙し、最小の契約と移行後構成を決定。Nade 参照と既存設計の比較を踏まえる。
+- M01 — 責務・重複・依存 audit / architecture comparison（MF-01〜12）。型・状態・登録・描画・配置・操作の所有者を列挙し、最小の契約と移行後構成を決定。Nade 参照と既存設計の比較を踏まえる。成果物: [audit](audit.md) / [contracts](contracts.md)。
 - M02 — Parameter foundation（MF-01〜05）。型付き definition/instance/channel、共通 numeric/editor/row、操作と状態契約を確定し、Transform と effect の代表例で実証。実寸の造形候補・狭幅を比較。
 - M03 — Independent features（MF-06/07/09）。effect/layer/tool/command の登録・投影、追加/削除 challenge。特殊 editor 一例。M02 の契約上で進める。
 - M04 — Panel/workspace/theme composition（MF-08/10）。panel module の再配置、複数 instance、独立 theme の実寸比較と実画面適用。M01 の境界確定後、M02/M03 と独立可能な部分を並行。
