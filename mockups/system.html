@@ -1526,17 +1526,12 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     `<div class="ti"${style}><span class="twirl open"><svg style="width:10px;height:10px"><use href="icons.svg#i-chev-r"/></svg></span><svg><use href="icons.svg#${icon}"/></svg>${label}</div>`;
   /* 採用 IA の project 行は app と同じ単一行構造(name/kind/duration +
      inline spec)を通す。非採用 variant は従来の 2 行 meta を維持 */
-  /* app の trailDur と同じ短縮規則。name 優先のため duration だけ畳む */
-  const catTrail = (d) => {
-    const tc = d.match(/^0:00:(\d{2}):(\d{2})$/);
-    if (tc) return `${+tc[1] * 60 + +tc[2]}s`;
-    const hms = d.match(/^00:(\d{2}):(\d{2})$/);
-    return hms ? `${+hms[1]}:${hms[2]}` : d;
-  };
+  /* app の durTrail(ui-kit)と同じ短縮規則。name 優先のため
+     duration だけ畳み、comp timecode の frame は fps で秒へ換算する */
   const catPRow = (it, sel = false) => footageMediaRow(it, CAT_ADOPTED_IA ? {
     selected: sel, labelMode: 'chip',
     inline: [it.type, it.size].filter(v => v && v !== '—').join(' · '),
-    trail: catTrail(it.duration),
+    trail: durTrail(it),
   } : { meta: it.meta, labelMode: 'rail' });
   document.getElementById('cat-ws-pbody').innerHTML =
     pselectCard(WS_PITEMS[0], { showSpec: CV2 })

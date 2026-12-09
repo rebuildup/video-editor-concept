@@ -84,6 +84,40 @@ const thumbArt = (kind, variant) =>
     ? window.STRATA_THUMB_ART(variant)
     : `<svg style="width:${kind === 'footage' ? 18 : 14}px;height:${kind === 'footage' ? 18 : 14}px;color:var(--ink-tertiary)"><use href="icons.svg#${kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`;
 
+/* R04b: trail の duration 短縮は source type を区別する。
+   comp の duration は h:mm:ss:ff の timecode で、frame 欄は
+   item の fps(spec の "N fps"、無ければ 30)で秒へ換算する。
+   素材は h:mm:ss / mm:ss を秒へ畳む。60 秒未満は "Ns"、
+   以上は M:SS(1 時間超は H:MM:SS)。frame 精度の全文は
+   pselect / Item Info が保持する。 */
+const durItemFps = (it) => {
+  const m = String(it.spec || '').match(/(\d+(?:\.\d+)?)\s*fps/i);
+  return m ? parseFloat(m[1]) : 30;
+};
+const durToSec = (d, fps = 30) => {
+  const s = String(d || '').trim();
+  let m;
+  if ((m = s.match(/^(\d+):(\d{1,2}):(\d{1,2}):(\d{1,2})$/)))
+    return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / fps;
+  if ((m = s.match(/^(\d+):(\d{1,2}):(\d{1,2})$/)))
+    return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+  if ((m = s.match(/^(\d+):(\d{1,2})$/)))
+    return (+m[1]) * 60 + (+m[2]);
+  return null;
+};
+const fmtDurShort = (sec) => {
+  if (!Number.isFinite(sec) || sec < 0) return '';
+  const r = Math.round(sec * 10) / 10;
+  if (r < 60) return `${+r}s`;
+  const h = Math.floor(r / 3600), m = Math.floor((r % 3600) / 60), s = Math.round(r % 60);
+  const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
+};
+const durTrail = (it) => {
+  const sec = durToSec(it.duration, durItemFps(it));
+  return sec === null ? String(it.duration || '') : fmtDurShort(sec);
+};
+
 /* labelMode: 'rail' は左端の縦 bar、'chip' は行頭の小 chip。
    採用 IA では分類色を冗長 cue として小さく出し、rail を既定にしない。 */
 const footageMediaRow = (it, { selected = false, meta = '', attrs = '', labelMode = 'rail',

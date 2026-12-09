@@ -1601,8 +1601,11 @@ html[data-variant="current"] .prop .p-value:not(.pv-read):focus-within {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 /* keyed の値から accent tint を外す。keyed は stopwatch の
-   key icon が担い、値の面は hover/focus の操作面に残す */
-html[data-variant="current"] .prop .p-value.keyed {
+   key icon が担い、値の面は hover/focus の操作面に残す。
+   editable は keyed でも sunken の値面を保つ — keyed の
+   tint 除去が編集 affordance の面まで消すと、同じ group 内で
+   「押せる値」と「押せない値」の区別が付かなくなる(R03b) */
+html[data-variant="current"] .prop .p-value.keyed:not(.editable) {
   background: transparent; border: none;
   color: var(--ink-primary);
 }
@@ -1680,6 +1683,14 @@ html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] {
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v { min-width: 0; }
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-link { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { position: relative; padding-right: 20px; }
+/* R03b: editable な数値は「sunken の値面」を持つのが一貫した
+   affordance。pg-rows では .p-value.pv-vec が display:contents で
+   面を描けないため、編集可能な vec は軸セル(.pv-v)単位で同じ
+   sunken 面を持つ。scalar editable の .p-value.editable と同じ
+   面で、read-only / 非編集 vec には面を付けない */
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec.editable .pv-v {
+  background: var(--bg-sunken);
+}
 /* .ppair: 同じ文脈の 2 prop を 1 行に並べる。各 cell は通常の
    label→affix→value を保つ */
 html[data-variant="current"] .pg-rows .prop.ppair {
@@ -1834,9 +1845,11 @@ html[data-variant="current"] .tl-row .head .pwatch.keyable::before {
 /* 採用 IA の footage 行は thumb + name/kind + duration の 1 行。
    type/size/spec は inline の従属 cue、第二行の meta 帯は出さない */
 .footage.media.flat { min-height: 32px; gap: 4px; padding-right: 4px; }
-/* R04a: 232px rail で全 baseline 名が省略なく収まるよう、
-   thumb と gap を詰めて name slot を優先する */
-.footage.media.flat .thumb { width: 32px; height: 20px; }
+/* R04a/R04c: 232px rail で全 baseline 名が省略なく収まるよう、
+   thumb を詰めて name slot を優先する。ambient_loop.mp3 の
+   ような長い file 名も 1px の丸め差を残さず全文表示する */
+.footage.media.flat .thumb { width: 24px; height: 18px; }
+html[data-variant="current"] .footage.media.flat .thumb { width: 24px; height: 18px; }
 .footage.media.flat .fbody.flat { flex: 1 1 auto; min-width: 0; flex-direction: row;
   align-items: baseline; gap: var(--space-2); }
 /* R04a: name を最優先に面積配分する。spec(inline)は name より先に

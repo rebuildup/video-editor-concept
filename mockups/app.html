@@ -528,15 +528,10 @@ const pMetaText = (it) => {
   const sep = lead && dur ? ' · ' : '';
   return `${lead ? `<span class="fmeta-txt">${lead}</span>` : ''}${sep}${dur}`;
 };
-/* R04a: 既定 rail の狭い幅で name を優先するため、duration の
-   表記だけを短くする。素材は H:MM:SS→M:SS、comp の timecode は
-   秒へ丸める。全文 spec は pselect / Item Info が担う */
-const trailDur = (d) => {
-  const tc = d.match(/^0:00:(\d{2}):(\d{2})$/);
-  if (tc) return `${+tc[1] * 60 + +tc[2]}s`;
-  const hms = d.match(/^00:(\d{2}):(\d{2})$/);
-  return hms ? `${+hms[1]}:${hms[2]}` : d;
-};
+/* R04a/R04b: 既定 rail の狭い幅で name を優先するため、duration の
+   表記だけを短くする。短縮規則は ui-kit の durTrail が正本で、
+   comp timecode の frame 欄は item の fps で秒へ換算する。
+   全文 spec/duration は pselect / Item Info が担う */
 const pRow = (it) => SIGNAL_IA.has(VARIANT)
   ? footageMediaRow(it, ADOPTED_IA ? {
       selected: it.name === PSEL.name,
@@ -553,7 +548,7 @@ const pRow = (it) => SIGNAL_IA.has(VARIANT)
           .filter(v => v && v !== '—')
           .join(' · ')
         : '',
-      trail: PCOLSET.includes('duration') && it.duration && it.duration !== '—' ? trailDur(it.duration) : '',
+      trail: PCOLSET.includes('duration') && it.duration && it.duration !== '—' ? durTrail(it) : '',
     } : {
       selected: it.name === PSEL.name,
       meta: pMetaText(it),
@@ -2223,6 +2218,40 @@ const nav = (params) => {
   }
   location.search = u.toString();
 };
+
+/* R05a: viewer の .tc は精密時刻の primary home。表示中の単位
+   (timecode h:mm:ss:ff / frames Nf / count / feet ffff+ff)に加えて
+   m:ss と秒を解釈し、nav({t}) で playhead・statusbar・目盛・
+   inspector の評価値を同じ frame 量子化時刻へ揃える。
+   解釈できない入力は現在時刻の表記へ戻す。 */
+const parseAxisInput = (str) => {
+  const s = String(str || '').trim();
+  if (!s) return null;
+  let m;
+  if ((m = s.match(/^(\d+):(\d{1,2}):(\d{1,2}):(\d{1,2})$/)))
+    return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / FPS;
+  if (TIME_UNIT === 'frames' && (m = s.match(/^(\d+)f$/i))) return (+m[1]) / FPS;
+  if (TIME_UNIT === 'count' && (m = s.match(/^\d+$/))) return (+m[1]) / FPS;
+  if (TIME_UNIT === 'feet' && (m = s.match(/^(\d+)\+(\d{1,2})$/)))
+    return ((+m[1]) * FEET_FPF + (+m[2])) / FPS;
+  if ((m = s.match(/^(\d{1,2}):(\d{1,2})$/))) return (+m[1]) * 60 + (+m[2]);
+  if ((m = s.match(/^(\d+(?:\.\d+)?)s?$/i))) return parseFloat(m[1]);
+  return null;
+};
+const tcEl = document.querySelector('.viewer .tc[contenteditable]');
+if (tcEl) {
+  const commitTc = () => {
+    const sec = parseAxisInput(tcEl.textContent);
+    const q = sec === null ? null
+      : Math.round(Math.min(TIME_END, Math.max(TIME_START, sec)) * FPS) / FPS;
+    if (q !== null && Math.abs(q - PLAYHEAD_T) > 0.0005) { nav({ t: q.toFixed(4) }); return; }
+    tcEl.textContent = axisLabel(PLAYHEAD_T);
+  };
+  tcEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); tcEl.blur(); }
+  });
+  tcEl.addEventListener('blur', commitTc);
+}
 document.querySelector('[data-guides]')?.addEventListener('click', () =>
   nav({ guides: GUIDES ? '' : '1' }));
 document.querySelector('[data-vgrid]')?.addEventListener('click', () =>
