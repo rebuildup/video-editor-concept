@@ -23,6 +23,24 @@ Issue #400 / acceptance.md の検出契約に対応する rule 対応表と負�
 R06a(前回 review 由来): `tl-scroll-fade` — `.tl-head`/`.tl-rows` の
 mask-image を拒否。負例 `tl-fade` で検証済み。
 
+## Route / state coverage
+
+`geometry-check.mts` が rendered DOM に対して走る surface と状態の一覧。
+variant は `current`(採用面の既定)を基準に `canvas` / `dockwin` /
+`signal` でも同一契約を実行する。
+
+| Route / state | 検出対象 | 証跡 |
+| --- | --- | --- |
+| `app.html` stage=composite / animate / finish / review(variant=current) | 全 structural rule(head/track 行対応・ruler・prop group・tab・scope・viewer chrome・statusbar selection) | geometry facts PASS |
+| 同上 × variant=canvas / dockwin | 同一契約(採用 topology の両案) | geometry facts PASS |
+| `system.html` catalog(variant=current) | catalog specimen の §5.8 契約(frames/lines/PropertyRow) | catalog stage PASS |
+| `?layer=` 選択 matrix: footage / audio / null / adjust / vis0 / matte | 選択対象ごとの inspector・viewer overlay・EC scope・graph scope・keyable affordance・段階展開 | per-selection cases PASS |
+| `?solo=` / `?eco=` / `?ec=` 状態 | solo surface・EC 閉開の表示契約 | per-selection cases PASS |
+| `stage=animate` graph-audio / graph-footage | graph scope・axis label・channel 整列 | per-selection cases PASS |
+| timeline optional toggle:`tlops=0` / `tlxfer=1` / `tliod=1` / 全開 | head 幅・行高・head/track 対応の固定 slot | optional-geometry PASS |
+| R-pass 証跡面:`pinfo=1` disclosure・canvas/dockwin composite・catalog | R01a–R07a の実測(projRows/selFrame/propGroups/gc channels/tlMask/tickLabels) | `docs/verification/2026-12-05-v030-t05/r-measurements.json` + webp |
+| signal variant | waveform 等の旧来 rule | geometry facts PASS(1 度 flake、再実行 PASS — 下記) |
+
 ## Negative fixtures
 
 `scripts/quality/geometry-negative.mts` が
