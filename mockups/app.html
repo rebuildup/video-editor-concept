@@ -27,6 +27,9 @@
 <script src="ui-kit.js"></script>
 <script src="foundation/params.js"></script>
 <script src="foundation/channels.js"></script>
+<script src="foundation/modules.js"></script>
+<script src="foundation/commands.js"></script>
+<script src="foundation/editors.js"></script>
 <script src="foundation/model.js"></script>
 <script src="foundation/rows.js"></script>
 <script src="foundation/interact.js"></script>
@@ -978,7 +981,8 @@ const ecPropsUnits = (groupName, props, l) => {
    name-keyed 描画へ fallback する — M05 で旧経路を撤去する。 */
 const ecGroupBody = (groupName, props, l) => {
   const g = (l.groups || []).find(x => x.name === groupName);
-  const ownerId = l.id || STRATA_PARAMS.slug(l.name);
+  /* module/fx groups carry their own channel owner (model.js) */
+  const ownerId = (g && g._ownerId) || l.id || STRATA_PARAMS.slug(l.name);
   const gid = g ? (g.id || STRATA_PARAMS.slug(g.name)) : STRATA_PARAMS.slug(groupName);
   const entry = STRATA_CHANNELS._groups.get(`${ownerId}.${gid}`);
   if (entry) return STRATA_ROWS.renderGroup(ownerId, entry, paramEnv());
@@ -1018,7 +1022,8 @@ const ecSectionSpecs = (l) => {
     if (isTr) props.push({ name:'Parent', v:l.parent || 'None', t:'choice', keyable:0 });
     specs.push({
       key: isTr ? 'tr' : `g-${g.name.toLowerCase().replace(/\s+/g, '-')}`,
-      title: g.name, body: ecGroupBody(g.name, props, l), defOpen: isTr || primary,
+      title: g.name, body: ecGroupBody(g.name, props, l),
+      defOpen: isTr || primary || !!g._defOpen,
     });
   }
   /* kind 固有の metadata section。値は fixture に存在するものだけを
@@ -1339,6 +1344,9 @@ const LAYERS = [
     groups:[XF()]},
   { id:'footage-hero-001', kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1,   in:0.2,  out:3.8,
     kf:[{p:0.3,sel:true},{p:0.7}],
+    /* MF-06 challenge: effect は module 定義+登録+ここの fixture
+       参照だけで成立する。host・generic renderer は無変更。 */
+    fx:[{ id:'dir-blur', module:'effect.directional-blur', enabled:1 }],
     groups:[
       XF({ open:true,
         posSw:1, posKf:[0.2, 2.2],
@@ -1357,6 +1365,12 @@ const LAYERS = [
     groups:[AUD()]},
   { id:'audio-ambient-loop', kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9, stretch:75,
     groups:[AUD()]},
+  /* MF-06 challenge: 別 layer type。kind 'n'(媒体を持たない
+     null 系)を保ち、型の意味は layer.camera module が担う。
+     inspector の Camera section は module.params から生成される。 */
+  { id:'cam-main', kind:'n', icon:'i-guide', module:'layer.camera',
+    name:'Camera — Cam_A', label:3, in:0, out:4,
+    groups:[XF()]},
 ];
 /* Solo は既定状態ではなく操作状態として再現する。通常の composite 画像は
    全層を映し、?solo=<layer name> の時だけ対象層へ solo を立てる。 */
@@ -1382,6 +1396,109 @@ if (CURRENT_V3 && SEL_NAME) {
   }
 }
 const SELECTED_LAYER = LAYERS.find(l => l.cls === 'selected') || LAYERS[0];
+
+/* MF-06/MF-09: feature modules and commands register through one
+   path — built-ins and additions alike. layer.* entries declare the
+   capabilities of the existing layer kinds; their params still come
+   from fixture groups. layer.camera / effect.directional-blur are the
+   M03 challenge additions: definition + registration + fixture only. */
+for (const [id, kind, caps] of [
+  ['layer.text', 'layer', ['inspector', 'timeline', 'graph']],
+  ['layer.shape', 'layer', ['inspector', 'timeline', 'graph']],
+  ['layer.adjustment', 'layer', ['inspector', 'timeline', 'graph', 'viewer']],
+  ['layer.solid', 'layer', ['inspector', 'timeline', 'graph']],
+  ['layer.precomp', 'layer', ['inspector', 'timeline', 'graph']],
+  ['layer.footage', 'layer', ['inspector', 'timeline', 'graph', 'catalog', 'viewer']],
+  ['layer.audio', 'layer', ['inspector', 'timeline', 'catalog']],
+  ['layer.null', 'layer', ['inspector', 'timeline']],
+  ['effect.gaussian-blur', 'effect', ['inspector']],
+]) STRATA_MODULES.register({ id, kind, capabilities: caps });
+
+STRATA_MODULES.register({
+  id: 'layer.camera', kind: 'layer',
+  capabilities: ['inspector', 'timeline'],
+  params: [{
+    id: 'camera', label: 'Camera',
+    props: [
+      { name: 'Zoom', id: 'zoom', v: '100', t: 'pct', keyable: 0 },
+      { name: 'Aperture', id: 'aperture', v: 'f/2.8', t: 'choice', keyable: 0,
+        choices: ['f/1.4', 'f/2.0', 'f/2.8', 'f/4.0', 'f/5.6', 'f/8.0'].map(v => ({ id: v, label: v })) },
+    ],
+  }],
+});
+
+STRATA_MODULES.register({
+  id: 'effect.directional-blur', kind: 'effect',
+  capabilities: ['inspector'],
+  /* MF-07: special editor extension — the angle param uses the
+     module-registered angle-dial instead of the standard NumberField */
+  editors: { 'angle-dial': STRATA_EDITORS.angleDial },
+  params: [{
+    id: 'directional-blur', label: 'Directional Blur',
+    props: [
+      { name: 'Angle', id: 'angle', v: '45', t: 'num', u: '°', keyable: 0,
+        editor: 'angle-dial' },
+      { name: 'Blur Length', id: 'length', v: '24', t: 'num', u: 'px',
+        keyable: 0, sl: 100 },
+    ],
+  }],
+});
+
+/* MF-09: commands own id/label/enabled/run/projections once. The
+   layer context menu and the keyboard map are projections — they
+   render state from enabled() and dispatch by id. */
+const cmdLayerCtx = () => ({ layer: SELECTED_LAYER });
+const cmdDimLayer = (l) => {
+  const dim = l.vis === 0;
+  document.querySelectorAll('.tl-row[data-ctx="layer"]').forEach(row => {
+    const named = row.querySelector(`.lname[title="${l.name}"]`);
+    const bar = row.querySelector('.layer-bar .bar-label');
+    const match = named || (bar && bar.textContent === lDisp(l));
+    if (match) {
+      row.classList.toggle('dim', dim);
+      row.querySelector('.layer-bar')?.classList.toggle('dim', dim);
+    }
+  });
+};
+STRATA_COMMANDS.register({ id: 'layer.hide', label: 'Hide Layer', kbd: '⇧⌘H',
+  group: 'edit', target: 'layer', projections: ['context', 'keyboard'],
+  shortcut: { key: 'h', meta: true, shift: true },
+  enabled: (c) => !!c.layer,
+  run: (c) => { const l = c.layer; l.vis = l.vis === 0 ? 1 : 0; cmdDimLayer(l); } });
+STRATA_COMMANDS.register({ id: 'layer.solo', label: 'Solo', kbd: '⌃M',
+  group: 'edit', target: 'layer', projections: ['context', 'keyboard'],
+  shortcut: { key: 'm', ctrl: true },
+  enabled: (c) => !!c.layer,
+  run: (c) => {
+    const l = c.layer;
+    nav({ solo: SOLO_ACTIVE && soloedName() === l.name ? '' : l.name });
+  } });
+STRATA_COMMANDS.register({ id: 'layer.lock', label: 'Lock Layer',
+  group: 'edit', target: 'layer', projections: ['context', 'keyboard'],
+  enabled: () => false, run: () => {} });
+STRATA_COMMANDS.register({ id: 'layer.shy', label: 'Shy',
+  group: 'edit', target: 'layer', projections: ['context', 'keyboard'],
+  enabled: () => false, run: () => {} });
+STRATA_COMMANDS.register({ id: 'layer.duplicate', label: 'Duplicate', kbd: '⌘D',
+  group: 'structure', target: 'layer', projections: ['context', 'keyboard'],
+  shortcut: { key: 'd', meta: true },
+  enabled: () => false, run: () => {} });
+STRATA_COMMANDS.register({ id: 'layer.split', label: 'Split Layer', kbd: '⌘K',
+  group: 'structure', target: 'layer', projections: ['context', 'keyboard'],
+  shortcut: { key: 'k', meta: true },
+  enabled: () => false, run: () => {} });
+STRATA_COMMANDS.register({ id: 'layer.precompose', label: 'Pre-compose…',
+  group: 'structure', target: 'layer', projections: ['context'],
+  enabled: () => false, run: () => {} });
+STRATA_COMMANDS.register({ id: 'layer.rename', label: 'Rename Layer…',
+  group: 'structure', target: 'layer', projections: ['context'],
+  enabled: () => false, run: () => {} });
+STRATA_COMMANDS.register({ id: 'layer.track-matte', label: 'Track Matte',
+  group: 'relate', target: 'layer', projections: ['context'],
+  enabled: () => false, run: () => {} });
+STRATA_COMMANDS.register({ id: 'layer.set-parent', label: 'Set Parent…',
+  group: 'relate', target: 'layer', projections: ['context'],
+  enabled: () => false, run: () => {} });
 
 /* Param model: LAYERS fixture → ParamDef/instance/channel registry
    (MF-01/MF-02). keyframe curve は GRAPH_PROPS の点列を channel id
@@ -2486,13 +2603,10 @@ const INTERP_MENU = [
   cmi('Ease Ease', { on: GI === 'ease' }),
 ].join('');
 const MENUS = {
-  layer: [
-    cmi('Hide Layer', { kbd:'⇧⌘H' }), '|',
-    cmi('Solo', { kbd:'⌃M' }), cmi('Lock Layer'), cmi('Shy'), '|',
-    cmi('Duplicate', { kbd:'⌘D' }), cmi('Split Layer', { kbd:'⌘K' }), '|',
-    cmi('Pre-compose…', { dis:true }), cmi('Rename Layer…'), '|',
-    cmi('Track Matte', { dis:true }), cmi('Set Parent…', { dis:true }),
-  ].join(''),
+  /* layer menu は CommandDef の context 投影(MF-09)。label・
+     kbd・disabled 状態は registry の enabled() が唯一の正本で、
+     click は command id で dispatch される。 */
+  layer: null,
   group: [
     cmi('Collapse Group'), cmi('Ungroup', { dis:true }), '|',
     cmi('Show in Graph Editor'),
@@ -2520,13 +2634,28 @@ const MENUS = {
 };
 /* join 内の '|' を separator に展開するため一度 parse する */
 for (const k of Object.keys(MENUS))
-  MENUS[k] = MENUS[k].split('|').map(s => s.trim()).join('<div class="csep"></div>');
+  if (MENUS[k]) MENUS[k] = MENUS[k].split('|').map(s => s.trim()).join('<div class="csep"></div>');
+
+/* MF-09 projection: layer context menu items are generated from
+   CommandDefs at open time so enabled state always reflects the
+   current selection — the same enabled() the keyboard path uses. */
+const layerMenuHtml = () => {
+  const ctx = cmdLayerCtx();
+  let html = '', lastGroup = null;
+  for (const c of STRATA_COMMANDS.forProjection('context')) {
+    if (c.target !== 'layer') continue;
+    if (lastGroup !== null && c.group !== lastGroup) html += '<div class="csep"></div>';
+    lastGroup = c.group;
+    html += `<div class="cmi${STRATA_COMMANDS.enabled(c.id, ctx) ? '' : ' disabled'}"${STRATA_COMMANDS.enabled(c.id, ctx) ? ` data-cmd="${c.id}"` : ''}><span class="ck"></span><span class="cl">${c.label}</span>${c.kbd ? `<span class="ckbd">${c.kbd}</span>` : ''}</div>`;
+  }
+  return html;
+};
 
 let ctxEl = null;
 const closeMenu = () => { ctxEl?.remove(); ctxEl = null; };
 const openMenu = (kind, x, y) => {
   closeMenu();
-  const html = MENUS[kind];
+  const html = kind === 'layer' ? layerMenuHtml() : MENUS[kind];
   if (!html) return;
   ctxEl = document.createElement('div');
   ctxEl.className = 'ctxmenu';
@@ -2543,6 +2672,14 @@ const openMenu = (kind, x, y) => {
   ctxEl.style.left = Math.min(x, innerWidth - r.width - 8) + 'px';
   ctxEl.style.top = Math.min(top, bottom - r.height - 8) + 'px';
 };
+/* MF-09: menu items dispatch by command id — the same exec() the
+   keyboard projection uses, so enabled/run semantics cannot diverge. */
+document.addEventListener('click', (e) => {
+  const item = e.target.closest && e.target.closest('.ctxmenu .cmi[data-cmd]');
+  if (!item) return;
+  STRATA_COMMANDS.exec(item.dataset.cmd, cmdLayerCtx());
+  closeMenu();
+});
 document.addEventListener('contextmenu', e => {
   const t = e.target.closest('[data-ctx]');
   if (!t) return;
@@ -2571,9 +2708,24 @@ document.addEventListener('pointerdown', e => {
   if (ctxEl && !ctxEl.contains(e.target)) closeMenu();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+/* MF-09 keyboard projection: CommandDefs with `shortcut` +
+   'keyboard' projection are dispatched through the same exec() and
+   enabled() as menu items — no per-feature key handling here. */
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('[contenteditable="true"], input, textarea')) return;
+  for (const c of STRATA_COMMANDS.shortcuts()) {
+    const s = c.shortcut;
+    if (e.key.toLowerCase() !== s.key) continue;
+    if (!!e.metaKey !== !!s.meta || !!e.ctrlKey !== !!s.ctrl ||
+        !!e.shiftKey !== !!s.shift || !!e.altKey !== !!s.alt) continue;
+    const res = STRATA_COMMANDS.exec(c.id, cmdLayerCtx());
+    if (res.ok) e.preventDefault();
+    return;
+  }
+});
 /* 撮影・共有用に menu を開いた状態を URL で再現できるようにする */
 const QCTX = Q.get('ctx');
-if (QCTX && MENUS[QCTX]) {
+if (QCTX && (MENUS[QCTX] || QCTX === 'layer')) {
   /* menu は実際の右クリックと同じく「選択されている対象」のそばに出す。
      最初の data-ctx 要素に出すと、選択・Effect Controls・statusbar が
      示す対象と menu の見た目の対象がずれる(外部レビューで指摘)。 */

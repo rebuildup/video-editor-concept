@@ -29,6 +29,8 @@ window.STRATA_INTERACT = (() => {
       }
       const ed = val.querySelector('.pv-e');
       if (ed) { ed.textContent = d.parts[0].text; return; }
+      const edt = val.querySelector('.pv-edtext');
+      if (edt) { edt.textContent = d.parts[0].text; return; }
       /* readout/choice/color cells: replace the text node before any
          unit/icon span, matching writeValue's contract */
       const unit = val.querySelector('.pv-unit');
@@ -93,6 +95,48 @@ window.STRATA_INTERACT = (() => {
       const ax = el.dataset.ax || el.closest('.pv-v')?.dataset.ax;
       return ax === 'y' || ax === 'z' ? 1 : 0;
     };
+
+    /* MF-07 editor extensions: .pv-editor cells open the module-
+       registered factory in a popover. The editor edits through
+       api.commit/api.cancel only; unregistered editor ids degrade to
+       the standard cell (rows.js) plus a diagnostic. */
+    let pop = null;
+    const closePop = () => { pop?.remove(); pop = null; };
+    root.addEventListener('click', (e) => {
+      const el = e.target.closest && e.target.closest('.pv-editor[data-editor]');
+      if (!el) { if (pop && !pop.contains(e.target)) closePop(); return; }
+      const val = el.closest('[data-param]');
+      const r = val && resolveParam(val.dataset.param);
+      if (!r || !r.def.editor) return;
+      const M = window.STRATA_MODULES;
+      const factory = M && M.editorFor ? M.editorFor(r.def.editor) : null;
+      if (!factory) return;   /* standard fallback already rendered */
+      e.preventDefault(); e.stopPropagation();
+      closePop();
+      const d = C.displayParam(r.ownerId, r.propId, env());
+      const api = {
+        value: d.ok ? parseFloat(d.parts[0].text) : null,
+        format: (v) => `${v}°`,
+        commit: (text) => { commit(val.dataset.param, null, text); closePop(); },
+        cancel: () => { refreshParam(val.dataset.param, env); },
+        close: closePop,
+      };
+      const node = factory(r.def, api);
+      pop = document.createElement('div');
+      pop.className = 'pv-pop-host';
+      pop.appendChild(node);
+      document.body.appendChild(pop);
+      const rr = el.getBoundingClientRect();
+      const pw = pop.offsetWidth, ph = pop.offsetHeight;
+      pop.style.left = Math.max(8, Math.min(rr.left, innerWidth - pw - 8)) + 'px';
+      pop.style.top = (rr.bottom + ph + 8 > innerHeight
+        ? Math.max(8, rr.top - ph - 4) : rr.bottom + 4) + 'px';
+      if (node.focus) node.focus();
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (pop && !pop.contains(e.target) &&
+          !(e.target.closest && e.target.closest('.pv-editor'))) closePop();
+    });
 
     /* scrub: drag on an editable numeric cell adjusts the value.
        Shift = fine step. One pointer gesture = one commit. */

@@ -48,6 +48,7 @@ window.STRATA_PARAMS = (() => {
     }
     def.keyable = !!p.keyable;
     if (p.sl) def.slider = p.sl;
+    if (p.editor) def.editor = p.editor;
     if (type === 'choice' && p.choices) def.choices = p.choices;
     return def;
   }

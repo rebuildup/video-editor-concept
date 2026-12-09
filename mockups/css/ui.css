@@ -1963,3 +1963,18 @@ html[data-variant="dockwin"] .graph .g-bar .btn.active {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* MF-07 editor extensions: .pv-editor opens a module-registered
+   editor in a popover; the cell keeps the standard editable face. */
+.p-value.pv-editor { cursor: pointer; }
+.p-value.pv-editor .pv-edtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-value.pv-editor .pv-edicon { flex: none; margin-right: 2px; color: var(--ink-tertiary); }
+.pv-pop-host { position: fixed; z-index: 110; }
+.pv-pop { background: var(--bg-overlay); border: 1px solid var(--line-hairline);
+  border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+  padding: var(--space-2); display: flex; flex-direction: column;
+  align-items: center; gap: var(--space-1); outline: none; }
+.pv-angle-dial .dial-needle { transition: none; }
+.pv-angle-dial .dial-read { font-family: var(--font-mono); font-size: var(--text-xs);
+  color: var(--ink-primary); }
+.pv-angle-dial svg { width: 72px; height: 72px; }
