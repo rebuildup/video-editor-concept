@@ -913,7 +913,7 @@ const inspPropParts = (p, l) => {
    EC_UNITS/EC_PAIRS が意味 unit の面(.pu)と同行配置を担う。 */
 const pgVec = (v, keyed, link, edit) => {
   const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
-  const fields = pairs.map(([val, u], i) =>
+  const fields = pairs.map(([val, u = ''], i) =>
     `<span class="pv-v" data-ax="${i ? 'y' : 'x'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${val}</span><i class="pv-unit">${u}</i></span>`);
   if (link && fields.length) {
     const i = fields.length - 1;

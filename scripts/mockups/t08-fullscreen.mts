@@ -62,7 +62,8 @@ const captured: { name: string; path: string; viewport: { width: number; height:
 for (const c of CASES) {
   const viewport = c.viewport ?? { width: 1600, height: 900 };
   const page = await browser.newPage({ viewport });
-  await page.goto(`${base}${c.path}`, { waitUntil: "load" });
+  page.setDefaultNavigationTimeout(120000);
+  await page.goto(`${base}${c.path}`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(800);
   await page.screenshot({
     path: join(pngDir, `${c.name}.png`),

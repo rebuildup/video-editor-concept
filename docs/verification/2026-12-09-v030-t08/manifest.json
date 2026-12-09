@@ -5,7 +5,7 @@
   "parent": "393",
   "phase": "T08-prep",
   "date": "2026-12-09",
-  "status": "preparation — T07 content review completed by owner; #407/#408 third-round contract fixes applied and awaiting re-review; freeze proof is not final until visual acceptance",
+  "status": "freeze-candidate evidence — all ticket PRs merged into release-0-3-0; #415 value-clip fix applied and evidence recaptured at the pinned head; visual acceptance remains owner-pending",
   "source": {
     "before": {
       "ref": "v0.2.0 baseline evidence",
@@ -15,12 +15,13 @@
       "copiedTo": "before/"
     },
     "after": {
-      "branch": "402",
-      "head": "76fbfa00e48205c698b8ee2dd7e743eb121531fa",
+      "branch": "415",
+      "head": "159618344a46791be7dddd0ba666eb55d658630e",
       "includes": [
         "#399 T05 contract through third re-review round (9934474): R03c numeric-only anchor measurement, R08 finish scope layout restored",
-        "#400 T06 detection rules incl. numeric-only prop-anchor + scope-layout rule, 14 negative fixtures (ce72e60)",
-        "#401 T07 FC-01〜FC-13 handoff ledger (4b0b42e, draft PR #413, owner content review completed)",
+        "#400 T06 detection rules incl. numeric-only prop-anchor + scope-layout rule (ce72e60)",
+        "#401 T07 FC-01〜FC-13 handoff ledger (4b0b42e, owner content review completed)",
+        "#415 R03d value clipping fix (1596183): fixed aux slot + shrunk link icon so full digits+unit render unclipped while numeric anchors stay aligned; value-clip rule + val-clip negative fixture (15/15)",
         "ADR-0008 adopted IA: variant=current default, canvas/dockwin topology candidates",
         "provisional achromatic theme (R01-THEME.md, owner acceptance pending)"
       ]
@@ -57,15 +58,14 @@
   },
   "verification": {
     "geometryCheck": "PASS for variant default/current/canvas/dockwin/signal (scripts/quality/geometry-check.mts, all stages incl. catalog)",
-    "negativeFixtures": "14/14 defects rejected by expected rule IDs (docs/verification/2026-12-06-v030-t06/negative-results.json)",
-    "rPassMeasurements": "docs/verification/2026-12-05-v030-t05/r-measurements.json — durRows/durEdge/projRows Range overflow/propGroups anchors+affordance/tcSync all pass",
+    "negativeFixtures": "15/15 defects rejected by expected rule IDs incl. val-clip → value-clip (docs/verification/2026-12-06-v030-t06/negative-results.json)",
+    "rPassMeasurements": "docs/verification/2026-12-05-v030-t05/r-measurements.json — durRows/durEdge/projRows Range overflow/propGroups anchors+affordance+unitAuxConflicts/tcSync all pass; value-clip rule PASS on all variants",
     "imageIntegrity": "all 25 shots verified at declared viewport (1600x900 shots, 1280x720, 1920x1080, system-full 1600x8245 full-page) via PIL dimension check; md5 dedupe confirms 20 unique images / 5 parity alias pairs",
     "visualAcceptance": "PENDING — owner review of rendered images required by SC; agent-side pixel review not substituted"
   },
   "knownLimitations": [
-    "T07 (#401) content review completed by owner; draft PR #413 awaits merge decision",
     "theme selection is provisional (R01-THEME.md); owner acceptance required before freeze",
-    "PRs #407/#408 third-round contract fixes (9934474/ce72e60) await owner re-review",
+    "shots were recaptured at 1596183 (#415 fix); the T08 evidence commit itself sits on top of that head",
     "release→main merge and GitHub Release/tag are out of scope until explicit owner approval"
   ]
 }

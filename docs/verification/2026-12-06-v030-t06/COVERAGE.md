@@ -9,7 +9,7 @@ Issue #400 / acceptance.md の検出契約に対応する rule 対応表と負�
 | --- | --- | --- | --- | --- |
 | FR-01 |役割未定義色・raw color・状態色混用 | なし(色の意味判断は token 対応表 + 実画像 review) | — | V/S review へ委譲 |
 | FR-02 |選択の装飾枠・四辺 border/outline/inset/pseudo/左 rail | `selection-surface`(::before bar / inset ring / 四辺 frame / outline), `decorative-frames`, `decorative-lines`, `selection` | `sel-frame`, `sel-outline`, `sel-inset` | M + 負例 PASS |
-| FR-03 |alignment group の値端/軸/anchor ずれ | `prop-trail`, `prop-axis`, `prop-affix`, `prop-affix-col`, `prop-cells`, `prop-label`, `value-chrome`, `pv-read`, `prop-anchor`(R03b/R03c: **数値 glyph の右端** anchor を Range rect で group/軸別に実測、1px 超で FAIL。unit は独立 slot で anchor に畳み込まない。pv-num cell のみ比較し、比較対象不足は未検証 FAIL), `value-affordance`(R03b: editable⇒sunken 面 / 非編集⇒無面、keyed による面消失も検出) | `prop-shift`, `vec-swap`, `anchor-shift`, `face-strip`, `unit-num-shift` | M + 負例 PASS |
+| FR-03 |alignment group の値端/軸/anchor ずれ | `prop-trail`, `prop-axis`, `prop-affix`, `prop-affix-col`, `prop-cells`, `prop-label`, `value-chrome`, `pv-read`, `prop-anchor`(R03b/R03c: **数値 glyph の右端** anchor を Range rect で group/軸別に実測、1px 超で FAIL。unit は独立 slot で anchor に畳み込まない。pv-num cell のみ比較し、比較対象不足は未検証 FAIL), `value-affordance`(R03b: editable⇒sunken 面 / 非編集⇒無面、keyed による面消失も検出), `value-clip`(R03d: 数値・単位・aux の scroll/client・Range・clipping ancestor を照合し、anchor を保ったままの末尾欠けも FAIL。composite/animate/catalog で空計測は未検証 FAIL) | `prop-shift`, `vec-swap`, `anchor-shift`, `face-strip`, `unit-num-shift`, `val-clip` | M + 負例 PASS |
 | FR-04 |control のサイズ/slot/state 逸脱・編集 affordance | `value-chrome`, `pv-read`, `keyable-affix`, catalog specimen | — | M(部分)+ catalog。残りは V/S |
 | FR-05 |詳細の二重常設・情報途切れ | `prop-label`(label 切れ), DOM probe(pselect 既定 off) | — | M(部分)+ S。残りは V |
 | FR-06 |Project 行頭の分類 rail | `class-rail`(新規: `.label-bar` element・全高 pseudo strip を拒否) | `class-rail` | M + 負例 PASS |
@@ -17,7 +17,7 @@ Issue #400 / acceptance.md の検出契約に対応する rule 対応表と負�
 | FR-08 |長い timecode 反復・目盛衝突・時間不一致 | `ruler-label`(新規: 長ラベル率 + label 衝突), `ruler-grid`(既存: 目盛間隔), `playhead-align` | `ruler-long` | M(部分)+ 負例 PASS。fps/境界値は S |
 | FR-09 |topology 案比較・scope 配置 | `scope-layout`(R08: finish の 4 scope が同一横帯・viewport 内・plot 非重複・最小描画面積を満たす), `scope-axes`(scope 数・caption・軸/単位) | `scope-stack` | M + 負例 PASS |
 | FR-10 |timeline head の操作配置 | `optional-geometry`(head 幅・行対応の固定), DOM probe(head-w/ops/xops/iods) | — | M + 実測 |
-| FR-11 |coverage の完全性・旧版で検出器が反応しない | `measurement-coverage`(新規: 空計測を FAIL), 本 ledger, `geometry-negative.mts` | 全 14 defect | M + 負例 PASS |
+| FR-11 |coverage の完全性・旧版で検出器が反応しない | `measurement-coverage`(新規: 空計測を FAIL), 本 ledger, `geometry-negative.mts` | 全 15 defect | M + 負例 PASS |
 | FR-12 |future concepts の保持 | — | — | 文書管理(T07) |
 
 R06a(前回 review 由来): `tl-scroll-fade` — `.tl-head`/`.tl-rows` の
@@ -41,6 +41,16 @@ pv-num cell のみ、group/軸別、比較対象不足は未検証 FAIL。
 `scope-layout` — finish stage で 4 scope の個数・caption・軸・
 svg・plot 最小面積・viewport 内包・pairwise 非重複・同一横帯を
 検査し、canvas shell での縦積み回帰を拒否する。
+
+R03d(第 5 ラウンド review 由来、Issue #415): `value-clip` —
+数値 glyph の anchor 整列を値の切り詰めで達成することを拒否する。
+`.pv-vn`/`.pv-e`/scalar `.pv-num`/`.pv-read` の scroll vs client、
+Range extent vs clipping ancestor(水平のみ — 縦 scroll は正常)を
+照合し、unit glyph の clip と unit↔aux(link/eyedrop/pslider)の
+矩形重なりも検出する。ゼロ面積(折畳み specimen)は計測対象外、
+composite/animate/catalog で計測 0 件は未検証 FAIL。
+prop-anchor とは独立: 負例 `val-clip` は anchor を保持したまま
+`.pv-vn` を 7px に圧縮し、prop-anchor が沈黙することを確認済み。
 
 ## Route / state coverage
 
@@ -84,6 +94,7 @@ variant は `current`(採用面の既定)を基準に `canvas` / `dockwin` /
 | face-strip | editable の面を transparent に | value-affordance | PASS |
 | unit-num-shift | unit あり `.pv-v` の `.pv-vn` のみ translateX(-9px)(unit slot 固定) | prop-anchor | PASS |
 | scope-stack | scopes の `.panel-body` を column に戻す | scope-layout(finish stage) | PASS |
+| val-clip | `.pg-rows .pv-v .pv-vn` を width:7px に(anchor 保持) | value-clip | PASS |
 
 生データ: `negative-results.json`
 

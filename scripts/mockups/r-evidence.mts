@@ -24,6 +24,7 @@ if (!base || !pngDir || !outDir) {
 
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+page.setDefaultNavigationTimeout(120000);
 
 const shots: [string, string][] = [
   ["current-composite", "app.html?variant=current"],
@@ -35,20 +36,20 @@ const shots: [string, string][] = [
   ["catalog-current", "system.html?variant=current"],
 ];
 for (const [name, url] of shots) {
-  await page.goto(`${base}/${url}`, { waitUntil: "load" });
+  await page.goto(`${base}/${url}`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(700);
-  await page.screenshot({ path: join(pngDir, `${name}.png`) });
+  await page.screenshot({ path: join(pngDir, `${name}.png`), timeout: 120000 });
 }
 
 /* detail crops at element size */
-await page.goto(`${base}/app.html?variant=current`, { waitUntil: "load" });
+await page.goto(`${base}/app.html?variant=current`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(500);
 const insp = page.locator(".ec, .panel.ec, .inspector").first();
-if (await insp.count()) await insp.screenshot({ path: join(pngDir, "detail-inspector.png") });
+if (await insp.count()) await insp.screenshot({ path: join(pngDir, "detail-inspector.png"), timeout: 120000 });
 const proj = page.locator(".project-panel").first();
-if (await proj.count()) await proj.screenshot({ path: join(pngDir, "detail-project.png") });
+if (await proj.count()) await proj.screenshot({ path: join(pngDir, "detail-project.png"), timeout: 120000 });
 const tl = page.locator(".tl").first();
-if (await tl.count()) await tl.screenshot({ path: join(pngDir, "detail-timeline.png") });
+if (await tl.count()) await tl.screenshot({ path: join(pngDir, "detail-timeline.png"), timeout: 120000 });
 
 /* ---- composite stage measurements (R02a/R03a/R03b/R04a/R04b/R04c/R05a/R06a) ---- */
 const comp = await page.evaluate(() => {
@@ -306,7 +307,7 @@ const comp = await page.evaluate(() => {
 /* R05a: the viewer timecode is the precise-time primary home. Type a
    frame-quantized timecode into .tc, commit via blur, and verify the
    URL/playhead/statusbar/viewer all reflect the same instant. */
-await page.goto(`${base}/app.html?variant=current`, { waitUntil: "load" });
+await page.goto(`${base}/app.html?variant=current`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(500);
 let tcSync: Record<string, unknown> | null = null;
 const tcEl = await page.$(".viewer .tc[contenteditable]");
@@ -333,7 +334,7 @@ if (tcEl) {
 (comp as Record<string, unknown>).tcSync = tcSync;
 
 /* ---- animate stage measurements (R07a) ---- */
-await page.goto(`${base}/app.html?variant=current&stage=animate`, { waitUntil: "load" });
+await page.goto(`${base}/app.html?variant=current&stage=animate`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(600);
 const anim = await page.evaluate(() => {
   const qa = (s: string) => [...document.querySelectorAll(s)];
@@ -369,7 +370,7 @@ const anim = await page.evaluate(() => {
    shell: count, plot rects, viewport containment, pairwise overlap
    and clipping are measured — an isolated scope or a scope pushed
    out of the visible area is a fail, not a pass. */
-await page.goto(`${base}/app.html?variant=current&stage=finish`, { waitUntil: "load" });
+await page.goto(`${base}/app.html?variant=current&stage=finish`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(600);
 const finish = await page.evaluate(() => {
   const r1 = (n: number) => Math.round(n * 10) / 10;

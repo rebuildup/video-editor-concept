@@ -56,6 +56,7 @@ const fail = (stage: string, rule: string, detail: string) =>
 
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+page.setDefaultNavigationTimeout(120000);
 
 /* §5.4.3: keyframe を打てない property に diamond を出さない。
    fixture の非対象はこの集合で検査する(編集可否とは別の軸) */
@@ -147,17 +148,23 @@ const applyDefect = async (pg: typeof page, defect: string) => {
     case "scope-stack":
       await pg.addStyleTag({ content: ".scope{flex-direction:column!important}.panel-body{flex-direction:column!important}" });
       break;
+    /* R03d: numeric cell compressed while its anchor column stays —
+       the tail must not ellipsis. prop-anchor measures the Range
+       extent, which does not move, so only value-clip can reject */
+    case "val-clip":
+      await pg.addStyleTag({ content: ".pg-rows .pv-v .pv-vn{width:7px!important}" });
+      break;
     default:
       throw new Error(`unknown defect: ${defect}`);
   }
 };
 
 const check = async (url: string, stage: string, expect: Expect = {}) => {
-  await page.goto(url, { waitUntil: "load" });
+  await page.goto(url, { waitUntil: "domcontentloaded" });
   /* fixed sleep is not a readiness signal: under load a stalled
      navigation can leave an empty document, which then fails with a
      misleading single-rule report. Wait for the app root first. */
-  await page.waitForSelector(".app > *", { timeout: 15000 });
+  await page.waitForSelector(".app > *", { timeout: 60000 });
   await page.waitForTimeout(300);
   if (DEFECT) await applyDefect(page, DEFECT);
 
@@ -571,6 +578,86 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
             r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5,
         };
       }),
+      /* R03d: numeric values must render every glyph — prop-anchor
+         alignment must not be bought by truncating digits. For each
+         numeric target (.pv-vn / .pv-e / scalar .pv-num / .pv-read)
+         compare scroll vs client width AND the text Range extent vs
+         the nearest clipping ancestor; ellipsis-clipped ink still
+         reports its full Range, so both signals are required. */
+      valueClips: (() => {
+        const clipAncestor = (el: Element) => {
+          let anc: Element | null = el.parentElement;
+          while (anc) {
+            const s = getComputedStyle(anc);
+            if (s.overflow !== "visible" || s.overflowX !== "visible") return anc;
+            anc = anc.parentElement;
+          }
+          return null;
+        };
+        const rangeRect = (el: Element) => {
+          const r = document.createRange(); r.selectNodeContents(el);
+          const b = r.getBoundingClientRect(); r.detach(); return b;
+        };
+        /* horizontal only: panels scroll vertically by design, so a
+           row below the scrollport fold is not a clip */
+        const outside = (b: DOMRect, box: DOMRect) =>
+          b.right > box.right + 1 || b.left < box.left - 1;
+        const overlaps = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const clipOf = (el: Element) => {
+          /* the clipping element is the numeric target itself
+             (.pv-vn/.pv-e ellipsis) or the value box for scalar/read
+             rows — never the flex cell, whose scroll size stays equal
+             to its box while an inner target truncates */
+          const tgt: Element = el.querySelector(".pv-e, .pv-vn") || el;
+          const isText = tgt !== el || !!tgt.firstChild;
+          const rb = isText ? rangeRect(tgt) : null;
+          const tcs = getComputedStyle(tgt);
+          const tgtClips = tcs.overflow !== "visible" || tcs.overflowX !== "visible";
+          const anc = clipAncestor(tgt);
+          const ab = (anc ?? tgt).getBoundingClientRect();
+          const tb = tgt.getBoundingClientRect();
+          /* collapsed/hidden specimens have a zero box — there is no
+             visible ink to clip, so they are not a measurement */
+          if (tb.width < 0.5 || tb.height < 0.5) return null;
+          const hits: string[] = [];
+          if (tgtClips && tgt.scrollWidth > tgt.clientWidth + 1) hits.push("scroll");
+          if (rb && (outside(rb, ab) || outside(rb, tb))) hits.push("range");
+          /* unit slot: its glyphs must stay inside the clipping
+             ancestor and must not collide with sync/aux ink */
+          const unit = el.querySelector(".pv-unit");
+          if (unit && unit.textContent?.trim()) {
+            const ub = rangeRect(unit);
+            const uanc = clipAncestor(unit);
+            if (outside(ub, (uanc ?? unit).getBoundingClientRect())) hits.push("unit-range");
+            const ur = unit.getBoundingClientRect();
+            for (const aux of el.querySelectorAll(".pv-link, .eyedrop, .pslider")) {
+              if (overlaps(ur, aux.getBoundingClientRect())) { hits.push("unit-aux"); break; }
+            }
+          }
+          return hits;
+        };
+        const out: { label: string | null; ax: string | null; kind: string; part: string }[] = [];
+        let measured = 0;
+        const scopes = [
+          ...document.querySelectorAll(".prop .p-value.pv-vec .pv-v"),
+          ...document.querySelectorAll(".prop .p-value.pv-num:not(.pv-vec)"),
+          ...document.querySelectorAll(".p-value.pv-read"),
+        ];
+        for (const el of scopes) {
+          const prop = el.closest(".prop");
+          const label = prop?.querySelector(".p-label")?.textContent?.trim() ?? null;
+          const ax = el.getAttribute("data-ax") ||
+            (el.classList.contains("pv-read") ? "read" : "scalar");
+          const kind = el.classList.contains("pv-v") ? "vec" :
+            el.classList.contains("pv-read") ? "read" : "scalar";
+          const hits = clipOf(el);
+          if (hits === null) continue;
+          measured++;
+          for (const part of hits) out.push({ label, ax, kind, part });
+        }
+        return { clips: out, measured };
+      })(),
       /* every property row must have exactly three cells: label | affix |
          value(視覚順)。A row missing a cell pushes its label into the
          wrong column and the label is silently truncated. */
@@ -893,6 +980,17 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     }
   }
 
+  /* --- rule: numeric values must render in full (R03d) ---
+     numeric-only anchor alignment must not be bought by truncating
+     digits, units or aux ink. Independent of prop-anchor: a cell can
+     keep its anchor and still ellipsis its tail. Empty measurement
+     is not a pass on inspector-bearing surfaces. */
+  for (const c of m.valueClips.clips)
+    fail(stage, "value-clip",
+      `"${c.label ?? "?"}" ${c.ax}: ${c.kind} value ${c.part} clipped/overflows`);
+  if (["composite", "animate", "catalog"].includes(stage) && m.valueClips.measured === 0)
+    fail(stage, "value-clip", "no numeric value cells measured — comparison target insufficient");
+
   /* --- rule: keyframe affordance and label keep a readable order ---
      v3(§1.16): label → affordance → value。旧 variant: affordance は値の左 */
   for (const p of m.props) {
@@ -1195,7 +1293,7 @@ if (V3) {
    表示 toggle で head 幅・行高・head/track 対応が動かないことを測る。 */
 if (V3) {
   const measure = async (q: string) => {
-    await page.goto(`${BASE}/app.html?stage=composite${VARIANT ? `&variant=${VARIANT}` : ""}${q}`, { waitUntil: "load" });
+    await page.goto(`${BASE}/app.html?stage=composite${VARIANT ? `&variant=${VARIANT}` : ""}${q}`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(300);
     return page.evaluate(() => {
       const box = (el: Element | null) => {
