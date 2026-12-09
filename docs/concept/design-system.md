@@ -446,7 +446,7 @@ Work Unit #349–#352 として `release-0-1-0` へ着地し、対象 SHA `482ab
 - Timeline: head の操作列を整理し、layer bar の label scrim・選択・非表示状態を再設計。scroll 端の半見え行は `.tl-head`/`.tl-rows` への scroll-fade で「崩れ」でなく scroll 状態として読ませる。graph は全 segment の接線 stem と出・入両 handle dot を current のみで表示
 - Inspector: typed value(`pv-num`/`pv-color`/`pv-choice`/`pv-text`)に加え、読み取り専用は `pv-read`、section ごとの hierarchy を整理。`.prop` の value 列は既定 100px 固定だが、収まらない metadata がある EC・review side column では `minmax(…, 1.2fr/1.4fr)` の伸縮列を許す。ただし panel/column 内の全行は同一 grid を維持し、value x の一致(geometry-check の prop-columns 契約)を崩さない(§1.16 の次期候補では値幅を内容なりとし、右端揃えの prop-trail 契約へ改訂済み)
 - Project/Viewer/Review/Finish: pselect の `spec` 副情報、previewPanel transport の整理、infoPanel の Project Item section、review の折りたたみ timeline、render queue の `.li`+`.progress` 構成を current に適用
-- Catalog 共有化: `mockups/js/ui-kit.js` が timeline 行モデル・propRow・panelHead・pselect・footage 行・scope art の builder を app.html と system.html に提供し、catalog 標本は実画面と同一の描画経路から生成する。fixture の値だけが異なり、構造・状態・寸法は共有される
+- Catalog 共有化: `mockups/ui-kit.js` が timeline 行モデル・propRow・panelHead・pselect・footage 行・scope art の builder を app.html と system.html に提供し、catalog 標本は実画面と同一の描画経路から生成する。fixture の値だけが異なり、構造・状態・寸法は共有される
 
 #### 空間構成の再設計(2026-12-02 第 2 ラウンド、Issue #347)
 
@@ -484,7 +484,7 @@ round 3 独立レビューの条件付き PASS を受け、Review 画面の回�
 - RGB Parade は 3 信号を独立した IRE 列として横に並べ、Vectorscope はターゲット位置の graticule を持つ。Render Queue は実行中 job の選択状態と `Pause`/`Cancel` 操作、Output Module との対応を head の job 名で示す
 - Review の右カラムは Info/Project Item の複製をやめ、Markers(seek 操作)と Work Area の確認固有パネルとする。Graph Editor の左 gutter は channel 一覧(対象 prop の切替)に使う
 - `Props`/`Auto-Z`/`IODS` の略語は `Properties`/`Auto-Zoom`/`Timing` へ改める。非表示 layer の bar label・context menu の disabled 項目は判読できるコントラストを保つ
-- Render Queue と Review panel は `js/ui-kit.js` の `renderQueuePanelHtml`/`reviewPanelHtml` を正本とし、app と catalog が同じ描画経路を共有する。catalog は current 系 variant でのみ colhead・solo ボタン・graph channel を注入し、variant ごとの app 表示と一致させる
+- Render Queue と Review panel は `ui-kit.js` の `renderQueuePanelHtml`/`reviewPanelHtml` を正本とし、app と catalog が同じ描画経路を共有する。catalog は current 系 variant でのみ colhead・solo ボタン・graph channel を注入し、variant ごとの app 表示と一致させる
 
 round 4 の証跡は `docs/verification/2026-12-02-strata-ux-round4/` と最終候補の `docs/verification/2026-12-02-strata-final/` を正とする。
 
