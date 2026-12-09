@@ -25,6 +25,11 @@
 <div class="app" id="app"></div>
 <script src="comp-art.js"></script>
 <script src="ui-kit.js"></script>
+<script src="foundation/params.js"></script>
+<script src="foundation/channels.js"></script>
+<script src="foundation/model.js"></script>
+<script src="foundation/rows.js"></script>
+<script src="foundation/interact.js"></script>
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const Q = new URLSearchParams(location.search);
@@ -266,48 +271,9 @@ const SCALE_PROP = 'Scale';
 const SCALE_UNIT = '%';
 const SCALE_PTS = [{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}];
 
-/* 単調 3 次補間(Fritsch-Carlson)。
-   通常の Hermite は局所極値で overshoot して曲線が折り返す(キーフレームの
-   補間としては誤り)。単調補間なら極値で折り返さず、値も単調に収まる。
-   描画の曲線と値の読み出しが同じ式を使う。 */
-const monotoneTangents = (pts) => {
-  const n = pts.length;
-  const d = [];
-  for (let i = 0; i < n - 1; i++) d.push((pts[i+1].v - pts[i].v) / (pts[i+1].t - pts[i].t));
-  const m = [d[0]];
-  for (let i = 1; i < n - 1; i++) {
-    if (d[i-1] * d[i] <= 0) m.push(0);
-    else {
-      const w1 = 2 * (pts[i+1].t - pts[i].t) + (pts[i].t - pts[i-1].t);
-      const w2 = (pts[i+1].t - pts[i].t) + 2 * (pts[i].t - pts[i-1].t);
-      m.push((w1 + w2) / (w1 / d[i-1] + w2 / d[i]));
-    }
-  }
-  m.push(d[n - 2]);
-  /* Fritsch-Carlson の上限: 傾きが 3 を越えないよう丸める */
-  for (let i = 0; i < n - 1; i++) {
-    if (d[i] === 0) { m[i] = 0; m[i+1] = 0; continue; }
-    const a = m[i] / d[i], b = m[i+1] / d[i];
-    const h = Math.hypot(a, b);
-    if (h > 3) { const t = 3 / h; m[i] = t * a * d[i]; m[i+1] = t * b * d[i]; }
-  }
-  return m;
-};
-
-const splineAt = (pts, t, tangents) => {
-  if (t <= pts[0].t) return pts[0].v;
-  if (t >= pts[pts.length-1].t) return pts[pts.length-1].v;
-  let i = 0;
-  while (i < pts.length - 2 && pts[i+1].t < t) i++;
-  const p0 = pts[i], p1 = pts[i+1];
-  const h = p1.t - p0.t;
-  const u = (t - p0.t) / h;
-  const h00 = 2*u*u*u - 3*u*u + 1;
-  const h10 = u*u*u - 2*u*u + u;
-  const h01 = -2*u*u*u + 3*u*u;
-  const h11 = u*u*u - u*u;
-  return h00*p0.v + h10*h*tangents[i] + h01*p1.v + h11*h*tangents[i+1];
-};
+/* keyframe curve の数式は foundation/channels.js が正本(MF-04)。
+   graph editor の接線描画が同じ単調 3 次を使うため alias で共有する。 */
+const monotoneTangents = STRATA_CHANNELS.monotoneTangents;
 /* Graph Editor の対象プロパティ。timeline の prop row で keyframe 化された
    transform を選択できる。keyframe ごとの外向き補間(out)が segment の
    描画方式(linear / bezier / hold)を決める。 */
@@ -339,42 +305,30 @@ const graphSelIdx = () => {
 };
 const graphInterp = () => qinterp ?? GRAPH_PROPS[propKey].def;
 
-/* 補間を含むプロパティ値の唯一の評価器。
-   graph editor の readout・Effect Controls の値・timeline の現在値は
-   すべてこの関数から値を取る。別々に値を書くと、同じ時刻の同じ
-   プロパティが別の値を報告する(r11 で実測された 126% vs 109% の混在)。
-   segment の補間は graph editor と同じ規則: 選択 keyframe の外向き補間を
-   qinterp(なければ property 既定)で上書きし、残りは keyframe ごとの out。 */
+/* GRAPH_PROPS の key は ParamDef channel へ写像する(MF-02)。
+   評価は STRATA_CHANNELS.evaluateChannel に一本化し、graph editor・
+   Effect Controls・timeline・viewer が同じ channel を読む。
+   sel/interp の上書きは graph editor が今編集している channel
+   (propKey が指す owner.prop.axis)にだけ効く — graphTarget が
+   その判定を担う。 */
+const PARAM_KEY = {
+  position:  ['text-title', 'position', 'x'],
+  positiony: ['text-title', 'position', 'y'],
+  scale:     ['text-title', 'scale', 'x'],
+  opacity:   ['text-title', 'opacity', null],
+};
+const graphChannelTarget = (o, p, a) => {
+  const k = PARAM_KEY[propKey];
+  return !!k && o === k[0] && p === k[1] &&
+    (k[2] == null ? a == null : a === k[2]);
+};
 const propValueAt = (key, t) => {
-  const prop = GRAPH_PROPS[key];
-  /* sel/interp の上書きは graph editor が今編集している対象
-     (key === propKey)にだけ効く。他 property の値はその property
-     自身の keyframe 補間で評価する。ここを分けないと、graph の
-     対象を変えるたびに Effect Controls の別 property の値が
-     変わる(実測: prop=position で Scale が 109%→110%)。 */
-  const isTarget = key === propKey;
-  const pts = prop.pts.map((p, i) =>
-    isTarget && i === graphSelIdx() ? { ...p, out: graphInterp() } : { ...p });
-  const modes = pts.map((p, i) => i < pts.length - 1 ? (p.out ?? prop.def) : null);
-  const tangents = monotoneTangents(pts);
-  if (t <= pts[0].t) return pts[0].v;
-  if (t >= pts[pts.length-1].t) return pts[pts.length-1].v;
-  let i = 0;
-  while (i < pts.length - 2 && pts[i+1].t < t) i++;
-  const m = modes[i];
-  if (m === 'hold') return pts[i].v;
-  if (m === 'linear') {
-    const u = (t - pts[i].t) / (pts[i+1].t - pts[i].t);
-    return pts[i].v + u * (pts[i+1].v - pts[i].v);
-  }
-  if (m === 'ease') {
-    /* Easy Ease: 区間内を smoothstep で補間する。両端で速度が 0 に
-       なるため、keyframe で「止まる」motion の基礎形になる。 */
-    const u = (t - pts[i].t) / (pts[i+1].t - pts[i].t);
-    const s = u * u * (3 - 2 * u);
-    return pts[i].v + s * (pts[i+1].v - pts[i].v);
-  }
-  return splineAt(pts, t, tangents);
+  const [o, p, a] = PARAM_KEY[key];
+  const r = STRATA_CHANNELS.evaluateChannel(o, p, a, {
+    t, graphTarget: graphChannelTarget,
+    selIdx: graphSelIdx(), interp: graphInterp(),
+  });
+  return r.ok ? r.value : 0;
 };
 
 
@@ -960,8 +914,12 @@ const EC_UNITS = {
    無関係な scalar 同士を横に並べて意味対応を曍めない */
 const EC_PAIRS = {};
 
+/* layoutMode class shared by every .pg-rows producer —
+   param rows (STRATA_ROWS) と旧経路・補助行で同じ段組を使う */
+const pgRowsMode = () => (typeof LAYOUT_MODE !== 'undefined' && LAYOUT_MODE !== 'full' ? ` lm-${LAYOUT_MODE}` : '');
+
 const ecPropsGrid = (props, l) =>
-  `<div class="pg-rows">${props.map(p => inspPropGrid(p, l)).join('')}</div>`;
+  `<div class="pg-rows${pgRowsMode()}">${props.map(p => inspPropGrid(p, l)).join('')}</div>`;
 
 /* unit 内の prop 列を HTML へ。pair 対象が連続していれば .ppair にまとめる */
 const ecEmitCells = (cells, groupName, l) => {
@@ -1012,10 +970,20 @@ const ecPropsUnits = (groupName, props, l) => {
     const inner = ecEmitCells(u.cells, groupName, l);
     out.push(u.surface ? `<div class="pu">${inner}</div>` : inner);
   }
-  return `<div class="pg-rows">${out.join('')}</div>`;
+  return `<div class="pg-rows${pgRowsMode()}">${out.join('')}</div>`;
 };
 
-const ecGroupBody = (groupName, props, l) => ecPropsUnits(groupName, props, l);
+/* group body は ParamDef registry が正本(MF-03/MF-04)。
+   registry に無い group(旧 fixture・未移行)だけ従来の
+   name-keyed 描画へ fallback する — M05 で旧経路を撤去する。 */
+const ecGroupBody = (groupName, props, l) => {
+  const g = (l.groups || []).find(x => x.name === groupName);
+  const ownerId = l.id || STRATA_PARAMS.slug(l.name);
+  const gid = g ? (g.id || STRATA_PARAMS.slug(g.name)) : STRATA_PARAMS.slug(groupName);
+  const entry = STRATA_CHANNELS._groups.get(`${ownerId}.${gid}`);
+  if (entry) return STRATA_ROWS.renderGroup(ownerId, entry, paramEnv());
+  return ecPropsUnits(groupName, props, l);
+};
 
 /* kind 固有の補助 section。値は fixture に存在するものだけを出す。
    In/Out/Duration はタイムラインの bar と同じ時刻モデルから導く。 */
@@ -1027,7 +995,7 @@ const LAYER_SRC = {
 };
 /* metadata/mask/effect の HTML 行も descriptor prop と同じ .pg-rows
    の列系へ載せる(§5.4.3: 同じ操作面・同じ列対応) */
-const ecAuxRows = (rows) => `<div class="pg-rows">${rows.join('')}</div>`;
+const ecAuxRows = (rows) => `<div class="pg-rows${pgRowsMode()}">${rows.join('')}</div>`;
 
 /* layer の内容 section を spec(key/title/body/defOpen)の列として
    組み立てる。順序は「最も頻用の操作群を先に」: Transform を先頭、
@@ -1296,84 +1264,98 @@ const reviewPanel = reviewPanelHtml({
    sw/kf:  keyframe switch と keyframe 時刻(keyed の根拠) */
 const XF = (over = {}) => {
   /* kf を持つ prop は sw(keyframe switch on)も立てる。
-     timeline の pwatch・Transfer lit 判定は sw を見る。 */
+     timeline の pwatch・Transfer lit 判定は sw を見る。
+     id は ParamDef の安定 identity — name は label に留まる(MF-01)。
+     layout.units は EC_UNITS の name 表を prop id 参照へ移したもの。 */
   const sw = (kf, explicit) => explicit ?? (kf ? 1 : 0);
-  return { name:'Transform', open:!!over.open, props:[
-    { name:'Anchor Point', v:over.anchor ?? '960, 540', t:'vec', keyable:1 },
-    { name:'Position', v:over.pos ?? '960, 540', t:'vec', keyable:1,
+  return { name:'Transform', id:'transform', open:!!over.open,
+    layout:{ units:[
+      { surface:true, params:['anchor','position'] },
+      { surface:true, params:['scale','rotation'] },
+      { params:['opacity'] },
+      { params:['parent'] },
+    ]},
+    props:[
+    { name:'Anchor Point', id:'anchor', v:over.anchor ?? '960, 540', t:'vec', keyable:1 },
+    { name:'Position', id:'position', v:over.pos ?? '960, 540', t:'vec', keyable:1,
       sw:sw(over.posKf, over.posSw), kf:over.posKf },
-    { name:'Scale', v:over.scale ?? '100%, 100%', t:'vec', keyable:1, link:1,
+    { name:'Scale', id:'scale', v:over.scale ?? '100%, 100%', t:'vec', keyable:1, link:1,
       sw:sw(over.scaleKf, over.scaleSw), kf:over.scaleKf },
-    { name:'Rotation', v:over.rot ?? '0', t:'num', u:'°', keyable:1,
+    { name:'Rotation', id:'rotation', v:over.rot ?? '0', t:'num', u:'°', keyable:1,
       sw:sw(over.rotKf, over.rotSw), kf:over.rotKf },
-    { name:'Opacity', v:over.opacity ?? '100', t:'pct', keyable:1,
+    { name:'Opacity', id:'opacity', v:over.opacity ?? '100', t:'pct', keyable:1,
       sw:sw(over.opKf, over.opSw), kf:over.opKf },
   ]};
 };
-const AUD = () => ({ name:'Audio', open:false, props:[
-  { name:'Level', v:'0.0', t:'num', u:' dB', keyable:1 },
-  { name:'Pan', v:'0', t:'num', keyable:1 },
+const AUD = () => ({ name:'Audio', id:'audio', open:false, props:[
+  { name:'Level', id:'level', v:'0.0', t:'num', u:' dB', keyable:1 },
+  { name:'Pan', id:'pan', v:'0', t:'num', keyable:1 },
 ]});
 
 const LAYERS = [
-  { kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4,
-    groups:[{ name:'Grade', open:false, props:[
-      { name:'Exposure', v:'0.0', t:'num', u:'EV', keyable:1, sl:50 },
-      { name:'Contrast', v:'0', t:'num', keyable:1, sl:50 },
-      { name:'Saturation', v:'0', t:'num', keyable:1, sl:50 },
+  { id:'adj-grade', kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4,
+    groups:[{ name:'Grade', id:'grade', open:false, props:[
+      { name:'Exposure', id:'exposure', v:'0.0', t:'num', u:'EV', keyable:1, sl:50 },
+      { name:'Contrast', id:'contrast', v:'0', t:'num', keyable:1, sl:50 },
+      { name:'Saturation', id:'saturation', v:'0', t:'num', keyable:1, sl:50 },
     ]}]},
-  { kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0,
-    groups:[{ name:'Vignette', open:false, props:[
-      { name:'Amount', v:'35', t:'num', u:'%', keyable:1, sl:35 },
-      { name:'Midpoint', v:'50', t:'num', u:'%', keyable:1, sl:50 },
-      { name:'Size', v:'60', t:'num', u:'%', keyable:1, sl:60 },
+  { id:'adj-vignette', kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0,
+    groups:[{ name:'Vignette', id:'vignette', open:false, props:[
+      { name:'Amount', id:'amount', v:'35', t:'num', u:'%', keyable:1, sl:35 },
+      { name:'Midpoint', id:'midpoint', v:'50', t:'num', u:'%', keyable:1, sl:50 },
+      { name:'Size', id:'size', v:'60', t:'num', u:'%', keyable:1, sl:60 },
     ]}]},
-  { kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4,
+  { id:'null-titlerig', kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4,
     groups:[XF()]},
-  { kind:'g', icon:'i-type',  name:'Text — Title', label:1,         cls:'selected', in:0.6, out:3.4,
+  { id:'text-title', kind:'g', icon:'i-type',  name:'Text — Title', label:1,         cls:'selected', in:0.6, out:3.4,
     parent:'Null — TitleRig',
     groups:[
       XF({ open:true,
         posSw:1, posKf:[0.6, 1.8, 2.6, 3.4],
         scaleSw:1, scaleKf:[0.6, 1.2, 2.0, 2.8, 3.4],
         opSw:1, opKf:[0.6, 1.0] }),
-      { name:'Source Text', open:false, props:[
-        { name:'Text', v:'FIELD NOTES', t:'text', keyable:0 },
-        { name:'Font', v:'Archivo', t:'choice', keyable:0 },
-        { name:'Size', v:'42', t:'num', u:'px', keyable:1 },
-        { name:'Fill', v:'#E8E9EC', t:'color', keyable:0 },
+      { name:'Source Text', id:'source-text', open:false,
+        layout:{ units:[
+          { params:['text'] },
+          { surface:true, params:['font','size','fill'] },
+        ]},
+        props:[
+        { name:'Text', id:'text', v:'FIELD NOTES', t:'text', keyable:0 },
+        { name:'Font', id:'font', v:'Archivo', t:'choice', keyable:0 },
+        { name:'Size', id:'size', v:'42', t:'num', u:'px', keyable:1 },
+        { name:'Fill', id:'fill', v:'#E8E9EC', t:'color', keyable:0 },
       ]},
     ]},
-  { kind:'g', icon:'i-shape', name:'Shape — Lower Third', label:4,  in:0.4,  out:3.0,
+  { id:'shape-lower-third', kind:'g', icon:'i-shape', name:'Shape — Lower Third', label:4,  in:0.4,  out:3.0,
     parent:'Null — TitleRig', kf:[{p:0.4}],
     groups:[XF({ pos:'960, 810', posKf:[0.4, 1.6] })]},
-  { kind:'g', icon:'i-shape', name:'Shape — Map Route', label:5,    in:0.8,  out:3.6,
+  { id:'shape-map-route', kind:'g', icon:'i-shape', name:'Shape — Map Route', label:5,    in:0.8,  out:3.6,
     matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}],
     groups:[XF()]},
-  { kind:'g', icon:'i-shape', name:'Shape — Mask_Path', label:6,    in:0.8,  out:3.6, vis:0,
+  { id:'shape-mask-path', kind:'g', icon:'i-shape', name:'Shape — Mask_Path', label:6,    in:0.8,  out:3.6, vis:0,
     groups:[XF()]},
-  { kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', label:7, in:0.2,  out:3.8,
+  { id:'precomp-titles-seq', kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', label:7, in:0.2,  out:3.8,
     kf:[{p:0.2},{p:0.8}],
     groups:[XF()]},
-  { kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1,   in:0.2,  out:3.8,
+  { id:'footage-hero-001', kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1,   in:0.2,  out:3.8,
     kf:[{p:0.3,sel:true},{p:0.7}],
     groups:[
       XF({ open:true,
         posSw:1, posKf:[0.2, 2.2],
         opSw:1, opKf:[0.2, 1.0] }),
     ]},
-  { kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1, stretch:50,
+  { id:'footage-broll-042', kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1, stretch:50,
     groups:[XF()]},
-  { kind:'g', icon:'i-grid',  name:'Solid — Warm Grade', label:2,   in:0,    out:4, lock:1,
+  { id:'solid-warm-grade', kind:'g', icon:'i-grid',  name:'Solid — Warm Grade', label:2,   in:0,    out:4, lock:1,
     kf:[{p:0.5}],
     groups:[XF(),
-      { name:'Contents', open:false, props:[
-        { name:'Color', v:'#4A3B2E', t:'color', keyable:0 },
+      { name:'Contents', id:'contents', open:false, props:[
+        { name:'Color', id:'color', v:'#4A3B2E', t:'color', keyable:0 },
       ]}]},
-  { kind:'a', icon:'i-audio', name:'Audio — VO_take3', label:3,     in:0.2,  out:3.7,
+  { id:'audio-vo-take3', kind:'a', icon:'i-audio', name:'Audio — VO_take3', label:3,     in:0.2,  out:3.7,
     kf:[{p:0.6}],
     groups:[AUD()]},
-  { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9, stretch:75,
+  { id:'audio-ambient-loop', kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9, stretch:75,
     groups:[AUD()]},
 ];
 /* Solo は既定状態ではなく操作状態として再現する。通常の composite 画像は
@@ -1401,6 +1383,33 @@ if (CURRENT_V3 && SEL_NAME) {
 }
 const SELECTED_LAYER = LAYERS.find(l => l.cls === 'selected') || LAYERS[0];
 
+/* Param model: LAYERS fixture → ParamDef/instance/channel registry
+   (MF-01/MF-02). keyframe curve は GRAPH_PROPS の点列を channel id
+   へ写す — curve の正本はここで一度だけ結び付ける。 */
+const PARAM_CURVES = {
+  'text-title.position.x': { pts: GRAPH_PROPS.position.pts,  def: 'linear' },
+  'text-title.position.y': { pts: GRAPH_PROPS.positiony.pts, def: 'linear' },
+  'text-title.scale.x':    { pts: GRAPH_PROPS.scale.pts,     def: 'bezier', unit: '%' },
+  'text-title.opacity':    { pts: GRAPH_PROPS.opacity.pts,   def: 'linear', unit: '%' },
+};
+const MODEL_BUILD = STRATA_MODEL.build(LAYERS, { curves: PARAM_CURVES });
+if (MODEL_BUILD.errors.length)
+  console.warn('[strata] param model errors:', MODEL_BUILD.errors);
+
+/* inspector/timeline が共有する評価 env。t は表示時刻、graphTarget は
+   graph editor が編集中の channel だけ sel/interp 上書きを許す。
+   layoutMode は contracts.md §3 の host 宣言 — ?layout=narrow|dense で
+   row renderer の slot 段組を比較できる(MF-04 proof)。 */
+const LAYOUT_MODE = ['narrow', 'dense'].includes(Q.get('layout')) ? Q.get('layout') : 'full';
+/* inspector panel の実幅。?ecw=240 等で狭幅・広幅の実寸比較を行う
+   (MF-04: 通常300px級・狭幅・広幅)。値は CSS 長さとしてそのまま使う */
+const EC_PANEL_W = /^\d+(\.\d+)?(px|%)$/.test(Q.get('ecw') || '') ? Q.get('ecw') : '320px';
+const EC_PANEL_W_DECK = /^\d+(\.\d+)?(px|%)$/.test(Q.get('ecw') || '') ? Q.get('ecw') : '480px';
+const paramEnv = (t) => ({
+  t: t ?? PLAYHEAD_T, graphTarget: graphChannelTarget,
+  selIdx: graphSelIdx(), interp: graphInterp(), layoutMode: LAYOUT_MODE,
+});
+
 /* Graph Editor / motion path の curve は Text — Title の transform
    だけが fixture を持つ。選択 layer が違う時に Title の curve を
    そのまま編集対象として見せると、path・graph・direct manipulation が
@@ -1416,20 +1425,26 @@ const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec)
 /* ROWS は ui-kit の tlBuildRows が組む。head 列と track 列が共有する
    唯一の行モデルで、catalog(system.html)も同じ関数を通す。 */
 
-/* timeline の現在値も propValueAt に一本化する。
-   GRAPH_PROPS が対象とする Text — Title の transform だけ動的に評価し、
-   それ以外のプロパティはモデルの静的な値をそのまま表示する。 */
-const TL_PROP_KEYS = { 'Text — Title': { Position:'position', Scale:'scale', Opacity:'opacity' } };
+/* timeline の現在値も channel 評価に一本化する(MF-04)。
+   ParamDef registry に無い prop だけ従来の静的表示へ fallback。 */
 const tlPropValue = (l, p) => {
-  const key = TL_PROP_KEYS[l.name]?.[p.name];
-  if (!key) {
-    /* inspector と同じ prop 記述から表示値を導く。単位は型が担う
-       (pct は %, num は u)ので timeline でも同じ値に見える */
-    const unit = p.t === 'pct' ? '%' : (p.u || '');
-    return `${p.v || ''}${p.t === 'vec' ? '' : unit}`;
+  const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
+  const d = STRATA_CHANNELS.displayParam(ownerId, propId, paramEnv());
+  if (d.ok) {
+    /* linked+animated vector は uniform 値として 1 つに畳む
+       (Scale の timeline 表示は従来どおり "126%")。静的 vec は
+       "100%, 100%" の成分表示を保つ。 */
+    const ch = STRATA_CHANNELS.getChannel(ownerId, propId, 'x') ||
+      STRATA_CHANNELS.getChannel(ownerId, propId, null);
+    const inst = ch && ch.inst;
+    const animated = inst && Object.values(inst.curves || {})
+      .some(c => c.pts && c.pts.length);
+    if (animated && inst.state.linked)
+      return `${d.parts[0].text}${d.parts[0].unit}`;
+    return d.text;
   }
-  const v = propValueAt(key, PLAYHEAD_T);
-  return key === 'position' ? `${Math.round(v)}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}` : `${Math.round(v)}%`;
+  const unit = p.t === 'pct' ? '%' : (p.u || '');
+  return `${p.v || ''}${p.t === 'vec' ? '' : unit}`;
 };
 
 /* ui-kit の timeline 描画(tlBuildRows/tlHeadCell/tlTrackCell/
@@ -1936,7 +1951,7 @@ function stageComposite(){
       ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls()}</div>
+    <div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:${EC_PANEL_W};flex:none">${effectControls()}</div>
   </div>
   <div class="splitter v"></div>
   ${timeline(false, !TLOPEN)}
@@ -1951,7 +1966,7 @@ function stageAnimate(){
       ${compTabs}${viewer()}
     </div>
     <div class="splitter h"></div>
-    <div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls()}</div>
+    <div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:${EC_PANEL_W};flex:none">${effectControls()}</div>
   </div>
   <div class="splitter v"></div>
   ${timeline(true)}
@@ -2011,12 +2026,12 @@ const wbShell = (center, right) => `
 function stageWorkbenchComposite(){
   return wbShell(
     wbCenter(`${compTabs}${viewer()}`, timeline(false, !TLOPEN)),
-    `<div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls()}</div>`);
+    `<div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:${EC_PANEL_W};flex:none">${effectControls()}</div>`);
 }
 function stageWorkbenchAnimate(){
   return wbShell(
     wbCenter(`${compTabs}${viewer()}`, timeline(true)),
-    `<div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:320px;flex:none">${effectControls()}</div>`);
+    `<div class="right panel${CURRENT_V2 ? ' ec' : ''}" style="width:${EC_PANEL_W};flex:none">${effectControls()}</div>`);
 }
 function stageWorkbenchFinish(){
   return wbShell(
@@ -2047,7 +2062,7 @@ const deckRow = (left, right) => `
     <div class="splitter h"></div>
     ${right}
   </div>`;
-const deckEc = `<div class="panel${CURRENT_V2 ? ' ec' : ''}" style="width:480px;flex:none">${effectControls()}</div>`;
+const deckEc = `<div class="panel${CURRENT_V2 ? ' ec' : ''}" style="width:${EC_PANEL_W_DECK};flex:none">${effectControls()}</div>`;
 
 function stageDeckComposite(){
   return `<div class="dock"><div class="main">
@@ -2798,13 +2813,25 @@ if (PLAYING) {
         cur.setAttribute('cy', (540 + propValueAt('positiony', pt) - 540).toFixed(1));
       } else if (cur) cur.remove();
     }
+    /* animated param の keyed 値は channel 評価で更新する。
+       data-param は ParamDef id — name lookup はしない(MF-04)。
+       param registry に無い行(旧 fixture)は従来の label 経路。 */
     document.querySelectorAll('.prop').forEach(row => {
-      /* v3 inspector の行は .i3 を持ち、うち .dyn は Text — Title の
-         評価値を表示する行だけ。curve を持たない他 layer の同名
-         property に Title の値を流用しない。 */
       if (row.classList.contains('i3') && !row.classList.contains('dyn')) return;
       const val = row.querySelector('.p-value.keyed');
       if (!val) return;
+      if (val.dataset.param) {
+        const parts = val.dataset.param.split('.');
+        const ownerId = parts[0], propId = parts[parts.length - 1];
+        const d = STRATA_CHANNELS.displayParam(ownerId, propId, paramEnv(pt));
+        if (d.ok) {
+          const def = STRATA_CHANNELS._defs.get(val.dataset.param);
+          const texts = def && STRATA_PARAMS.isVec(def.type)
+            ? d.parts.map(x => x.text) : [d.parts[0].text];
+          writeValue(val, ...texts);
+        }
+        return;
+      }
       const lbl = row.querySelector('.p-label')?.textContent;
       if (lbl === 'Position') writeValue(val, `${Math.round(propValueAt('position', pt))}`, `${Math.round(propValueAt('positiony', pt))}`);
       else if (lbl === 'Scale') writeValue(val, `${Math.round(propValueAt('scale', pt))}`, `${Math.round(propValueAt('scale', pt))}`);
@@ -2815,6 +2842,14 @@ if (PLAYING) {
     if (viewerTc) viewerTc.textContent = label;
   }, Math.max(16, 1000 / FPS));
 }
+
+/* Param editing: text commit / scrub は commitChannel へ一本化する
+   (MF-05)。commit 後は同じ channel を読む全 surface が同じ instance
+   を見る — mockup では inspector の値セルをその場で更新する。 */
+STRATA_INTERACT.bind(document, {
+  env: () => paramEnv(),
+  onCommit: () => {},
+});
 </script>
 </body>
 </html>

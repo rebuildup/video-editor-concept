@@ -1728,6 +1728,31 @@ html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-value {
   flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: none;
 }
 
+/* ---------- layoutMode(narrow/dense)— contracts.md §3 ----------
+   host が宣言する mode に応じて slot を意味的に再配置する。
+   narrow は label を専有行へ移し、affix|X|Y の 3 列で値の軸対応を
+   保つ。dense は行の縦リズムだけを詰める。どちらも label 省略・
+   値の縮小・numeric anchor の移動を行わない(MF-04)。 */
+html[data-variant="current"] .pg-rows.lm-narrow {
+  grid-template-columns: var(--prop-affix-w) minmax(0, 1fr) minmax(0, 1fr);
+}
+html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-label {
+  grid-column: 1 / -1; grid-row: 1;
+}
+html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-stopwatch {
+  grid-column: 1; grid-row: 2;
+}
+html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-value {
+  grid-column: 2 / -1; grid-row: 2;
+}
+/* vec は display:contents なので .pv-v が行 item — 同じ 2 行目へ */
+html[data-variant="current"] .pg-rows.lm-narrow .prop .p-value.pv-vec .pv-v { grid-row: 2; }
+html[data-variant="current"] .pg-rows.lm-narrow .prop .p-value.pv-vec .pv-v[data-ax="x"] { grid-column: 2; }
+html[data-variant="current"] .pg-rows.lm-narrow .prop .p-value.pv-vec .pv-v[data-ax="y"] { grid-column: 3; }
+html[data-variant="current"] .pg-rows.lm-dense { row-gap: 0; }
+html[data-variant="current"] .pg-rows.lm-dense .prop { min-height: 18px; }
+html[data-variant="current"] .pg-rows.lm-dense > .pu { margin: 0; padding: 0; }
+
 /* 編集可能な数値は静止状態でも入力面を持つ。行全体ではなく
    編集対象の文字に面を与え、hover/focus の操作面と区別する。
    choice(chevron)・color(swatch)と同じく「押せる」ことが
