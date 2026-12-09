@@ -19,3 +19,7 @@
 | FC-13 | 値同期と依存関係 | X/Y 比率同期、複数 property link、expression、parent が同じ link icon で曖昧 | 同期/参照/依存/親子の意味と方向、解除、循環/破損状態、直接編集と時間評価の例。 |
 
 これらは非網羅的な探索の起点であり、追加の可能性を禁止しない。既存 product-definition の Should/Won't（特に AI 自動生成）と矛盾する新設計は、対象範囲・意味・受入を確定する時点で正本を改訂する。v0.3.0 で未決の機能を実装済みとしない。
+
+## v0.3.0 採用構造との整合レビュー(T07, 2026-12-09)
+
+FC-01〜FC-13 の全件を再確認し、採用構造(canvas 暫定採用・dockwin 保持・データ駆動 row/prop model・`?unit=` 時間軸 parameter)が将来設計を不必要に狭めていないことを確認した。FC-06 の head 配置・FC-08 の時間座標・FC-12 の graph 意味・FC-13 の link 意味は「採用した一例」と「未決の意味モデル」を分離して記録した。詳細は `docs/verification/2026-12-09-v030-t07/FC-LEDGER.md`。全項目は Deferred / design pending のまま維持し、次期設計へは独立 Spec・ADR・Issue として昇格する。
