@@ -1,6 +1,6 @@
 # 制御体系 — semantic slots / control family / states
 
-対象は FR-03 と FR-04。ここで決めるのは、値を持つ操作と一般の操作を「意味の slot」と「操作の族」で整理し、状態を一貫して読める契約である。採用した theme・topology への反映と design-system 正本への昇格は T05 で行い、この文書はその入力とする。
+対象は FR-03 と FR-04。[Modular foundation](../modular-foundation/spec.md) の MF-01〜05/07/11 が追加契約となる。以下の具体的な slot 配置は比較元であり、値の意味・整列・可読性を保持して変更できる。ここで決めるのは、値を持つ操作と一般の操作を「意味の slot」と「操作の族」で整理し、状態を一貫して読める契約である。採用した theme・topology への反映と design-system 正本への昇格は T05 で行い、この文書はその入力とする。
 
 ## 1. 設計単位
 

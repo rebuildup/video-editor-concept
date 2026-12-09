@@ -5,6 +5,7 @@
 - Baseline: [v0.2.0](https://github.com/rebuildup/video-editor-concept/releases/tag/v0.2.0), [hero-composite.png](https://github.com/rebuildup/video-editor-concept/blob/v0.2.0/docs/media/readme/hero-composite.png)
 - Verification: [acceptance.md](acceptance.md)
 - Delivery: [plan.md](plan.md)
+- Foundation extension (required before release): [Modular foundation](../modular-foundation/spec.md)
 - Deferred concepts: [future-concepts.md](future-concepts.md)
 
 ## Problem and authority

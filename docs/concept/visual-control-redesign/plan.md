@@ -22,3 +22,7 @@ T01→T02、T02→T03/T04（同一契約の範囲で並行）、T03/T04→T05→
 ## Definition of done
 
 全 FR/SC の evidence ledger、変更後画像、検出負例、正本整合、対象範囲の検証。明確なユーザー指摘が残った状態で release を準備済みとしない。人間の細かな geometry 選択承認を増やさず、全体視覚方向の選択と release 受入に集約。最終 freeze の全画面レビューは実装 ticket の暗黙完了条件にしない。
+
+## Foundation extension
+
+[#418](https://github.com/rebuildup/video-editor-concept/issues/418) の [追加計画](../modular-foundation/plan.md) を T08 の最終 freeze 前に完了する。既存 T01〜T08 の候補証跡は比較元として保持し、旧候補を採用済みとしない。最終受入は両要求の成立を確認する。
