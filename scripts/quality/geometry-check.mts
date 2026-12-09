@@ -154,6 +154,10 @@ const applyDefect = async (pg: typeof page, defect: string) => {
 
 const check = async (url: string, stage: string, expect: Expect = {}) => {
   await page.goto(url, { waitUntil: "load" });
+  /* fixed sleep is not a readiness signal: under load a stalled
+     navigation can leave an empty document, which then fails with a
+     misleading single-rule report. Wait for the app root first. */
+  await page.waitForSelector(".app > *", { timeout: 15000 });
   await page.waitForTimeout(300);
   if (DEFECT) await applyDefect(page, DEFECT);
 
