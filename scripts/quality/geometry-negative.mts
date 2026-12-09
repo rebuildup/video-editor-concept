@@ -25,7 +25,7 @@ const ROOT = opt("root", "mockups");
 const OUT = opt("out", "");
 const VARIANT = opt("variant", "current");
 
-type Case = { defect: string; rule: string; fr: string };
+type Case = { defect: string; rule: string; fr: string; stage?: string };
 const CASES: Case[] = [
   /* FR-02: 選択の装飾枠・outline・inset ring */
   { defect: "sel-frame", rule: "selection-surface", fr: "FR-02" },
@@ -48,20 +48,26 @@ const CASES: Case[] = [
   { defect: "anchor-shift", rule: "prop-anchor", fr: "R03b" },
   /* R03b: editable 値から sunken の affordance 面が消える */
   { defect: "face-strip", rule: "value-affordance", fr: "R03b" },
+  /* R03c: 数字だけが動き unit slot は固定 — digit+unit 合算では
+     検出できないため数値 glyph の右端だけを測る anchor が必須 */
+  { defect: "unit-num-shift", rule: "prop-anchor", fr: "R03c" },
+  /* R08: Finish の 4 scope が縦積み・画面外へ押し出される配置回帰 */
+  { defect: "scope-stack", rule: "scope-layout", fr: "R08", stage: "finish" },
 ];
 
 const results = CASES.map((c) => {
+  const stage = c.stage ?? "composite";
   const r = spawnSync("bun", [
     "scripts/quality/geometry-check.mts",
-    "--variant", VARIANT, "--only", "composite",
+    "--variant", VARIANT, "--only", stage,
     "--defect", c.defect, "--port", PORT, "--root", ROOT,
   ], { encoding: "utf8" });
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-  const fired = out.includes(`[composite] ${c.rule}`);
+  const fired = out.includes(`[${stage}] ${c.rule}`);
   return {
-    defect: c.defect, expectedRule: c.rule, fr: c.fr,
+    defect: c.defect, expectedRule: c.rule, fr: c.fr, stage,
     exitCode: r.status, ruleFired: fired,
-    failLines: out.split("\n").filter((l) => l.includes("[composite]")).slice(0, 6),
+    failLines: out.split("\n").filter((l) => l.includes(`[${stage}]`)).slice(0, 6),
   };
 });
 

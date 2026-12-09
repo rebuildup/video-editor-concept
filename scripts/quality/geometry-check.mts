@@ -133,6 +133,20 @@ const applyDefect = async (pg: typeof page, defect: string) => {
     case "face-strip":
       await pg.addStyleTag({ content: ".p-value.editable,.pg-rows .prop .p-value.pv-vec.editable .pv-v,.pg-rows .pv-v{background:transparent!important}" });
       break;
+    /* R03c: the digits move while the unit slot stays fixed — the
+       digit+unit combined edge is unchanged, so only a numeric-only
+       anchor can reject this */
+    case "unit-num-shift":
+      await pg.evaluate(() => {
+        const n = document.querySelector(".pg-rows .pv-v:has(.pv-unit:not(:empty)) .pv-vn");
+        if (n instanceof HTMLElement) n.style.transform = "translateX(-9px)";
+      });
+      break;
+    /* R08: scopes stacked vertically again — one isolated plot, the
+       rest pushed below the visible area */
+    case "scope-stack":
+      await pg.addStyleTag({ content: ".scope{flex-direction:column!important}.panel-body{flex-direction:column!important}" });
+      break;
     default:
       throw new Error(`unknown defect: ${defect}`);
   }
@@ -243,16 +257,17 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         value = { x: +x0.toFixed(2), y: +y0.toFixed(2), w: +(x1 - x0).toFixed(2), h: +(y1 - y0).toFixed(2) };
       }
       const label = el.querySelector(".p-label");
-      /* R03b numeric anchors: Range rect of the actual numeric glyphs
-         (.pv-e / .pv-vn / first text node) plus the unit edge, per
-         value cell. textR is the trailing edge of the numeric text
-         cluster — the anchor that must line up across a group.
+      /* R03c numeric anchors: Range rect of the numeric glyphs alone
+         (.pv-e / .pv-vn / first text node). numR is the trailing edge
+         of the digits — the anchor that must line up across a group.
+         The unit is an independent slot and must never be folded into
+         the anchor (digit+unit used to hide an 8.6px numeric shift).
          Invisible (collapsed) rows have no box and are skipped. */
       const pvEl = el.querySelector(".p-value");
       const pvVvs = pvEl ? [...pvEl.querySelectorAll(".pv-v")] : [];
       const numScopes = pvVvs.length ? pvVvs : (pvEl ? [pvEl] : []);
       const nums = numScopes.map((sc) => {
-        if (!sc.getBoundingClientRect().width) return { ax: sc.getAttribute("data-ax") || null, textR: null };
+        if (!sc.getBoundingClientRect().width) return { ax: sc.getAttribute("data-ax") || null, numR: null, unitR: null };
         const ed = sc.querySelector(".pv-e, .pv-vn");
         let numR: number | null = null;
         if (ed) numR = rangeRight(ed);
@@ -263,11 +278,9 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         }
         const unit = sc.querySelector(".pv-unit");
         const unitR = unit ? +unit.getBoundingClientRect().right.toFixed(2) : null;
-        const edges = [numR, unitR].filter((x): x is number => x !== null);
         return {
           ax: sc.getAttribute("data-ax") || null,
           numR, unitR,
-          textR: edges.length ? Math.max(...edges) : null,
         };
       });
       /* R03b affordance: editable values must paint the sunken face
@@ -291,6 +304,10 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         value,
         affix: el.querySelector(".p-stopwatch") ? box(el.querySelector(".p-stopwatch")) : null,
         nums, editable, faceBad,
+        /* R03c: only pv-num cells carry a numeric slot. choice/text/
+           color/read rows have no numeric glyphs and must not enter
+           the anchor comparison */
+        numeric: !!pvEl && pvEl.classList.contains("pv-num"),
       };
     });
 
@@ -532,10 +549,24 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       },
       waveform: document.querySelectorAll(".layer-bar.audio svg").length,
       /* scopes must carry their own axes and units */
-      scopes: [...document.querySelectorAll(".scope")].map((el) => ({
-        caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
-        hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit, .scope-legend"),
-      })),
+      scopes: [...document.querySelectorAll(".scope")].map((el) => {
+        const r = el.getBoundingClientRect();
+        const plot = el.querySelector(".scope-plot")?.getBoundingClientRect();
+        const svg = el.querySelector(".scope-plot svg")?.getBoundingClientRect();
+        return {
+          caption: el.querySelector(".scope-cap")?.textContent?.trim() ?? null,
+          hasAxis: !!el.querySelector(".scope-axis, .scope-ire, .scope-unit, .scope-legend"),
+          /* R08: placement contract — every scope must keep a real plot
+             inside the viewport, side by side with its siblings */
+          rect: { x: +r.x.toFixed(2), y: +r.y.toFixed(2), r: +r.right.toFixed(2), b: +r.bottom.toFixed(2) },
+          plot: plot ? { x: +plot.x.toFixed(2), y: +plot.y.toFixed(2),
+            r: +plot.right.toFixed(2), b: +plot.bottom.toFixed(2),
+            w: +plot.width.toFixed(2), h: +plot.height.toFixed(2) } : null,
+          hasSvg: !!svg && svg.width > 0 && svg.height > 0,
+          inViewport: r.left >= -0.5 && r.top >= -0.5 &&
+            r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5,
+        };
+      }),
       /* every property row must have exactly three cells: label | affix |
          value(視覚順)。A row missing a cell pushes its label into the
          wrong column and the label is silently truncated. */
@@ -801,32 +832,53 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     }
   }
 
-  /* --- R03b: numeric anchors + affordance faces (§1.16 current
+  /* --- R03c: numeric anchors + affordance faces (§1.16 current
      のみ。canvas/dockwin は評価対象の旧視覚を保持し、catalog は
      部品 specimen 面なので app inspector の affordance 契約の
      対象外) ---
-     同一 semantic unit 内で、数値 text cluster(digit+unit)の
-     右端 anchor は対応 slot ごとに 1 CSS px 以内で一致する。
-     box 端の一致だけでは glyph の整列を証明できない */
+     同一 semantic unit 内で、数値 glyph そのものの右端 anchor は
+     対応 slot ごとに 1 CSS px 以内で一致する。unit は独立 slot で
+     あり anchor に畳み込まない — digit+unit の合算は数値だけが
+     動く欠陥を隠す。比較対象が不足する group/axis は PASS にせず
+     未検証として fail する */
   if (V3 && !expect.catalog) {
     const anchorGroups = new Map<string, { right: number; label: string }[]>();
+    const bucketExpected = new Map<string, number>();
+    const grpNumericRows = new Map<string, number>();
     for (const p of m.props) {
-      if (p.pairCell) continue;
+      if (p.pairCell || !p.numeric) continue;
+      grpNumericRows.set(p.grp, (grpNumericRows.get(p.grp) ?? 0) + 1);
       for (const n of p.nums ?? []) {
-        if (n.textR === null || n.textR === undefined) continue;
         const key = `${p.grp}|${n.ax ?? "scalar"}`;
+        bucketExpected.set(key, (bucketExpected.get(key) ?? 0) + 1);
+        if (n.numR === null || n.numR === undefined) continue;
         const list = anchorGroups.get(key) ?? [];
-        list.push({ right: n.textR, label: p.label ?? "?" });
+        list.push({ right: n.numR, label: p.label ?? "?" });
         anchorGroups.set(key, list);
       }
     }
-    for (const [key, rs] of anchorGroups) {
+    for (const [key, expected] of bucketExpected) {
+      const rs = anchorGroups.get(key) ?? [];
+      if (expected >= 2 && rs.length < 2)
+        fail(stage, "prop-anchor",
+          `group "${key}": only ${rs.length}/${expected} numeric anchors measurable — comparison target insufficient`);
       if (rs.length < 2) continue;
       const lo = Math.min(...rs.map((r) => r.right));
       const hi = Math.max(...rs.map((r) => r.right));
       if (hi - lo > 1)
         fail(stage, "prop-anchor",
           `group "${key}": numeric anchors spread ${(hi - lo).toFixed(1)}px across ${rs.map((r) => r.label).join(", ")}`);
+    }
+    /* 数値行が複数ある group で、どの軸 bucket も 2 件以上を
+       実測できない場合は整列を検証できていない — 未検証を
+       PASS にしない */
+    for (const [grp, count] of grpNumericRows) {
+      if (count < 2) continue;
+      const comparable = [...anchorGroups.entries()]
+        .some(([k, rs]) => k.startsWith(`${grp}|`) && rs.length >= 2);
+      if (!comparable)
+        fail(stage, "prop-anchor",
+          `group "${grp}": ${count} numeric rows but no axis bucket yielded >=2 measurable anchors`);
     }
     /* affordance: editable ⇒ sunken の値面、read-only/静的 ⇒ 面なし。
        keyed が面を消してはいけない(.p-value.keyed:not(.editable)) */
@@ -1039,13 +1091,36 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     if (m.waveform === 0) fail(stage, "waveform", "audio track has no waveform");
   }
 
-  /* --- rule: scopes state what they measure and carry their units --- */
+  /* --- rule: scopes state what they measure, carry their units, and
+     stay readable side by side (R08: the canvas-shell finish once
+     stacked the four scopes vertically — one isolated 120px plot,
+     the rest clipped or off-screen) --- */
   if (stage === "finish") {
-    if (m.scopes.length < 2) fail(stage, "scope-axes", `only ${m.scopes.length} scope shown`);
+    if (m.scopes.length !== 4)
+      fail(stage, "scope-axes", `expected 4 scopes, found ${m.scopes.length}`);
+    const plots = m.scopes.map((s) => s.plot).filter(Boolean) as
+      { x: number; y: number; r: number; b: number; w: number; h: number }[];
+    for (const [i, a] of plots.entries()) {
+      for (const b of plots.slice(i + 1)) {
+        if (a.x < b.r && a.r > b.x && a.y < b.b && a.b > b.y)
+          fail(stage, "scope-layout", "scope plots overlap each other");
+      }
+    }
     for (const sc of m.scopes) {
       if (!sc.caption) fail(stage, "scope-axes", "a scope has no caption");
       if (!sc.hasAxis) fail(stage, "scope-axes", `scope "${sc.caption}" has no axis or unit`);
+      if (!sc.plot) { fail(stage, "scope-layout", `scope "${sc.caption}" has no plot`); continue; }
+      if (!sc.hasSvg) fail(stage, "scope-layout", `scope "${sc.caption}" plot has no drawing`);
+      if (sc.plot.w < 80 || sc.plot.h < 60)
+        fail(stage, "scope-layout", `scope "${sc.caption}" plot too small (${sc.plot.w}x${sc.plot.h})`);
+      if (!sc.inViewport)
+        fail(stage, "scope-layout", `scope "${sc.caption}" is outside the viewport`);
     }
+    /* 全 scope が同一の横帯に並び、行の右端を越えないこと。
+       縦積み・横スクロール・片側への偏りを配置回帰として拒否する */
+    const tops = m.scopes.map((s) => s.rect?.y ?? 0);
+    if (tops.length === 4 && Math.max(...tops) - Math.min(...tops) > 4)
+      fail(stage, "scope-layout", `scope tops differ by ${(Math.max(...tops) - Math.min(...tops)).toFixed(1)}px — scopes are not on one row`);
   }
 
   /* --- rule: the viewer timecode is viewer chrome, not part of the artwork --- */
