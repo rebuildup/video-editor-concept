@@ -338,15 +338,30 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
           labelScroll: label ? label.scrollWidth : 0,
         };
       }),
-      /* §1.16 selection surface: 選択対象は面+輪郭で示し、
-         左端ライン(::before bar)を既定表現にしない */
+      /* v0.3.0 R02/R02a: 選択は面+明度+文字で示す。::before の端 bar も
+         inset ring も四辺の装飾枠も既定表現にしない。輪郭は
+         focus-visible のみ。hairline の行区切り(下辺のみ等)は
+         選択表現ではないので四辺揃った枠だけを fail にする */
       selSurfaces: [...document.querySelectorAll(
-        ".li.selected, .ti.selected, .tr.selected, .footage.selected, .tl-row.selected .head")]
-        .map((el) => ({
-          cls: el.className,
-          before: getComputedStyle(el, "::before").content,
-          ring: getComputedStyle(el).boxShadow,
-        })),
+        ".li.selected, .ti.selected, .tr.selected, .footage.selected, .tl-row.selected .head, .layer-bar.selected, .gc.sel")]
+        .map((el) => {
+          const cs = getComputedStyle(el);
+          const tr = (c: string) => !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
+          const px = (v: string) => parseFloat(v) || 0;
+          const painted = (s: "Top" | "Right" | "Bottom" | "Left") =>
+            px(cs[`border${s}Width` as keyof CSSStyleDeclaration] as string) > 0 &&
+            cs[`border${s}Style` as keyof CSSStyleDeclaration] !== "none" &&
+            !tr(cs[`border${s}Color` as keyof CSSStyleDeclaration] as string);
+          const sides = [
+            painted("Top"), painted("Right"), painted("Bottom"), painted("Left"),
+          ];
+          return {
+            cls: el.className,
+            before: getComputedStyle(el, "::before").content,
+            ring: cs.boxShadow,
+            frame: sides.every(Boolean),
+          };
+        }),
       /* §1.16 tabs: active は丸みのある選択面。下線 accent は使わない */
       activeTabs: [...document.querySelectorAll(".tabstrip .tab.active")]
         .map((el) => ({
@@ -379,12 +394,15 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       checker: document.querySelectorAll(".viewer .checker").length,
       /* §1.16 selection-scoped contracts: inspector・overlay・graph が
          選択 layer と同じ対象を指すことを DOM から読む */
-      ecName: document.querySelector(".right.panel .effect-head .ename")
+      /* inspector は shell ごとに wrapper が違う(workbench=.right.panel、
+         canvas/dockwin=.canvas-inspect/.dw-inspect)。EC panel 自体は
+         どの shell でも .panel.ec を持つ */
+      ecName: document.querySelector(".panel.ec .effect-head .ename")
         ?.textContent?.trim() ?? null,
       vselCount: document.querySelectorAll(".vsel").length,
       gEmpty: !!document.querySelector(".g-empty"),
       gcNa: document.querySelectorAll(".gc.na").length,
-      sectionStates: [...document.querySelectorAll(".right.panel .section")].map((s) => ({
+      sectionStates: [...document.querySelectorAll(".panel.ec .section")].map((s) => ({
         title: s.querySelector(".s-head .title")?.textContent?.trim() ?? "",
         open: !s.classList.contains("collapsed"),
       })),
@@ -533,8 +551,10 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
     for (const s of m.selSurfaces) {
       if (s.before !== "none")
         fail(stage, "selection-surface", `${s.cls}: selection still uses a ::before edge bar`);
-      if (!s.ring.includes("inset"))
-        fail(stage, "selection-surface", `${s.cls}: selection has no inset ring (${s.ring || "none"})`);
+      if (s.ring.includes("inset"))
+        fail(stage, "selection-surface", `${s.cls}: selection still uses an inset ring (${s.ring})`);
+      if (s.frame)
+        fail(stage, "selection-surface", `${s.cls}: selection still uses a four-sided frame`);
     }
     for (const t of m.activeTabs) {
       if (t.radius === "0px")
@@ -793,7 +813,9 @@ if (V3) {
     });
   };
   const base: any = await measure("");
-  for (const q of ["&tlops=0", "&tlxfer=0", "&tliod=0", "&tlops=0&tlxfer=0&tliod=0"]) {
+  /* 採用 IA(ADR-0008)では tlops 既定 on・tlxfer/tliod 既定 off。
+     toggle は実際に状態を変える向きで与え、固定 slot 契約を検査する */
+  for (const q of ["&tlops=0", "&tlxfer=1", "&tliod=1", "&tlops=0&tlxfer=1&tliod=1"]) {
     const m2: any = await measure(q);
     const tag = q.replaceAll("&", " ").trim();
     if (m2.headW !== base.headW || m2.cornerW !== base.cornerW)

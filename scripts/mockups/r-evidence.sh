@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Regenerate the T05 R-pass evidence bundle: full-viewport WebP captures,
+# element-size detail crops, and r-measurements.json.
+#
+# Usage:
+#   scripts/mockups/r-evidence.sh [output-dir]
+#
+# Defaults to docs/verification/2026-12-05-v030-t05/. Requires: playwright
+# (bun), Google Chrome (--channel chrome), cwebp, python3. Serves mockups/
+# on $PORT (default 8490) for the duration of the run.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="${1:-$ROOT/docs/verification/2026-12-05-v030-t05}"
+PORT="${PORT:-8490}"
+BASE="http://localhost:$PORT"
+TMP="$(mktemp -d)"
+SRV=""
+
+cleanup() {
+  [ -n "$SRV" ] && kill "$SRV" 2>/dev/null || true
+  rm -rf "$TMP"
+}
+trap cleanup EXIT
+
+mkdir -p "$OUT"
+python3 -m http.server "$PORT" -d "$ROOT/mockups" >/dev/null 2>&1 &
+SRV=$!
+for _ in $(seq 1 50); do
+  curl -sf "$BASE/index.html" >/dev/null 2>&1 && break
+  sleep 0.2
+done
+
+bun "$ROOT/scripts/mockups/r-evidence.mts" "$BASE" "$TMP" "$OUT" >/dev/null
+
+for png in "$TMP"/*.png; do
+  name="$(basename "$png" .png)"
+  cwebp -quiet -lossless "$png" -o "$OUT/$name.webp"
+  echo "$name.webp"
+done

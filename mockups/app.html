@@ -44,22 +44,31 @@ if (['slate', 'signal', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'
    変える次期構成案(§1.15)。variant-current の面規則を共有し、
    差分は各 variant css に閉じ込める。 */
 if (['focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(VARIANT)) document.body.classList.add('variant-current');
+/* ADR-0008 で current は canvas topology を暫定採用した。canvas.css の
+   shell-canvas は採用 topology の構造・寸法だけを持つため、current と
+   ?variant=canvas の再現面の両方へ付ける。variant-canvas(T02 評価時の
+   視覚規約)は ?variant=canvas だけに残し、current には §1.16 を優先させる。 */
+if (['current', 'canvas'].includes(VARIANT)) document.body.classList.add('shell-canvas');
 /* workbench は r21 palette を共有する。baseline.css の token と
    旧状態再現 rule を効かせるため variant-baseline も付ける。 */
 if (VARIANT === 'workbench') document.body.classList.add('variant-baseline');
 const SIGNAL_IA = new Set(['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin']);
 /* current の次期空間規則(§1.15 / Issue #349-)。variant は過去案の
    再現差分なので、DOM 構造の変更は current だけに出す。
-   CSS 側も body.variant-current で scope する。 */
+   CSS 側も body.variant-current で scope する。
+   ADR-0008 で current は canvas topology を暫定採用したため、
+   canvasStages/canvasShell の DOM を current でも使う。 */
 const CURRENT_V2 = ['current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(VARIANT);
-/* §1.16 の視覚言語・プロパティ UX は current だけに適用する。
-   focus / rails / deck は §1.15 時点の評価済み構成として再現を
-   維持するため、DOM 分岐は CURRENT_V3、CSS は html[data-variant="current"]
-   で scope する(旧 variant の再現規約を壊さない)。 */
+/* §1.16 の視覚言語・プロパティ UX は採用 surface の current だけに
+   適用する。focus / rails / deck / canvas / dockwin は評価済み案・
+   fallback topology の再現として維持するため、DOM 分岐は
+   CURRENT_V3、CSS は html[data-variant="current"] で scope する
+   (旧 variant の再現規約を壊さない)。 */
 const CURRENT_V3 = VARIANT === 'current';
-/* canvas は T02 で暫定採用された topology。theme hue とは独立に、
-   情報配置だけを current 系より先に再設計する(T04 / FR-05〜10)。 */
-const CANVAS_IA = VARIANT === 'canvas';
+/* ADR-0008 / workspace-information.md: canvas topology を暫定採用し、
+   情報配置契約(persistent/contextual/on-demand)は current・canvas・
+   dockwin fallback の 3 surface で共有する。theme hue には依存しない。 */
+const ADOPTED_IA = ['current', 'canvas', 'dockwin'].includes(VARIANT);
 /* panel-head は「タイトル + 操作」を持つ領域の頭(§5.4.1)。
    単一内容の panel は TabStrip の代わりにこちらを使う。
    panelHead / panelMenuBtn の定義は共有モジュール ui-kit.js。 */
@@ -137,18 +146,22 @@ const PCOLSET = (() => {
   const v = (Q.get('pcols') || '').split(',').map(s => s.trim()).filter(c => PCOLALL.includes(c));
   return v.length ? v : PCOLALL;
 })();
-/* canvas では選択 item の詳細 card を既定で出さず、?pinfo=1 の時だけ
+/* R04a: 列既定(全列)では type/size を行へ出さず name を優先する。
+   明示的な ?pcols= 指定がある時だけ inline cue として復帰させる */
+const PCOLS_EXPLICIT = (Q.get('pcols') || '').trim() !== '';
+/* 採用 topology では選択 item の詳細 card を既定で出さず、?pinfo=1 の時だけ
    project panel へ戻す(FR-05: 詳細は selection/Info/開示へ移す)。 */
 const PINFO = ['1', 'true'].includes(Q.get('pinfo') || '');
-const showPselect = !CANVAS_IA || PINFO;
+const showPselect = !ADOPTED_IA || PINFO;
 /* timeline の layer switches。既定 on。?tlops=0 で layer 行の操作列を隠す。 */
 const TLOPS = !['0', 'false', 'off'].includes((Q.get('tlops') || '').toLowerCase());
 /* timeline の transfer controls / in-out-duration-stretch 列。
-   旧 variant は既定 on。canvas は低頻度列なので ?tlxfer=1 / ?tliod=1 で開く。 */
-const TLXFER = CANVAS_IA
+   旧 variant は既定 on。採用 topology では低頻度列なので
+   ?tlxfer=1 / ?tliod=1 で開く(FR-10: head 常設列にしない)。 */
+const TLXFER = ADOPTED_IA
   ? ['1', 'true'].includes((Q.get('tlxfer') || '').toLowerCase())
   : !['0', 'false', 'off'].includes((Q.get('tlxfer') || '').toLowerCase());
-const TLIODS = CANVAS_IA
+const TLIODS = ADOPTED_IA
   ? ['1', 'true'].includes((Q.get('tliod') || '').toLowerCase())
   : !['0', 'false', 'off'].includes((Q.get('tliod') || '').toLowerCase());
 /* composite の timeline を展開状態で描く。既定は collapsed(13 layer 行)。
@@ -214,6 +227,13 @@ const feetLabel = (sec) => {
 const axisLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
   : TIME_UNIT === 'count' ? String(Math.round(sec * FPS)).padStart(5, '0')
   : TIME_UNIT === 'feet' ? feetLabel(sec) : tc(sec);
+/* ruler 目盛の短いラベル。timecode の全桁は transport/viewer/statusbar
+   の precision-time home が担い、目盛は位置同定だけに使う
+   (workspace-information §4)。unit が変われば精度も追従する。 */
+const rulerLabel = (sec) => TIME_UNIT === 'timecode' ? `${Math.round(sec)}s`
+  : TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
+  : TIME_UNIT === 'count' ? String(Math.round(sec * FPS))
+  : feetLabel(sec);
 const graphTimeLabel = (sec) => TIME_UNIT === 'frames' ? `${Math.round(sec * FPS)}f`
   : TIME_UNIT === 'count' ? String(Math.round(sec * FPS)).padStart(5, '0')
   : TIME_UNIT === 'feet' ? feetLabel(sec) : `${sec}s`;
@@ -508,11 +528,32 @@ const pMetaText = (it) => {
   const sep = lead && dur ? ' · ' : '';
   return `${lead ? `<span class="fmeta-txt">${lead}</span>` : ''}${sep}${dur}`;
 };
+/* R04a/R04b: 既定 rail の狭い幅で name を優先するため、duration の
+   表記だけを短くする。短縮規則は ui-kit の durTrail が正本で、
+   comp timecode の frame 欄は item の fps で秒へ換算する。
+   全文 spec/duration は pselect / Item Info が担う */
 const pRow = (it) => SIGNAL_IA.has(VARIANT)
-  ? footageMediaRow(it, {
+  ? footageMediaRow(it, ADOPTED_IA ? {
+      selected: it.name === PSEL.name,
+      attrs: ` data-pitem="${it.name}"`,
+      /* FR-06: label rail を既定にせず、分類色は小 chip の冗長 cue に留める */
+      labelMode: 'chip',
+      /* 第二行の meta 帯は既定にしない。type/size は明示的な
+         ?pcols= 指定がある時だけ inline の従属 cue として出し、
+         duration は右端の固定 slot に置く(workspace-information §3) */
+      inline: PCOLS_EXPLICIT
+        ? ['type', 'size']
+          .filter(k => PCOLSET.includes(k))
+          .map(k => it[k])
+          .filter(v => v && v !== '—')
+          .join(' · ')
+        : '',
+      trail: PCOLSET.includes('duration') && it.duration && it.duration !== '—' ? durTrail(it) : '',
+    } : {
       selected: it.name === PSEL.name,
       meta: pMetaText(it),
       attrs: ` data-pitem="${it.name}"`,
+      labelMode: 'rail',
     })
   : `<div class="footage${psel(it.name)}" data-pitem="${it.name}" style="padding-left:22px"><span class="label-bar" style="background:var(--${it.lc})"></span><span class="thumb${it.thumb ? ' art' : ''}"${it.thumb ? '' : ' style="display:flex;align-items:center;justify-content:center"'}>${it.thumb ? STRATA_THUMB_ART(it.thumb) : `<svg style="width:14px;height:14px;color:var(--ink-tertiary)"><use href="icons.svg#${it.kind === 'audio' ? 'i-audio' : 'i-layer'}"/></svg>`}</span><span class="fname">${it.name}</span>${PCOLSET.includes('type') ? `<span class="ftype">${it.type}</span>` : ''}${PCOLSET.includes('size') ? `<span class="fsize">${it.size}</span>` : ''}${PCOLSET.includes('duration') ? `<span class="fdur">${it.duration}</span>` : ''}</div>`;
 
@@ -531,7 +572,7 @@ const pMenu = SIGNAL_IA.has(VARIANT) ? `
         <button class="mitem" data-pcolt="type"><span class="check-slot">${PCOLSET.includes('type') ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Show Type</span></button>
         <button class="mitem" data-pcolt="size"><span class="check-slot">${PCOLSET.includes('size') ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Show Size</span></button>
         <button class="mitem" data-pcolt="duration"><span class="check-slot">${PCOLSET.includes('duration') ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Show Duration</span></button>
-        ${CANVAS_IA ? `<button class="mitem" data-pinfo><span class="check-slot">${PINFO ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Item Info</span></button>` : ''}
+        ${ADOPTED_IA ? `<button class="mitem" data-pinfo><span class="check-slot">${PINFO ? '<svg style="width:11px;height:11px"><use href="icons.svg#i-check"/></svg>' : ''}</span><span class="label">Item Info</span></button>` : ''}
       </span>
     </span>` : '';
 
@@ -769,7 +810,7 @@ const viewer = (authoring = true) => `
   })()}
   ${authoring ? '' : '<div class="vstate">OUTPUT PREVIEW</div>'}
   <div class="res">${CURRENT_V2 ? `1920×1080 · ${FPS} fps` : `1920×1080 · Fit · ${FPS}`}</div>
-  <div class="tc">${axisLabel(PLAYHEAD_T)}</div>
+  <div class="tc"${ADOPTED_IA ? ' contenteditable="true" tabindex="0" title="Current time — 精密な時刻の primary home"' : ''}>${axisLabel(PLAYHEAD_T)}</div>
   <button class="mag" data-vzoom title="Magnification">${VZOOM ? `${VZOOM}%` : 'Fit'}</button>
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
 </div>`;
@@ -790,8 +831,14 @@ const ecSection = (key, title, body, defOpen) => {
 /* current v2: 実体のない tab を並べる代わりに panel-head を使う。
    TabStrip は切替先が実在するときだけの部品で、1 本の内容しかない
    パネルに複数 tab を見せかけない(§5.4.1/§5.4.2)。 */
-const effectHead = CURRENT_V2 ? `
-<div class="panel-head"><span class="title">Effect Controls</span><span class="spacer"></span>
+/* EC の閉じ section 数は statusbar ではなく Effect Controls panel
+   自身が示す(workspace-information §4: selection 詳細)。0 件なら出さない */
+const ecBadge = () => {
+  const n = ecClosedCount();
+  return ADOPTED_IA && n ? `<span class="ec-state num">${n} closed</span>` : '';
+};
+const effectHead = () => CURRENT_V2 ? `
+<div class="panel-head"><span class="title">Effect Controls</span>${ecBadge()}<span class="spacer"></span>
   <button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>
 </div>` : `
 <div class="tabstrip etabs">
@@ -867,13 +914,13 @@ const inspPropParts = (p, l) => {
 const pgVec = (v, keyed, link, edit) => {
   const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
   const fields = pairs.map(([val, u], i) =>
-    `<span class="pv-v" data-ax="${i ? 'y' : 'x'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${val}</span>${u ? `<i class="pv-unit">${u}</i>` : ''}</span>`);
+    `<span class="pv-v" data-ax="${i ? 'y' : 'x'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${val}</span><i class="pv-unit">${u}</i></span>`);
   if (link && fields.length) {
     const i = fields.length - 1;
     fields[i] = fields[i].replace(/<\/span>$/, '') +
       `<span class="pv-link" title="Linked"><svg width="9" height="9"><use href="icons.svg#i-link"/></svg></span></span>`;
   }
-  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}">${fields.join('')}</span>`;
+  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}">${fields.join('')}</span>`;
 };
 
 const inspPropGrid = (p, l) => {
@@ -911,7 +958,7 @@ const EC_UNITS = {
 };
 /* 同じ文脈で同行に置く prop の組。意味の共通する値だけを対象にし、
    無関係な scalar 同士を横に並べて意味対応を曍めない */
-const EC_PAIRS = { 'Source Text': [['Font', 'Size']] };
+const EC_PAIRS = {};
 
 const ecPropsGrid = (props, l) =>
   `<div class="pg-rows">${props.map(p => inspPropGrid(p, l)).join('')}</div>`;
@@ -1060,12 +1107,13 @@ const inspSections = (l) =>
    layer に存在しない section を数えると、Audio 選択時に
    存在しない Masks/Effects の分まで表示されてしまう。 */
 const ecClosedCount = () => {
-  if (!CURRENT_V3) return EC_CLOSED.size;
+  /* V2 の EC は st/tr/mk が常設 section。SHUT 既定の閉じも数える */
+  if (!CURRENT_V3) return ['st', 'tr', 'mk'].filter(k => !ecIsOpen(k)).length;
   return ecSectionSpecs(SELECTED_LAYER).filter(s => !ecOpenState(s.key, s.defOpen)).length;
 };
 
 const effectControls = () => {
-  if (!CURRENT_V3) return `${effectHead}
+  if (!CURRENT_V3) return `${effectHead()}
 <div class="panel-body">
   <div class="effect-head">
     <span class="ename" style="color:var(--ink-secondary)">Text — Title</span>
@@ -1104,7 +1152,7 @@ const effectControls = () => {
   </div>
 </div>`;
   const l = SELECTED_LAYER;
-  return `${effectHead}
+  return `${effectHead()}
 <div class="panel-body">
   <div class="effect-head">
     <span class="ename" style="color:var(--ink-secondary)">${l.name}</span>
@@ -1120,7 +1168,7 @@ const effectControls = () => {
    waveform は IRE 目盛、vectorscope は target box を持つ。 */
 const scopesPanel = `
 ${CURRENT_V2 ? panelHead('Scopes', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Scopes</div><div class="tab">Preview</div></div>'}
-<div class="panel-body" style="display:flex;gap:var(--space-2);padding:var(--space-2)">
+<div class="panel-body" style="display:flex;flex-direction:row;gap:var(--space-2);padding:var(--space-2)">
   <div class="scope scope-v">
     <div class="scope-cap">Vectorscope <span class="scope-legend"><i>R</i>·<i>B</i></span></div>
     <div class="scope-plot square">
@@ -1394,8 +1442,9 @@ const TLENV = {
   layerMarkers: LMARKERS ? LAYER_MARKERS : [],
   graphSelIdx: (l, p) => TL_PROP_KEYS[l.name]?.[p.name] ? graphSelIdx() : null,
   playheadT: PLAYHEAD_T, currentV2: CURRENT_V2, currentV3: CURRENT_V3, signalIA: SIGNAL_IA.has(VARIANT),
-  soloActive: SOLO_ACTIVE,
-  timeEnd: TIME_END, axisLabel, iodT, compMarkers: COMP_MARKERS,
+  soloActive: SOLO_ACTIVE, adoptedIA: ADOPTED_IA,
+  tlXfer: TLXFER, tlIods: TLIODS,
+  timeEnd: TIME_END, axisLabel, rulerLabel: ADOPTED_IA ? rulerLabel : undefined, iodT, compMarkers: COMP_MARKERS,
 };
 const ROWS = tlBuildRows(LAYERS);
 
@@ -1406,9 +1455,13 @@ const tlCore = (graph = false, collapsed = false) => {
   const wideCls = CURRENT_V3
     ? (graph ? '' : ' tl-wide')
     : (graph || (!TLXFER && !TLIODS) ? '' : ' tl-wide');
+  /* 採用 IA の head は常設 ops を vis/solo/lock に圧縮した分だけ
+     狭くする。xops/iods は既定で DOM に出さない(env.tlXfer/tlIods)
+     ので、列見出しの Switches/Transform も実列に合わせる */
+  const adoptedCls = ADOPTED_IA && !graph ? ' tl-adopted' : '';
   return `
-  <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${wideCls}" style="flex:1;min-height:0">
-    <div class="tl-ruler"><div class="tl-corner">${CURRENT_V2 && !graph ? `
+  <div class="tl${TLOPS ? '' : ' tl-no-ops'}${TLXFER ? '' : ' tl-no-xfer'}${TLIODS ? '' : ' tl-no-iods'}${wideCls}${adoptedCls}" style="flex:1;min-height:0">
+    <div class="tl-ruler"><div class="tl-corner">${CURRENT_V2 && !graph && !ADOPTED_IA ? `
       <div class="tl-colhead" title="Layer switches · Transform controls">
         <span class="cg cg-ops">Switches</span><span class="cg cg-xfer">Transform</span>
       </div>` : ''}</div>
@@ -1433,11 +1486,11 @@ const tlCore = (graph = false, collapsed = false) => {
       <span class="num">${SELECTED_LAYER.name} · curve は mock 未定義</span>` : `
       <span class="num">${GRAPH_PROPS[propKey].layer} · ${GRAPH_PROPS[propKey].group} · ${GRAPH_PROPS[propKey].name}</span>
       <span class="num">${GRAPH_PROPS[propKey].pts.length} keyframes</span>`) : `
-      <button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
+      ${ADOPTED_IA ? '' : `<button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
       <button class="btn sm${TLXFER ? ' active' : ''}" data-tlxfer aria-pressed="${TLXFER}" title="Transfer controls"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
-      <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In / Out / Duration / Stretch"><svg><use href="icons.svg#i-time"/></svg>Timing</button>
+      <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In / Out / Duration / Stretch"><svg><use href="icons.svg#i-time"/></svg>Timing</button>`}
       ${SIGNAL_IA.has(VARIANT) && TLIODS ? `<span class="num iods-read" title="Selected layer timing">${(() => { const sl = LAYERS.find(l => l.cls === 'selected'); return sl ? `${lDisp(sl)} ${iodT(sl.in)}–${iodT(sl.out)} · ${iodT(sl.out - sl.in)} · ${sl.stretch ?? 100}%` : ''; })()}</span>` : ''}`}
-      ${CANVAS_IA ? '' : `<span class="num">Frame Render Time: 13ms</span>
+      ${ADOPTED_IA ? '' : `<span class="num">Frame Render Time: 13ms</span>
       <span class="num">Work Area ${axisLabel(WA_IN)}–${axisLabel(WA_OUT)}</span>
       <span class="spacer"></span>
       <span class="num">Duration ${axisLabel(TIME_END)}</span>`}
@@ -1457,6 +1510,10 @@ const tlMenu = SIGNAL_IA.has(VARIANT) ? `
         ${tMenuItem('markers', 'Comp Markers', MARKERS)}
         ${tMenuItem('lmarkers', 'Layer Markers', LMARKERS)}
         ${tMenuItem('snap', 'Snap', SNAP)}
+        ${ADOPTED_IA ? `<div class="sep"></div>
+        ${tMenuItem('tlops', 'Layer Switches', TLOPS)}
+        ${tMenuItem('tlxfer', 'Transfer Controls', TLXFER)}
+        ${tMenuItem('tliod', 'Timing Readout', TLIODS)}` : ''}
         <div class="sep"></div>
         ${tMenuItem('unit:timecode', 'Time Unit: Timecode', TIME_UNIT === 'timecode')}
         ${tMenuItem('unit:frames', 'Time Unit: Frames', TIME_UNIT === 'frames')}
@@ -1859,13 +1916,13 @@ const filmstrip = (dur, kind = 'ridge') => {
   return STRATA_FILMSTRIP(kind, n);
 };
 
-const statusPrimary = CANVAS_IA
+const statusPrimary = ADOPTED_IA
   ? `<span class="num">${axisLabel(PLAYHEAD_T)}</span>`
   : `<span class="num">${axisLabel(PLAYHEAD_T)}</span><span>${FPS} fps</span><span>1920×1080</span>${CURRENT_V2 ? `<span>Preview: ${VZOOM ? `${VZOOM}%` : 'Fit'}</span>` : '<span>Preview: Fit</span>'}<span>Quality: ${VQ === 'draft' ? 'Draft' : 'Best'}</span>`;
 const statusbar = `
 <div class="statusbar">
   ${statusPrimary}
-  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${CURRENT_V3 ? (ecClosedCount() ? `<span class="aid">EC ${ecClosedCount()} Closed</span>` : '') : (EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : '')}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : (CANVAS_IA ? '' : '<span class="aid warn">Transfer Off</span>')}${TLIODS ? '' : (CANVAS_IA ? '' : '<span class="aid warn">Timing Off</span>')}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
+  ${GUIDES ? '<span class="aid">Guides</span>' : ''}${VGRID ? '<span class="aid">Grid</span>' : ''}${VZOOM && !CURRENT_V2 ? `<span class="aid">Zoom ${VZOOM}%</span>` : ''}${VLOCK ? '<span class="aid">Viewer Lock</span>' : ''}${VCHAN ? `<span class="aid">Channel ${VCHAN.toUpperCase()}</span>` : ''}${VROI ? '<span class="aid">ROI</span>' : ''}${VSNAP ? '<span class="aid">Snapshot</span>' : ''}${VPATH ? '<span class="aid">Motion Path</span>' : ''}${AORIENT ? '<span class="aid">Auto-Orient</span>' : ''}${VTAN ? '<span class="aid">Tangents</span>' : ''}${VQ === 'draft' ? '<span class="aid">Draft</span>' : ''}${VRES !== 'full' ? `<span class="aid">${VRES === 'half' ? 'Half' : 'Quarter'} Res</span>` : ''}${VLAYOUT ? `<span class="aid">${VLAYOUT} Views</span>` : ''}${MARKERS ? '<span class="aid">Markers</span>' : ''}${LMARKERS ? '<span class="aid">Layer Markers</span>' : ''}${TIME_UNIT === 'frames' ? '<span class="aid">Frames</span>' : TIME_UNIT === 'count' ? '<span class="aid">Frame Count</span>' : TIME_UNIT === 'feet' ? '<span class="aid">Feet+Frames</span>' : ''}${TNAV ? '<span class="aid">Navigator</span>' : ''}${PITEM !== 'hero_001.mov' ? '<span class="aid">Project Item</span>' : ''}${PSORT ? `<span class="aid">Sort ${PSORT[0].toUpperCase() + PSORT.slice(1)} ${PDIR === 'desc' ? 'Desc' : 'Asc'}</span>` : ''}${CTAB !== 'Title_Sequence' ? `<span class="aid">Comp ${CTAB}</span>` : ''}${PCOLSET.length < 4 ? `<span class="aid">Cols ${PCOLSET.map(c => c[0].toUpperCase() + c.slice(1)).join('/')}</span>` : ''}${PQ ? `<span class="aid">Search ${PQ}</span>` : ''}${ADOPTED_IA ? '' : (CURRENT_V3 ? (ecClosedCount() ? `<span class="aid">EC ${ecClosedCount()} Closed</span>` : '') : (EC_CLOSED.size ? `<span class="aid">EC ${EC_CLOSED.size} Closed</span>` : ''))}${TOOL !== 'hand' ? `<span class="aid">Tool ${TOOL_NAME[TOOL]}</span>` : ''}${PLAYING ? '<span class="aid">Playing</span>' : ''}${ESLIDER ? '<span class="aid">Sliders</span>' : ''}${GINOUT ? '<span class="aid">In/Out</span>' : ''}${GFIT ? '<span class="aid">Graph Fit</span>' : ''}${GFITALL ? '<span class="aid">Fit All</span>' : ''}${GFITSEL ? '<span class="aid">Fit Selection</span>' : ''}${GREF ? '<span class="aid">Reference</span>' : ''}${GWAVE ? '<span class="aid">Waveform</span>' : ''}${GPROPS ? '<span class="aid">Properties</span>' : ''}${GZOOM ? '<span class="aid">Auto-zoom</span>' : ''}${graphInterp() === 'ease' ? '<span class="aid">Ease Ease</span>' : ''}${TLOPS ? '' : '<span class="aid warn">Switches Off</span>'}${TLXFER ? '' : (ADOPTED_IA ? '' : '<span class="aid warn">Transfer Off</span>')}${TLIODS ? '' : (ADOPTED_IA ? '' : '<span class="aid warn">Timing Off</span>')}${TOOLS ? '' : '<span class="aid warn">Tools Off</span>'}${SNAP ? '' : '<span class="aid warn">Snap Off</span>'}
   <span class="spacer"></span>
   <span class="status-dot ok"></span><span>Cache ready</span>
   <span>Selection: ${stage === 'finish' ? 'Social_Cut' : SELECTED_LAYER.name}</span>
@@ -2064,7 +2121,7 @@ function stageCanvasAnimate(){
 }
 function stageCanvasFinish(){
   return canvasShell(projectPanel, `${compTabs}${viewer(false)}`,
-    inspPanel(renderPanel), scopesPanel);
+    inspPanel(renderPanel), `<div class="panel" style="height:100%">${scopesPanel}</div>`);
 }
 function stageCanvasReview(){
   return canvasShell(projectPanel, `${compTabs}${viewer(false)}`,
@@ -2091,7 +2148,7 @@ function stageDockwinAnimate(){
 }
 function stageDockwinFinish(){
   return dockShell(projectPanel, `${compTabs}${viewer(false)}`,
-    inspPanel(renderPanel), scopesPanel);
+    inspPanel(renderPanel), `<div class="panel" style="height:100%">${scopesPanel}</div>`);
 }
 function stageDockwinReview(){
   return dockShell(projectPanel, `${compTabs}${viewer(false)}`,
@@ -2109,18 +2166,16 @@ const wbStages = {composite:stageWorkbenchComposite, animate:stageWorkbenchAnima
   finish:stageWorkbenchFinish, review:stageWorkbenchReview};
 const deckStages = {composite:stageDeckComposite, animate:stageDeckAnimate,
   finish:stageDeckFinish, review:stageDeckReview};
-/* current adopts the full-height side-rail composition evaluated as the
-   "rails" candidate: Project and Effect Controls keep their full stage
-   height so all rows/properties stay visible without scrolling, while the
-   viewer and timeline share the central column. focus/rails/deck remain
-   reachable via ?variant= for comparison; rails now renders identically
-   to current (same DOM, same adopted widths via rails.css). */
-const wbLike = ['workbench', 'rails', 'current'].includes(VARIANT);
-const stages = VARIANT === 'canvas' ? canvasStages
+/* ADR-0008: current は canvas topology を暫定採用する。workbench/rails は
+   評価済みの side-rail 構成案として ?variant= で再現を維持し、deck も
+   同様に残す。canvas は採用 topology の variant 再現、dockwin は
+   fallback topology として保持する。 */
+const wbLike = ['workbench', 'rails'].includes(VARIANT);
+const stages = ['current', 'canvas'].includes(VARIANT) ? canvasStages
   : VARIANT === 'dockwin' ? dockStages
   : wbLike ? wbStages
   : VARIANT === 'deck' ? deckStages : baseStages;
-const fallback = VARIANT === 'canvas' ? stageCanvasComposite
+const fallback = ['current', 'canvas'].includes(VARIANT) ? stageCanvasComposite
   : VARIANT === 'dockwin' ? stageDockwinComposite
   : wbLike ? stageWorkbenchComposite
   : VARIANT === 'deck' ? stageDeckComposite : stageComposite;
@@ -2145,9 +2200,9 @@ document.querySelectorAll('.tl-body').forEach(body => {
 });
 
 /* scroll 可能な panel-body は下端を fade させ、続きがあることを示す。
-   半分に切れた行が timeline の divider に接するのを「崩れ」ではなく
-   scroll 状態として読めるようにする(外部レビューで繰り返し指摘)。 */
-document.querySelectorAll('.panel-body, .tl-head, .tl-rows').forEach(body => {
+   R06a: timeline の head/rows には fade を掛けない(最終行・行内操作が
+   gradient に隠れないようにするため)。半見え行は余白で scroll 状態を示す。 */
+document.querySelectorAll('.panel-body').forEach(body => {
   const update = () => body.classList.toggle('scroll-fade',
     body.scrollHeight - body.clientHeight - body.scrollTop > 4);
   update();
@@ -2163,6 +2218,40 @@ const nav = (params) => {
   }
   location.search = u.toString();
 };
+
+/* R05a: viewer の .tc は精密時刻の primary home。表示中の単位
+   (timecode h:mm:ss:ff / frames Nf / count / feet ffff+ff)に加えて
+   m:ss と秒を解釈し、nav({t}) で playhead・statusbar・目盛・
+   inspector の評価値を同じ frame 量子化時刻へ揃える。
+   解釈できない入力は現在時刻の表記へ戻す。 */
+const parseAxisInput = (str) => {
+  const s = String(str || '').trim();
+  if (!s) return null;
+  let m;
+  if ((m = s.match(/^(\d+):(\d{1,2}):(\d{1,2}):(\d{1,2})$/)))
+    return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / FPS;
+  if (TIME_UNIT === 'frames' && (m = s.match(/^(\d+)f$/i))) return (+m[1]) / FPS;
+  if (TIME_UNIT === 'count' && (m = s.match(/^\d+$/))) return (+m[1]) / FPS;
+  if (TIME_UNIT === 'feet' && (m = s.match(/^(\d+)\+(\d{1,2})$/)))
+    return ((+m[1]) * FEET_FPF + (+m[2])) / FPS;
+  if ((m = s.match(/^(\d{1,2}):(\d{1,2})$/))) return (+m[1]) * 60 + (+m[2]);
+  if ((m = s.match(/^(\d+(?:\.\d+)?)s?$/i))) return parseFloat(m[1]);
+  return null;
+};
+const tcEl = document.querySelector('.viewer .tc[contenteditable]');
+if (tcEl) {
+  const commitTc = () => {
+    const sec = parseAxisInput(tcEl.textContent);
+    const q = sec === null ? null
+      : Math.round(Math.min(TIME_END, Math.max(TIME_START, sec)) * FPS) / FPS;
+    if (q !== null && Math.abs(q - PLAYHEAD_T) > 0.0005) { nav({ t: q.toFixed(4) }); return; }
+    tcEl.textContent = axisLabel(PLAYHEAD_T);
+  };
+  tcEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); tcEl.blur(); }
+  });
+  tcEl.addEventListener('blur', commitTc);
+}
 document.querySelector('[data-guides]')?.addEventListener('click', () =>
   nav({ guides: GUIDES ? '' : '1' }));
 document.querySelector('[data-vgrid]')?.addEventListener('click', () =>
@@ -2182,9 +2271,9 @@ document.querySelector('[data-lmarkers]')?.addEventListener('click', () =>
 document.querySelectorAll('[data-tlops]').forEach(b =>
   b.addEventListener('click', () => nav({ tlops: TLOPS ? '0' : '' })));
 document.querySelectorAll('[data-tlxfer]').forEach(b =>
-  b.addEventListener('click', () => nav({ tlxfer: CANVAS_IA ? (TLXFER ? '' : '1') : (TLXFER ? '0' : '') })));
+  b.addEventListener('click', () => nav({ tlxfer: ADOPTED_IA ? (TLXFER ? '' : '1') : (TLXFER ? '0' : '') })));
 document.querySelectorAll('[data-tliod]').forEach(b =>
-  b.addEventListener('click', () => nav({ tliod: CANVAS_IA ? (TLIODS ? '' : '1') : (TLIODS ? '0' : '') })));
+  b.addEventListener('click', () => nav({ tliod: ADOPTED_IA ? (TLIODS ? '' : '1') : (TLIODS ? '0' : '') })));
 /* solo は排他。transport のボタンは選択 layer、行内の solo はその行を
    対象にする。同じ layer をもう一度押すと解除する。 */
 const soloedName = () => (LAYERS.find(l => l.solo) || {}).name || '';
@@ -2288,6 +2377,11 @@ document.querySelectorAll('[data-tm]').forEach(b =>
   b.addEventListener('click', () => {
     const [k, v] = b.dataset.tm.split(':');
     if (k === 'unit') { nav({ unit: v === 'timecode' ? '' : v }); return; }
+    /* 採用 topology の表示切替は timeline menu に集約する(FR-07/FR-10)。
+       tlops は既定 on、tlxfer/tliod は既定 off の反転既定を持つ。 */
+    if (k === 'tlops') { nav({ tlops: TLOPS ? '0' : '' }); return; }
+    if (k === 'tlxfer') { nav({ tlxfer: TLXFER ? '' : '1' }); return; }
+    if (k === 'tliod') { nav({ tliod: TLIODS ? '' : '1' }); return; }
     const cur = { tnav: TNAV, markers: MARKERS, lmarkers: LMARKERS, snap: SNAP }[k];
     nav({ [k]: cur ? (k === 'snap' ? '0' : '') : (k === 'snap' ? '' : '1') });
   }));
