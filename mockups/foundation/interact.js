@@ -22,9 +22,21 @@ window.STRATA_INTERACT = (() => {
     const d = C.displayParam(r.ownerId, r.propId, env());
     if (!d.ok) return;
     document.querySelectorAll(`[data-param="${paramId}"]`).forEach(val => {
-      const vns = val.querySelectorAll('.pv-vn');
-      if (vns.length) {
-        vns.forEach((n, i) => { if (d.parts[i]) n.textContent = d.parts[i].text; });
+      /* link toggle state is instance state — keep the control in
+         sync without a full re-render (B03) */
+      const lk = val.querySelector('.pv-link');
+      if (lk) {
+        const ch = C.getChannel(r.ownerId, r.propId, 'x') ||
+          C.getChannel(r.ownerId, r.propId, null);
+        const on = !!(ch && ch.inst.state.linked);
+        lk.classList.toggle('on', on);
+        lk.title = on ? 'Linked — click to unlink' : 'Link axes';
+      }
+      /* B03: editable vec cells are .pv-e[data-ax] — same primitive as
+         scalar, distinguished by the axis attribute */
+      const axCells = val.querySelectorAll('.pv-e[data-ax], .pv-vn[data-ax]');
+      if (axCells.length) {
+        axCells.forEach((n, i) => { if (d.parts[i]) n.textContent = d.parts[i].text; });
         return;
       }
       const ed = val.querySelector('.pv-e');
@@ -102,7 +114,24 @@ window.STRATA_INTERACT = (() => {
        the standard cell (rows.js) plus a diagnostic. */
     let pop = null;
     const closePop = () => { pop?.remove(); pop = null; };
+    /* B03: .pv-link toggles instance link state through setLinked —
+       the same store commitChannel reads, so every projection
+       (inspector/timeline/graph) re-reads the resolved value */
+    const linkState = (ownerId, propId) => {
+      const ch = C.getChannel(ownerId, propId, 'x') || C.getChannel(ownerId, propId, null);
+      return !!(ch && ch.inst.state.linked);
+    };
     root.addEventListener('click', (e) => {
+      const lk = e.target.closest && e.target.closest('.pv-link');
+      if (lk) {
+        const val = lk.closest('[data-param]');
+        const r = val && resolveParam(val.dataset.param);
+        if (!r) return;
+        e.preventDefault(); e.stopPropagation();
+        const res = C.setLinked(r.ownerId, r.propId, !linkState(r.ownerId, r.propId));
+        if (res.ok) { refreshParam(val.dataset.param, env); onCommit && onCommit(r); }
+        return;
+      }
       const el = e.target.closest && e.target.closest('.pv-editor[data-editor]');
       if (!el) { if (pop && !pop.contains(e.target)) closePop(); return; }
       const val = el.closest('[data-param]');

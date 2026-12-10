@@ -55,6 +55,9 @@ const pvRead = (inner, attrs = '') =>
 const writeValue = (val, ...vals) => {
   const vns = val.querySelectorAll('.pv-vn');
   if (vns.length) { vns.forEach((n, i) => { if (vals[i] !== undefined) n.textContent = vals[i]; }); return; }
+  /* B03: editable vec cells are .pv-e[data-ax] — update per axis */
+  const axCells = val.querySelectorAll('.pv-e[data-ax]');
+  if (axCells.length) { axCells.forEach((n, i) => { if (vals[i] !== undefined) n.textContent = vals[i]; }); return; }
   /* .pv-e(編集面)や .pv-unit(単位)を壊さず数値部だけを更新する。
      textContent 丸ごとの置き換えは span 構造を失わせる。 */
   const ed = val.querySelector('.pv-e');

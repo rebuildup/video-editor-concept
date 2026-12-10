@@ -15,21 +15,29 @@ window.STRATA_ROWS = (() => {
      vec/range/slider/color compose it; choice/text/color/reference/
      readout are independent components ---------- */
 
-  const pvE = (txt) => `<span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">${esc(txt)}</span>`;
+  const pvE = (txt, ax) => `<span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false"${ax ? ` data-ax="${esc(ax)}"` : ''}>${esc(txt)}</span>`;
 
   function vecCells(def, ownerId, propId, inst, env) {
     const d = C.displayParam(ownerId, propId, env);
     const parts = d.ok ? d.parts : def.axes.map(() => ({ text: '—', unit: '' }));
+    const editable = !!(def.editable && !inst.state.readonly);
     const linked = !!(def.linkable && inst.state.linked);
     return parts.map((pt, i) => {
       const ax = def.axes[i].id;
-      const vn = def.editable && !inst.state.readonly
-        ? `<span class="pv-vn" contenteditable="true" tabindex="0" spellcheck="false" data-ax="${ax}">${esc(pt.text)}</span>`
+      /* B03: editable vec cells compose the same .pv-e NumberField
+         primitive as scalar — one markup, one commit/scrub path */
+      const vn = editable ? pvE(pt.text, ax)
         : `<span class="pv-vn" data-ax="${ax}">${esc(pt.text)}</span>`;
-      let cell = `<span class="pv-v" data-ax="${ax}">${vn}<i class="pv-unit">${esc(pt.unit)}</i></span>`;
-      if (linked && i === parts.length - 1)
-        cell = cell.replace(/<\/span>$/, `<span class="pv-link" title="Linked"><svg width="9" height="9"><use href="icons.svg#i-link"/></svg></span></span>`);
-      return cell;
+      /* B03: the link toggle is a real button inside the LAST axis
+         cell, before the number field. It never sits at the value
+         tail and never moves the numeric anchor (the unit slot stays
+         rightmost). linkable defs always render the slot so
+         on/off/disabled share one placement contract. */
+      const link = def.linkable && i === parts.length - 1
+        ? `<button type="button" class="pv-link${linked ? ' on' : ''}" data-link`
+          + `${editable ? '' : ' disabled'} title="${linked ? 'Linked — click to unlink' : 'Link axes'}">${icon('i-link', 9)}</button>`
+        : '';
+      return `<span class="pv-v" data-ax="${ax}">${link}${vn}<i class="pv-unit">${esc(pt.unit)}</i></span>`;
     }).join('');
   }
 
@@ -68,20 +76,35 @@ window.STRATA_ROWS = (() => {
         const body = editable ? pvE(text) : esc(text);
         return `<span class="p-value pv-num${keyed ? ' keyed' : ''}${editable ? ' editable' : ''}"${attrs}>${slider}${body}<span class="pv-unit">${esc(unit)}</span></span>`;
       }
-      case 'choice':
-        return `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${esc(C.displayParam(ownerId, propId, env).text)}</span>${icon('i-chev-d', 9)}</span>`;
+      case 'choice': {
+        const text = esc(C.displayParam(ownerId, propId, env).text);
+        /* B03: non-editable defs render the read-only form — the
+           chevron/editable affordance is not unconditional */
+        if (!editable)
+          return `<span class="p-value pv-read"${attrs}><span>${text}</span></span>`;
+        return `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${text}</span>${icon('i-chev-d', 9)}</span>`;
+      }
       case 'text': {
         const t = C.displayParam(ownerId, propId, env).text;
         return `<span class="p-value pv-text${keyed ? ' keyed' : ''}${editable ? ' editable' : ''}"${attrs}>${editable ? pvE(t) : esc(t)}</span>`;
       }
       case 'color': {
         const t = C.displayParam(ownerId, propId, env).text;
-        return `<span class="p-value pv-color editable"${attrs}><span class="pv-swatch" style="background:${esc(t)}"></span><span class="pv-hex">${esc(t)}</span><svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span>`;
+        const sw = `<span class="pv-swatch" style="background:${esc(t)}"></span><span class="pv-hex">${esc(t)}</span>`;
+        /* B03: non-editable color keeps the swatch as display but
+           drops the editable face and the eyedropper affordance */
+        if (!editable)
+          return `<span class="p-value pv-color"${attrs}>${sw}</span>`;
+        return `<span class="p-value pv-color editable${keyed ? ' keyed' : ''}"${attrs}>${sw}<svg class="eyedrop" title="Eyedropper"><use href="icons.svg#i-drop"/></svg></span>`;
       }
       case 'boolean':
         return `<span class="p-value pv-read"${attrs}><span>${C.displayParam(ownerId, propId, env).text ? 'On' : 'Off'}</span></span>`;
-      case 'reference':
-        return `<span class="p-value pv-choice editable"${attrs}><span>${esc(C.displayParam(ownerId, propId, env).text)}</span>${icon('i-chev-d', 9)}</span>`;
+      case 'reference': {
+        const text = esc(C.displayParam(ownerId, propId, env).text);
+        if (!editable)
+          return `<span class="p-value pv-read"${attrs}><span>${text}</span></span>`;
+        return `<span class="p-value pv-choice editable${keyed ? ' keyed' : ''}"${attrs}><span>${text}</span>${icon('i-chev-d', 9)}</span>`;
+      }
       default:
         /* readout and unknown-but-registered types render read-only;
            unregistered types never reach here (registry rejects them) */

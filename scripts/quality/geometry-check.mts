@@ -139,7 +139,7 @@ const applyDefect = async (pg: typeof page, defect: string) => {
        anchor can reject this */
     case "unit-num-shift":
       await pg.evaluate(() => {
-        const n = document.querySelector(".pg-rows .pv-v:has(.pv-unit:not(:empty)) .pv-vn");
+        const n = document.querySelector(".pg-rows .pv-v:has(.pv-unit:not(:empty)) .pv-vn, .pg-rows .pv-v:has(.pv-unit:not(:empty)) .pv-e");
         if (n instanceof HTMLElement) n.style.transform = "translateX(-9px)";
       });
       break;
@@ -152,7 +152,7 @@ const applyDefect = async (pg: typeof page, defect: string) => {
        the tail must not ellipsis. prop-anchor measures the Range
        extent, which does not move, so only value-clip can reject */
     case "val-clip":
-      await pg.addStyleTag({ content: ".pg-rows .pv-v .pv-vn{width:7px!important}" });
+      await pg.addStyleTag({ content: ".pg-rows .pv-v .pv-vn, .pg-rows .pv-v .pv-e{width:7px!important}" });
       break;
     default:
       throw new Error(`unknown defect: ${defect}`);
@@ -326,18 +326,20 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
        keyframe 状態に依らず affix 列も揃う。配置が意味から決まり
        keyframe add/remove で動かないことの DOM 証拠 */
     const axisCols = gridIdx.map((g, i) => {
-      const xs: number[] = [], ys: number[] = [], affixX: number[] = [];
+      const xs: number[] = [], ys: number[] = [], zs: number[] = [], affixX: number[] = [];
       g.querySelectorAll(".prop:not(.ppair) .pv-v").forEach((v) => {
         const r = v.getBoundingClientRect();
         if (!r.width) return; /* 折りたたみ section の非表示行は列を持たない */
         const x = +r.x.toFixed(2);
-        (v.getAttribute("data-ax") === "x" ? xs : ys).push(x);
+        const ax = v.getAttribute("data-ax");
+        /* B03: vector3 の Z は X/Y と別 bucket で同じ単一列契約を持つ */
+        (ax === "x" ? xs : ax === "z" ? zs : ys).push(x);
       });
       g.querySelectorAll(".prop:not(.ppair) > .p-stopwatch").forEach((s) => {
         const r = s.getBoundingClientRect();
         if (r.width) affixX.push(+r.x.toFixed(2));
       });
-      return { idx: i, xs, ys, affixX };
+      return { idx: i, xs, ys, zs, affixX };
     });
 
     const strips = [...document.querySelectorAll(".tabstrip")].map((strip) => ({
@@ -1082,6 +1084,11 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
         const xc = distinct(g.xs), ycc = distinct(g.ys);
         if (xc.length === 1 && ycc.length === 1 && xc[0] >= ycc[0])
           fail(stage, "prop-axis", `grid ${g.idx}: X column (${xc[0]}) is not left of Y column (${ycc[0]})`);
+      }
+      if (g.zs?.length) {
+        const zc = distinct(g.zs);
+        if (zc.length > 1)
+          fail(stage, "prop-axis", `grid ${g.idx}: Z fields occupy ${zc.length} columns (${zc.join(", ")})`);
       }
       if (g.affixX.length) {
         const ac = distinct(g.affixX);
