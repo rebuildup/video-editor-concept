@@ -13,6 +13,7 @@ v0.2.0 の公開面を土台に、全画面の視覚・制御・情報配置を�
 - **Finish scopes** — 4 scope を同一横帯に配置(R08)。canvas/dockwin 両 shell で検証
 - **検出契約** — `scripts/quality/geometry-check.mts` に selection-surface / class-rail / project-duration / project-name-fit / prop-anchor / value-affordance / value-clip / scope-layout / ruler-label / tl-scroll-fade 等を追加。負例 fixture は 15 件、全て期待 rule ID で reject
 - **公開面** — README 掲載画像を現行モックアップから再生成、v0.3.0 の release notes / release-candidate 記録を整備
+- **標準基盤の実利用側移行(#432 B01〜B06)** — ParamDef/instance/channel の native 型契約を正本化し、strict schema + 単一 commit parser・統一 NumberField(`.pv-e`)+ link slot・実寸 anchor/clip 契約を実装。built-in module を `mockups/features/` の独立ファイルへ移し add-only challenge(module+fixture のみ)で全投影を実証。current 全 stage と catalog を panel descriptor/shell/spec の `compose()` 経路へ移行し、viewer zoom を instance-local 化。証跡は `docs/verification/2026-12-10-v030-b0{3,4,5,6}/` を参照
 
 ## 公開物
 
@@ -51,4 +52,4 @@ bun scripts/quality/geometry-negative.mts   # 15 負例が期待 rule ID で rej
 
 ## バージョン対応
 
-この候補は release line `release-0-3-0` の merge commit `b4fa295` を指す。公開契約の正本は `docs/adr/ADR-0008.md`、品質契約は `docs/concept/design-system.md` §5.8 系および `docs/concept/visual-control-redesign/acceptance.md`、検証記録は `docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md` を参照。`main` への統合と GitHub Release/tag の発行は所有者の明示承認まで行わない。
+この候補は release line `release-0-3-0` の B06(#438)merge commit を指す(直前の統合 head は `7c3ca41` = B05 merge)。公開契約の正本は `docs/adr/ADR-0008.md`、品質契約は `docs/concept/design-system.md` §5.8 系および `docs/concept/visual-control-redesign/acceptance.md`、検証記録は `docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md` を参照。`main` への統合と GitHub Release/tag の発行は所有者の明示承認まで行わない。
