@@ -64,6 +64,7 @@ window.STRATA_MODEL = (() => {
         }
         out.push({
           id: `${prefix}${pg.id}`, name: pg.label || pg.name || pg.id,
+          open: !!pg.open,
           props: (pg.props || []).map(p => ({ ...p })), layout: pg.layout,
           _ownerId: fxOwnerId, _module: moduleId, _defOpen: true,
         });

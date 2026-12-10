@@ -27,13 +27,36 @@ window.STRATA_MODULES = (() => {
       errors.push(`${def.id || '?'}: capabilities must be a non-empty array`);
     else for (const c of def.capabilities)
       if (!KNOWN_CAPABILITIES.has(c)) errors.push(`${def.id}: unknown capability "${c}"`);
-    if (def.params !== undefined && !Array.isArray(def.params))
-      errors.push(`${def.id}: params must be an array of group defs`);
+    if (def.params !== undefined) {
+      if (!Array.isArray(def.params)) {
+        errors.push(`${def.id || '?'}: params must be an array of group defs`);
+      } else {
+        /* B04: structural validation up front — a malformed params
+           block rejects the whole module, never a partial register */
+        def.params.forEach((g, gi) => {
+          const gid = `${def.id || '?'}.params[${gi}]`;
+          if (!g || typeof g !== 'object') { errors.push(`${gid}: not a group def`); return; }
+          if (typeof g.id !== 'string' || !g.id) errors.push(`${gid}: missing group id`);
+          if (!Array.isArray(g.props)) { errors.push(`${gid}: props must be an array`); return; }
+          g.props.forEach((p, pi) => {
+            if (!p || typeof p.id !== 'string' || !p.id)
+              errors.push(`${gid}.${g.id || gi}: props[${pi}] missing stable id`);
+            else if (!p.def || typeof p.def !== 'object')
+              errors.push(`${gid}.${g.id || gi}.${p.id}: missing def object`);
+          });
+        });
+      }
+    }
     if (def.editors !== undefined) {
-      if (typeof def.editors !== 'object' || def.editors === null)
-        errors.push(`${def.id}: editors must be a record of factories`);
-      else for (const [eid, f] of Object.entries(def.editors))
+      if (typeof def.editors !== 'object' || def.editors === null) {
+        errors.push(`${def.id || '?'}: editors must be a record of factories`);
+      } else for (const [eid, f] of Object.entries(def.editors)) {
         if (typeof f !== 'function') errors.push(`${def.id}: editor "${eid}" is not a factory`);
+        /* B04: an editor id collision rejects the whole module —
+           no partial registration of the remaining editors */
+        else if (editors.has(eid))
+          errors.push(`${def.id}: editor "${eid}" already registered by ${editors.get(eid).moduleId}`);
+      }
     }
     if (def.render && def.render.fallback !== undefined && def.render.fallback !== 'readout')
       errors.push(`${def.id}: unsupported fallback "${def.render.fallback}"`);

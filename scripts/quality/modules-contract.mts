@@ -14,6 +14,7 @@
  * foundation-contract.mts).
  */
 import { chromium } from "playwright";
+import { existsSync, readFileSync } from "fs";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -83,6 +84,143 @@ const fxUI = await page.evaluate(() => ({
   length: !!document.querySelector('[data-param="footage-hero-001-fx-dir-blur.fx-directional-blur.length"]'),
 }));
 check("MF-06.effect-ui", fxUI.section && fxUI.angle && fxUI.length, JSON.stringify(fxUI));
+
+/* ---------- B04: independent module files + add-only challenge ----
+   Feature definitions live in mockups/features/*.js; the host only
+   loads them. effect.wave-wrap is the challenge module — not loaded
+   by app.html; this test injects it and verifies every projection. */
+for (const f of ["builtins.js", "layer.camera.js",
+                 "effect.directional-blur.js", "effect.wave-wrap.js"])
+  check(`B04.file-${f}`, existsSync(`mockups/features/${f}`));
+{
+  const appSrc = readFileSync("mockups/app.html", "utf8");
+  check("B04.host-no-defs",
+    !appSrc.includes("STRATA_MODULES.register") &&
+    appSrc.includes('src="features/builtins.js"') &&
+    appSrc.includes('src="features/layer.camera.js"') &&
+    appSrc.includes('src="features/effect.directional-blur.js"') &&
+    !appSrc.includes("features/effect.wave-wrap"),
+    "app.html must reference module ids only, never definitions");
+}
+
+/* registry hardening: malformed params / duplicate editor reject the
+   WHOLE module — no partial registration, others untouched */
+const b04reg = await page.evaluate(() => {
+  const M = STRATA_MODULES;
+  const before = M.list().length;
+  const badParams = M.register({ id: "x.badparams", kind: "effect",
+    capabilities: ["inspector"], params: [{ id: "g" }] });
+  const badProp = M.register({ id: "x.badprop", kind: "effect",
+    capabilities: ["inspector"],
+    params: [{ id: "g", props: [{ name: "NoId" }] }] });
+  const dupeEditor = M.register({ id: "x.dupeed", kind: "effect",
+    capabilities: ["inspector"],
+    editors: { "angle-dial": () => null, "fresh-editor": () => null } });
+  return {
+    badParams, badProp, dupeEditor,
+    badParamsGone: !M.get("x.badparams"), badPropGone: !M.get("x.badprop"),
+    dupeGone: !M.get("x.dupeed"),
+    freshEditor: M.editorInfo("fresh-editor") === null,
+    camAlive: !!M.get("layer.camera"), blurAlive: !!M.get("effect.directional-blur"),
+    countSame: M.list().length === before,
+  };
+});
+check("B04.no-partial-register",
+  b04reg.badParams === false && b04reg.badProp === false &&
+  b04reg.dupeEditor === false && b04reg.badParamsGone &&
+  b04reg.badPropGone && b04reg.dupeGone && b04reg.freshEditor &&
+  b04reg.camAlive && b04reg.blurAlive && b04reg.countSame,
+  JSON.stringify(b04reg));
+
+/* challenge: inject the module file, add fixture, verify projections */
+await page.addScriptTag({ url: `${BASE}/features/effect.wave-wrap.js` });
+const b04 = await page.evaluate(() => {
+  const M = STRATA_MODULES, C = STRATA_CHANNELS;
+  const mod = M.get("effect.wave-wrap");
+  const layer = { id: "chal-footage", kind: "v", icon: "i-frame",
+    name: "Challenge — Wave", in: 0, out: 4,
+    groups: [{ name: "Transform", id: "transform", open: true, props: [
+      { name: "Position", id: "position",
+        def: { type: "vector2", unit: null, default: [100, 100], editable: 1 } }]}],
+    fx: [{ id: "wave-wrap", module: "effect.wave-wrap", enabled: 1 }] };
+  const build = STRATA_MODEL.build([layer], { curves: {
+    "chal-footage-fx-wave-wrap.amplitude":
+      { pts: [{ t: 0.5, v: 8 }, { t: 2.0, v: 24 }], def: "linear", unit: "px" } } });
+  const ownerId = "chal-footage-fx-wave-wrap";
+  const entry = C._groups.get(`${ownerId}.fx-wave-wrap`);
+  const html = entry ? STRATA_ROWS.renderGroup(ownerId, entry, {}) : "";
+  /* mount into the document — app.html's single document-level
+     STRATA_INTERACT binding drives the commit (no second bind) */
+  const host = document.createElement("div");
+  host.innerHTML = html;
+  document.body.appendChild(host);
+  const ampCell = host.querySelector(
+    '[data-param="chal-footage-fx-wave-wrap.fx-wave-wrap.amplitude"] .pv-e');
+  if (ampCell) {
+    ampCell.textContent = "33";
+    ampCell.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  }
+  /* timeline projection: group + prop rows carry the same ids */
+  const tlRows = tlBuildRows([layer]);
+  const tlGroup = tlRows.filter(r => r.g && r.g.id === "fx-wave-wrap").length;
+  const tlProp = tlRows.filter(r => r.type === "prop" && r.p.id === "amplitude").length;
+  /* graph projection: the channel owns the supplied curve */
+  const graphChan = C.animatedChannels().find(c =>
+    c.ownerId === ownerId && c.propId === "amplitude");
+  const defIds = [...C._defs.keys()].filter(k => k.startsWith(`${ownerId}.`));
+  const committed = C.getChannel(ownerId, "amplitude", null)?.inst.value;
+  /* animated channel: the cell shows the curve-evaluated display value,
+     the instance holds the committed scalar — assert both contracts */
+  const disp = C.displayParam(ownerId, "amplitude", {}).parts?.[0]?.text;
+  host.remove();
+  return { modKind: mod?.kind, caps: mod?.capabilities ?? [],
+    buildErr: build.errors.length, htmlLen: html.length,
+    hasAmp: html.includes("fx-wave-wrap.amplitude"),
+    tlGroup, tlProp, graph: !!graphChan, defIds,
+    committed, cellText: ampCell?.textContent, disp };
+});
+check("B04.challenge-register",
+  b04.modKind === "effect" &&
+  ["inspector", "timeline", "graph", "catalog"].every(c => b04.caps.includes(c)),
+  JSON.stringify({ kind: b04.modKind, caps: b04.caps }));
+check("B04.challenge-build",
+  b04.buildErr === 0 && b04.hasAmp && b04.defIds.length === 3,
+  `errs=${b04.buildErr} defs=${b04.defIds.length}`);
+check("B04.challenge-inspector-op",
+  b04.committed === 33 && typeof b04.cellText === "string" && b04.cellText.length > 0,
+  `committed=${b04.committed} cell=${b04.cellText} disp=${b04.disp}`);
+check("B04.challenge-timeline", b04.tlGroup === 1 && b04.tlProp === 1,
+  `group=${b04.tlGroup} prop=${b04.tlProp}`);
+check("B04.challenge-graph", b04.graph === true);
+check("B04.challenge-ids",
+  b04.defIds.every(i => i.startsWith("chal-footage-fx-wave-wrap.fx-wave-wrap.")));
+
+/* catalog projection: same module file + fixture on system.html,
+   rendered through the catalog's STRATA_ROWS path */
+await page.goto(`${BASE}/system.html`, { waitUntil: "domcontentloaded" });
+await page.waitForSelector(".app > *", { timeout: 60000 });
+await page.addScriptTag({ url: `${BASE}/foundation/modules.js` });
+await page.addScriptTag({ url: `${BASE}/features/effect.wave-wrap.js` });
+const b04cat = await page.evaluate(() => {
+  const layer = { id: "chal-footage", kind: "v", icon: "i-frame",
+    name: "Challenge — Wave", in: 0, out: 4,
+    groups: [], fx: [{ id: "wave-wrap", module: "effect.wave-wrap", enabled: 1 }] };
+  STRATA_MODEL.build([layer], {});
+  const ownerId = "chal-footage-fx-wave-wrap";
+  const entry = STRATA_CHANNELS._groups.get(`${ownerId}.fx-wave-wrap`);
+  const host = document.createElement("div");
+  host.innerHTML = entry
+    ? STRATA_ROWS.renderGroup(ownerId, entry, {}) : "";
+  document.body.appendChild(host);
+  const ids = [...host.querySelectorAll("[data-param]")].map(e => e.dataset.param);
+  host.remove();
+  return { registered: !!STRATA_MODULES.get("effect.wave-wrap"), ids };
+});
+check("B04.catalog-render",
+  b04cat.registered && b04cat.ids.length === 3 &&
+  b04cat.ids.every(i => i.startsWith("chal-footage-fx-wave-wrap.fx-wave-wrap.")),
+  JSON.stringify(b04cat.ids));
+await open("?layer=" + "Footage — hero_001");
 
 /* ---------- MF-07: special editor extension ---------- */
 const mf07a = await page.evaluate(() => {
