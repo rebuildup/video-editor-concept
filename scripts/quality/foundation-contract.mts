@@ -85,8 +85,8 @@ const mf02 = await page.evaluate(() => {
       title: C.evaluateChannel("text-title", "scale", "x", { t }).value,
       solid: C.evaluateChannel("solid-warm-grade", "scale", "x", { t }).value,
     },
-    /* propValueAt / evaluateChannel / inspector DOM must agree */
-        propValueAtScale: propValueAt("scale", t),
+    /* chanAt / evaluateChannel / inspector DOM must agree */
+        chanAtScale: chanAt("text-title", "scale", "x", t),
     channelScale: C.evaluateChannel("text-title", "scale", "x",
       { t, graphTarget: graphChannelTarget, selIdx: graphSelIdx(), interp: graphInterp() }).value,
     domScale: [...document.querySelectorAll(
@@ -105,10 +105,10 @@ check("MF-02.curve-vs-static",
   mf02.animatedVsStatic.title !== mf02.animatedVsStatic.solid,
   JSON.stringify(mf02.animatedVsStatic));
 check("MF-02.single-eval",
-  Math.abs(mf02.propValueAtScale - mf02.channelScale) < 0.001 &&
+  Math.abs(mf02.chanAtScale - mf02.channelScale) < 0.001 &&
   mf02.domScale.split(",").every(s =>
     Math.abs(parseFloat(s) - Math.round(mf02.channelScale)) <= 1),
-  `pvAt=${mf02.propValueAtScale} ch=${mf02.channelScale} dom=${mf02.domScale}`);
+  `chanAt=${mf02.chanAtScale} ch=${mf02.channelScale} dom=${mf02.domScale}`);
 check("MF-02.same-name-distinct-id",
   mf02.sizeIds[0]?.[0] !== mf02.sizeIds[1]?.[0] &&
   mf02.sizeIds.every(a => a.length === 1), JSON.stringify(mf02.sizeIds));

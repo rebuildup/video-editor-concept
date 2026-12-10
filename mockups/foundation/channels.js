@@ -113,6 +113,29 @@ window.STRATA_CHANNELS = (() => {
     return inst.curves?.[axis ?? ''] ?? inst.curves?.[''] ?? null;
   }
 
+  /* The curve owned by one channel (not link-resolved) — graph editor
+     reads keyframe points from here. */
+  function curveOf(ownerId, propId, axis = null) {
+    const ch = getChannel(ownerId, propId, axis);
+    return ch ? (ch.inst.curves?.[ch.axis ?? ''] ?? null) : null;
+  }
+
+  /* Channels that own an animated curve — the graph editor's target
+     list (MF-02). Only channels whose own instance carries the curve
+     appear; link-resolved reads (e.g. scale.y → scale.x) are excluded
+     so each curve is listed once, under its owning axis. */
+  function animatedChannels() {
+    const out = [];
+    for (const ch of channels.values()) {
+      const own = ch.inst.curves?.[ch.axis ?? ''];
+      if (own && own.pts && own.pts.length)
+        out.push({ ownerId: ch.inst.ownerId, propId: ch.inst.propId,
+                   axis: ch.axis, inst: ch.inst,
+                   def: defs.get(ch.inst.defId), curve: own });
+    }
+    return out;
+  }
+
   /* Resolve link: a linked axis reads its target channel (MF-05).
      Returns the source {inst, axis, curve} after following links. */
   function resolveSource(ownerId, propId, axis, depth = 0) {
@@ -251,6 +274,6 @@ window.STRATA_CHANNELS = (() => {
 
   return { monotoneTangents, splineAt, evaluateCurve, registerDef, registerInstance,
     registerGroup, groupParams, getChannel, evaluateChannel, displayParam,
-    commitChannel, resolveSource, fmtNum,
+    commitChannel, resolveSource, fmtNum, curveOf, animatedChannels,
     _defs: defs, _channels: channels, _groups: groups, _errors: errors };
 })();
