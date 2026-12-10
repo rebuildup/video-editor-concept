@@ -74,7 +74,10 @@ window.STRATA_PARAMS = (() => {
   }
 
   /* MF-01 validation: type/default/unit/constraint/choice consistency,
-     duplicate ids, unknown types are rejected — never silently readout. */
+     duplicate ids, unknown types are rejected — never silently readout.
+     Strict per-type default checks: a NaN or wrongly-shaped default
+     fails here, not at first evaluation (B02). */
+  const isFiniteNum = (v) => typeof v === 'number' && Number.isFinite(v);
   function validateParamDef(def, seen = new Set()) {
     const errors = [];
     if (!def || typeof def !== 'object') return ['param def is not an object'];
@@ -90,23 +93,77 @@ window.STRATA_PARAMS = (() => {
     if (isVec(def.type) && (!def.axes || def.axes.length !== AXIS_ID[def.type].length))
       errors.push(`${def.id}: ${def.type} requires ${AXIS_ID[def.type].length} axes`);
     if (NUMERIC.has(def.type)) {
-      if (def.range && !(def.range.min < def.range.max))
+      if (def.range && !(isFiniteNum(def.range.min) && isFiniteNum(def.range.max) &&
+          def.range.min < def.range.max))
         errors.push(`${def.id}: invalid range`);
       if (def.default !== null && def.default !== undefined && def.range &&
+          isFiniteNum(def.default) &&
           (def.default < def.range.min || def.default > def.range.max))
         errors.push(`${def.id}: default outside range`);
+      if (def.type === 'integer' && def.default !== undefined &&
+          def.default !== null && !Number.isInteger(def.default))
+        errors.push(`${def.id}: integer default must be an integer`);
     }
+    if (def.precision !== undefined &&
+        (!Number.isInteger(def.precision) || def.precision < 0))
+      errors.push(`${def.id}: precision must be a non-negative integer`);
+    /* default must exist and match the declared type — no NaN
+       comparisons, no shape mismatches */
+    if (def.default === undefined)
+      errors.push(`${def.id}: missing default`);
+    else if (NUMERIC.has(def.type) && !isFiniteNum(def.default))
+      errors.push(`${def.id}: ${def.type} default must be a finite number`);
+    else if (isVec(def.type) &&
+        (!Array.isArray(def.default) ||
+         def.default.length !== (def.axes?.length ?? AXIS_ID[def.type].length) ||
+         !def.default.every(isFiniteNum)))
+      errors.push(`${def.id}: ${def.type} default must be ${AXIS_ID[def.type].length} finite numbers`);
+    else if (def.type === 'boolean' && typeof def.default !== 'boolean')
+      errors.push(`${def.id}: boolean default must be true/false`);
+    else if (def.type === 'color' &&
+        (typeof def.default !== 'string' || !/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(def.default)))
+      errors.push(`${def.id}: color default must be a #hex string`);
+    else if ((def.type === 'text' || def.type === 'choice' ||
+              def.type === 'reference' || def.type === 'readout') &&
+             typeof def.default !== 'string')
+      errors.push(`${def.id}: ${def.type} default must be a string`);
+    if (def.type === 'choice' && Array.isArray(def.choices) && def.choices.length &&
+        typeof def.default === 'string' &&
+        !def.choices.some(c => c.id === def.default || c.label === def.default))
+      errors.push(`${def.id}: default "${def.default}" is not a declared choice`);
     return errors;
   }
 
-  /* Input commit parse: raw text → structured value. Returns
-     {ok:true,value} or {ok:false,error}. Reject policy: out-of-range is
-     clamped to range; unparseable is rejected (never silent clamp of text). */
+  /* ---- input commit parsing (B02) ----
+     One strict number+unit tokenizer shared by scalar and vector
+     commits. Malformed numerics (NaN/Infinity/12abc3/1.2.3), unknown
+     units and wrong component counts are rejected — never repaired
+     by stripping characters. Range clamp and integer rounding are the
+     only value policies, applied after a successful parse. */
+  const NUM_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+  function parseNumberUnit(text) {
+    const m = String(text).trim().match(
+      /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(\S*)$/);
+    if (!m || !NUM_RE.test(m[1]))
+      return { ok: false, error: `not a number "${String(text).trim()}"` };
+    return { ok: true, value: parseFloat(m[1]), unit: m[2] || '' };
+  }
+  /* unit policy: an input unit must be absent or exactly the def/axis
+     unit — users cannot overwrite the declared unit (B02). */
+  function checkUnit(input, expected) {
+    if (input && (expected ?? '').trim() && input !== (expected ?? '').trim())
+      return { ok: false, error: `unit "${input}" does not match "${(expected ?? '').trim()}"` };
+    if (input && !(expected ?? '').trim())
+      return { ok: false, error: `unit "${input}" not allowed` };
+    return { ok: true };
+  }
+
   function parseScalar(def, text) {
-    const n = parseFloat(String(text).replace(/[^0-9eE+\-.]/g, ''));
-    if (!Number.isFinite(n)) return { ok: false, error: 'not a number' };
-    let v = n;
-    if (def.type === 'percent' || def.unit === '%') v = v; // value already in %
+    const p = parseNumberUnit(text);
+    if (!p.ok) return p;
+    const u = checkUnit(p.unit, def.unit);
+    if (!u.ok) return u;
+    let v = p.value;
     if (def.range) v = Math.min(def.range.max, Math.max(def.range.min, v));
     return { ok: true, value: v };
   }
@@ -123,16 +180,26 @@ window.STRATA_PARAMS = (() => {
       const parts = t.split(',').map(s => s.trim());
       if (parts.length !== def.axes.length) return { ok: false, error: `expected ${def.axes.length} components` };
       const vals = [];
-      for (const p of parts) {
-        const m = p.match(/^(-?[\d.]+)\s*(.*)$/);
-        if (!m) return { ok: false, error: `bad component "${p}"` };
-        let v = parseFloat(m[1]);
+      for (let i = 0; i < parts.length; i++) {
+        const p = parseNumberUnit(parts[i]);
+        if (!p.ok) return p;
+        const u = checkUnit(p.unit, def.axes[i].unit);
+        if (!u.ok) return u;
+        let v = p.value;
         if (def.range) v = Math.min(def.range.max, Math.max(def.range.min, v));
-        vals.push({ value: v, unit: m[2] || def.axes[vals.length]?.unit || '' });
+        vals.push({ value: v, unit: def.axes[i].unit || '' });
       }
       return { ok: true, value: vals };
     }
-    /* text/choice/color/reference/readout/boolean: identity for the mock;
+    if (def.type === 'boolean') {
+      if (t === 'true' || t === 'on' || t === '1') return { ok: true, value: true };
+      if (t === 'false' || t === 'off' || t === '0') return { ok: true, value: false };
+      return { ok: false, error: `not a boolean "${t}"` };
+    }
+    if (def.type === 'color' &&
+        !/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(t))
+      return { ok: false, error: `not a color "${t}"` };
+    /* text/reference/readout/choice: identity for the mock;
        choice validity is checked against def.choices when present. */
     if (def.type === 'choice' && def.choices &&
         !def.choices.some(c => c.label === t || c.id === t))
@@ -159,5 +226,6 @@ window.STRATA_PARAMS = (() => {
   }
 
   return { PARAM_TYPES, NUMERIC, isVec, slug, normalizeDef, LEGACY_TYPE,
-    defFromLegacy, validateParamDef, parseParamValue, valueFromLegacy };
+    defFromLegacy, validateParamDef, parseParamValue, parseNumberUnit,
+    checkUnit, valueFromLegacy };
 })();

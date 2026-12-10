@@ -103,6 +103,21 @@ window.STRATA_CHANNELS = (() => {
     for (const ax of axes) {
       channels.set(`${ownerId}|${propId}|${ax ?? ''}`, { inst, axis: ax });
     }
+    /* ratio link captures the axis proportions at registration so a
+       later primary-axis commit rescales the whole vector (B02).
+       factors[i] = own[i] / own[primary]; primary factor is 1. */
+    const link = inst.state.linked;
+    if (link && link.mode === 'ratio' && P.isVec(def.type)) {
+      const lv = Array.isArray(inst.value) ? inst.value : def.default;
+      const num = (c) => {
+        const n = (typeof c === 'object' && c !== null ? c.value : c);
+        return typeof n === 'number' && Number.isFinite(n) ? n : 0;
+      };
+      const ti = def.axes.findIndex(a => a.id === (link.target?.axis ?? 'x'));
+      const primary = num(lv[ti >= 0 ? ti : 0]) || 1;
+      link.factors = def.axes.map((a, i) => num(lv[i]) / primary);
+      link.base = lv.map(num);
+    }
     return inst;
   }
 
@@ -143,7 +158,9 @@ window.STRATA_CHANNELS = (() => {
     const ch = getChannel(ownerId, propId, axis ?? null);
     if (!ch || depth > 4) return ch ? { ...ch, curve: channelOf(ch.inst, ch.axis) } : null;
     const link = ch.inst.state.linked;
-    if (link && link.target) {
+    /* 'ratio' links are evaluated per-axis against the target value —
+       they are not resolution redirects like 'match' (B02/MF-05) */
+    if (link && link.target && link.mode !== 'ratio') {
       const tgtAxis = link.target.axis !== undefined ? link.target.axis : ch.axis;
       /* self-link (e.g. the primary axis of a linked vector) is the
          source, not a resolution target */
@@ -155,31 +172,56 @@ window.STRATA_CHANNELS = (() => {
     return { ...ch, curve: channelOf(ch.inst, ch.axis) };
   }
 
+  /* static/curve value of one resolved source — shared by the normal
+     path and the ratio-link path */
+  const evalSrc = (src, def, env, t) => {
+    if (src.curve && src.curve.pts && src.curve.pts.length) {
+      const applySel = env.graphTarget
+        ? !!env.graphTarget(src.inst.ownerId, src.inst.propId, src.axis ?? null)
+        : !!env.applySel;
+      return { value: evaluateCurve(src.curve, t, { ...env, applySel }),
+               animated: true };
+    }
+    let v = src.inst.value;
+    if (P.isVec(def.type) && Array.isArray(v) && src.axis) {
+      const i = def.axes.findIndex(a => a.id === src.axis);
+      v = i >= 0 ? v[i]?.value ?? v[i] : v;
+    }
+    return { value: v, animated: false };
+  };
+
   /* The single evaluation path for one axis/scalar. env: {t, selIdx,
      interp, applySel}. Returns {ok,value,animated,unit,def}. */
   function evaluateChannel(ownerId, propId, axis, env = {}) {
+    const own = getChannel(ownerId, propId, axis === undefined ? null : axis);
+    if (!own) return { ok: false, error: `unknown channel ${ownerId}|${propId}|${axis}` };
+    const ownDef = defs.get(own.inst.defId);
+    if (!ownDef) return { ok: false, error: `missing def ${own.inst.defId}` };
+    const link = own.inst.state.linked;
+    /* ratio link: this axis reads the target channel's value scaled by
+       the ratio captured at link time — distinct from 'match' which
+       collapses every axis to the primary value (B02). */
+    if (link && link.mode === 'ratio' && link.target) {
+      const tgtAxis = link.target.axis !== undefined ? link.target.axis : own.axis;
+      const src = resolveSource(link.target.ownerId, link.target.propId, tgtAxis);
+      if (!src) return { ok: false, error: 'ratio link target missing' };
+      const srcDef = defs.get(src.inst.defId) || ownDef;
+      const r = evalSrc(src, srcDef, env, env.t ?? 0);
+      const i = P.isVec(ownDef.type)
+        ? ownDef.axes.findIndex(a => a.id === own.axis) : 0;
+      const f = link.factors?.[i] ?? 1;
+      return { ok: true, value: r.value * f, animated: r.animated,
+               unit: ownDef.unit ?? '', def: ownDef };
+    }
     const src = resolveSource(ownerId, propId, axis === undefined ? null : axis);
     if (!src) return { ok: false, error: `unknown channel ${ownerId}|${propId}|${axis}` };
     const { inst } = src;
     const def = defs.get(inst.defId);
     if (!def) return { ok: false, error: `missing def ${inst.defId}` };
     const t = env.t ?? 0;
-    if (src.curve && src.curve.pts && src.curve.pts.length) {
-      /* sel/interp overrides apply only to the channel the graph editor
-         is currently editing (env.graphTarget(owner,prop,axis)) */
-      const applySel = env.graphTarget
-        ? !!env.graphTarget(ownerId, propId, src.axis ?? null)
-        : !!env.applySel;
-      return { ok: true,
-               value: evaluateCurve(src.curve, t, { ...env, applySel }),
-               animated: true, unit: def.unit ?? src.curve.unit ?? '', def };
-    }
-    let v = inst.value;
-    if (P.isVec(def.type) && Array.isArray(v) && src.axis) {
-      const i = def.axes.findIndex(a => a.id === src.axis);
-      v = i >= 0 ? v[i]?.value ?? v[i] : v;
-    }
-    return { ok: true, value: v, animated: false, unit: def.unit ?? '', def };
+    const r = evalSrc(src, def, env, t);
+    return { ok: true, value: r.value, animated: r.animated,
+             unit: def.unit ?? (src.curve ? src.curve.unit ?? '' : ''), def };
   }
 
   function fmtNum(v, def) {
@@ -228,6 +270,10 @@ window.STRATA_CHANNELS = (() => {
     const ch = getChannel(ownerId, propId, axis ?? null) || getChannel(ownerId, propId, 'x');
     if (!ch) return { ok: false, error: 'unknown channel' };
     const def = defs.get(ch.inst.defId);
+    /* commit guards (B02): non-editable and read-only params reject
+       before any parse — instance state stays untouched */
+    if (!def.editable) return { ok: false, error: `${def.id}: not editable` };
+    if (ch.inst.state.readonly) return { ok: false, error: `${def.id}: read-only` };
     let parsed = null;
     let committed = null;
     if (P.isVec(def.type)) {
@@ -238,17 +284,28 @@ window.STRATA_CHANNELS = (() => {
             ? { ...c } : { value: c, unit: def.axes[i]?.unit || '' })
         : def.axes.map(() => ({ value: 0, unit: '' }));
       if (axis !== null && axis !== undefined) {
-        /* single-axis commit: parse one numeric component */
+        /* single-axis commit: strict number+unit parse; the declared
+           axis unit cannot be overwritten by input (B02) */
         const i = def.axes.findIndex(a => a.id === axis);
         if (i < 0) return { ok: false, error: `unknown axis ${axis}` };
-        const m = String(text).match(/(-?[\d.]+)\s*(.*)$/);
-        if (!m) return { ok: false, error: 'not a number' };
-        let v = parseFloat(m[1]);
+        const p = P.parseNumberUnit(text);
+        if (!p.ok) return p;
+        const u = P.checkUnit(p.unit, def.axes[i].unit);
+        if (!u.ok) return u;
+        let v = p.value;
         if (def.range) v = Math.min(def.range.max, Math.max(def.range.min, v));
-        cur[i] = { value: v, unit: m[2] || cur[i].unit || def.axes[i].unit || '' };
-        /* linked vector: one commit writes every axis (MF-05) */
-        if (ch.inst.state.linked && ch.inst.state.linked.mode === 'match')
+        cur[i] = { value: v, unit: def.axes[i].unit || cur[i].unit || '' };
+        const link = ch.inst.state.linked;
+        /* linked vector: one commit writes every axis (MF-05).
+           'match' collapses to the committed value; 'ratio' keeps the
+           captured proportions — the committed axis implies the new
+           primary value (B02). */
+        if (link && link.mode === 'match')
           cur.forEach((c, j) => { if (j !== i) c.value = v; });
+        else if (link && link.mode === 'ratio' && link.factors) {
+          const primary = v / (link.factors[i] || 1);
+          cur.forEach((c, j) => { c.value = primary * (link.factors[j] ?? 1); });
+        }
         committed = cur[i];
       } else {
         parsed = P.parseParamValue(def, text);
