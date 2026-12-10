@@ -34,6 +34,9 @@
 <script src="foundation/model.js"></script>
 <script src="foundation/rows.js"></script>
 <script src="foundation/interact.js"></script>
+<script src="features/builtins.js"></script>
+<script src="features/layer.camera.js"></script>
+<script src="features/effect.directional-blur.js"></script>
 <script>
 const stage = new URLSearchParams(location.search).get('stage') || 'composite';
 const Q = new URLSearchParams(location.search);
@@ -1227,56 +1230,13 @@ if (CURRENT_V3 && SEL_NAME) {
 }
 const SELECTED_LAYER = LAYERS.find(l => l.cls === 'selected') || LAYERS[0];
 
-/* MF-06/MF-09: feature modules and commands register through one
-   path — built-ins and additions alike. layer.* entries declare the
-   capabilities of the existing layer kinds; their params still come
-   from fixture groups. layer.camera / effect.directional-blur are the
-   M03 challenge additions: definition + registration + fixture only. */
-for (const [id, kind, caps] of [
-  ['layer.text', 'layer', ['inspector', 'timeline', 'graph']],
-  ['layer.shape', 'layer', ['inspector', 'timeline', 'graph']],
-  ['layer.adjustment', 'layer', ['inspector', 'timeline', 'graph', 'viewer']],
-  ['layer.solid', 'layer', ['inspector', 'timeline', 'graph']],
-  ['layer.precomp', 'layer', ['inspector', 'timeline', 'graph']],
-  ['layer.footage', 'layer', ['inspector', 'timeline', 'graph', 'catalog', 'viewer']],
-  ['layer.audio', 'layer', ['inspector', 'timeline', 'catalog']],
-  ['layer.null', 'layer', ['inspector', 'timeline']],
-  ['effect.gaussian-blur', 'effect', ['inspector']],
-]) STRATA_MODULES.register({ id, kind, capabilities: caps });
-
-STRATA_MODULES.register({
-  id: 'layer.camera', kind: 'layer',
-  capabilities: ['inspector', 'timeline'],
-  params: [{
-    id: 'camera', label: 'Camera',
-    props: [
-      { name: 'Zoom', id: 'zoom',
-        def:{ type:'percent', unit:'%', default:100, editable:1 } },
-      { name: 'Aperture', id: 'aperture',
-        def:{ type:'choice', default:'f/2.8', editable:1,
-              choices: ['f/1.4', 'f/2.0', 'f/2.8', 'f/4.0', 'f/5.6', 'f/8.0'].map(v => ({ id: v, label: v })) } },
-    ],
-  }],
-});
-
-STRATA_MODULES.register({
-  id: 'effect.directional-blur', kind: 'effect',
-  capabilities: ['inspector'],
-  /* MF-07: special editor extension — the angle param uses the
-     module-registered angle-dial instead of the standard NumberField */
-  editors: { 'angle-dial': STRATA_EDITORS.angleDial },
-  params: [{
-    id: 'directional-blur', label: 'Directional Blur',
-    props: [
-      { name: 'Angle', id: 'angle',
-        def:{ type:'angle', unit:'°', default:45, editable:1,
-              precision:0, editor:'angle-dial' } },
-      { name: 'Blur Length', id: 'length',
-        def:{ type:'number', unit:'px', default:24, editable:1,
-              precision:0, range:{min:0,max:100}, slider:100 } },
-    ],
-  }],
-});
+/* MF-06/MF-09/B04: feature modules self-register from
+   mockups/features/*.js — the host only loads the files and references
+   module ids from fixtures (layer.module / fx[].module). Built-in
+   capability entries, layer.camera and effect.directional-blur all
+   live in their own module files; no definitions remain here. The
+   add-only challenge module (effect.wave-wrap) is intentionally not
+   loaded — modules-contract injects it to prove file-only addition. */
 
 /* MF-09: commands own id/label/enabled/run/projections once. The
    layer context menu and the keyboard map are projections — they
