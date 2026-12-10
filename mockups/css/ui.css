@@ -1349,8 +1349,9 @@ body.variant-current .prop .p-value.pv-vec .pv-v {
 body.variant-current .prop .p-value.pv-vec .pv-v + .pv-v {
   border-left: 1px solid var(--line-hairline); }
 body.variant-current .prop .p-value.pv-vec .pv-v:hover { background: var(--bg-hover); }
-body.variant-current .prop .p-value.pv-vec .pv-vn {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.variant-current .prop .p-value.pv-vec .pv-vn,
+body.variant-current .prop .p-value.pv-vec .pv-v .pv-e {
+  overflow: hidden; white-space: nowrap; }
 /* read-only の値は枠を持たない。編集可能な well(sunken+border)と
    並んだ時に「押せない」ことが形で分かる */
 body.variant-current .prop .p-value.pv-read {
@@ -1597,6 +1598,7 @@ html[data-variant="current"] .prop .p-value {
   background: transparent; border: none; box-shadow: none;
   border-radius: var(--radius-xs);
   font-family: var(--font-mono); font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-primary);
 }
 html[data-variant="current"] .prop .p-value:not(.pv-read):hover,
@@ -1642,9 +1644,25 @@ html[data-variant="current"] .prop .p-value.pv-vec .pv-v:hover {
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
+/* B03: link toggle は最後の軸セル先頭に置く実ボタン。on/off/disabled
+   で同じ slot を占め、値の末尾にも numeric anchor にも触れない。
+   on は accent、off は tertiary の静止表示で状態が形で読める */
 html[data-variant="current"] .prop .p-value.pv-vec .pv-link {
-  flex: none; display: inline-flex; align-items: center;
-  color: var(--ink-tertiary); padding: 0 2px;
+  flex: none; align-self: center;
+  width: 14px; height: 14px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: var(--radius-xs);
+  background: transparent; color: var(--ink-tertiary); cursor: pointer;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-link svg {
+  display: block; flex: none; width: 9px; height: 9px;
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-link:hover:not(:disabled) {
+  background: var(--bg-hover); color: var(--ink-primary);
+}
+html[data-variant="current"] .prop .p-value.pv-vec .pv-link.on { color: var(--accent); }
+html[data-variant="current"] .prop .p-value.pv-vec .pv-link:disabled {
+  opacity: .45; cursor: default;
 }
 
 /* ---------- Inspector 操作体系(§1.16/§5.4.3 採用構造) ----------
@@ -1684,19 +1702,14 @@ html[data-variant="current"] .pg-rows .prop > .p-value {
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec { display: contents; }
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="x"] { grid-column: 3; }
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { grid-column: 4; }
+/* B03: vector3 の Z 軸は値列を占める次段に置く。X/Y の列対応は
+   保ち、3 軸目だけが行内で折り返す形にする */
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="z"] { grid-column: 3 / 5; }
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v { min-width: 0; }
-/* R03d: Y 面の右端は link icon の aux slot を全行で同じ幅に予約する。
-   link の有無で予約幅を変えると数値の右端(anchor)が行ごとにずれ、
-   かといって一律に広く取ると非 link 行の数値が ellipsis で欠ける。
-   icon は実測 ~14px 必要なので padding-right はその最小予約に留め、
-   数値・単位・aux の slot を独立に保つ */
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-link { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); padding: 0 1px; }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-link svg { display: block; flex: none; width: 9px; height: 9px; }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { position: relative; padding-right: 15px; }
-/* vec の単位 slot は 2ch に絞る。%/px/dB 級の単位を収めつつ、
-   scalar 用の 3ch slot より狭くして Y 面の数値実効幅を確保する。
-   slot 幅は全 vec 行で一定なので numeric anchor は unit の有無で
-   動かない(R03c) */
+/* B03: link slot は .pv-v の flex item として流れに乗る。Y 面の
+   右端予約(padding)は廃止 — link が無い行と有る行で numeric
+   anchor が一致し続ける。vec の単位 slot は 2ch に絞り、scalar
+   用の 3ch slot より狭くして Y 面の数値実効幅を確保する */
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v .pv-unit { width: 2ch; }
 /* R03b: editable な数値は「sunken の値面」を持つのが一貫した
    affordance。pg-rows では .p-value.pv-vec が display:contents で
@@ -1802,6 +1815,11 @@ html[data-variant="current"] .prop .p-stopwatch.keyable::before {
 html[data-variant="current"] .prop .p-value .pv-e { outline: none; }
 html[data-variant="current"] .prop .p-value .pv-e:focus {
   background: var(--bg-hover); border-radius: var(--radius-xs);
+}
+/* vec では面は .pv-v(軸セル)が担う。内側の .pv-e に focus 面を
+   重ねると 1 軸の中に小矩形ができ、R03a の「値セル 1 面」に反する */
+html[data-variant="current"] .prop .p-value.pv-vec .pv-e:focus {
+  background: transparent;
 }
 
 /* ---------- graph: scoped channel と空状態 ---------- */

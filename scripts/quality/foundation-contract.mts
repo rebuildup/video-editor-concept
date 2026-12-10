@@ -140,7 +140,8 @@ const mf02 = await page.evaluate(() => {
     channelScale: C.evaluateChannel("text-title", "scale", "x",
       { t, graphTarget: graphChannelTarget, selIdx: graphSelIdx(), interp: graphInterp() }).value,
     domScale: [...document.querySelectorAll(
-      '[data-param="text-title.transform.scale"] .pv-vn')]
+      '[data-param="text-title.transform.scale"] .pv-e[data-ax], ' +
+      '[data-param="text-title.transform.scale"] .pv-vn[data-ax]')]
       .map(n => n.textContent).join(","),
     /* same display name, different owners → different def ids */
     sizeIds: ["adj-vignette", "text-title"].map(o =>
@@ -205,6 +206,7 @@ check("MF-03.dom-commit", domCommit === "30°", domCommit);
 /* scrub: pointer drag on a static vec axis commits once */
 await open("?layer=Solid — Warm Grade");
 const vn = page.locator(
+  '[data-param="solid-warm-grade.transform.anchor"] .pv-e[data-ax="x"], ' +
   '[data-param="solid-warm-grade.transform.anchor"] .pv-vn[data-ax="x"]');
 const box = await vn.boundingBox();
 const before = await page.evaluate(() => {
@@ -286,7 +288,7 @@ await open("?layer=Text — Title&layout=narrow");
 const narrowFlow = await page.evaluate(() => {
   const row = document.querySelector('.prop:has([data-param="text-title.transform.position"])');
   const l = row?.querySelector(".p-label")?.getBoundingClientRect();
-  const v = row?.querySelector(".pv-vn")?.getBoundingClientRect();
+  const v = row?.querySelector(".pv-v .pv-e, .pv-v .pv-vn")?.getBoundingClientRect();
   return l && v ? v.top > l.bottom - 2 : null;
 });
 check("MF-04.narrow-reflow", narrowFlow === true);
@@ -294,7 +296,7 @@ await open("?layer=Text — Title");
 const fullFlow = await page.evaluate(() => {
   const row = document.querySelector('.prop:has([data-param="text-title.transform.position"])');
   const l = row?.querySelector(".p-label")?.getBoundingClientRect();
-  const v = row?.querySelector(".pv-vn")?.getBoundingClientRect();
+  const v = row?.querySelector(".pv-v .pv-e, .pv-v .pv-vn")?.getBoundingClientRect();
   return l && v ? Math.abs(v.top - l.top) < 8 : null;
 });
 check("MF-04.full-inline", fullFlow === true);
@@ -423,6 +425,73 @@ check("B02.ratio-vs-match",
   b02.ratio.x === 4 && b02.ratio.y === 6 &&
   b02.match.x === 4 && b02.match.y === 4,
   JSON.stringify({ ratio: b02.ratio, match: b02.match }));
+
+/* ---------- B03: unified NumberField + link control contract ---------- */
+const b03 = await page.evaluate(() => {
+  const C = STRATA_CHANNELS;
+  /* editable vec cells compose the same .pv-e primitive as scalar */
+  const scaleCells = [...document.querySelectorAll(
+    '[data-param="text-title.transform.scale"] .pv-e[data-ax]')];
+  /* linkable def always renders the slot; linked instance → .on */
+  const linkBtn = document.querySelector(
+    '[data-param="text-title.transform.scale"] .pv-link');
+  /* non-editable choice/color/reference render the read-only form —
+     build a gated fixture and inspect the rendered markup */
+  STRATA_MODEL.build([{ id: "b03-gate", name: "B03G", groups: [
+    { name: "G", id: "g", props: [
+      { name: "C", id: "c", def: { type: "choice", default: "a" } },
+      { name: "K", id: "k", def: { type: "color", default: "#fff" } },
+      { name: "R", id: "r", def: { type: "reference", default: "None" } },
+    ]}]}]);
+  const gateEntry = C._groups.get("b03-gate.g");
+  const gateHtml = gateEntry
+    ? STRATA_ROWS.renderGroup("b03-gate", gateEntry, {}) : "";
+  /* runtime toggle through the channel store */
+  const inst = C.getChannel("text-title", "scale", "x").inst;
+  const wasLinked = !!inst.state.linked;
+  const off = C.setLinked("text-title", "scale", false);
+  const midLinked = !!inst.state.linked;
+  const on = C.setLinked("text-title", "scale", true);
+  const relinked = !!inst.state.linked &&
+    inst.state.linked.mode === (wasLinked ? inst.state.linkMode : 'match');
+  /* non-linkable rejects */
+  const noLink = C.setLinked("text-title", "position", true);
+  return { scaleCells: scaleCells.length, axes: scaleCells.map(n => n.dataset.ax),
+    linkBtn: !!linkBtn, linkOn: !!(linkBtn && linkBtn.classList.contains('on')),
+    linkDisabled: !!(linkBtn && linkBtn.disabled),
+    gateHtml,
+    wasLinked, offOk: off.ok, midLinked, onOk: on.ok, relinked,
+    noLinkOk: noLink.ok === false };
+});
+check("B03.unified-field",
+  b03.scaleCells === 2 && b03.axes.join(",") === "x,y",
+  JSON.stringify(b03.axes));
+check("B03.link-slot",
+  b03.linkBtn === true && b03.linkOn === true && b03.linkDisabled === false,
+  JSON.stringify({ btn: b03.linkBtn, on: b03.linkOn }));
+check("B03.link-toggle",
+  b03.wasLinked === true && b03.offOk === true && b03.midLinked === false &&
+  b03.onOk === true && b03.relinked === true && b03.noLinkOk === true,
+  JSON.stringify(b03));
+check("B03.editable-gated",
+  !b03.gateHtml.includes("pv-choice editable") &&
+  (b03.gateHtml.match(/pv-read/g) || []).length >= 2 &&
+  b03.gateHtml.includes('pv-color"') && !b03.gateHtml.includes("eyedrop"),
+  b03.gateHtml.slice(0, 200));
+
+/* DOM-level link toggle: click writes instance state and re-reads */
+await page.locator('[data-param="text-title.transform.scale"] .pv-link').click();
+const linkUi = await page.evaluate(() => ({
+  linked: !!STRATA_CHANNELS.getChannel("text-title", "scale", "x").inst.state.linked,
+  cls: document.querySelector('[data-param="text-title.transform.scale"] .pv-link')?.className || '',
+}));
+check("B03.link-ui-toggle",
+  linkUi.linked === false && !linkUi.cls.includes('on'),
+  JSON.stringify(linkUi));
+await page.locator('[data-param="text-title.transform.scale"] .pv-link').click();
+const linkUiBack = await page.evaluate(() =>
+  !!STRATA_CHANNELS.getChannel("text-title", "scale", "x").inst.state.linked);
+check("B03.link-ui-relink", linkUiBack === true);
 
 /* ---------- summary ---------- */
 const failed = checks.filter(c => !c.ok);

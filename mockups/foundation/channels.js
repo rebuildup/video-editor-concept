@@ -99,6 +99,9 @@ window.STRATA_CHANNELS = (() => {
         readonly: !!init.readonly,
       },
     };
+    /* remember the declared link mode so a runtime unlink→relink
+       toggle (B03) restores the same semantics, not a default */
+    if (inst.state.linked) inst.state.linkMode = inst.state.linked.mode;
     const axes = P.isVec(def.type) ? def.axes.map(a => a.id) : [null];
     for (const ax of axes) {
       channels.set(`${ownerId}|${propId}|${ax ?? ''}`, { inst, axis: ax });
@@ -334,8 +337,36 @@ window.STRATA_CHANNELS = (() => {
     return groups.get(`${ownerId}.${groupId}`)?.params || [];
   }
 
+  /* B03: runtime link toggle for linkable params. 'match' re-reads
+     non-primary axes from the primary axis; 'ratio' re-captures the
+     current axis proportions so the shape is preserved at link time.
+     Same guards as commitChannel: editable + not read-only. */
+  function setLinked(ownerId, propId, on) {
+    const ch = getChannel(ownerId, propId, 'x') || getChannel(ownerId, propId, null);
+    if (!ch) return { ok: false, error: `unknown channel ${ownerId}|${propId}` };
+    const def = defs.get(ch.inst.defId);
+    if (!def || !def.linkable) return { ok: false, error: `${ch.inst.defId} is not linkable` };
+    if (!def.editable) return { ok: false, error: `${def.id}: not editable` };
+    if (ch.inst.state.readonly) return { ok: false, error: `${def.id}: read-only` };
+    if (!on) { ch.inst.state.linked = null; return { ok: true, linked: false }; }
+    const mode = ch.inst.state.linkMode || 'match';
+    const linked = { mode, target: { ownerId, propId, axis: 'x' } };
+    ch.inst.state.linked = linked;
+    if (mode === 'ratio' && P.isVec(def.type)) {
+      const lv = Array.isArray(ch.inst.value) ? ch.inst.value : def.default;
+      const num = (c) => {
+        const n = (typeof c === 'object' && c !== null ? c.value : c);
+        return typeof n === 'number' && Number.isFinite(n) ? n : 0;
+      };
+      const primary = num(lv[0]) || 1;
+      linked.factors = def.axes.map((a, i) => num(lv[i]) / primary);
+      linked.base = lv.map(num);
+    }
+    return { ok: true, linked: true };
+  }
+
   return { monotoneTangents, splineAt, evaluateCurve, registerDef, registerInstance,
     registerGroup, groupParams, getChannel, evaluateChannel, displayParam,
-    commitChannel, resolveSource, fmtNum, curveOf, animatedChannels,
+    commitChannel, resolveSource, fmtNum, curveOf, animatedChannels, setLinked,
     _defs: defs, _channels: channels, _groups: groups, _errors: errors };
 })();

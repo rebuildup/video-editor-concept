@@ -1456,14 +1456,18 @@ document.documentElement.dataset.variant = CAT_VARIANT;
       { name:'Slots', id:'slots', open:true,
         layout:{ units:[
           { surface:true, params:['position','scale','rotation','opacity'] },
-          { params:['level','in-point','resample','layer-name','matte'] },
+          { params:['level','in-point','resample','layer-name','matte','shear','tint-lock'] },
         ]},
         props:[
           { name:'Position', id:'position',
             def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 },
             inst:{ keyed:1 } },
+          /* B03 specimen: linkable だが未連動 — on/off が同じ slot
+             契約で出ることを示す */
           { name:'Scale', id:'scale',
-            def:{ type:'vector2', unit:'%', default:[100,100], editable:1, animatable:1, keyable:1 } },
+            def:{ type:'vector2', unit:'%', default:[100,100], editable:1, animatable:1, keyable:1, linkable:1 } },
+          { name:'Shear', id:'shear',
+            def:{ type:'vector3', unit:null, default:[0,0,12], editable:1 } },
           { name:'Rotation', id:'rotation',
             def:{ type:'angle', unit:'°', default:-15, editable:1, animatable:1, keyable:1, precision:0 } },
           { name:'Opacity', id:'opacity',
@@ -1480,6 +1484,9 @@ document.documentElement.dataset.variant = CAT_VARIANT;
             def:{ type:'text', default:'Hero Title', editable:1 } },
           { name:'Matte — Alpha', id:'matte',
             def:{ type:'readout', default:'None' } },
+          /* B03 specimen: 非編集 color — swatch+hex の read-only 形 */
+          { name:'Tint — Lock', id:'tint-lock',
+            def:{ type:'color', default:'#8ab4f8' } },
         ]},
     ]}];
   STRATA_MODEL.build(CAT_SPEC, {});
