@@ -775,8 +775,8 @@ const pgRowsMode = () => (typeof LAYOUT_MODE !== 'undefined' && LAYOUT_MODE !== 
    fixture の不整合 — 黙って旧経路へ落とさず diagnostic を残す。 */
 const ecGroupBody = (g, l) => {
   /* module/fx groups carry their own channel owner (model.js) */
-  const ownerId = (g && g._ownerId) || l.id || STRATA_PARAMS.slug(l.name);
-  const gid = g ? (g.id || STRATA_PARAMS.slug(g.name)) : '';
+  const ownerId = (g && g._ownerId) || l.id;
+  const gid = g && g.id;
   const entry = gid && STRATA_CHANNELS._groups.get(`${ownerId}.${gid}`);
   if (!entry) {
     STRATA_CHANNELS._errors.push(`${l.id || l.name}/${g && g.name}: unregistered param group — section skipped`);
@@ -1055,18 +1055,21 @@ const reviewPanel = reviewPanelHtml({
    kind: g = graphic 系(text/shape/adjustment/null), v = video, a = audio
    ops : vis / solo / lock / shy / parent / matte — レイヤー行の操作列。
          AE と同じく種類を問わず同じ位置に置く。 */
-/* property の型。timeline の prop row と inspector の値セルは
-   同じこの記述から描く(§1.16: 同一プロパティの意味を共有)。
-   t: vec(2 軸)|num|pct|choice|text|color|read
-   keyable: keyframe を打てるか。false の prop に stopwatch を出さない
-   ro:     読み取り専用(pv-read、編集面を持たない)
-   sw/kf:  keyframe switch と keyframe 時刻(keyed の根拠) */
+/* property は native typed ParamDef + structured instance(MF-01)。
+   def が型・既定値・制約を所有し、inst が値・keyed・link 状態を持つ。
+   id は安定 identity で name は label に留まる。rename/reorder しても
+   channel id は変わらない。
+   def.type: vector2|number|percent|angle|text|choice|color|reference|readout
+   inst.keyed/kfTimes: keyframe switch と keyframe 時刻(keyed の根拠)
+   inst.link 'match': vec の全 axis を primary axis に揃える(MF-05)
+   layout.units は prop id 参照の semantic surface 配置 */
+const VEC = (unit, def = {}) => ({ type:'vector2', unit, editable:1,
+  animatable:1, keyable:1, ...def });
+const NUM = (unit, def = {}) => ({ type:'number', unit, editable:1,
+  animatable:1, keyable:1, ...def });
+const keyed = (times) => times && times.length
+  ? { keyed:1, kfTimes:times } : {};
 const XF = (over = {}) => {
-  /* kf を持つ prop は sw(keyframe switch on)も立てる。
-     timeline の pwatch・Transfer lit 判定は sw を見る。
-     id は ParamDef の安定 identity — name は label に留まる(MF-01)。
-     layout.units は旧 EC_UNITS の name 表を prop id 参照へ移したもの。 */
-  const sw = (kf, explicit) => explicit ?? (kf ? 1 : 0);
   return { name:'Transform', id:'transform', open:!!over.open,
     layout:{ units:[
       { surface:true, params:['anchor','position'] },
@@ -1075,59 +1078,91 @@ const XF = (over = {}) => {
       { params:['parent'] },
     ]},
     props:[
-    { name:'Anchor Point', id:'anchor', v:over.anchor ?? '960, 540', t:'vec', keyable:1 },
-    { name:'Position', id:'position', v:over.pos ?? '960, 540', t:'vec', keyable:1,
-      sw:sw(over.posKf, over.posSw), kf:over.posKf },
-    { name:'Scale', id:'scale', v:over.scale ?? '100%, 100%', t:'vec', keyable:1, link:1,
-      sw:sw(over.scaleKf, over.scaleSw), kf:over.scaleKf },
-    { name:'Rotation', id:'rotation', v:over.rot ?? '0', t:'num', u:'°', keyable:1,
-      sw:sw(over.rotKf, over.rotSw), kf:over.rotKf },
-    { name:'Opacity', id:'opacity', v:over.opacity ?? '100', t:'pct', keyable:1,
-      sw:sw(over.opKf, over.opSw), kf:over.opKf },
+    { name:'Anchor Point', id:'anchor',
+      def:{ ...VEC(null), default:[960, 540] } },
+    { name:'Position', id:'position',
+      def:{ ...VEC(null), default:[960, 540] },
+      inst:{ value: over.pos ?? [960, 540], ...keyed(over.posKf) } },
+    { name:'Scale', id:'scale',
+      def:{ ...VEC('%', { linkable:1 }), default:[100, 100] },
+      inst:{ ...keyed(over.scaleKf), link:'match' } },
+    { name:'Rotation', id:'rotation',
+      def:{ type:'angle', unit:'°', default:0, editable:1, animatable:1,
+            keyable:1, precision:0 },
+      inst:{ ...keyed(over.rotKf),
+             value: over.rot !== undefined ? over.rot : undefined } },
+    { name:'Opacity', id:'opacity',
+      def:{ type:'percent', unit:'%', default:100, editable:1, animatable:1,
+            keyable:1, precision:0 },
+      inst:{ ...keyed(over.opKf),
+             value: over.opacity !== undefined ? over.opacity : undefined } },
+    /* Parent は transform group の明示 prop。値は layer fixture の
+       parent 指定を instance 値として持つ(名 lookup ではない)。 */
+    { name:'Parent', id:'parent',
+      def:{ type:'reference', default:'None', editable:1 },
+      inst:{ value: over.parent ?? 'None' } },
   ]};
 };
 const AUD = () => ({ name:'Audio', id:'audio', open:false, props:[
-  { name:'Level', id:'level', v:'0.0', t:'num', u:' dB', keyable:1 },
-  { name:'Pan', id:'pan', v:'0', t:'num', keyable:1 },
+  { name:'Level', id:'level',
+    def:{ type:'number', unit:' dB', default:0, editable:1, animatable:1,
+          keyable:1, precision:1 } },
+  { name:'Pan', id:'pan',
+    def:{ type:'number', unit:null, default:0, editable:1, animatable:1,
+          keyable:1, precision:0 } },
 ]});
 
 const LAYERS = [
   { id:'adj-grade', kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4,
     groups:[{ name:'Grade', id:'grade', open:false, props:[
-      { name:'Exposure', id:'exposure', v:'0.0', t:'num', u:'EV', keyable:1, sl:50 },
-      { name:'Contrast', id:'contrast', v:'0', t:'num', keyable:1, sl:50 },
-      { name:'Saturation', id:'saturation', v:'0', t:'num', keyable:1, sl:50 },
+      { name:'Exposure', id:'exposure',
+        def:{ ...NUM('EV', { precision:1, range:{min:0,max:100}, slider:50 }), default:0 } },
+      { name:'Contrast', id:'contrast',
+        def:{ ...NUM(null, { precision:0, range:{min:0,max:100}, slider:50 }), default:0 } },
+      { name:'Saturation', id:'saturation',
+        def:{ ...NUM(null, { precision:0, range:{min:0,max:100}, slider:50 }), default:0 } },
     ]}]},
   { id:'adj-vignette', kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0,
     groups:[{ name:'Vignette', id:'vignette', open:false, props:[
-      { name:'Amount', id:'amount', v:'35', t:'num', u:'%', keyable:1, sl:35 },
-      { name:'Midpoint', id:'midpoint', v:'50', t:'num', u:'%', keyable:1, sl:50 },
-      { name:'Size', id:'size', v:'60', t:'num', u:'%', keyable:1, sl:60 },
+      { name:'Amount', id:'amount',
+        def:{ type:'percent', unit:'%', default:35, editable:1, animatable:1,
+              keyable:1, precision:0, range:{min:0,max:100}, slider:35 } },
+      { name:'Midpoint', id:'midpoint',
+        def:{ type:'percent', unit:'%', default:50, editable:1, animatable:1,
+              keyable:1, precision:0, range:{min:0,max:100}, slider:50 } },
+      { name:'Size', id:'size',
+        def:{ type:'percent', unit:'%', default:60, editable:1, animatable:1,
+              keyable:1, precision:0, range:{min:0,max:100}, slider:60 } },
     ]}]},
   { id:'null-titlerig', kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4,
     groups:[XF()]},
   { id:'text-title', kind:'g', icon:'i-type',  name:'Text — Title', label:1,         cls:'selected', in:0.6, out:3.4,
     parent:'Null — TitleRig',
     groups:[
-      XF({ open:true,
-        posSw:1, posKf:[0.6, 1.8, 2.6, 3.4],
-        scaleSw:1, scaleKf:[0.6, 1.2, 2.0, 2.8, 3.4],
-        opSw:1, opKf:[0.6, 1.0] }),
+      XF({ open:true, parent:'Null — TitleRig',
+        posKf:[0.6, 1.8, 2.6, 3.4],
+        scaleKf:[0.6, 1.2, 2.0, 2.8, 3.4],
+        opKf:[0.6, 1.0] }),
       { name:'Source Text', id:'source-text', open:false,
         layout:{ units:[
           { params:['text'] },
           { surface:true, params:['font','size','fill'] },
         ]},
         props:[
-        { name:'Text', id:'text', v:'FIELD NOTES', t:'text', keyable:0 },
-        { name:'Font', id:'font', v:'Archivo', t:'choice', keyable:0 },
-        { name:'Size', id:'size', v:'42', t:'num', u:'px', keyable:1 },
-        { name:'Fill', id:'fill', v:'#E8E9EC', t:'color', keyable:0 },
+        { name:'Text', id:'text',
+          def:{ type:'text', default:'FIELD NOTES', editable:1 } },
+        { name:'Font', id:'font',
+          def:{ type:'choice', default:'Archivo', editable:1 } },
+        { name:'Size', id:'size',
+          def:{ type:'number', unit:'px', default:42, editable:1, animatable:1,
+                keyable:1, precision:0 } },
+        { name:'Fill', id:'fill',
+          def:{ type:'color', default:'#E8E9EC', editable:1 } },
       ]},
     ]},
   { id:'shape-lower-third', kind:'g', icon:'i-shape', name:'Shape — Lower Third', label:4,  in:0.4,  out:3.0,
     parent:'Null — TitleRig', kf:[{p:0.4}],
-    groups:[XF({ pos:'960, 810', posKf:[0.4, 1.6] })]},
+    groups:[XF({ pos:[960, 810], posKf:[0.4, 1.6], parent:'Null — TitleRig' })]},
   { id:'shape-map-route', kind:'g', icon:'i-shape', name:'Shape — Map Route', label:5,    in:0.8,  out:3.6,
     matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}],
     groups:[XF()]},
@@ -1143,8 +1178,8 @@ const LAYERS = [
     fx:[{ id:'dir-blur', module:'effect.directional-blur', enabled:1 }],
     groups:[
       XF({ open:true,
-        posSw:1, posKf:[0.2, 2.2],
-        opSw:1, opKf:[0.2, 1.0] }),
+        posKf:[0.2, 2.2],
+        opKf:[0.2, 1.0] }),
     ]},
   { id:'footage-broll-042', kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1, stretch:50,
     groups:[XF()]},
@@ -1152,7 +1187,8 @@ const LAYERS = [
     kf:[{p:0.5}],
     groups:[XF(),
       { name:'Contents', id:'contents', open:false, props:[
-        { name:'Color', id:'color', v:'#4A3B2E', t:'color', keyable:0 },
+        { name:'Color', id:'color',
+          def:{ type:'color', default:'#4A3B2E', editable:1 } },
       ]}]},
   { id:'audio-vo-take3', kind:'a', icon:'i-audio', name:'Audio — VO_take3', label:3,     in:0.2,  out:3.7,
     kf:[{p:0.6}],
@@ -1214,9 +1250,11 @@ STRATA_MODULES.register({
   params: [{
     id: 'camera', label: 'Camera',
     props: [
-      { name: 'Zoom', id: 'zoom', v: '100', t: 'pct', keyable: 0 },
-      { name: 'Aperture', id: 'aperture', v: 'f/2.8', t: 'choice', keyable: 0,
-        choices: ['f/1.4', 'f/2.0', 'f/2.8', 'f/4.0', 'f/5.6', 'f/8.0'].map(v => ({ id: v, label: v })) },
+      { name: 'Zoom', id: 'zoom',
+        def:{ type:'percent', unit:'%', default:100, editable:1 } },
+      { name: 'Aperture', id: 'aperture',
+        def:{ type:'choice', default:'f/2.8', editable:1,
+              choices: ['f/1.4', 'f/2.0', 'f/2.8', 'f/4.0', 'f/5.6', 'f/8.0'].map(v => ({ id: v, label: v })) } },
     ],
   }],
 });
@@ -1230,10 +1268,12 @@ STRATA_MODULES.register({
   params: [{
     id: 'directional-blur', label: 'Directional Blur',
     props: [
-      { name: 'Angle', id: 'angle', v: '45', t: 'num', u: '°', keyable: 0,
-        editor: 'angle-dial' },
-      { name: 'Blur Length', id: 'length', v: '24', t: 'num', u: 'px',
-        keyable: 0, sl: 100 },
+      { name: 'Angle', id: 'angle',
+        def:{ type:'angle', unit:'°', default:45, editable:1,
+              precision:0, editor:'angle-dial' } },
+      { name: 'Blur Length', id: 'length',
+        def:{ type:'number', unit:'px', default:24, editable:1,
+              precision:0, range:{min:0,max:100}, slider:100 } },
     ],
   }],
 });
@@ -1419,7 +1459,7 @@ const paramEnv = (t) => ({
 const GRAPH_SCOPED = CURRENT_V3 &&
   (!graphChan || SELECTED_LAYER.name !== GRAPH_VIEWS.get(graphKeyOf(graphChan))?.layer);
 const layerKeyedProps = (l) => (l.groups || []).flatMap(g =>
-  g.props.filter(p => (p.kf && p.kf.length) || p.sw)
+  g.props.filter(p => p.inst && (p.inst.kfTimes || []).length)
        .map(p => ({ group: g.name, ...p })));
 const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec);
 
@@ -1444,8 +1484,10 @@ const tlPropValue = (l, p) => {
       return `${d.parts[0].text}${d.parts[0].unit}`;
     return d.text;
   }
-  const unit = p.t === 'pct' ? '%' : (p.u || '');
-  return `${p.v || ''}${p.t === 'vec' ? '' : unit}`;
+  /* 未登録 prop の静的 fallback — native instance 値をそのまま出す */
+  const v = p.inst && p.inst.value !== undefined ? p.inst.value
+    : (p.def && p.def.default !== undefined ? p.def.default : '');
+  return Array.isArray(v) ? v.join(', ') : String(v ?? '');
 };
 
 /* ui-kit の timeline 描画(tlBuildRows/tlHeadCell/tlTrackCell/
@@ -1612,11 +1654,13 @@ const graphScoped = (l) => {
   const keyed = layerKeyedProps(l);
   return `<div class="graph" style="flex:1;position:relative">
     <div class="g-channels" role="list" aria-label="Animated properties">
-      ${keyed.length ? keyed.map(p =>
-        `<span class="gc na" role="listitem" title="${l.name} · ${p.group} · ${p.name}">
+      ${keyed.length ? keyed.map(p => {
+        const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
+        const d = STRATA_CHANNELS.displayParam(ownerId, propId, { t: PLAYHEAD_T });
+        return `<span class="gc na" role="listitem" title="${l.name} · ${p.group} · ${p.name}">
           <span class="gc-dot"></span><span class="gc-name">${p.name}</span>
-          <span class="gc-val">${p.v}</span>
-        </span>`).join('')
+          <span class="gc-val">${d.ok ? d.text : ''}</span>
+        </span>`; }).join('')
       : `<span class="gc na" role="listitem"><span class="gc-name">${l.name} — keyframe を持つ property はありません</span></span>`}
     </div>
     <div class="g-plot"><div class="g-empty">
@@ -2720,7 +2764,11 @@ if (QCTX && (MENUS[QCTX] || QCTX === 'layer')) {
   const rotReadout = ecProp('rotation');
   const scaleReadout = ecProp('scale');
   const xfProps = (SELECTED_LAYER.groups || []).find(g => g.id === 'transform')?.props || [];
-  const xfVal = (n) => xfProps.find(p => p.id === n)?.v;
+  const xfVal = (n) => {
+    const p = xfProps.find(p => p.id === n);
+    const v = p && (p.inst && p.inst.value !== undefined ? p.inst.value : p.def?.default);
+    return Array.isArray(v) ? v.join(', ') : v;
+  };
   const pair = (v) => (v || '').split(',').map(s => parseFloat(s) || 0);
   const dyn = SELECTED_LAYER.id === 'text-title';
   const base = {

@@ -96,6 +96,7 @@ window.STRATA_CHANNELS = (() => {
         keyed: !!init.keyed,
         linked: init.linked || null,
         overridden: !!init.overridden,
+        readonly: !!init.readonly,
       },
     };
     const axes = P.isVec(def.type) ? def.axes.map(a => a.id) : [null];
@@ -230,7 +231,11 @@ window.STRATA_CHANNELS = (() => {
     let parsed = null;
     let committed = null;
     if (P.isVec(def.type)) {
-      const cur = Array.isArray(ch.inst.value) ? ch.inst.value.map(c => ({ ...c }))
+      /* native instance values are plain numbers per axis; committed
+         values are {value,unit} components — normalize both shapes */
+      const cur = Array.isArray(ch.inst.value)
+        ? ch.inst.value.map((c, i) => (typeof c === 'object' && c !== null)
+            ? { ...c } : { value: c, unit: def.axes[i]?.unit || '' })
         : def.axes.map(() => ({ value: 0, unit: '' }));
       if (axis !== null && axis !== undefined) {
         /* single-axis commit: parse one numeric component */
@@ -240,7 +245,7 @@ window.STRATA_CHANNELS = (() => {
         if (!m) return { ok: false, error: 'not a number' };
         let v = parseFloat(m[1]);
         if (def.range) v = Math.min(def.range.max, Math.max(def.range.min, v));
-        cur[i] = { value: v, unit: m[2] || cur[i].unit };
+        cur[i] = { value: v, unit: m[2] || cur[i].unit || def.axes[i].unit || '' };
         /* linked vector: one commit writes every axis (MF-05) */
         if (ch.inst.state.linked && ch.inst.state.linked.mode === 'match')
           cur.forEach((c, j) => { if (j !== i) c.value = v; });

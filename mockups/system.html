@@ -1393,7 +1393,11 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   const CAT_ADOPTED_IA = ['current', 'canvas', 'dockwin'].includes(CAT_VARIANT);
   const catEnv = (over = {}) => ({
     t2p: s => s * 25,
-    tlPropValue: (l, p) => p.v || '',
+    tlPropValue: (l, p) => {
+      const v = p.inst && p.inst.value !== undefined ? p.inst.value
+        : (p.def && p.def.default !== undefined ? p.def.default : '');
+      return Array.isArray(v) ? v.join(', ') : String(v ?? '');
+    },
     filmstrip: (dur, kind) => window.STRATA_FILMSTRIP(kind, Math.max(6, Math.round(dur * 9))),
     waveformSvg: () => window.STRATA_WAVEFORM(),
     layerMarkers: [], graphSelIdx: () => null, playheadT: 1.68,
@@ -1424,16 +1428,30 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           { params:['opacity','blurriness','tint','resample','layer-name','in-point'] },
         ]},
         props:[
-          { name:'Anchor Point', id:'anchor', v:'960, 540', t:'vec', keyable:1 },
-          { name:'Position', id:'position', v:'960, 540', t:'vec', keyable:1, sw:1 },
-          { name:'Scale', id:'scale', v:'100%, 100%', t:'vec', keyable:1, link:1, sw:1 },
-          { name:'Rotation', id:'rotation', v:'0', t:'num', u:'°', keyable:1 },
-          { name:'Opacity', id:'opacity', v:'100', t:'pct', keyable:1, sw:1 },
-          { name:'Blurriness', id:'blurriness', v:'12.0', t:'num', u:'px', keyable:1, sw:1 },
-          { name:'Tint', id:'tint', v:'#e88aa0', t:'color', keyable:0 },
-          { name:'Resample', id:'resample', v:'Bilinear', t:'choice', keyable:0 },
-          { name:'Layer Name', id:'layer-name', v:'Hero Title', t:'text', keyable:0 },
-          { name:'In Point', id:'in-point', v:'0:00:00:08', t:'read', keyable:0, ro:1 },
+          { name:'Anchor Point', id:'anchor',
+            def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 } },
+          { name:'Position', id:'position',
+            def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 },
+            inst:{ keyed:1, kfTimes:[0.6, 1.8, 3.2, 3.4] } },
+          { name:'Scale', id:'scale',
+            def:{ type:'vector2', unit:'%', default:[100,100], editable:1, animatable:1, keyable:1, linkable:1 },
+            inst:{ keyed:1, kfTimes:[0.6, 1.2, 2.0, 2.8, 3.4], link:'match' } },
+          { name:'Rotation', id:'rotation',
+            def:{ type:'angle', unit:'°', default:0, editable:1, animatable:1, keyable:1, precision:0 } },
+          { name:'Opacity', id:'opacity',
+            def:{ type:'percent', unit:'%', default:100, editable:1, animatable:1, keyable:1, precision:0 },
+            inst:{ keyed:1, kfTimes:[0.6, 1.0] } },
+          { name:'Blurriness', id:'blurriness',
+            def:{ type:'number', unit:'px', default:12, editable:1, animatable:1, keyable:1, precision:1 },
+            inst:{ keyed:1 } },
+          { name:'Tint', id:'tint',
+            def:{ type:'color', default:'#e88aa0', editable:1 } },
+          { name:'Resample', id:'resample',
+            def:{ type:'choice', default:'Bilinear', editable:1 } },
+          { name:'Layer Name', id:'layer-name',
+            def:{ type:'text', default:'Hero Title', editable:1 } },
+          { name:'In Point', id:'in-point',
+            def:{ type:'readout', default:'0:00:00:08' } },
         ]},
       { name:'Slots', id:'slots', open:true,
         layout:{ units:[
@@ -1441,15 +1459,27 @@ document.documentElement.dataset.variant = CAT_VARIANT;
           { params:['level','in-point','resample','layer-name','matte'] },
         ]},
         props:[
-          { name:'Position', id:'position', v:'960, 540', t:'vec', keyable:1, sw:1 },
-          { name:'Scale', id:'scale', v:'100%, 100%', t:'vec', keyable:1 },
-          { name:'Rotation', id:'rotation', v:'-15', t:'num', u:'°', keyable:1 },
-          { name:'Opacity', id:'opacity', v:'100', t:'pct', keyable:1, sw:1 },
-          { name:'Level', id:'level', v:'-6.0', t:'num', u:' dB', keyable:1, sw:1 },
-          { name:'In Point', id:'in-point', v:'0:00:01:20', t:'read', keyable:0, ro:1 },
-          { name:'Resample', id:'resample', v:'Bilinear', t:'choice', keyable:0 },
-          { name:'Layer Name', id:'layer-name', v:'Hero Title', t:'text', keyable:0 },
-          { name:'Matte — Alpha', id:'matte', v:'None', t:'read', keyable:0, ro:1 },
+          { name:'Position', id:'position',
+            def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 },
+            inst:{ keyed:1 } },
+          { name:'Scale', id:'scale',
+            def:{ type:'vector2', unit:'%', default:[100,100], editable:1, animatable:1, keyable:1 } },
+          { name:'Rotation', id:'rotation',
+            def:{ type:'angle', unit:'°', default:-15, editable:1, animatable:1, keyable:1, precision:0 } },
+          { name:'Opacity', id:'opacity',
+            def:{ type:'percent', unit:'%', default:100, editable:1, animatable:1, keyable:1, precision:0 },
+            inst:{ keyed:1 } },
+          { name:'Level', id:'level',
+            def:{ type:'number', unit:' dB', default:-6, editable:1, animatable:1, keyable:1, precision:1 },
+            inst:{ keyed:1 } },
+          { name:'In Point', id:'in-point',
+            def:{ type:'readout', default:'0:00:01:20' } },
+          { name:'Resample', id:'resample',
+            def:{ type:'choice', default:'Bilinear', editable:1 } },
+          { name:'Layer Name', id:'layer-name',
+            def:{ type:'text', default:'Hero Title', editable:1 } },
+          { name:'Matte — Alpha', id:'matte',
+            def:{ type:'readout', default:'None' } },
         ]},
     ]}];
   STRATA_MODEL.build(CAT_SPEC, {});
@@ -1504,10 +1534,17 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   const CAT_LAYERS = [
     { id:'cat-layer-title', kind:'g', icon:'i-type', name:'Text — Title', label:1, cls:'selected', in:0.6, out:3.4,
       groups:[{ name:'Transform', id:'transform', open:true, props:[
-        { name:'Anchor Point', id:'anchor', v:'960, 540' },
-        { name:'Position', id:'position', sw:1, kf:[0.6, 1.8, 3.2, 3.4], v:'960, 540' },
-        { name:'Scale', id:'scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'109%' },
-        { name:'Opacity', id:'opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
+        { name:'Anchor Point', id:'anchor',
+          def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 } },
+        { name:'Position', id:'position',
+          def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 },
+          inst:{ keyed:1, kfTimes:[0.6, 1.8, 3.2, 3.4] } },
+        { name:'Scale', id:'scale',
+          def:{ type:'vector2', unit:'%', default:[100,100], editable:1, animatable:1, keyable:1, linkable:1 },
+          inst:{ keyed:1, kfTimes:[0.6, 1.2, 2.0, 2.8, 3.4], link:'match', selected:1, value:[109,100] } },
+        { name:'Opacity', id:'opacity',
+          def:{ type:'percent', unit:'%', default:100, editable:1, animatable:1, keyable:1, precision:0 },
+          inst:{ keyed:1, kfTimes:[0.6, 1.0] } },
       ]}]},
     { id:'cat-layer-grade', kind:'g', icon:'i-wand', name:'Adjustment — Grade', label:2, in:0.8, out:3.0 },
     { id:'cat-layer-hero', kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1, in:0.4, out:3.2,
@@ -1529,7 +1566,9 @@ document.documentElement.dataset.variant = CAT_VARIANT;
         return `${d.parts[0].text}${d.parts[0].unit}`;
       return d.text;
     }
-    return p.v || '';
+    const v = p.inst && p.inst.value !== undefined ? p.inst.value
+      : (p.def && p.def.default !== undefined ? p.def.default : '');
+    return Array.isArray(v) ? v.join(', ') : String(v ?? '');
   };
   const MENV = catEnv({
     tlPropValue: catTlPropValue,

@@ -15,8 +15,28 @@ window.STRATA_PARAMS = (() => {
 
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  /* Legacy descriptor {name,v,t,u,keyable,sw,kf,link,sl,ro} → ParamDef.
-     p.id / g.id / l.id provide stable identity; name stays a label only. */
+  /* Native ParamDef normalization (MF-01). Fixture/module `def`
+     blocks already carry type/default/unit/constraints; this fills
+     derived axes for vector types (shared unit → per-axis unit) and
+     boolean capability flags. Identity (id/label) is stamped by the
+     model builder, never inferred from names here. */
+  function normalizeDef(def) {
+    const d = { ...def };
+    d.editable = !!d.editable;
+    d.animatable = !!d.animatable;
+    d.keyable = !!d.keyable;
+    d.linkable = !!d.linkable;
+    if (isVec(d.type) && !d.axes) {
+      const unit = d.unit ?? null;
+      d.axes = AXIS_ID[d.type].map(a => ({ id: a, label: a.toUpperCase(), unit }));
+    }
+    return d;
+  }
+
+  /* ---- legacy adapter: comparison-history reproduction only ----
+     Current/catalog execution paths build native defs directly and
+     never call these. Kept so legacy variant fixtures can still be
+     materialized for A/B comparison. */
   const LEGACY_TYPE = { vec: 'vector2', num: 'number', pct: 'percent',
     text: 'text', choice: 'choice', color: 'color', read: 'readout' };
 
@@ -138,6 +158,6 @@ window.STRATA_PARAMS = (() => {
     return String(raw);
   }
 
-  return { PARAM_TYPES, NUMERIC, isVec, slug, LEGACY_TYPE, defFromLegacy,
-    validateParamDef, parseParamValue, valueFromLegacy };
+  return { PARAM_TYPES, NUMERIC, isVec, slug, normalizeDef, LEGACY_TYPE,
+    defFromLegacy, validateParamDef, parseParamValue, valueFromLegacy };
 })();

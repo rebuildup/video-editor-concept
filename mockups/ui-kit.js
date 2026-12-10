@@ -167,6 +167,13 @@ const TL_BAR_T = { g: 'graphic', n: 'null', v: 'video', a: 'audio' };
    collapsed=true は group を閉じた状態で行を組む。composite preset の
    ように一覧性が要る場面で、展開 prop 行に押し出されて下位レイヤーが
    見えなくなるのを防ぐ。review preset は展開状態を維持する。 */
+/* fixture prop の keyed/kfTimes/selected/keyable は native
+   def/inst ブロックが正本(MF-01)。ui-kit は表示用に同じ事実を読む。 */
+const pKeyed = (p) => !!(p.inst ? p.inst.keyed : p.sw);
+const pKfTimes = (p) => (p.inst ? (p.inst.kfTimes || []) : (p.kf || []));
+const pKeyable = (p) => !!(p.def ? p.def.keyable : p.keyable);
+const pSelected = (p) => !!(p.inst ? p.inst.selected : p.sel);
+
 const tlBuildRows = (layers, collapsed = false) => {
   const rows = [];
   layers.forEach(l0 => {
@@ -184,7 +191,7 @@ const tlBuildRows = (layers, collapsed = false) => {
       rows.push({ type: 'group', l, g, cls: 'h-s' });
       if (!g.open) return;
       g.props.forEach(p => {
-        rows.push({ type: 'prop', l, p, cls: 'h-s' + (p.sel ? ' selected' : '') });
+        rows.push({ type: 'prop', l, p, cls: 'h-s' + (pSelected(p) ? ' selected' : '') });
       });
     });
   });
@@ -236,7 +243,7 @@ const XFER_PROPS = [['i-pos', 'Position'], ['i-res', 'Scale'], ['i-rot', 'Rotati
    variant は従来どおり全 lit。 */
 const tlXferOps = (l, env) => env.currentV2 ? (() => {
   const keyed = new Set();
-  (l.groups || []).forEach(g => g.props.forEach(p => { if (p.sw) keyed.add(p.name); }));
+  (l.groups || []).forEach(g => g.props.forEach(p => { if (pKeyed(p)) keyed.add(p.name); }));
   return `<span class="xops">${XFER_PROPS.map(([ic, n]) =>
     tlOpCol(ic, keyed.has(n), `${n}${keyed.has(n) ? ' — keyed' : ''}`)).join('')}</span>`;
 })() : `<span class="xops">
@@ -278,7 +285,7 @@ const tlHeadCell = (r, env) => {
       <span class="pname">${r.g.name}</span></div></div>`;
   if (r.type === 'prop')
     return `<div class="tl-row ${r.cls}${rowSoloCls(r.l, env)}" data-ctx="prop"><div class="head"><span style="width:32px"></span>
-      <span class="pwatch${r.p.sw ? ' on' : env.currentV3 && r.p.keyable ? ' keyable' : ''}">${r.p.sw ? svgIcon('i-key', 10) : ''}</span>
+      <span class="pwatch${pKeyed(r.p) ? ' on' : env.currentV3 && pKeyable(r.p) ? ' keyable' : ''}">${pKeyed(r.p) ? svgIcon('i-key', 10) : ''}</span>
       <span class="pname">${r.p.name}</span><span class="pval">${env.tlPropValue(r.l, r.p)}</span></div></div>`;
 };
 
@@ -288,7 +295,7 @@ const tlHeadCell = (r, env) => {
 const tlBarKeyframes = (l, env) => {
   if (l.kf) return l.kf;
   const times = new Set();
-  (l.groups || []).forEach(g => g.props.forEach(p => (p.kf || []).forEach(t => times.add(t))));
+  (l.groups || []).forEach(g => g.props.forEach(p => pKfTimes(p).forEach(t => times.add(t))));
   const end = env.timeEnd || 4;
   return [...times].sort((a, b) => a - b).map(t => ({ p: t / end }));
 };
@@ -324,7 +331,8 @@ const tlTrackCell = (r, env) => {
       </div>
     </div></div>`;
   }
-  if (r.type === 'prop' && r.p.kf) {
+  const kft = r.type === 'prop' ? pKfTimes(r.p) : [];
+  if (r.type === 'prop' && kft.length) {
     /* property row がキーフレームを内包する。graph editor の対象
        property は graph と同じ選択 keyframe(?sel=)を映し、
        それ以外は playhead に最も近い keyframe を選択表示する。
@@ -333,10 +341,10 @@ const tlTrackCell = (r, env) => {
        対象外なら null を返す。 */
     const gi = env.graphSelIdx ? env.graphSelIdx(r.l, r.p) : null;
     const selI = gi !== null && gi !== undefined
-      ? Math.min(gi, r.p.kf.length - 1)
-      : r.p.kf.reduce((bi, t, i) =>
-          Math.abs(t - env.playheadT) < Math.abs(r.p.kf[bi] - env.playheadT) ? i : bi, 0);
-    return `<div class="tl-row ${r.cls}${rowSoloCls(r.l, env)}" data-ctx="prop"><div class="track">${r.p.kf.map((t, i) =>
+      ? Math.min(gi, kft.length - 1)
+      : kft.reduce((bi, t, i) =>
+          Math.abs(t - env.playheadT) < Math.abs(kft[bi] - env.playheadT) ? i : bi, 0);
+    return `<div class="tl-row ${r.cls}${rowSoloCls(r.l, env)}" data-ctx="prop"><div class="track">${kft.map((t, i) =>
       `<div class="kfd${i === selI ? ' sel' : ''}" data-ctx="kf" style="left:${env.t2p(t).toFixed(2)}%"></div>`).join('')}</div></div>`;
   }
   const ctx = r.type === 'group' ? 'group' : 'prop';

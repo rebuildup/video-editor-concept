@@ -15,9 +15,9 @@ window.STRATA_MODULES = (() => {
 
   const diag = (d) => { diagnostics.push(d); if (typeof console !== 'undefined') console.warn('[strata]', d); };
 
-  /* module.params entries are group definitions whose props use the
-     same descriptor shape as layer fixtures ({name,v,t,u,...} or a full
-     ParamDef when `type` is present). build() normalizes them. */
+  /* module.params entries are group definitions whose props declare
+     native typed defs (`def`) plus instance state (`inst`), the same
+     shape as layer fixtures (MF-01). build() normalizes them. */
   function validate(def) {
     const errors = [];
     if (!def || typeof def.id !== 'string' || !def.id) errors.push('module: missing id');
