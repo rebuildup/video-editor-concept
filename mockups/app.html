@@ -272,72 +272,12 @@ const LAYER_MARKERS = [
   { layer:'Audio — VO_take3',   t:0.9, label:'VO hit' },
 ];
 
-/* Graph Editor が対象とするプロパティのモデル。
-   **Effect Controls の値表示と Graph の readout は同じ元から計算する。**
-   別々に値を書くと、同じ時刻の同じプロパティが別の値を報告する(実測された欠陥)。 */
-const SCALE_PROP = 'Scale';
-const SCALE_UNIT = '%';
-const SCALE_PTS = [{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}];
-
 /* keyframe curve の数式は foundation/channels.js が正本(MF-04)。
    graph editor の接線描画が同じ単調 3 次を使うため alias で共有する。 */
 const monotoneTangents = STRATA_CHANNELS.monotoneTangents;
-/* Graph Editor の対象プロパティ。timeline の prop row で keyframe 化された
-   transform を選択できる。keyframe ごとの外向き補間(out)が segment の
-   描画方式(linear / bezier / hold)を決める。 */
-const GRAPH_PROPS = {
-  scale: { layer:'Text — Title', group:'Transform', name:'Scale', unit:'%', label:1,
-    vmin:40, vmax:140, def:'bezier', pts:SCALE_PTS },
-  position: { layer:'Text — Title', group:'Transform', name:'Position X', unit:'px', label:1,
-    vmin:880, vmax:1180, def:'linear',
-    pts:[{t:0.6,v:960},{t:1.8,v:960},{t:2.6,v:1120},{t:3.4,v:1120}] },
-  positiony: { layer:'Text — Title', group:'Transform', name:'Position Y', unit:'px', label:1,
-    vmin:340, vmax:640, def:'linear',
-    pts:[{t:0.6,v:540},{t:1.8,v:540},{t:2.6,v:430},{t:3.4,v:430}] },
-  opacity: { layer:'Text — Title', group:'Transform', name:'Opacity', unit:'%', label:1,
-    vmin:0, vmax:120, def:'linear',
-    pts:[{t:0.6,v:0},{t:1.0,v:100}] },
-};
-const propKey = GRAPH_PROPS[Q.get('prop')] ? Q.get('prop') : 'scale';
 const gmode = Q.get('gmode') === 'speed' ? 'speed' : 'value';
 const INTERPS = ['linear','bezier','hold','ease'];
 const qinterp = INTERPS.includes(Q.get('interp')) ? Q.get('interp') : null;
-
-/* 選択 keyframe の index。graph editor・値評価・補間 UI が同じ対象を指す。
-   ?sel= で明示でき、graph 上の keyframe click と prev/next button が
-   ここに畳み込まれる。範囲外・未指定は先頭側の既定に落とす。 */
-const graphSelIdx = () => {
-  const n = GRAPH_PROPS[propKey].pts.length;
-  const s = parseInt(Q.get('sel'), 10);
-  return Number.isInteger(s) && s >= 0 && s < n ? s : (n > 2 ? 1 : 0);
-};
-const graphInterp = () => qinterp ?? GRAPH_PROPS[propKey].def;
-
-/* GRAPH_PROPS の key は ParamDef channel へ写像する(MF-02)。
-   評価は STRATA_CHANNELS.evaluateChannel に一本化し、graph editor・
-   Effect Controls・timeline・viewer が同じ channel を読む。
-   sel/interp の上書きは graph editor が今編集している channel
-   (propKey が指す owner.prop.axis)にだけ効く — graphTarget が
-   その判定を担う。 */
-const PARAM_KEY = {
-  position:  ['text-title', 'position', 'x'],
-  positiony: ['text-title', 'position', 'y'],
-  scale:     ['text-title', 'scale', 'x'],
-  opacity:   ['text-title', 'opacity', null],
-};
-const graphChannelTarget = (o, p, a) => {
-  const k = PARAM_KEY[propKey];
-  return !!k && o === k[0] && p === k[1] &&
-    (k[2] == null ? a == null : a === k[2]);
-};
-const propValueAt = (key, t) => {
-  const [o, p, a] = PARAM_KEY[key];
-  const r = STRATA_CHANNELS.evaluateChannel(o, p, a, {
-    t, graphTarget: graphChannelTarget,
-    selIdx: graphSelIdx(), interp: graphInterp(),
-  });
-  return r.ok ? r.value : 0;
-};
 
 
 /* 音声波形は共有モジュール(mockups/comp-art.js)から読む。カタログと同じ形。 */
@@ -610,7 +550,7 @@ const compTabs = `
 /* Comp 作品は共有モジュール(mockups/comp-art.js)から読む。
    カタログ(system.html)も同じ作品を共有する。 */
 const compArt = (uid, xf) => window.STRATA_COMP_ART({ uid, xf });
-/* viewer に映す transform は propValueAt の評価値そのもの。
+/* viewer に映す transform は channel 評価値そのもの。
    graph・inspector・timeline と同じ時刻・同じ補間で、作品の見た目が
    「今の値」を示す。catalog は xf を渡さず静的作品のまま。 */
 /* auto-orient の角度は position / positiony の数値微分から求める。
@@ -619,8 +559,8 @@ const compArt = (uid, xf) => window.STRATA_COMP_ART({ uid, xf });
 const motionVec = (t) => {
   const e = 0.02;
   return [
-    (propValueAt('position', t + e) - propValueAt('position', t - e)) / (2 * e),
-    (propValueAt('positiony', t + e) - propValueAt('positiony', t - e)) / (2 * e),
+    (chanTitle('position', 'x', t + e) - chanTitle('position', 'x', t - e)) / (2 * e),
+    (chanTitle('position', 'y', t + e) - chanTitle('position', 'y', t - e)) / (2 * e),
   ];
 };
 const motionAngle = (t) => {
@@ -628,10 +568,10 @@ const motionAngle = (t) => {
   return Math.hypot(dx, dy) < 1e-3 ? 0 : Math.atan2(dy, dx) * 180 / Math.PI;
 };
 const viewerXf = (t = PLAYHEAD_T) => ({
-  s: propValueAt('scale', t) / 100,
-  o: propValueAt('opacity', t) / 100,
-  dx: propValueAt('position', t) - 960,
-  dy: propValueAt('positiony', t) - 540,
+  s: chanTitle('scale', 'x', t) / 100,
+  o: chanTitle('opacity', null, t) / 100,
+  dx: chanTitle('position', 'x', t) - 960,
+  dy: chanTitle('position', 'y', t) - 540,
   rot: AORIENT ? motionAngle(t) : 0,
   fin: VQ !== 'draft',
   /* solo / visibility は layer 名で comp-art へ渡す。描画群と layer の
@@ -675,12 +615,12 @@ const vselBox = (t = PLAYHEAD_T) => {
    shape/precomp)では overlay を出さない。Title は評価 transform を
    受ける動的対象、footage/lower third は作品に描かれた静的 bounds。 */
 const LAYER_VIEW = {
-  'Text — Title': { dyn: true },
-  'Footage — hero_001': { box: [0, 0, 1920, 1080] },
-  'Shape — Lower Third': { box: [120, 840, 660, 955] },
+  'text-title': { dyn: true },
+  'footage-hero-001': { box: [0, 0, 1920, 1080] },
+  'shape-lower-third': { box: [120, 840, 660, 955] },
 };
 const vselStyle = (l, t = PLAYHEAD_T) => {
-  const v = LAYER_VIEW[l.name];
+  const v = LAYER_VIEW[l.id];
   if (!v) return '';
   if (v.dyn) return vselBox(t);
   const [x0, y0, x1, y1] = v.box;
@@ -718,11 +658,13 @@ const guidesOverlay = () => `
    keyframe 位置は label 色の dot、現在時刻は accent の marker で示す。
    scale は別次元なので path には含めない(AE の position path と同じ)。 */
 const vpathOverlay = () => {
-  const tx = GRAPH_PROPS.position.pts.map(p => p.t);
-  const ty = GRAPH_PROPS.positiony.pts.map(p => p.t);
+  const posX = STRATA_CHANNELS.curveOf('text-title', 'position', 'x');
+  const posY = STRATA_CHANNELS.curveOf('text-title', 'position', 'y');
+  const tx = (posX?.pts || []).map(p => p.t);
+  const ty = (posY?.pts || []).map(p => p.t);
   const t0 = Math.min(...tx, ...ty), t1 = Math.max(...tx, ...ty);
-  const px = t => 530 + (propValueAt('position', t) - 960);
-  const py = t => 540 + (propValueAt('positiony', t) - 540);
+  const px = t => 530 + (chanTitle('position', 'x', t) - 960);
+  const py = t => 540 + (chanTitle('position', 'y', t) - 540);
   const n = Math.max(2, Math.round((t1 - t0) / 0.05));
   const d = [];
   for (let i = 0; i <= n; i++) {
@@ -824,183 +766,32 @@ const inspRow = (label, valueHtml, cls = '', affix = '') =>
    contenteditable で「ここは入力できる」という状態だけを再現する。 */
 const pvE = (txt) => `<span class="pv-e" contenteditable="true" tabindex="0" spellcheck="false">${txt}</span>`;
 
-/* LAYERS[].groups[].props の型付き descriptor を inspector の値へ変換する。
-   t: vec|num|pct|choice|text|color|read、keyable:false は keyframe
-   affordance を出さない、ro:true は値を表示専用にする。 */
-const propValue = (p, v, keyed, edit) => {
-  switch (p.t) {
-    case 'vec': {
-      const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
-      return pvVec(pairs, keyed, '', !!p.link, edit);
-    }
-    case 'num': case 'pct': {
-      const unit = p.t === 'pct' ? '%' : (p.u || '');
-      const inner = `${p.sl && ESLIDER ? pslider(p.sl) : ''}${edit ? pvE(v) : v}`;
-      return pvNum(inner, unit, keyed, '', edit);
-    }
-    case 'choice': return pvChoice(v, keyed);
-    case 'text': return pvText(edit ? pvE(v) : v, keyed, '', edit);
-    case 'color': return pvColor(v, v);
-    default: return pvRead(v);
-  }
-};
-
-/* prop の型付き descriptor から表示に必要な値・状態を取り出す。
-   行・格子・block の各描画が同じ意味を共有する。 */
-const inspPropParts = (p, l) => {
-  /* Text — Title の Transform は playhead 時刻の評価値を出す。
-     curve を持つのはこの layer の Position/Scale/Opacity だけなので、
-     他の layer の同名 property に Title の値を流用しない。 */
-  const dyn = l.name === 'Text — Title' && ['Position', 'Scale', 'Opacity'].includes(p.name);
-  let v = p.v;
-  if (dyn) {
-    if (p.name === 'Position') v = `${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`;
-    else if (p.name === 'Scale') v = `${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%`;
-    else v = `${Math.round(propValueAt('opacity', PLAYHEAD_T))}`;
-  }
-  const keyed = !!(p.kf && p.kf.length) || !!p.sw;
-  const keyable = !!p.keyable;
-  const affix = !keyable || p.ro ? '' : keyed ? ' on' : ' keyable';
-  /* keyframe 可否と編集可否は別の軸。Text/Font のような
-     keyframe 対象でない property も値は編集できる。 */
-  const edit = !p.ro && ['num', 'pct', 'vec', 'text'].includes(p.t);
-  return { v, keyed, keyable, affix, edit, dyn };
-};
-
-/* ---- Inspector 操作体系(§1.16/§5.4.3 採用構造: surfaces) ----
-   .pg-rows の subgrid で [label | affix | X | Y] の列系を共有し、
-   vec の X/Y を列位置へ対応付ける。vec の .p-value は
-   display:contents にして .pv-v を列 item にし、link icon は
-   Y 面の内側へ畳む。scalar は列 3-5 を占める。
-   EC_UNITS/EC_PAIRS が意味 unit の面(.pu)と同行配置を担う。 */
-const pgVec = (v, keyed, link, edit) => {
-  const pairs = v.split(',').map(s => { const m = s.trim().match(/^(-?[\d.]+)\s*(.*)$/); return [m ? m[1] : s.trim(), m && m[2] ? m[2] : '']; });
-  const fields = pairs.map(([val, u = ''], i) =>
-    `<span class="pv-v" data-ax="${i ? 'y' : 'x'}"><span class="pv-vn"${edit ? ' contenteditable="true" tabindex="0" spellcheck="false"' : ''}>${val}</span><i class="pv-unit">${u}</i></span>`);
-  if (link && fields.length) {
-    const i = fields.length - 1;
-    fields[i] = fields[i].replace(/<\/span>$/, '') +
-      `<span class="pv-link" title="Linked"><svg width="9" height="9"><use href="icons.svg#i-link"/></svg></span></span>`;
-  }
-  return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${edit ? ' editable' : ''}">${fields.join('')}</span>`;
-};
-
-const inspPropGrid = (p, l) => {
-  const { v, keyed, affix, edit, dyn } = inspPropParts(p, l);
-  const valueHtml = p.t === 'vec' ? pgVec(v, keyed, !!p.link, edit) : propValue(p, v, keyed, edit);
-  return inspRow(p.name, valueHtml, `i3${dyn ? ' dyn' : ''}`, affix);
-};
-
-/* surfaces: 意味の共通する項目の組(Anchor+Position 等)を面(.pu)で
-   まとめ、単独項目は素の行にする。同じ .pg-rows の列系を全行で
-   共有する。関連する値は .ppair として 1 行に並べる
-   (Font+Size のような同じ文脈の値) */
-const inspPairCell = (p, l) => {
-  const { v, keyed, affix, edit } = inspPropParts(p, l);
-  return `<span class="ppc"><span class="p-label">${p.name}</span><span class="p-stopwatch${affix}">${affix.includes('on') ? '<svg><use href="icons.svg#i-key"/></svg>' : ''}</span>${propValue(p, v, keyed, edit)}</span>`;
-};
-const inspPair = (l, a, b) =>
-  `<div class="prop ppair">${inspPairCell(a, l)}${inspPairCell(b, l)}</div>`;
-
-/* group ごとの意味 unit 割当。意味の共通する項目だけを面(.pu)で
-   まとめ、単独項目には面も見出しも付けない(round 4/5 レビュー:
-   項目名から自明な群に caption を重ねると密度を損なう)。
-   ここに無い group は caption 無しの .pg-rows として描く */
-const EC_UNITS = {
-  'Transform': [
-    { surface: true, names: ['Anchor Point', 'Position'] },
-    { surface: true, names: ['Scale', 'Rotation'] },
-    { names: ['Opacity'] },
-    { names: ['Parent'] },
-  ],
-  'Source Text': [
-    { names: ['Text'] },
-    { surface: true, names: ['Font', 'Size', 'Fill'] },
-  ],
-};
-/* 同じ文脈で同行に置く prop の組。意味の共通する値だけを対象にし、
-   無関係な scalar 同士を横に並べて意味対応を曍めない */
-const EC_PAIRS = {};
-
 /* layoutMode class shared by every .pg-rows producer —
    param rows (STRATA_ROWS) と旧経路・補助行で同じ段組を使う */
 const pgRowsMode = () => (typeof LAYOUT_MODE !== 'undefined' && LAYOUT_MODE !== 'full' ? ` lm-${LAYOUT_MODE}` : '');
 
-const ecPropsGrid = (props, l) =>
-  `<div class="pg-rows${pgRowsMode()}">${props.map(p => inspPropGrid(p, l)).join('')}</div>`;
-
-/* unit 内の prop 列を HTML へ。pair 対象が連続していれば .ppair にまとめる */
-const ecEmitCells = (cells, groupName, l) => {
-  const out = [];
-  for (let i = 0; i < cells.length; i++) {
-    const p = cells[i];
-    const pair = (EC_PAIRS[groupName] || []).find(([a]) => a === p.name);
-    if (pair && cells[i + 1] && cells[i + 1].name === pair[1]) {
-      out.push(inspPair(l, p, cells[i + 1]));
-      i++;
-    } else {
-      out.push(inspPropGrid(p, l));
-    }
-  }
-  return out.join('');
-};
-
-/* unit 割当を prop descriptor へ解決する。戻り値は
-   { surface, cells } の列で、未割当 prop は末尾の { cells } へ */
-const ecResolveUnits = (groupName, props) => {
-  const units = EC_UNITS[groupName];
-  if (!units) return [{ cells: props }];
-  const byName = new Map(props.map(p => [p.name, p]));
-  const used = new Set();
-  const out = [];
-  for (const u of units) {
-    const cells = [];
-    for (const n of u.names) {
-      const p = byName.get(n);
-      if (!p || used.has(n)) continue;
-      used.add(n);
-      cells.push(p);
-    }
-    if (cells.length) out.push({ surface: u.surface, cells });
-  }
-  const rest = props.filter(p => !used.has(p.name));
-  if (rest.length) out.push({ cells: rest });
-  return out;
-};
-
-/* unit 割当を prop descriptor へ解決する。意味の共通する項目の
-   列だけを面で包み、未割当・単独項目は素の行にする */
-const ecPropsUnits = (groupName, props, l) => {
-  const resolved = ecResolveUnits(groupName, props);
-  if (resolved.length === 1 && !resolved[0].surface) return ecPropsGrid(props, l);
-  const out = [];
-  for (const u of resolved) {
-    const inner = ecEmitCells(u.cells, groupName, l);
-    out.push(u.surface ? `<div class="pu">${inner}</div>` : inner);
-  }
-  return `<div class="pg-rows${pgRowsMode()}">${out.join('')}</div>`;
-};
-
-/* group body は ParamDef registry が正本(MF-03/MF-04)。
-   registry に無い group(旧 fixture・未移行)だけ従来の
-   name-keyed 描画へ fallback する — M05 で旧経路を撤去する。 */
-const ecGroupBody = (groupName, props, l) => {
-  const g = (l.groups || []).find(x => x.name === groupName);
+/* group body は ParamDef registry が唯一の経路(MF-03/MF-04/MF-11)。
+   全 fixture group は STRATA_MODEL.build が登録するため、未登録は
+   fixture の不整合 — 黙って旧経路へ落とさず diagnostic を残す。 */
+const ecGroupBody = (g, l) => {
   /* module/fx groups carry their own channel owner (model.js) */
   const ownerId = (g && g._ownerId) || l.id || STRATA_PARAMS.slug(l.name);
-  const gid = g ? (g.id || STRATA_PARAMS.slug(g.name)) : STRATA_PARAMS.slug(groupName);
-  const entry = STRATA_CHANNELS._groups.get(`${ownerId}.${gid}`);
-  if (entry) return STRATA_ROWS.renderGroup(ownerId, entry, paramEnv());
-  return ecPropsUnits(groupName, props, l);
+  const gid = g ? (g.id || STRATA_PARAMS.slug(g.name)) : '';
+  const entry = gid && STRATA_CHANNELS._groups.get(`${ownerId}.${gid}`);
+  if (!entry) {
+    STRATA_CHANNELS._errors.push(`${l.id || l.name}/${g && g.name}: unregistered param group — section skipped`);
+    return '';
+  }
+  return STRATA_ROWS.renderGroup(ownerId, entry, paramEnv());
 };
 
 /* kind 固有の補助 section。値は fixture に存在するものだけを出す。
    In/Out/Duration はタイムラインの bar と同じ時刻モデルから導く。 */
 const LAYER_SRC = {
-  'Footage — hero_001': 'hero_001.mov', 'Footage — broll_042': 'broll_042.mov',
-  'Audio — VO_take3': 'VO_take3.wav', 'Audio — ambient_loop': 'ambient_loop.mp3',
-  'Precomp — Titles_Seq': 'Titles_Seq', 'Solid — Warm Grade': 'Warm Grade',
-  'Null — TitleRig': 'TitleRig',
+  'footage-hero-001': 'hero_001.mov', 'footage-broll-042': 'broll_042.mov',
+  'audio-vo-take3': 'VO_take3.wav', 'audio-ambient-loop': 'ambient_loop.mp3',
+  'precomp-titles-seq': 'Titles_Seq', 'solid-warm-grade': 'Warm Grade',
+  'null-titlerig': 'TitleRig',
 };
 /* metadata/mask/effect の HTML 行も descriptor prop と同じ .pg-rows
    の列系へ載せる(§5.4.3: 同じ操作面・同じ列対応) */
@@ -1014,20 +805,18 @@ const ecAuxRows = (rows) => `<div class="pg-rows${pgRowsMode()}">${rows.join('')
    並べ替えない(§5.4.3: keyed は操作状態であり配置軸ではない)。 */
 const ecSectionSpecs = (l) => {
   const specs = [];
-  const src = LAYER_SRC[l.name];
+  const src = LAYER_SRC[l.id];
   /* groups: Transform を先頭にし、残りは descriptor の順を保つ */
   const groups = [...(l.groups || [])];
-  const tr = groups.findIndex(g => g.name === 'Transform');
+  const tr = groups.findIndex(g => g.id === 'transform');
   const ordered = tr >= 0 ? [groups[tr], ...groups.filter((_, i) => i !== tr)] : groups;
   for (const g of ordered) {
-    const isTr = g.name === 'Transform';
-    const primary = !isTr && (l.kind === 't' ? g.name === 'Source Text'
+    const isTr = g.id === 'transform';
+    const primary = !isTr && (l.kind === 't' ? g.id === 'source-text'
       : ['g', 'a', 's'].includes(l.kind));
-    const props = [...g.props];
-    if (isTr) props.push({ name:'Parent', v:l.parent || 'None', t:'choice', keyable:0 });
     specs.push({
-      key: isTr ? 'tr' : `g-${g.name.toLowerCase().replace(/\s+/g, '-')}`,
-      title: g.name, body: ecGroupBody(g.name, props, l),
+      key: isTr ? 'tr' : `g-${g.id || g.name.toLowerCase().replace(/\s+/g, '-')}`,
+      title: g.name, body: ecGroupBody(g, l),
       defOpen: isTr || primary || !!g._defOpen,
     });
   }
@@ -1044,7 +833,7 @@ const ecSectionSpecs = (l) => {
       inspRow('Controls', pvChoice('Title, Lower Third'), '', ''),
       inspRow('Method', pvChoice('Null Object'), '', ''),
     ]), defOpen: undefined });
-  if (l.kind === 'p' || l.name.startsWith('Precomp')) specs.push({ key:'src', title:'Source', body:ecAuxRows([
+  if (l.id && l.id.startsWith('precomp-')) specs.push({ key:'src', title:'Source', body:ecAuxRows([
       inspRow('Comp', pvChoice(src), '', ''),
     ]), defOpen: undefined });
   if (l.matte) specs.push({ key:'mt', title:'Matte', body:ecAuxRows([
@@ -1052,7 +841,7 @@ const ecSectionSpecs = (l) => {
     ]), defOpen: undefined });
   /* Text — Title の Masks/Effects は fixture の mask/effect 定義から
      描く。既定 shut の詳細 section。 */
-  if (l.name === 'Text — Title') {
+  if (l.id === 'text-title') {
     specs.push({ key:'mk', title:'Masks', body:`
       <div class="effect-head" style="padding:0">
         <input type="checkbox" checked><span class="ename">Mask 1</span>
@@ -1105,10 +894,10 @@ const effectControls = () => {
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Fill</span>${pvColor('#e8e9ec', '#E8E9EC')}</div>`)}
   ${ecSection('tr', 'Transform', `
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Anchor Point</span>${CURRENT_V2 ? pvVec([['960'], ['540']]) : pvNum('960, 540')}</div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span>${CURRENT_V2 ? pvVec([[`${Math.round(propValueAt('position', PLAYHEAD_T))}`], [`${Math.round(propValueAt('positiony', PLAYHEAD_T))}`]], true) : pvNum(`${Math.round(propValueAt('position', PLAYHEAD_T))}, ${Math.round(propValueAt('positiony', PLAYHEAD_T))}`, '', true)}</div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span>${CURRENT_V2 ? pvVec([[`${Math.round(propValueAt('scale', PLAYHEAD_T))}`, '%'], [`${Math.round(propValueAt('scale', PLAYHEAD_T))}`, '%']], true) : pvNum(`${Math.round(propValueAt('scale', PLAYHEAD_T))}%, ${Math.round(propValueAt('scale', PLAYHEAD_T))}%`, '', true)}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Position</span>${CURRENT_V2 ? pvVec([[`${Math.round(chanTitle('position', 'x', PLAYHEAD_T))}`], [`${Math.round(chanTitle('position', 'y', PLAYHEAD_T))}`]], true) : pvNum(`${Math.round(chanTitle('position', 'x', PLAYHEAD_T))}, ${Math.round(chanTitle('position', 'y', PLAYHEAD_T))}`, '', true)}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Scale</span>${CURRENT_V2 ? pvVec([[`${Math.round(chanTitle('scale', 'x', PLAYHEAD_T))}`, '%'], [`${Math.round(chanTitle('scale', 'x', PLAYHEAD_T))}`, '%']], true) : pvNum(`${Math.round(chanTitle('scale', 'x', PLAYHEAD_T))}%, ${Math.round(chanTitle('scale', 'x', PLAYHEAD_T))}%`, '', true)}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Rotation</span>${pvNum('0', '°')}</div>
-      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span>${pvNum(`${Math.round(propValueAt('opacity', PLAYHEAD_T))}`, '%', true)}</div>
+      <div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Opacity</span>${pvNum(`${Math.round(chanTitle('opacity', null, PLAYHEAD_T))}`, '%', true)}</div>
       <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Parent</span>${pvChoice('Null — TitleRig')}</div>`)}
   ${ecSection('mk', 'Masks', `
       <div class="effect-head" style="padding:0">
@@ -1276,7 +1065,7 @@ const XF = (over = {}) => {
   /* kf を持つ prop は sw(keyframe switch on)も立てる。
      timeline の pwatch・Transfer lit 判定は sw を見る。
      id は ParamDef の安定 identity — name は label に留まる(MF-01)。
-     layout.units は EC_UNITS の name 表を prop id 参照へ移したもの。 */
+     layout.units は旧 EC_UNITS の name 表を prop id 参照へ移したもの。 */
   const sw = (kf, explicit) => explicit ?? (kf ? 1 : 0);
   return { name:'Transform', id:'transform', open:!!over.open,
     layout:{ units:[
@@ -1506,17 +1295,106 @@ STRATA_COMMANDS.register({ id: 'layer.set-parent', label: 'Set Parent…',
   enabled: () => false, run: () => {} });
 
 /* Param model: LAYERS fixture → ParamDef/instance/channel registry
-   (MF-01/MF-02). keyframe curve は GRAPH_PROPS の点列を channel id
-   へ写す — curve の正本はここで一度だけ結び付ける。 */
+   (MF-01/MF-02). keyframe curve の点列はここで channel id へ一度だけ
+   結び付ける — curve の正本は channel instance であり、graph editor
+   を含む全 surface がそこから読む。 */
 const PARAM_CURVES = {
-  'text-title.position.x': { pts: GRAPH_PROPS.position.pts,  def: 'linear' },
-  'text-title.position.y': { pts: GRAPH_PROPS.positiony.pts, def: 'linear' },
-  'text-title.scale.x':    { pts: GRAPH_PROPS.scale.pts,     def: 'bezier', unit: '%' },
-  'text-title.opacity':    { pts: GRAPH_PROPS.opacity.pts,   def: 'linear', unit: '%' },
+  'text-title.position.x': { pts:[{t:0.6,v:960},{t:1.8,v:960},{t:2.6,v:1120},{t:3.4,v:1120}], def:'linear' },
+  'text-title.position.y': { pts:[{t:0.6,v:540},{t:1.8,v:540},{t:2.6,v:430},{t:3.4,v:430}], def:'linear' },
+  'text-title.scale.x':    { pts:[{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}], def:'bezier', unit:'%' },
+  'text-title.opacity':    { pts:[{t:0.6,v:0},{t:1.0,v:100}], def:'linear', unit:'%' },
 };
 const MODEL_BUILD = STRATA_MODEL.build(LAYERS, { curves: PARAM_CURVES });
 if (MODEL_BUILD.errors.length)
   console.warn('[strata] param model errors:', MODEL_BUILD.errors);
+
+/* Graph Editor の対象は param registry が持つ animated channel
+   (MF-02)。?prop= は channel key — '<ownerId>.<propId>[.<axis>]' の
+   完全形か '<propId>[.<axis>]' の短形。値・curve・時刻は channel
+   instance が正本で、表示名・値域・所属は ParamDef/fixture から
+   導出する。名前照合の並行表は持たない。 */
+const GRAPH_CHANS = STRATA_CHANNELS.animatedChannels();
+const graphKeyOf = (c) => `${c.ownerId}.${c.propId}${c.axis ? '.' + c.axis : ''}`;
+const graphShortOf = (c) => `${c.propId}${c.axis ? '.' + c.axis : ''}`;
+const graphFind = (key) => {
+  if (!key) return null;
+  const full = GRAPH_CHANS.find(c => graphKeyOf(c) === key);
+  if (full) return full;
+  const short = GRAPH_CHANS.filter(c => graphShortOf(c) === key);
+  if (short.length === 1) return short[0];
+  /* propId 単独は animated channel が一意か、x 軸(無ければ唯一)へ
+     解決できる時だけ有効 — 'position' は Position X を指す */
+  const byProp = GRAPH_CHANS.filter(c => c.propId === key);
+  if (byProp.length === 1) return byProp[0];
+  const xs = byProp.filter(c => c.axis === 'x' || c.axis === null);
+  return xs.length === 1 ? xs[0] : null;
+};
+const graphChan = graphFind(Q.get('prop')) ||
+  GRAPH_CHANS.find(c => c.propId === 'scale' && c.axis === 'x') || GRAPH_CHANS[0] || null;
+
+/* channel → graph 表示モデル。name/unit/label/group/layer は
+   ParamDef・curve・fixture から導出し、値域の既定だけ channel key
+   の meta に置く(GRAPH_META は表示設定であって値の正本ではない)。 */
+const GRAPH_META = {
+  'text-title.position.x': { name:'Position X', unit:'px', vmin:880, vmax:1180 },
+  'text-title.position.y': { name:'Position Y', unit:'px', vmin:340, vmax:640 },
+  'text-title.scale.x':    { name:'Scale',     unit:'%',  vmin:40,  vmax:140 },
+  'text-title.opacity':    { name:'Opacity',   unit:'%',  vmin:0,   vmax:120 },
+};
+const graphGroupLabel = (defId) => {
+  for (const e of STRATA_CHANNELS._groups.values())
+    if (e.params.some(d => d.id === defId)) return e.def.label;
+  return '';
+};
+const graphView = (c) => {
+  const meta = GRAPH_META[graphKeyOf(c)] || {};
+  const layer = LAYERS.find(l => (l.id || STRATA_PARAMS.slug(l.name)) === c.ownerId);
+  const vs = c.curve.pts.map(p => p.v);
+  const lo = Math.min(...vs), hi = Math.max(...vs);
+  const pad = Math.max((hi - lo) * 0.15, 1);
+  return {
+    key: graphKeyOf(c), chan: c,
+    name: meta.name || `${c.def.label || c.propId}${c.axis ? ' ' + String(c.axis).toUpperCase() : ''}`,
+    unit: meta.unit ?? (c.curve.unit || c.def.unit ||
+      (STRATA_PARAMS.isVec(c.def.type) ? 'px' : '')),
+    vmin: meta.vmin ?? lo - pad, vmax: meta.vmax ?? hi + pad,
+    def: c.curve.def, pts: c.curve.pts,
+    layer: layer ? layer.name : c.ownerId,
+    group: graphGroupLabel(c.def.id),
+    label: layer ? (layer.label || 1) : 1,
+    owner: layer || null,
+  };
+};
+const GRAPH_VIEWS = new Map(GRAPH_CHANS.map(c => [graphKeyOf(c), graphView(c)]));
+
+/* 選択 keyframe の index。graph editor・値評価・補間 UI が同じ対象を指す。
+   ?sel= で明示でき、graph 上の keyframe click と prev/next button が
+   ここに畳み込まれる。範囲外・未指定は先頭側の既定に落とす。 */
+const graphSelIdx = () => {
+  const n = graphChan ? graphChan.curve.pts.length : 0;
+  const s = parseInt(Q.get('sel'), 10);
+  return Number.isInteger(s) && s >= 0 && s < n ? s : (n > 2 ? 1 : 0);
+};
+const graphInterp = () => qinterp ?? (graphChan ? graphChan.curve.def : 'linear');
+/* sel/interp の上書きは graph editor が今編集している channel にだけ
+   効く — graphTarget がその判定を担う(MF-02)。 */
+const graphChannelTarget = (o, p, a) => {
+  const c = graphChan;
+  return !!c && o === c.ownerId && p === c.propId &&
+    (c.axis == null ? a == null : a === c.axis);
+};
+/* channel 評価の唯一経路。viewer・inspector・timeline・graph が
+   同じ evaluateChannel を読む。 */
+const chanAt = (ownerId, propId, axis, t) => {
+  const r = STRATA_CHANNELS.evaluateChannel(ownerId, propId, axis, {
+    t, graphTarget: graphChannelTarget,
+    selIdx: graphSelIdx(), interp: graphInterp(),
+  });
+  return r.ok ? r.value : 0;
+};
+/* Text — Title transform の channel 略記。fixture の安定 id であり
+   表示名ではない。 */
+const chanTitle = (prop, axis, t) => chanAt('text-title', prop, axis, t);
 
 /* inspector/timeline が共有する評価 env。t は表示時刻、graphTarget は
    graph editor が編集中の channel だけ sel/interp 上書きを許す。
@@ -1538,7 +1416,8 @@ const paramEnv = (t) => ({
    選択と別の対象を編集しているように読める(外部レビュー指摘)。
    scoped の間は curve を描かず、選択 layer の keyed property を
    channel 一覧として示す。値を捏造しない。 */
-const GRAPH_SCOPED = CURRENT_V3 && SELECTED_LAYER.name !== GRAPH_PROPS[propKey].layer;
+const GRAPH_SCOPED = CURRENT_V3 &&
+  (!graphChan || SELECTED_LAYER.name !== GRAPH_VIEWS.get(graphKeyOf(graphChan))?.layer);
 const layerKeyedProps = (l) => (l.groups || []).flatMap(g =>
   g.props.filter(p => (p.kf && p.kf.length) || p.sw)
        .map(p => ({ group: g.name, ...p })));
@@ -1577,7 +1456,14 @@ const TLENV = {
   /* filmstrip は後段で定義されるため呼び出し時に解決する */
   filmstrip: (dur, kind) => filmstrip(dur, kind),
   layerMarkers: LMARKERS ? LAYER_MARKERS : [],
-  graphSelIdx: (l, p) => TL_PROP_KEYS[l.name]?.[p.name] ? graphSelIdx() : null,
+  graphSelIdx: (l, p) => {
+    /* graph 対象判定は channel id(ownerId.propId)で行う。
+       名前照合は置かない(MF-02)。vec prop は axis を持つが
+       timeline row は prop 単位なので axis は問わない。 */
+    const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
+    const c = graphChan;
+    return c && ownerId === c.ownerId && propId === c.propId ? graphSelIdx() : null;
+  },
   playheadT: PLAYHEAD_T, currentV2: CURRENT_V2, currentV3: CURRENT_V3, signalIA: SIGNAL_IA.has(VARIANT),
   soloActive: SOLO_ACTIVE, adoptedIA: ADOPTED_IA,
   tlXfer: TLXFER, tlIods: TLIODS,
@@ -1620,9 +1506,9 @@ const tlCore = (graph = false, collapsed = false) => {
         </div>`}
     <div class="tl-foot">
       ${CURRENT_V2 && graph ? (GRAPH_SCOPED ? `
-      <span class="num">${SELECTED_LAYER.name} · curve は mock 未定義</span>` : `
-      <span class="num">${GRAPH_PROPS[propKey].layer} · ${GRAPH_PROPS[propKey].group} · ${GRAPH_PROPS[propKey].name}</span>
-      <span class="num">${GRAPH_PROPS[propKey].pts.length} keyframes</span>`) : `
+      <span class="num">${SELECTED_LAYER.name} · curve は mock 未定義</span>` : (() => { const v = GRAPH_VIEWS.get(graphKeyOf(graphChan)); return `
+      <span class="num">${v.layer} · ${v.group} · ${v.name}</span>
+      <span class="num">${v.pts.length} keyframes</span>`; })()) : `
       ${ADOPTED_IA ? '' : `<button class="btn sm${TLOPS ? ' active' : ''}" data-tlops aria-pressed="${TLOPS}" title="Layer switches"><svg><use href="icons.svg#i-eye"/></svg>Switches</button>
       <button class="btn sm${TLXFER ? ' active' : ''}" data-tlxfer aria-pressed="${TLXFER}" title="Transfer controls"><svg><use href="icons.svg#i-pos"/></svg>Transfer</button>
       <button class="btn sm${TLIODS ? ' active' : ''}" data-tliod aria-pressed="${TLIODS}" title="In / Out / Duration / Stretch"><svg><use href="icons.svg#i-time"/></svg>Timing</button>`}
@@ -1700,8 +1586,8 @@ const timeline = (graph = false, collapsed = false, fluid = false) => {
     </span>` : `
     <span class="g-target"><svg style="width:12px;height:12px"><use href="icons.svg#i-key"/></svg>
       <select class="gsel" id="sel-prop" title="Graph target property">
-        ${Object.entries(GRAPH_PROPS).map(([k,p]) =>
-          `<option value="${k}"${k === propKey ? ' selected' : ''}>${p.layer} · ${p.group} · ${p.name}</option>`).join('')}
+        ${GRAPH_CHANS.map(c => { const p = GRAPH_VIEWS.get(graphKeyOf(c)); return `
+          <option value="${p.key}"${p.key === graphKeyOf(graphChan) ? ' selected' : ''}>${p.layer} · ${p.group} · ${p.name}</option>`; }).join('')}
       </select>
     </span>
     <div class="seg">
@@ -1744,10 +1630,10 @@ const graphScoped = (l) => {
    値軸は対象プロパティの値域、横軸は time(s)。目盛は等間隔で、値ラベルは mono。
    speed mode では縦軸を |dv/dt| に置き換える。 */
 const graphEditor = () => {
-  if (GRAPH_SCOPED) return graphScoped(SELECTED_LAYER);
-  const prop = GRAPH_PROPS[propKey];
+  if (GRAPH_SCOPED || !graphChan) return graphScoped(SELECTED_LAYER);
+  const prop = GRAPH_VIEWS.get(graphKeyOf(graphChan));
   const UNIT = prop.unit;
-  const owner = LAYERS.find(l => l.name === prop.layer);
+  const owner = prop.owner;
   const selIdx = graphSelIdx();
   const interp = graphInterp();
   /* 表示用の点列。選択 keyframe の外向き補間だけ URL 指定で差し替える。 */
@@ -1771,9 +1657,9 @@ const graphEditor = () => {
   }
   const t2p = (sec) => ((sec - GT0) / (GT1 - GT0)) * 100;
 
-  /* 値の評価は propValueAt に一本化する。ここで別式を書くと
+  /* 値の評価は channel 評価に一本化する。ここで別式を書くと
      readout と inspector/timeline の値がずれる(実測された欠陥)。 */
-  const valueAt = (t) => propValueAt(propKey, t);
+  const valueAt = (t) => chanAt(graphChan.ownerId, graphChan.propId, graphChan.axis, t);
   const speedAt = (t) => {
     const e = 0.02;
     const a = Math.max(pts[0].t, t - e), b = Math.min(pts[pts.length - 1].t, t + e);
@@ -1821,7 +1707,7 @@ const graphEditor = () => {
       if (m === 'hold') { curve += ` L${x1.toFixed(2)},${y0.toFixed(2)} L${x},${y}`; return; }
       if (m === 'ease') {
         /* smoothstep は解析的に cubic へ分解できるが、
-           valueAt(= propValueAt)で直接評価した方が
+           valueAt(= channel 評価)で直接評価した方が
            readout・inspector と必ず一致する。16 点刻みで描く。 */
         for (let k = 1; k <= 16; k++) {
           const t = p0.t + (p.t - p0.t) * k / 16;
@@ -2008,15 +1894,15 @@ const graphEditor = () => {
          チャンネル一覧(対象 prop と現在値)に使い、plot の dead space を
          「切り替え操作」へ変える(§1.15 / Issue #361)。 -->
     <div class="g-channels" role="list" aria-label="Graph channels">
-      ${Object.entries(GRAPH_PROPS).map(([k, p]) =>
-        `<button class="gc${k === propKey ? ' sel' : ''}" data-gp="${k}" role="listitem"
+      ${GRAPH_CHANS.map(c => { const p = GRAPH_VIEWS.get(graphKeyOf(c)); return `
+        <button class="gc${p.key === prop.key ? ' sel' : ''}" data-gp="${p.key}" role="listitem"
           title="${p.layer} · ${p.group} · ${p.name}">
           <span class="gc-dot" style="--gc:var(--label-${p.label || 1})"></span>
           <span class="gc-name">${p.name}</span>
-          <span class="gc-val">${Math.round(propValueAt(k, PLAYHEAD_T))}${p.unit}</span>
-        </button>`).join('')}
-    </div>` : (GPROPS ? `<div class="g-props">${Object.entries(GRAPH_PROPS).map(([k, p]) =>
-      `<span class="gp${k === propKey ? ' sel' : ''}" data-gp="${k}" title="${p.layer} · ${p.group} · ${p.name}"><span class="gp-name">${p.name}</span><span class="gp-val">${Math.round(propValueAt(k, PLAYHEAD_T))}${p.unit}</span></span>`).join('')}</div>` : '')}
+          <span class="gc-val">${Math.round(chanAt(c.ownerId, c.propId, c.axis, PLAYHEAD_T))}${p.unit}</span>
+        </button>`; }).join('')}
+    </div>` : (GPROPS ? `<div class="g-props">${GRAPH_CHANS.map(c => { const p = GRAPH_VIEWS.get(graphKeyOf(c)); return `
+      <span class="gp${p.key === prop.key ? ' sel' : ''}" data-gp="${p.key}" title="${p.layer} · ${p.group} · ${p.name}"><span class="gp-name">${p.name}</span><span class="gp-val">${Math.round(chanAt(c.ownerId, c.propId, c.axis, PLAYHEAD_T))}${p.unit}</span></span>`; }).join('')}</div>` : '')}
     <div class="g-plot">
       <div class="grid-l grid-l-v"></div>
       ${GWAVE ? `<div class="g-wave">${waveformSvg()}</div>` : ''}
@@ -2655,7 +2541,7 @@ document.querySelectorAll('.gpt[data-si]').forEach(el =>
   el.addEventListener('click', () => nav({ sel: el.dataset.si })));
 document.querySelectorAll('[data-ksel]').forEach(b =>
   b.addEventListener('click', () => {
-    const n = GRAPH_PROPS[propKey].pts.length;
+    const n = graphChan ? graphChan.curve.pts.length : 0;
     nav({ sel: Math.min(n - 1, Math.max(0, graphSelIdx() + parseInt(b.dataset.ksel, 10))) });
   }));
 
@@ -2826,23 +2712,23 @@ if (QCTX && (MENUS[QCTX] || QCTX === 'layer')) {
      descriptor/dyn 評価から取り、操作量はドラッグ開始時の
      box からの差分で求める。対応する prop が無い layer では
      overlay 自体が出ない(vselStyle)のでここには来ない。 */
-  const ecProp = (name) =>
-    [...document.querySelectorAll('.ec .prop')]
-      .find(p => p.querySelector('.p-label')?.textContent === name)
-      ?.querySelector('.p-value');
-  const posReadout = ecProp('Position');
-  const rotReadout = ecProp('Rotation');
-  const scaleReadout = ecProp('Scale');
-  const xfProps = (SELECTED_LAYER.groups || []).find(g => g.name === 'Transform')?.props || [];
-  const xfVal = (n) => xfProps.find(p => p.name === n)?.v;
+  /* 書き戻し先の readout は ParamDef id(data-param)で引く。
+     label 文言の照合は rename で静かに壊れるため使わない(MF-02)。 */
+  const ecProp = (propId) =>
+    document.querySelector(`.ec .p-value[data-param$=".transform.${propId}"]`);
+  const posReadout = ecProp('position');
+  const rotReadout = ecProp('rotation');
+  const scaleReadout = ecProp('scale');
+  const xfProps = (SELECTED_LAYER.groups || []).find(g => g.id === 'transform')?.props || [];
+  const xfVal = (n) => xfProps.find(p => p.id === n)?.v;
   const pair = (v) => (v || '').split(',').map(s => parseFloat(s) || 0);
-  const dyn = SELECTED_LAYER.name === 'Text — Title';
+  const dyn = SELECTED_LAYER.id === 'text-title';
   const base = {
-    pos: dyn ? [propValueAt('position', PLAYHEAD_T), propValueAt('positiony', PLAYHEAD_T)]
-             : pair(xfVal('Position')),
-    rot: parseFloat(xfVal('Rotation')) || 0,
-    scale: dyn ? [propValueAt('scale', PLAYHEAD_T), propValueAt('scale', PLAYHEAD_T)]
-               : pair(xfVal('Scale')).map(v => v || 100),
+    pos: dyn ? [chanTitle('position', 'x', PLAYHEAD_T), chanTitle('position', 'y', PLAYHEAD_T)]
+             : pair(xfVal('position')),
+    rot: parseFloat(xfVal('rotation')) || 0,
+    scale: dyn ? [chanTitle('scale', 'x', PLAYHEAD_T), chanTitle('scale', 'x', PLAYHEAD_T)]
+               : pair(xfVal('scale')).map(v => v || 100),
   };
 
   let mode = null, start = null, orig = null, startBox = null, moved = false;
@@ -2937,7 +2823,7 @@ if (QCTX && (MENUS[QCTX] || QCTX === 'layer')) {
     t.push(WA_IN, WA_OUT);
     LAYERS.forEach(l => { t.push(l.in, l.out); });
     if (LMARKERS) LAYER_MARKERS.forEach(m => t.push(m.t));
-    GRAPH_PROPS[propKey].pts.forEach(p => t.push(p.t));
+    if (graphChan) graphChan.curve.pts.forEach(p => t.push(p.t));
     return t;
   };
   document.querySelectorAll('.tl').forEach(tl => {
@@ -3020,12 +2906,14 @@ if (PLAYING) {
     if (vs) vs.style.cssText = vselStyle(SELECTED_LAYER, pt);
     /* motion path の現在地 cursor は path 範囲内の時刻だけに出す。
        初期時刻が範囲外だと要素自体が無いため、tick 側で出し入れする。
-       Effect Controls の keyed 値も同じ時刻で更新し、propValueAt に
+       Effect Controls の keyed 値も同じ時刻で更新し、channel 評価に
        一本化して表示だけ別式にしない。 */
     const pathSvg = document.querySelector('.vpath');
     if (pathSvg) {
-      const ts = GRAPH_PROPS.position.pts.map(p => p.t)
-        .concat(GRAPH_PROPS.positiony.pts.map(p => p.t));
+      const posX = STRATA_CHANNELS.curveOf('text-title', 'position', 'x');
+      const posY = STRATA_CHANNELS.curveOf('text-title', 'position', 'y');
+      const ts = (posX?.pts || []).map(p => p.t)
+        .concat((posY?.pts || []).map(p => p.t));
       const inRange = pt >= Math.min(...ts) && pt <= Math.max(...ts);
       let cur = document.querySelector('.vpath-cur');
       if (inRange) {
@@ -3035,8 +2923,8 @@ if (PLAYING) {
           cur.setAttribute('r', '8');
           pathSvg.appendChild(cur);
         }
-        cur.setAttribute('cx', (530 + propValueAt('position', pt) - 960).toFixed(1));
-        cur.setAttribute('cy', (540 + propValueAt('positiony', pt) - 540).toFixed(1));
+        cur.setAttribute('cx', (530 + chanTitle('position', 'x', pt) - 960).toFixed(1));
+        cur.setAttribute('cy', (540 + chanTitle('position', 'y', pt) - 540).toFixed(1));
       } else if (cur) cur.remove();
     }
     /* animated param の keyed 値は channel 評価で更新する。
@@ -3059,9 +2947,9 @@ if (PLAYING) {
         return;
       }
       const lbl = row.querySelector('.p-label')?.textContent;
-      if (lbl === 'Position') writeValue(val, `${Math.round(propValueAt('position', pt))}`, `${Math.round(propValueAt('positiony', pt))}`);
-      else if (lbl === 'Scale') writeValue(val, `${Math.round(propValueAt('scale', pt))}`, `${Math.round(propValueAt('scale', pt))}`);
-      else if (lbl === 'Opacity') writeValue(val, `${Math.round(propValueAt('opacity', pt))}`);
+      if (lbl === 'Position') writeValue(val, `${Math.round(chanTitle('position', 'x', pt))}`, `${Math.round(chanTitle('position', 'y', pt))}`);
+      else if (lbl === 'Scale') writeValue(val, `${Math.round(chanTitle('scale', 'x', pt))}`, `${Math.round(chanTitle('scale', 'x', pt))}`);
+      else if (lbl === 'Opacity') writeValue(val, `${Math.round(chanTitle('opacity', null, pt))}`);
     });
     const label = axisLabel(pt);
     if (statusTc) statusTc.textContent = label;

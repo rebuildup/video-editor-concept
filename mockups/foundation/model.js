@@ -2,7 +2,8 @@
    (contracts.md §1/§2, MF-01/MF-02). Legacy descriptors {name,v,t,u,…}
    are converted once at load: v string → structured value, name →
    label only, identity from explicit ids. Curves supplied by the host
-   (app.html GRAPH_PROPS data) attach to channels by prop id. */
+   (app.html PARAM_CURVES, keyed '<ownerId>.<propId>.<axis>') attach to
+   channels by prop id — the channel instance is the curve's owner. */
 window.STRATA_MODEL = (() => {
   const P = window.STRATA_PARAMS;
   const C = window.STRATA_CHANNELS;

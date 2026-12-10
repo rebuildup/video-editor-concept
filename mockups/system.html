@@ -18,6 +18,10 @@
 <link rel="stylesheet" href="css/variants/dockwin.css">
 <script src="comp-art.js"></script>
 <script src="ui-kit.js"></script>
+<script src="foundation/params.js"></script>
+<script src="foundation/channels.js"></script>
+<script src="foundation/model.js"></script>
+<script src="foundation/rows.js"></script>
 <style>
   body { overflow: auto; }
   /* ctxmenu は app では fixed。catalog では specimen の中に静置する */
@@ -1405,13 +1409,63 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     ...over,
   });
 
-  /* property-row specimen — app の Effect Controls と同じ propRow + 型付き値。
-     §1.16: keyframe affordance は keyed(key icon)・keyable(細い diamond)・
-     非対象(空白)の 3 状態。値は入力面(editable/pv-e)と表示専用(pv-read)
-     を形で分ける。§5.4.3: prop は意味から決まる共有列系(.pg-rows)に
-     載り、keyframe 状態は配置を変えない。意味の共通する項目は面(.pu)、
-     関連値は .ppair の同行配置で示す */
-  const CAT_PROP_ROWS = [
+  /* MF-11: catalog の property specimen は app と同じ ParamDef
+     registry から生成する。fixture は specimen が示す状態
+     (keyed/keyable/blank・editable/read-only・unit 有無)を
+     ParamDef/instance として宣言し、行 markup は STRATA_ROWS が
+     唯一の経路で出す。旧 variant(CV2 以前)の再現だけが
+     文字列リテラル経路に残り、current 系は registry のみ。 */
+  const CAT_SPEC = [{ id:'cat-spec', kind:'g', name:'Catalog — Specimen',
+    groups:[
+      { name:'Specimen', id:'specimen', open:true,
+        layout:{ units:[
+          { surface:true, params:['anchor','position'] },
+          { surface:true, params:['scale','rotation'] },
+          { params:['opacity','blurriness','tint','resample','layer-name','in-point'] },
+        ]},
+        props:[
+          { name:'Anchor Point', id:'anchor', v:'960, 540', t:'vec', keyable:1 },
+          { name:'Position', id:'position', v:'960, 540', t:'vec', keyable:1, sw:1 },
+          { name:'Scale', id:'scale', v:'100%, 100%', t:'vec', keyable:1, link:1, sw:1 },
+          { name:'Rotation', id:'rotation', v:'0', t:'num', u:'°', keyable:1 },
+          { name:'Opacity', id:'opacity', v:'100', t:'pct', keyable:1, sw:1 },
+          { name:'Blurriness', id:'blurriness', v:'12.0', t:'num', u:'px', keyable:1, sw:1 },
+          { name:'Tint', id:'tint', v:'#e88aa0', t:'color', keyable:0 },
+          { name:'Resample', id:'resample', v:'Bilinear', t:'choice', keyable:0 },
+          { name:'Layer Name', id:'layer-name', v:'Hero Title', t:'text', keyable:0 },
+          { name:'In Point', id:'in-point', v:'0:00:00:08', t:'read', keyable:0, ro:1 },
+        ]},
+      { name:'Slots', id:'slots', open:true,
+        layout:{ units:[
+          { surface:true, params:['position','scale','rotation','opacity'] },
+          { params:['level','in-point','resample','layer-name','matte'] },
+        ]},
+        props:[
+          { name:'Position', id:'position', v:'960, 540', t:'vec', keyable:1, sw:1 },
+          { name:'Scale', id:'scale', v:'100%, 100%', t:'vec', keyable:1 },
+          { name:'Rotation', id:'rotation', v:'-15', t:'num', u:'°', keyable:1 },
+          { name:'Opacity', id:'opacity', v:'100', t:'pct', keyable:1, sw:1 },
+          { name:'Level', id:'level', v:'-6.0', t:'num', u:' dB', keyable:1, sw:1 },
+          { name:'In Point', id:'in-point', v:'0:00:01:20', t:'read', keyable:0, ro:1 },
+          { name:'Resample', id:'resample', v:'Bilinear', t:'choice', keyable:0 },
+          { name:'Layer Name', id:'layer-name', v:'Hero Title', t:'text', keyable:0 },
+          { name:'Matte — Alpha', id:'matte', v:'None', t:'read', keyable:0, ro:1 },
+        ]},
+    ]}];
+  STRATA_MODEL.build(CAT_SPEC, {});
+  const catRowEnv = { t: 1.68, layoutMode: 'full' };
+  const catGroupHtml = (gid) => {
+    const entry = STRATA_CHANNELS._groups.get(`cat-spec.${gid}`);
+    return entry ? STRATA_ROWS.renderGroup('cat-spec', entry, catRowEnv) : '';
+  };
+
+  if (CV3) {
+    document.getElementById('cat-props').innerHTML = catGroupHtml('specimen');
+    document.getElementById('cat-control-slots').innerHTML = catGroupHtml('slots');
+  } else {
+    /* 旧 variant の再現は隔離領域: 文字列リテラルの propRow 経路を
+       current 系へは使わない(MF-11) */
+    const CAT_PROP_ROWS = [
     propRow('Anchor Point', CV2 ? pvVec([['960'], ['540']]) : pvNum('960, 540'), 'keyable'),
     propRow('Position', CV2 ? pvVec([['960'], ['540']], true, '', false, CV3) : pvNum('960, 540', '', true), 'keyed'),
     propRow('Scale', CV3 ? pvVec([['100', '%'], ['100', '%']], false, '', true)
@@ -1424,9 +1478,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     propRow('Layer Name', pvText('Hero Title', false, '', true)),
     propRow('In Point', pvRead('0:00:00:08')),
   ];
-  document.getElementById('cat-props').innerHTML = CV3
-    ? `<div class="pg-rows"><div class="pu">${CAT_PROP_ROWS.slice(0, 2).join('')}</div><div class="pu">${CAT_PROP_ROWS.slice(2, 4).join('')}</div>${CAT_PROP_ROWS.slice(4).join('')}</div>`
-    : CAT_PROP_ROWS.join('');
+  document.getElementById('cat-props').innerHTML = CAT_PROP_ROWS.join('');
 
   /* control-family specimen — semantic slot の組合せを同じ alignment group
      に置き、unit/link/keyed/read-only の有無で値の基準が動かないことを
@@ -1442,25 +1494,50 @@ document.documentElement.dataset.variant = CAT_VARIANT;
     propRow('Layer Name', pvText('Hero Title', false, '', true)),
     propRow('Matte — Alpha', pvRead('None')),
   ];
-  document.getElementById('cat-control-slots').innerHTML = CV3
-    ? `<div class="pg-rows"><div class="pu">${CAT_SLOT_ROWS.slice(0, 4).join('')}</div>${CAT_SLOT_ROWS.slice(4).join('')}</div>`
-    : CAT_SLOT_ROWS.join('');
+  document.getElementById('cat-control-slots').innerHTML = CAT_SLOT_ROWS.join('');
+  }
 
-  /* timeline specimen — app と同じ行モデル(tlBuildRows)から head/track を生成 */
+  /* timeline specimen — app と同じ行モデル(tlBuildRows)から head/track を生成。
+     fixture は id を持ち、STRATA_MODEL.build が ParamDef/Instance を
+     登録する。timeline の現在値・graph 対象判定は channel id で解決
+     する(MF-11: catalog 専用の name 照合経路を持たない)。 */
   const CAT_LAYERS = [
-    { kind:'g', icon:'i-type', name:'Text — Title', label:1, cls:'selected', in:0.6, out:3.4,
-      groups:[{ name:'Transform', open:true, props:[
-        { name:'Anchor Point', v:'960, 540' },
-        { name:'Position', sw:1, kf:[0.6, 1.8, 3.2, 3.4], v:'960, 540' },
-        { name:'Scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'109%' },
-        { name:'Opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
+    { id:'cat-layer-title', kind:'g', icon:'i-type', name:'Text — Title', label:1, cls:'selected', in:0.6, out:3.4,
+      groups:[{ name:'Transform', id:'transform', open:true, props:[
+        { name:'Anchor Point', id:'anchor', v:'960, 540' },
+        { name:'Position', id:'position', sw:1, kf:[0.6, 1.8, 3.2, 3.4], v:'960, 540' },
+        { name:'Scale', id:'scale', sw:1, sel:true, kf:[0.6, 1.2, 2.0, 2.8, 3.4], v:'109%' },
+        { name:'Opacity', id:'opacity', sw:1, kf:[0.6, 1.0], v:'100%' },
       ]}]},
-    { kind:'g', icon:'i-wand', name:'Adjustment — Grade', label:2, in:0.8, out:3.0 },
-    { kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1, in:0.4, out:3.2,
+    { id:'cat-layer-grade', kind:'g', icon:'i-wand', name:'Adjustment — Grade', label:2, in:0.8, out:3.0 },
+    { id:'cat-layer-hero', kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1, in:0.4, out:3.2,
       kf:[{p:0.35}, {p:0.6, sel:true}] },
-    { kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.2, out:3.4, stretch:100 },
+    { id:'cat-layer-ambient', kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.2, out:3.4, stretch:100 },
   ];
-  const MENV = catEnv({ graphSelIdx: (l, p) => l.name === 'Text — Title' && p.name === 'Scale' ? 1 : null });
+  STRATA_MODEL.build(CAT_LAYERS, {});
+  const CAT_TL_ENV = { ...catRowEnv, graphTarget: null, selIdx: null, interp: 'linear' };
+  const catTlPropValue = (l, p) => {
+    const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
+    const d = STRATA_CHANNELS.displayParam(ownerId, propId, CAT_TL_ENV);
+    if (d.ok) {
+      const ch = STRATA_CHANNELS.getChannel(ownerId, propId, 'x') ||
+        STRATA_CHANNELS.getChannel(ownerId, propId, null);
+      const inst = ch && ch.inst;
+      const animated = inst && Object.values(inst.curves || {})
+        .some(c => c.pts && c.pts.length);
+      if (animated && inst.state.linked)
+        return `${d.parts[0].text}${d.parts[0].unit}`;
+      return d.text;
+    }
+    return p.v || '';
+  };
+  const MENV = catEnv({
+    tlPropValue: catTlPropValue,
+    graphSelIdx: (l, p) => {
+      const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
+      return ownerId === 'cat-layer-title' && propId === 'scale' ? 1 : null;
+    },
+  });
   const MROWS = tlBuildRows(CAT_LAYERS);
   document.getElementById('cat-tl-ticks').innerHTML =
     tlRulerTicks(MENV)
