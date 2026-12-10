@@ -73,6 +73,56 @@ check("MF-01.parse-vec-count", mf01.parseVecBad === false);
 check("MF-01.registry-clean", mf01.registryErrors === 0 && mf01.defCount > 0,
   `defs=${mf01.defCount} channels=${mf01.channelCount}`);
 
+/* MF-01/B01: current fixtures are native typed defs — the registry
+   holds structured defaults, derived vec axes and explicit ids, and
+   identity survives rename/reorder. */
+const mf01b = await page.evaluate(() => {
+  const C = STRATA_CHANNELS;
+  const pos = C._defs.get("text-title.transform.position");
+  const parent = C._defs.get("text-title.transform.parent");
+  const inst = C.getChannel("text-title", "position", "x").inst;
+  /* negative: missing ids are rejected, never slugged from names */
+  const bad = STRATA_MODEL.build([{ id: "neg-1", name: "Neg",
+    groups: [{ name: "G", id: "g", props: [
+      { name: "No Id Prop", def: { type: "number", default: 0 } },
+      { name: "Ok Prop", id: "ok", def: { type: "bogus-type", default: 0 } },
+    ]}]},
+    { name: "No Id Layer", groups: [] }]);
+  const badErrors = bad.errors.slice();
+  /* rename/reorder: same ids, different labels/order → same def ids */
+  const ren = STRATA_MODEL.build([{ id: "ren-1", name: "Renamed",
+    groups: [{ name: "Transform Renamed", id: "transform", props: [
+      { name: "Position Renamed", id: "position",
+        def: { type: "vector2", unit: null, default: [1, 2] } },
+      { name: "Anchor Renamed", id: "anchor",
+        def: { type: "vector2", unit: null, default: [0, 0] } },
+    ]}]}]);
+  return {
+    posType: pos?.type, posDefault: pos?.default, posAxes: pos?.axes?.map((a: any) => a.id),
+    posInstValue: inst.value,
+    parentType: parent?.type, parentDefault: parent?.default,
+    badErrors,
+    renErrors: ren.errors,
+    renDefId: [...C._defs.keys()].find(k => k.startsWith("ren-1.") && k.endsWith(".position")),
+    renLabel: C._defs.get("ren-1.transform.position")?.label,
+  };
+});
+check("MF-01.native-def", mf01b.posType === "vector2" &&
+  JSON.stringify(mf01b.posDefault) === "[960,540]" &&
+  JSON.stringify(mf01b.posAxes) === '["x","y"]' &&
+  JSON.stringify(mf01b.posInstValue) === "[960,540]",
+  JSON.stringify({ t: mf01b.posType, d: mf01b.posDefault, a: mf01b.posAxes, v: mf01b.posInstValue }));
+check("MF-01.parent-explicit", mf01b.parentType === "reference" &&
+  mf01b.parentDefault === "None");
+check("MF-01.missing-id-rejected",
+  mf01b.badErrors.some((e: string) => e.includes("missing stable id")) &&
+  mf01b.badErrors.some((e: string) => e.includes("unknown type")),
+  mf01b.badErrors.join(" | "));
+check("MF-01.rename-reorder-stable",
+  mf01b.renErrors.length === 0 && mf01b.renDefId === "ren-1.transform.position" &&
+  mf01b.renLabel === "Position Renamed",
+  `${mf01b.renDefId} ${mf01b.renErrors.join("|")}`);
+
 /* ---------- MF-02: stable identity, single evaluation path ---------- */
 const mf02 = await page.evaluate(() => {
   const C = STRATA_CHANNELS;
@@ -157,16 +207,20 @@ await open("?layer=Solid — Warm Grade");
 const vn = page.locator(
   '[data-param="solid-warm-grade.transform.anchor"] .pv-vn[data-ax="x"]');
 const box = await vn.boundingBox();
-const before = await page.evaluate(() =>
-  STRATA_CHANNELS.getChannel("solid-warm-grade", "anchor", "x").inst.value[0].value);
+const before = await page.evaluate(() => {
+  const v = STRATA_CHANNELS.getChannel("solid-warm-grade", "anchor", "x").inst.value[0];
+  return typeof v === 'object' && v !== null ? v.value : v;
+});
 if (box) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 24, box.y + box.height / 2, { steps: 4 });
   await page.mouse.up();
 }
-const after = await page.evaluate(() =>
-  STRATA_CHANNELS.getChannel("solid-warm-grade", "anchor", "x").inst.value[0].value);
+const after = await page.evaluate(() => {
+  const v = STRATA_CHANNELS.getChannel("solid-warm-grade", "anchor", "x").inst.value[0];
+  return typeof v === 'object' && v !== null ? v.value : v;
+});
 check("MF-03.scrub-commit", Math.abs(after - before - 24) <= 1,
   `before=${before} after=${after}`);
 

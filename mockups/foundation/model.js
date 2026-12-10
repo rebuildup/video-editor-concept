@@ -1,7 +1,10 @@
 /* STRATA foundation — builds the param model from layer fixtures
-   (contracts.md §1/§2, MF-01/MF-02). Legacy descriptors {name,v,t,u,…}
-   are converted once at load: v string → structured value, name →
-   label only, identity from explicit ids. Curves supplied by the host
+   (contracts.md §1/§2, MF-01/MF-02). Fixtures declare native typed
+   ParamDefs (`def`) plus structured instance state (`inst`); the
+   definition owns type/default/constraints while the instance owns
+   value/keyed/link state. Identity is always explicit ids — owner,
+   group and prop — never derived from display names, and rename or
+   reorder cannot change a channel id. Curves supplied by the host
    (app.html PARAM_CURVES, keyed '<ownerId>.<propId>.<axis>') attach to
    channels by prop id — the channel instance is the curve's owner. */
 window.STRATA_MODEL = (() => {
@@ -13,9 +16,8 @@ window.STRATA_MODEL = (() => {
      surfaces; pairs: props rendered on one row. References are prop
      ids, never display names. */
   function groupDefOf(ownerId, g) {
-    const gid = g.id || P.slug(g.name);
     return {
-      id: `${ownerId}.${gid}`,
+      id: `${ownerId}.${g.id}`,
       label: g.name,
       open: !!g.open,
       /* units/pairs reference prop ids within this group */
@@ -24,6 +26,18 @@ window.STRATA_MODEL = (() => {
       })),
       pairs: (g.layout?.pairs || []).map(([a, b]) => [a, b]),
     };
+  }
+
+  /* inst.link declares an actual link on this instance (MF-05).
+     'match' links every non-primary axis to the primary axis of the
+     same channel; an object form carries an explicit target. */
+  function linkOf(ownerId, propId, inst) {
+    const link = inst && inst.link;
+    if (!link) return null;
+    if (link === 'match' || link.mode === 'match')
+      return { mode: 'match',
+        target: link.target || { ownerId, propId, axis: 'x' } };
+    return link.target ? link : null;
   }
 
   /* MF-06: layer modules and effect instances contribute param groups
@@ -39,13 +53,16 @@ window.STRATA_MODEL = (() => {
     const push = (moduleId, fxOwnerId, prefix) => {
       const m = M && M.get(moduleId);
       if (!m) {
-        C._errors.push(`${l.id || l.name}: unregistered module "${moduleId}" — section skipped`);
+        C._errors.push(`${l.id}: unregistered module "${moduleId}" — section skipped`);
         return;
       }
       for (const pg of m.params || []) {
-        const gid = pg.id || P.slug(pg.label || pg.name || 'group');
+        if (!pg.id) {
+          C._errors.push(`${moduleId}: param group "${pg.label || pg.name}" missing stable id — section skipped`);
+          continue;
+        }
         out.push({
-          id: `${prefix}${gid}`, name: pg.label || pg.name || gid,
+          id: `${prefix}${pg.id}`, name: pg.label || pg.name || pg.id,
           props: (pg.props || []).map(p => ({ ...p })), layout: pg.layout,
           _ownerId: fxOwnerId, _module: moduleId, _defOpen: true,
         });
@@ -60,56 +77,63 @@ window.STRATA_MODEL = (() => {
   }
 
   /* curves: { '<ownerId>.<propId>.<axis|"">': {pts,def,unit} }
-     keyed state and link specs come from the legacy descriptor. */
+     keyed/link/readonly state comes from the instance block. */
   function build(layers, { curves = {} } = {}) {
     C._errors.length = 0;
     for (const l of layers) {
-      const ownerId = l.id || P.slug(l.name);
+      if (!l.id) {
+        C._errors.push(`layer "${l.name}": missing stable id — skipped`);
+        continue;
+      }
+      const ownerId = l.id;
       /* module/fx groups join l.groups so every surface (inspector
          sections, statusbar closed-count) sees them through the same
          spec path as fixture groups */
       const groups = [...(l.groups || []), ...moduleGroups(l, ownerId)];
       if (groups.length !== (l.groups || []).length) l.groups = groups;
       for (const g of groups) {
-        const gid = g.id || P.slug(g.name);
+        if (!g.id) {
+          C._errors.push(`${ownerId}: group "${g.name}" missing stable id — skipped`);
+          continue;
+        }
+        const gid = g.id;
         /* module/fx groups carry their own channel owner; fixture
            groups belong to the layer */
         const gOwnerId = g._ownerId || ownerId;
         const defs = [];
         const paramIds = [];
-        /* Transform carries the layer's parent reference as a param —
-           it was appended at section-build time in the legacy path and
-           moves into the model so every surface resolves it by id. */
-        const props = [...(g.props || [])];
-        if (gid === 'transform')
-          props.push({ name: 'Parent', v: l.parent || 'None', t: 'choice',
-                       keyable: 0, id: 'parent' });
-        props.forEach((p, i) => {
-          const pid = p.id || `p${i}`;
+        for (const p of g.props || []) {
+          if (!p.id) {
+            C._errors.push(`${gOwnerId}.${gid}: prop "${p.name}" missing stable id — skipped`);
+            continue;
+          }
+          const pid = p.id;
           paramIds.push(pid);
-          const def = P.defFromLegacy(gOwnerId, gid, { ...p, id: pid }, i);
-          def.default = P.valueFromLegacy(def, p.v);
-          if (!C.registerDef(def)) return;
-          const propId = pid;
+          /* def owns type/default/unit/constraints; the fixture's
+             `def` block is normalized (vec axes derived) and stamped
+             with the fully-qualified id. label stays display-only. */
+          const def = P.normalizeDef({ ...(p.def || {}),
+            id: `${gOwnerId}.${gid}.${pid}`, label: p.name });
+          if (!C.registerDef(def)) continue;
           const instInit = {
-            value: def.default,
-            keyed: !!(p.kf && p.kf.length) || !!p.sw,
-            linked: p.link ? { mode: 'match',
-              target: { ownerId: gOwnerId, propId, axis: 'x' } } : null,
+            value: p.inst && p.inst.value !== undefined ? p.inst.value : undefined,
+            keyed: !!(p.inst && (p.inst.keyed || (p.inst.kfTimes || []).length)),
+            linked: linkOf(gOwnerId, pid, p.inst),
+            readonly: !!(p.inst && p.inst.readonly),
           };
           /* per-axis curves: host supplies '<owner>.<pid>.<axis>' */
           const instCurves = {};
           for (const ax of (P.isVec(def.type) ? def.axes.map(a => a.id) : [''])) {
-            const cv = curves[`${gOwnerId}.${propId}.${ax}`] || curves[`${gOwnerId}.${propId}`];
+            const cv = curves[`${gOwnerId}.${pid}.${ax}`] || curves[`${gOwnerId}.${pid}`];
             if (cv) instCurves[ax] = cv;
           }
           if (Object.keys(instCurves).length) instInit.curves = instCurves;
-          C.registerInstance(gOwnerId, propId, def, instInit);
+          C.registerInstance(gOwnerId, pid, def, instInit);
           /* write stable ids back so timeline/graph resolve channels
              without name lookups */
-          p.pid = propId;
+          p.pid = pid;
           defs.push(def);
-        });
+        }
         const gd = groupDefOf(gOwnerId, { ...g, id: gid });
         C.registerGroup(gOwnerId, gd, defs);
       }
@@ -117,11 +141,10 @@ window.STRATA_MODEL = (() => {
     return { errors: C._errors };
   }
 
-  /* Resolve a legacy layer/prop pair to channel ids. Timeline rows carry
-     the raw descriptors; p.pid is stamped by build(). */
+  /* Resolve a fixture layer/prop pair to channel ids. Timeline rows carry
+     the native descriptors; p.id is the prop identity. */
   function idsFor(l, p) {
-    const ownerId = l.id || P.slug(l.name);
-    return { ownerId, propId: p.pid || P.slug(p.name) };
+    return { ownerId: l.id, propId: p.id || p.pid };
   }
 
   return { build, idsFor, groupDefOf };
