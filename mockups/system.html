@@ -22,6 +22,7 @@
 <script src="foundation/channels.js"></script>
 <script src="foundation/model.js"></script>
 <script src="foundation/rows.js"></script>
+<script src="foundation/panels.js"></script>
 <style>
   body { overflow: auto; }
   /* ctxmenu は app では fixed。catalog では specimen の中に静置する */
@@ -1152,10 +1153,33 @@ document.documentElement.dataset.variant = CAT_VARIANT;
             <span class="tspacer"></span>
             <div class="seg"><button class="active">Composite</button><button>Animate</button><button>Finish</button><button>Review</button></div>
           </div>
-          <div class="dock">
-            <div class="main">
-              <div class="left panel" style="width:240px;flex:none">
-                <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
+<div id="cat-ws-host"></div>
+          <div class="statusbar">
+            <span class="num">0:00:01:20</span><span>30 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Best</span>
+            <span class="spacer"></span><span class="status-dot ok"></span><span>Cache ready</span><span>Selection: Text — Title</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-label">statusbar</div>
+      <div class="specimen flush">
+        <div class="statusbar" style="height:24px">
+          <span class="num">0:00:01:20</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Half</span>
+          <span class="spacer"></span><span>Cache ready</span><span>Selection: hero_001</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  /* B05: the appframe workspace specimen composes through the same
+     STRATA_PANELS descriptor/host path as app.html current stages.
+     Each slot is a panel descriptor; the shell owns .dock geometry. */
+  const CAT_WS_PANELS = {
+    'cat-project':   `                <div class="panel-head"><span class="title">Project</span><span class="spacer"></span>
                   <span class="tmenu">
                     <button class="icon-btn sm" title="List Options"><svg><use href="icons.svg#i-menu"/></svg></button>
                     <span class="menu pmenu">
@@ -1179,11 +1203,8 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                   <span class="spacer"></span>
                   <span class="num">Preview: Fit</span><span class="num">8 bpc</span>
                   <button class="icon-btn sm" title="Flowchart"><svg><use href="icons.svg#i-flow"/></svg></button>
-                </div>
-              </div>
-              <div class="splitter h"></div>
-              <div class="center">
-                <div class="tabstrip vtabs">
+                </div>`,
+    'cat-tabs':      `                <div class="tabstrip vtabs">
                   <div class="tab active">Title_Sequence<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
                   <div class="tab dirty">Lower_Third<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
                   <div class="tab">Social_Cut<span class="close" title="Close"><svg style="width:10px;height:10px"><use href="icons.svg#i-close"/></svg></span></div>
@@ -1204,16 +1225,14 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                   </span>
                   <button class="icon-btn sm" title="Lock Panel"><svg><use href="icons.svg#i-lock"/></svg></button>
                   <button class="icon-btn sm" title="Panel Menu"><svg><use href="icons.svg#i-menu"/></svg></button>
-                </div>
-                <div class="viewer">
+                </div>`,
+    'cat-viewer':    `                <div class="viewer">
                   <div class="viewer-scroll"><div class="frame" id="cat-comp-frame"></div></div>
                   <div class="res">1920×1080 · Fit · 30</div>
                   <div class="tc">0:00:01:20</div>
                   <button class="mag" title="Magnification">Fit</button>
-                </div>
-                <div class="splitter v"></div>
-                <div class="panel" style="flex:none;height:320px;display:flex;flex-direction:column">
-                  <div class="panel-head" style="flex:none">
+                </div>`,
+    'cat-timeline':  `                  <div class="panel-head" style="flex:none">
                     <span class="title">Timeline</span>
                     <span class="transport">
                       <button class="icon-btn sm active" title="Play"><svg><use href="icons.svg#i-play"/></svg></button>
@@ -1259,12 +1278,8 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                       <span class="spacer"></span>
                       <span class="num">Duration 0:00:04:00</span>
                     </div>
-                  </div>
-                </div>
-              </div>
-              <div class="splitter h"></div>
-              <div class="right panel" style="width:300px;flex:none">
-                <div class="panel-head"><span class="title">Effect Controls</span><span class="spacer"></span>
+                  </div>`,
+    'cat-inspect':   `                <div class="panel-head"><span class="title">Effect Controls</span><span class="spacer"></span>
                   <button class="icon-btn sm" title="Panel Options"><svg><use href="icons.svg#i-menu"/></svg></button>
                 </div>
                 <div class="panel-body">
@@ -1323,32 +1338,34 @@ document.documentElement.dataset.variant = CAT_VARIANT;
                     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-reset"/></svg></span>
                     <span class="mini"><svg style="width:12px;height:12px"><use href="icons.svg#i-close"/></svg></span>
                   </div>
-                  <div class="prop-row-block"><div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value pv-num keyed">12.0</span></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="statusbar">
-            <span class="num">0:00:01:20</span><span>30 fps</span><span>1920×1080</span><span>Preview: Fit</span><span>Quality: Best</span>
-            <span class="spacer"></span><span class="status-dot ok"></span><span>Cache ready</span><span>Selection: Text — Title</span>
-          </div>
-        </div>
+                  <div class="prop-row-block"><div class="prop"><span class="p-stopwatch on"><svg><use href="icons.svg#i-key"/></svg></span><span class="p-label">Blurriness</span><span class="p-value pv-num keyed">12.0</span></div></div>`,
+  };
+  for (const [id, render] of Object.entries(CAT_WS_PANELS))
+    STRATA_PANELS.registerPanel({ id, render: () => render });
+  STRATA_PANELS.registerShell({ id: 'cat-workspace',
+    slots: ['project', 'tabs', 'viewer', 'timeline', 'inspect'],
+    wrap: (s) => `<div class="dock"><div class="main">
+      <div class="left panel" style="width:240px;flex:none">${s.project || ''}</div>
+      <div class="splitter h"></div>
+      <div class="center">
+        ${s.tabs || ''}${s.viewer || ''}
+        <div class="splitter v"></div>
+        <div class="panel" style="flex:none;height:320px;display:flex;flex-direction:column">${s.timeline || ''}</div>
       </div>
-    </div>
+      <div class="splitter h"></div>
+      <div class="right panel" style="width:300px;flex:none">${s.inspect || ''}</div>
+    </div></div>` });
+  document.getElementById('cat-ws-host').innerHTML = STRATA_PANELS.compose({
+    shell: 'cat-workspace',
+    slots: {
+      project:   { panel: 'cat-project' },
+      tabs:      { panel: 'cat-tabs' },
+      viewer:    { panel: 'cat-viewer' },
+      timeline:  { panel: 'cat-timeline' },
+      inspect:   { panel: 'cat-inspect' },
+    },
+  }, {}).html;
 
-    <div class="spec">
-      <div class="spec-label">statusbar</div>
-      <div class="specimen flush">
-        <div class="statusbar" style="height:24px">
-          <span class="num">0:00:01:20</span><span>29.97 fps</span><span>1920×1080</span><span>Preview: Half</span>
-          <span class="spacer"></span><span>Cache ready</span><span>Selection: hero_001</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</div>
-<script>
   /* カタログの comp 標本は app 画面と同じ作品を共有する */
   document.getElementById('cat-comp').innerHTML = window.STRATA_COMP_ART({uid:'cat1'});
   document.getElementById('cat-comp-frame').innerHTML = window.STRATA_COMP_ART({uid:'cat2'});
@@ -1593,6 +1610,8 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   document.getElementById('cat-tl-rows').innerHTML =
     MROWS.map(r => tlTrackCell(r, MENV)).join('')
     + '<div class="playhead" style="left:42%;position:absolute;top:0;bottom:0"></div>';
+
+
 
   /* workspace specimen — appframe の project/timeline も同じ経路で生成 */
   const WS_LAYERS = [
