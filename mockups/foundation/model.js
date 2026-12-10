@@ -29,15 +29,16 @@ window.STRATA_MODEL = (() => {
   }
 
   /* inst.link declares an actual link on this instance (MF-05).
-     'match' links every non-primary axis to the primary axis of the
-     same channel; an object form carries an explicit target. */
+     'match' links every non-primary axis to the primary axis value;
+     'ratio' preserves the axis proportions captured at registration
+     (B02). An object form carries an explicit target. */
   function linkOf(ownerId, propId, inst) {
     const link = inst && inst.link;
     if (!link) return null;
-    if (link === 'match' || link.mode === 'match')
-      return { mode: 'match',
-        target: link.target || { ownerId, propId, axis: 'x' } };
-    return link.target ? link : null;
+    const mode = link === 'match' || link === 'ratio' ? link : link.mode;
+    if (mode !== 'match' && mode !== 'ratio') return null;
+    return { mode,
+      target: (link.target) || { ownerId, propId, axis: 'x' } };
   }
 
   /* MF-06: layer modules and effect instances contribute param groups

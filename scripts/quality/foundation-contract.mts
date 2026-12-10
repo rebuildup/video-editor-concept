@@ -341,6 +341,89 @@ check("MF-05.state-axes",
   mf05.posKeyed && mf05.parentNotKeyable && mf05.textEditableNotAnimatable,
   JSON.stringify(mf05));
 
+/* ---------- B02: strict schema + unified commit parser ---------- */
+const b02 = await page.evaluate(() => {
+  const P = STRATA_PARAMS, C = STRATA_CHANNELS;
+  const num = { id: "t.n", type: "number", unit: "px", default: 0, editable: true };
+  const vec = { id: "t.v", type: "vector2", unit: "%", default: [2, 3], editable: true,
+    axes: [{ id: "x", unit: "%" }, { id: "y", unit: "%" }] };
+  /* strict def validation: NaN / wrong-shaped defaults are rejected */
+  const nanDef = P.validateParamDef({ id: "t.nan", type: "number", default: NaN }).length;
+  const vecBadDef = P.validateParamDef({ id: "t.vb", type: "vector2",
+    default: [1, "x"], axes: [{ id: "x" }, { id: "y" }] }).length;
+  const boolBadDef = P.validateParamDef({ id: "t.b", type: "boolean", default: "yes" }).length;
+  const missingDef = P.validateParamDef({ id: "t.m", type: "number" }).length;
+  /* strict parse: malformed numerics / units / counts / choices reject */
+  const malformed = ["12abc3", "1.2.3", "Infinity", "NaN", ""].map(t =>
+    P.parseParamValue(num, t).ok);
+  const unitOk = [P.parseParamValue(num, "12px").ok,
+    P.parseParamValue(num, "12").ok, P.parseParamValue(num, "12em").ok];
+  const vecParse = [P.parseParamValue(vec, "4").ok,
+    P.parseParamValue(vec, "4px, 6").ok, P.parseParamValue(vec, "4, 6").ok,
+    P.parseParamValue(vec, "4, x").ok];
+  const choiceOk = P.parseParamValue({ id: "t.c", type: "choice",
+    default: "a", choices: [{ id: "a", label: "A" }], editable: true }, "zzz").ok;
+  /* commit guards: non-editable / read-only reject with state intact */
+  STRATA_MODEL.build([{ id: "b02-1", name: "B02", groups: [
+    { name: "G", id: "g", props: [
+      { name: "RO", id: "ro", def: { type: "number", default: 5 } },
+      { name: "RW", id: "rw", def: { type: "number", default: 5, editable: true } },
+    ]}]}]);
+  const roCommit = C.commitChannel("b02-1", "ro", null, "9");
+  const roVal = C.getChannel("b02-1", "ro", null).inst.value;
+  const rwCh = C.getChannel("b02-1", "rw", null);
+  rwCh.inst.state.readonly = true;
+  const rwCommit = C.commitChannel("b02-1", "rw", null, "9");
+  rwCh.inst.state.readonly = false;
+  const rwVal = rwCh.inst.value;
+  const badAxis = C.commitChannel("b02-1", "rw", null, "12abc3");
+  const badAxisVal = rwCh.inst.value;
+  const badUnit = C.commitChannel("text-title", "scale", "x", "120px");
+  /* ratio vs match on unequal vectors: (2,3) → commit x=4 gives (4,6)
+     under ratio but (4,4) under match */
+  STRATA_MODEL.build([{ id: "b02-r", name: "B02R", groups: [
+    { name: "G", id: "g", props: [
+      { name: "V", id: "v", def: { type: "vector2", unit: "%", default: [2, 3],
+          editable: true, linkable: true }, inst: { value: [2, 3], link: "ratio" } },
+      { name: "M", id: "m", def: { type: "vector2", unit: "%", default: [2, 3],
+          editable: true, linkable: true }, inst: { value: [2, 3], link: "match" } },
+    ]}]}]);
+  C.commitChannel("b02-r", "v", "x", "4");
+  C.commitChannel("b02-r", "m", "x", "4");
+  const ratio = {
+    x: C.evaluateChannel("b02-r", "v", "x", {}).value,
+    y: C.evaluateChannel("b02-r", "v", "y", {}).value,
+  };
+  const match = {
+    x: C.evaluateChannel("b02-r", "m", "x", {}).value,
+    y: C.evaluateChannel("b02-r", "m", "y", {}).value,
+  };
+  return { nanDef, vecBadDef, boolBadDef, missingDef, malformed, unitOk,
+    vecParse, choiceOk, roCommit, roVal, rwCommit, rwVal, badAxis,
+    badAxisVal, badUnit, ratio, match };
+});
+check("B02.strict-def", b02.nanDef > 0 && b02.vecBadDef > 0 && b02.boolBadDef > 0 &&
+  b02.missingDef > 0, JSON.stringify(b02));
+check("B02.reject-malformed",
+  b02.malformed.every(ok => ok === false) &&
+  b02.unitOk[0] === true && b02.unitOk[1] === true && b02.unitOk[2] === false,
+  JSON.stringify({ m: b02.malformed, u: b02.unitOk }));
+check("B02.reject-bad-input",
+  b02.vecParse[0] === false && b02.vecParse[1] === false &&
+  b02.vecParse[2] === true && b02.vecParse[3] === false &&
+  b02.choiceOk === false,
+  JSON.stringify({ v: b02.vecParse, c: b02.choiceOk }));
+check("B02.commit-guards",
+  b02.roCommit.ok === false && b02.roVal === 5 &&
+  b02.rwCommit.ok === false && b02.rwVal === 5 &&
+  b02.badAxis.ok === false && b02.badAxisVal === 5 &&
+  b02.badUnit.ok === false,
+  JSON.stringify(b02));
+check("B02.ratio-vs-match",
+  b02.ratio.x === 4 && b02.ratio.y === 6 &&
+  b02.match.x === 4 && b02.match.y === 4,
+  JSON.stringify({ ratio: b02.ratio, match: b02.match }));
+
 /* ---------- summary ---------- */
 const failed = checks.filter(c => !c.ok);
 for (const c of checks)
