@@ -353,13 +353,17 @@ const sceneInner = (kind, uid, w = 64) => {
     /* interview: 室内。窓のキーライト・机・人物シルエット。
        風景の地平線も太陽円も持たない構図にして ridge と別物にする */
     const winX = X(6), winW = X(20), winY = 4, winH = 15;
+    /* X() returns a formatted string — coerce before arithmetic or
+       "+" concatenates ("6.0" + "20.0" → invalid SVG length). */
+    const wx = parseFloat(winX), ww = parseFloat(winW);
+    const midX = (wx + ww / 2).toFixed(1), rightX = (wx + ww).toFixed(1);
     return `${defs}${sky}
     <rect x="${winX}" y="${winY}" width="${winW}" height="${winH}" fill="${a.sun}" opacity="0.5"/>
     <rect x="${winX}" y="${winY}" width="${winW}" height="${winH}" fill="none"
       stroke="${a.sil}" stroke-width="0.8"/>
-    <line x1="${winX + winW / 2}" y1="${winY}" x2="${winX + winW / 2}" y2="${winY + winH}"
+    <line x1="${midX}" y1="${winY}" x2="${midX}" y2="${winY + winH}"
       stroke="${a.sil}" stroke-width="0.7"/>
-    <line x1="${winX}" y1="${winY + winH / 2}" x2="${winX + winW}" y2="${winY + winH / 2}"
+    <line x1="${winX}" y1="${winY + winH / 2}" x2="${rightX}" y2="${winY + winH / 2}"
       stroke="${a.sil}" stroke-width="0.7"/>
     <rect x="0" y="26" width="${w}" height="10" fill="${a.ground}"/>
     <path d="M${X(38)},36 L${X(38)},24 Q${X(38)},20 ${X(42)},20 L${X(50)},20 Q${X(54)},20 ${X(54)},24 L${X(54)},36 Z"
