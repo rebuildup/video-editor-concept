@@ -1,0 +1,32 @@
+{
+  "schema": "v030-b06-evidence/1",
+  "purpose": "B06 integration evidence for issue #438 / parent #432 — parameter actual-size, all current surfaces, theme and topology evaluated separately",
+  "source": {
+    "branch": "438",
+    "base": "release-0-3-0",
+    "headAtCapture": "7c3ca41e529fbbf0e04c1f1bb671606c42381e84",
+    "includes": ["B01 #439", "B02 #440", "B03 #441", "B04 #442", "B05 #443"]
+  },
+  "capture": {
+    "browser": "Playwright Chromium, channel=chrome",
+    "viewport": "1600x1000",
+    "deviceScaleFactor": 1,
+    "server": "bun static server, mockups/ root",
+    "wait": "domcontentloaded + .app > * + 400ms"
+  },
+  "cases": [
+    { "name": "param-transform", "path": "/app.html?stage=composite", "selector": ".panel.ec .section:has(.s-head .title:text-is(\"Transform\"))", "shot": "shots/param-transform.png", "evaluates": "B03 parameter row actual-size: unified .pv-e vec cells, link slot, tabular-nums" },
+    { "name": "param-effects", "path": "/app.html?stage=composite&layer=Footage — hero_001", "selector": ".panel.ec", "shot": "shots/param-effects.png", "evaluates": "B04 module-generated params (Directional Blur angle-dial/length) through standard row path" },
+    { "name": "stage-composite", "path": "/app.html?stage=composite", "shot": "shots/stage-composite.png", "evaluates": "B05 current surface via panel spec (inspector+timeline)" },
+    { "name": "stage-animate", "path": "/app.html?stage=animate", "shot": "shots/stage-animate.png", "evaluates": "B05 graph-mode timeline slot" },
+    { "name": "stage-finish", "path": "/app.html?stage=finish", "shot": "shots/stage-finish.png", "evaluates": "B05 render+scopes slots, non-authoring viewer" },
+    { "name": "stage-review", "path": "/app.html?stage=review", "shot": "shots/stage-review.png", "evaluates": "B05 preview/review+review-timeline slots" },
+    { "name": "theme-paper-composite", "path": "/app.html?stage=composite&theme=paper", "shot": "shots/theme-paper-composite.png", "evaluates": "MF-10 independent theme on identical spec — structure/ops unchanged (panels-contract)" },
+    { "name": "topology-dockwin-composite", "path": "/app.html?variant=dockwin&stage=composite", "shot": "shots/topology-dockwin-composite.png", "evaluates": "B05 same stage spec through dockwin shell" },
+    { "name": "topology-workspace-dock", "path": "/app.html?stage=composite&ws=dock&wsaux=viewer", "shot": "shots/topology-workspace-dock.png", "evaluates": "B05 shell swap + second viewer instance on a current stage" },
+    { "name": "multiviewer-zoom", "path": "/app.html?stage=composite&ws=dock&wsaux=viewer", "action": "click first .viewer .mag", "shot": "shots/multiviewer-zoom.png", "evaluates": "B05 per-instance zoom (50%/200% divergence), shared time/selection" }
+  ],
+  "readmeMedia": {
+    "note": "docs/media/*.png regenerated from current mockups via scripts/mockups/capture-readme.mts (8 files updated for B01-B05 visual changes)"
+  }
+}
