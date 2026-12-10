@@ -102,6 +102,119 @@ const swapDom = await page.evaluate(() => ({
 check("MF-08.panel-swap", swapDom.inspectHasRender && swapDom.stageHasViewer && swapDom.timeHasTimeline,
   JSON.stringify(swapDom));
 
+/* ---------- B05: current surfaces compose through the same path ----
+   composite/animate/finish/review are panel specs on STRATA_PANELS —
+   not stage-local markup closures. Inventory per stage + spec-level
+   drop/swap + multi-viewer instance independence. */
+const stageInv = async (st: string) => {
+  await open(`?stage=${st}`);
+  return page.evaluate(() => ({
+    canvas: !!document.querySelector(".canvas"),
+    viewers: document.querySelectorAll(".viewer").length,
+    inspect: document.querySelector(".canvas-inspect")?.innerHTML || "",
+    time: document.querySelector(".canvas-time")?.innerHTML || "",
+    stage: document.querySelector(".canvas-stage")?.innerHTML || "",
+  }));
+};
+{
+  const c = await stageInv("composite");
+  check("B05.composite-inventory",
+    c.canvas && c.viewers === 1 && c.inspect.includes("Effect Controls") &&
+    c.time.includes("Timeline") && c.stage.includes("Title_Sequence"),
+    JSON.stringify({ v: c.viewers, ec: c.inspect.includes("Effect Controls") }));
+  const a = await stageInv("animate");
+  check("B05.animate-inventory",
+    a.canvas && a.inspect.includes("Effect Controls") &&
+    (a.time.includes("gsel") || a.time.includes("g-target")),
+    "animate must show the graph-mode timeline");
+  const f = await stageInv("finish");
+  check("B05.finish-inventory",
+    f.canvas && f.inspect.includes("Render Queue") &&
+    f.time.includes("Vectorscope") && f.stage.includes("OUTPUT PREVIEW"),
+    JSON.stringify({ rq: f.inspect.includes("Render Queue"), sc: f.time.includes("Vectorscope") }));
+  const r = await stageInv("review");
+  check("B05.review-inventory",
+    r.canvas && r.inspect.includes("Preview") && r.time.includes("Timeline — review"),
+    JSON.stringify({ pv: r.inspect.includes("Preview"), tl: r.time.includes("Timeline — review") }));
+}
+/* spec-level modifiers on a CURRENT stage: drop/swap touch the spec
+   only — siblings render identically, no host edits */
+{
+  const d = await stageInv("finish");
+  await open("?stage=finish&wsdrop=inspect");
+  const dd = await page.evaluate(() => ({
+    inspect: (document.querySelector(".canvas-inspect")?.innerHTML || "").trim().length,
+    timeHasScopes: !!document.querySelector(".canvas-time .scope"),
+    stageHasViewer: !!document.querySelector(".canvas-stage .viewer"),
+  }));
+  check("B05.stage-panel-removal",
+    dd.inspect === 0 && dd.timeHasScopes && dd.stageHasViewer,
+    JSON.stringify(dd));
+  await open("?stage=composite&wsswap=time:scopes");
+  const sw = await page.evaluate(() => ({
+    timeHasScopes: !!document.querySelector(".canvas-time .scope"),
+    timeNoTimeline: !document.querySelector(".canvas-time .tl-rows"),
+    inspectHasEc: (document.querySelector(".canvas-inspect")?.innerHTML || "").includes("Effect Controls"),
+  }));
+  check("B05.stage-panel-swap", sw.timeHasScopes && sw.timeNoTimeline && sw.inspectHasEc,
+    JSON.stringify(sw));
+}
+/* multiple viewer instances on a CURRENT stage (composite spec through
+   the dock shell + aux slot): independent view-local zoom operated for
+   real, shared time/selection through the same globals */
+await open("?stage=composite&ws=dock&wsaux=viewer");
+const mv0 = await page.evaluate(() => ({
+  viewers: document.querySelectorAll(".viewer").length,
+  mags: [...document.querySelectorAll(".viewer .mag")].map(m => m.textContent),
+  tcs: [...document.querySelectorAll(".viewer .tc")].map(t => t.textContent),
+  frames: [...document.querySelectorAll(".viewer .frame")].map(f => f.innerHTML.length),
+}));
+check("B05.multi-viewer-setup",
+  mv0.viewers === 2 && mv0.mags[0] === "Fit" && mv0.mags[1] === "200%" &&
+  mv0.tcs.length === 2 && mv0.tcs[0] === mv0.tcs[1],
+  JSON.stringify(mv0));
+/* operate: click the first viewer's mag — only that instance zooms */
+await page.locator(".viewer .mag").first().click();
+await page.waitForTimeout(150);
+const mv1 = await page.evaluate(() => ({
+  mags: [...document.querySelectorAll(".viewer .mag")].map(m => m.textContent),
+  tcs: [...document.querySelectorAll(".viewer .tc")].map(t => t.textContent),
+}));
+check("B05.viewer-zoom-independent",
+  mv1.mags[0] === "50%" && mv1.mags[1] === "200%",
+  mv1.mags.join(","));
+check("B05.viewer-time-shared", mv1.tcs.length === 2 && mv1.tcs[0] === mv1.tcs[1],
+  mv1.tcs.join(","));
+/* shared selection: both viewers render the same comp art — compare
+   the comp-art svg only (authoring overlays legitimately differ) */
+const mvSel = await page.evaluate(() => {
+  const fs = [...document.querySelectorAll(".viewer .frame")];
+  if (fs.length !== 2) return false;
+  const art = (f: Element) => f.querySelector(":scope > svg")?.innerHTML || "";
+  return art(fs[0]).length > 0 && art(fs[0]) === art(fs[1]);
+});
+check("B05.viewer-selection-shared", mvSel === true);
+
+/* catalog goes through the same descriptor/host path: system.html
+   registers cat-* panels + shell and composes the appframe specimen */
+await page.goto(`${BASE}/system.html`, { waitUntil: "domcontentloaded" });
+await page.waitForSelector(".app > *", { timeout: 60000 });
+const catWs = await page.evaluate(() => ({
+  host: !!document.querySelector("#cat-ws-host .dock"),
+  panels: ["cat-project", "cat-tabs", "cat-viewer", "cat-timeline", "cat-inspect"]
+    .every(id => !!STRATA_PANELS.panel(id)),
+  shell: !!STRATA_PANELS.shell("cat-workspace"),
+  pbody: document.querySelector("#cat-ws-pbody")?.children.length ?? 0,
+  ec: (document.querySelector("#cat-ws-host .right.panel")?.innerHTML || "")
+    .includes("Effect Controls"),
+  viewer: !!document.querySelector("#cat-ws-host .viewer #cat-comp-frame"),
+  tlRows: document.querySelectorAll("#cat-ws-host .tl-row").length,
+}));
+check("B05.catalog-compose-path",
+  catWs.host && catWs.panels && catWs.shell && catWs.pbody > 0 &&
+  catWs.ec && catWs.viewer && catWs.tlRows > 0,
+  JSON.stringify(catWs));
+
 /* ---------- MF-10: independent theme swap ---------- */
 await open("?stage=workspace&ws=canvas");
 const theme0 = await page.evaluate(() => ({
