@@ -153,7 +153,7 @@ body {
 /* glanceable pinned-state badge — the comp viewer clamps to an extent edge
    when the shared playhead is outside the instance span; without this the
    full-brightness frame reads as live program output */
-.vpinned { position:absolute; left:50%; bottom:var(--space-3); transform:translateX(-50%); z-index:3;
+.vpinned { position:absolute; right:var(--space-3); bottom:var(--space-3); z-index:3;
   font-family:var(--font-mono); font-size:var(--text-2xs); letter-spacing:.04em;
   color:#e8c07a; background:rgba(30,24,8,.85); border:1px solid #e8c07a66;
   padding:4px 10px; border-radius:var(--radius-xs); }
@@ -759,6 +759,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
     --text-sm: 31px;  --text-sm-lh: 40px;
     --text-md: 34px;  --text-md-lh: 44px;
     --text-lg: 40px;  --text-lg-lh: 52px;
+    --control-h: 40px; --control-h-sm: 32px; --panel-head-h: 46px;
   }
   /* mix at 4K: lanes get a designed height instead of stretching into
      sparse curves; the sequence overview absorbs the remaining height;
@@ -786,14 +787,14 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      token bump above alone left 4K chrome at ~6-8px. Scale those explicitly;
      the inspector also widens because its prop rows carry the edit context */
   .main-edit {
-    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 600px;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 740px;
     /* viewer row sized so a 16:9 program nearly fills its column width —
        the previous 1.5fr left large dead bands above/below the frame */
     grid-template-rows: minmax(0,1.3fr) minmax(0,1fr);
   }
   .uptl-ruler .ticks { height: 62px; }
-  .uptl-heads { width: 260px; justify-content: center; }
-  .uptl-corner { width: 260px; }
+  .uptl-heads { width: 300px; justify-content: center; }
+  .uptl-corner { width: 300px; }
   .upapp { grid-template-rows: 92px minmax(0,1fr) 64px; }
   .curvebox { height: 430px; }
   .ktl { height: 140px; }
@@ -817,12 +818,12 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      rather than stretching into sparse strips); heads mirror the same
      flex/min/max so header rows stay aligned with their lanes; vacant
      lanes stay short top and bottom, centred as a group */
-    .uptl-head { font-size: 29px; flex: 1 1 0%; min-height: 150px; max-height: 250px; height: auto; }
+    .uptl-head { font-size: 27px; flex: 1 1 0%; min-height: 140px; max-height: 240px; height: auto; }
   .uptl-head.vacant { flex: none; height: 96px; min-height: 0; max-height: none; }
   .uptl-head .ic { font-size: 18px; width: 24px; height: 24px; }
   .uptl-head .hctl button { width: 34px; height: 34px; font-size: 18px; }
   .uptl-lane { min-height: 64px; }
-  .uptl-lane:not(.vacant) { flex: 1 1 0%; min-height: 150px; max-height: 250px; }
+  .uptl-lane:not(.vacant) { flex: 1 1 0%; min-height: 140px; max-height: 240px; }
   .uptl-lane.vacant { flex: none; height: 96px; }
   .uptl-rows { justify-content: center; }
   .uptl-foot { font-size: 23px; }
