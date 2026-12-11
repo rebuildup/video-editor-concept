@@ -1531,7 +1531,8 @@ function curvePanelHTML(compName) {
   }
   if (!curveKey) { const rig=comp.nodes.find(x=>x.curve==='rig'); if(rig){nodeId=rig.id;curveKey='rig';} }
   if (!curveKey || !comp.curves[curveKey]) {
-    const pin = compLocalInfo(compName)?.state === 'pinned' ? ' · playhead outside extent — clamped' : '';
+    const ci = compLocalInfo(compName, prefClipForComp(compName));
+    const pin = ci && compStateNote(ci) ? ` · ${compStateNote(ci).toLowerCase()}` : '';
     return `<div class="cb-head">Value graph — no keyed params · ${esc(compName)}</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a keyed curve${pin}</div>`;
   }
   const { cv, dur } = curveGeom(curveKey, compName);
