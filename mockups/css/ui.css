@@ -1056,6 +1056,35 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .app .left { width: 280px; flex: none; display: flex; flex-direction: column; min-height: 0; }
 .app .right { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; }
 .app .bottom { height: 280px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+
+/* ---------- dock shell (MF-08/B05a) ----------
+   .dockarea は 'dock' shell の layout 契約そのもの。media 左・
+   stage+aux 中央・time 下・inspect 右を 1 つの grid が所有し、
+   選択は body.shell-dock だけを経由する — variant class や他 shell
+   の class には依存しない。各 slot は正の面積を持ち、header と
+   操作へ到達できる。 */
+body.shell-dock .dockarea {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr) 300px;
+  gap: var(--space-2); padding: var(--space-2);
+  background: var(--bg-app);
+}
+body.shell-dock .da-media { grid-column: 1; grid-row: 1 / span 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-stage { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-time { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-inspect { grid-column: 3; grid-row: 1 / span 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-aux { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-split { flex: none; height: 6px; }
+body.shell-dock .da-media > .panel,
+body.shell-dock .da-inspect > .panel,
+body.shell-dock .da-time > .panel,
+body.shell-dock .da-aux > .panel { flex: 1 1 auto; min-height: 0; width: 100%; }
+body.shell-dock .da-stage > .panel { flex: 1 1 auto; min-height: 0; }
+body.shell-dock .da-media .project-panel,
+body.shell-dock .da-inspect > .panel.ec,
+body.shell-dock .da-time > .panel { width: 100% !important; height: 100%; }
+
 .viewer { flex: 1; background: var(--bg-sunken); display: flex; align-items: center; justify-content: center;
   position: relative; overflow: hidden; container-type: size; }
 .viewer .checker { position: absolute; inset: 0;
@@ -1620,11 +1649,14 @@ html[data-variant="current"] .prop .p-value.keyed:not(.editable) {
 html[data-variant="current"] .prop .p-value.pv-read {
   color: var(--ink-secondary); justify-content: flex-end;
 }
-/* pv-vec: X/Y の 2 面はそれぞれ独立した scrub 面。
-   面の先頭に小さな軸ラベルを置き、Scale のような連動値は
-   末尾の link icon で一括編集を示す */
-html[data-variant="current"] .prop .p-value.pv-vec { padding: 0; gap: 0; }
-html[data-variant="current"] .prop .p-value.pv-vec:hover {
+/* pv-vec: link slot + X/Y(/Z)軸セルを 1 つの flex クラスタにする。
+   軸セルは等幅の scrub 面、連動値の link はクラスタ先頭の
+   row-level slot が担う(B03a) */
+html[data-variant="current"] .prop .p-value.pv-vec { padding: 0; gap: 0;
+  height: auto; min-height: var(--control-h-sm); }
+/* non-editable vec は hover でも操作面を持たない。editable は
+   .p-value.editable の 1 面と 1633 の hover ring に従う */
+html[data-variant="current"] .prop .p-value.pv-vec:not(.editable):hover {
   background: transparent; box-shadow: none;
 }
 html[data-variant="current"] .prop .p-value.pv-vec .pv-v {
@@ -1640,28 +1672,37 @@ html[data-variant="current"] .prop .p-value.pv-vec .pv-v::before {
 html[data-variant="current"] .prop .p-value.pv-vec .pv-v + .pv-v {
   border-left: none; margin-left: 1px;
 }
-html[data-variant="current"] .prop .p-value.pv-vec .pv-v:hover {
-  background: var(--bg-sunken);
+html[data-variant="current"] .prop .p-value.pv-vec.editable .pv-v:hover {
+  background: var(--bg-hover);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
-/* B03: link toggle は最後の軸セル先頭に置く実ボタン。on/off/disabled
-   で同じ slot を占め、値の末尾にも numeric anchor にも触れない。
-   on は accent、off は tertiary の静止表示で状態が形で読める */
-html[data-variant="current"] .prop .p-value.pv-vec .pv-link {
-  flex: none; align-self: center;
-  width: 14px; height: 14px; padding: 0;
+/* B03a: link toggle は値クラスタの先頭に置く row-level 操作。
+   軸セル(.pv-v)の内側には置かず、全 vector が同じ幅の
+   .pv-linkslot を先頭に予約する — linkable/非 linkable・
+   on/off で X/Y の列位置と numeric anchor が動かない。
+   glyph は他の row icon と同じ実寸(11px)、hit region は
+   16×16px の実 button。on は accent、off は tertiary、
+   disabled は減光で同じ slot を占める。
+   role class だけで成立するため variant scope は付けない —
+   registry 行を描く再現 surface でも同じ操作形になる */
+.p-value.pv-vec .pv-linkslot {
+  flex: none; width: 18px; align-self: stretch;
+  display: flex; align-items: center; justify-content: center;
+}
+.p-value.pv-vec .pv-link {
+  flex: none; width: 16px; height: 16px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
   border: none; border-radius: var(--radius-xs);
   background: transparent; color: var(--ink-tertiary); cursor: pointer;
 }
-html[data-variant="current"] .prop .p-value.pv-vec .pv-link svg {
-  display: block; flex: none; width: 9px; height: 9px;
+.p-value.pv-vec .pv-link svg {
+  display: block; flex: none; width: 11px; height: 11px;
 }
-html[data-variant="current"] .prop .p-value.pv-vec .pv-link:hover:not(:disabled) {
+.p-value.pv-vec .pv-link:hover:not(:disabled) {
   background: var(--bg-hover); color: var(--ink-primary);
 }
-html[data-variant="current"] .prop .p-value.pv-vec .pv-link.on { color: var(--accent); }
-html[data-variant="current"] .prop .p-value.pv-vec .pv-link:disabled {
+.p-value.pv-vec .pv-link.on { color: var(--accent); }
+.p-value.pv-vec .pv-link:disabled {
   opacity: .45; cursor: default;
 }
 
@@ -1697,27 +1738,27 @@ html[data-variant="current"] .pg-rows .prop > .p-stopwatch { grid-column: 2; ord
 html[data-variant="current"] .pg-rows .prop > .p-value {
   grid-column: 3 / 5; order: 0; margin-left: 0; max-width: none;
 }
-/* vec は display:contents で .pv-v を列 item にし、X/Y の列位置を
-   全行で一致させる。link icon は Y 面の内側へ畳む(pgVec) */
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec { display: contents; }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="x"] { grid-column: 3; }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { grid-column: 4; }
-/* B03: vector3 の Z 軸は値列を占める次段に置く。X/Y の列対応は
-   保ち、3 軸目だけが行内で折り返す形にする */
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="z"] { grid-column: 3 / 5; }
+/* B03a: .pv-vec は display:contents をやめ、link slot + 軸セルを
+   1 つの flex クラスタとして grid column 3/5 に置く。X/Y は
+   flex:1 で等分、vector3 の Z は折り返して全幅を使う。
+   軸セルの grid-column 指定は flex item には効かないため、
+   位置は DOM 順と flex-basis が担う */
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec {
+  display: flex; flex-wrap: wrap; align-items: center;
+}
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="z"] {
+  flex-basis: 100%;
+}
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v { min-width: 0; }
-/* B03: link slot は .pv-v の flex item として流れに乗る。Y 面の
-   右端予約(padding)は廃止 — link が無い行と有る行で numeric
-   anchor が一致し続ける。vec の単位 slot は 2ch に絞り、scalar
-   用の 3ch slot より狭くして Y 面の数値実効幅を確保する */
+/* vec の単位 slot は 2ch に絞り、scalar 用の 3ch slot より狭くして
+   Y 面の数値実効幅を確保する */
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v .pv-unit { width: 2ch; }
-/* R03b: editable な数値は「sunken の値面」を持つのが一貫した
-   affordance。pg-rows では .p-value.pv-vec が display:contents で
-   面を描けないため、編集可能な vec は軸セル(.pv-v)単位で同じ
-   sunken 面を持つ。scalar editable の .p-value.editable と同じ
-   面で、read-only / 非編集 vec には面を付けない */
+/* B03a: editable な vec の値面は .p-value.editable の 1 面だけ。
+   軸ごとの sunken 面を重ねると数値が細切れの黒面に見えるため、
+   .pv-v は面を持たず hover の lift だけで scrub 対象を示す。
+   read-only / 非編集 vec には面を付けない */
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec.editable .pv-v {
-  background: var(--bg-sunken);
+  background: transparent;
 }
 /* .ppair: 同じ文脈の 2 prop を 1 行に並べる。各 cell は通常の
    label→affix→value を保つ */
@@ -1758,10 +1799,8 @@ html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-stopwatch {
 html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-value {
   grid-column: 2 / -1; grid-row: 2;
 }
-/* vec は display:contents なので .pv-v が行 item — 同じ 2 行目へ */
-html[data-variant="current"] .pg-rows.lm-narrow .prop .p-value.pv-vec .pv-v { grid-row: 2; }
-html[data-variant="current"] .pg-rows.lm-narrow .prop .p-value.pv-vec .pv-v[data-ax="x"] { grid-column: 2; }
-html[data-variant="current"] .pg-rows.lm-narrow .prop .p-value.pv-vec .pv-v[data-ax="y"] { grid-column: 3; }
+/* vec は flex クラスタなので narrow でも .p-value が 2 行目を
+   占め、X/Y はクラスタ内で等分される — 追加の再配置は不要 */
 html[data-variant="current"] .pg-rows.lm-dense { row-gap: 0; }
 html[data-variant="current"] .pg-rows.lm-dense .prop { min-height: 18px; }
 html[data-variant="current"] .pg-rows.lm-dense > .pu { margin: 0; padding: 0; }

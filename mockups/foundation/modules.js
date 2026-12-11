@@ -6,7 +6,7 @@
    branch on feature names. Unknown modules/editors degrade to a local
    fallback plus a diagnostic, leaving other modules untouched. */
 window.STRATA_MODULES = (() => {
-  const MODULE_KINDS = new Set(['effect', 'layer', 'tool', 'command', 'panel-content']);
+  const MODULE_KINDS = new Set(['effect', 'layer', 'tool', 'command', 'panel-content', 'capability']);
   const KNOWN_CAPABILITIES = new Set(['inspector', 'timeline', 'graph', 'catalog', 'viewer']);
 
   const modules = new Map();
@@ -27,6 +27,12 @@ window.STRATA_MODULES = (() => {
       errors.push(`${def.id || '?'}: capabilities must be a non-empty array`);
     else for (const c of def.capabilities)
       if (!KNOWN_CAPABILITIES.has(c)) errors.push(`${def.id}: unknown capability "${c}"`);
+    /* B04a: `uses` composes shared capability modules. Shape is
+       validated here; resolution happens at build time because used
+       modules may register after this one. */
+    if (def.uses !== undefined &&
+        (!Array.isArray(def.uses) || def.uses.some(u => typeof u !== 'string' || !u)))
+      errors.push(`${def.id || '?'}: uses must be an array of module ids`);
     if (def.params !== undefined) {
       if (!Array.isArray(def.params)) {
         errors.push(`${def.id || '?'}: params must be an array of group defs`);

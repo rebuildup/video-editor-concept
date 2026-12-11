@@ -56,6 +56,9 @@ const CASES: Case[] = [
   /* R03d: anchor を保ったまま数値セルを圧縮し末尾を見切れさせる。
      numeric anchor PASS を clip の免罪符にしない独立 rule が必須 */
   { defect: "val-clip", rule: "value-clip", fr: "R03d" },
+  /* B05a: shell slot の重なり・退化・viewport 外れ。
+     workspace/dockwin の配置崩壊を契約 rule で拒否する */
+  { defect: "shell-collapse", rule: "shell-layout", fr: "B05a" },
 ];
 
 const results = CASES.map((c) => {

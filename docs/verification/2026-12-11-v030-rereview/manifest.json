@@ -1,0 +1,48 @@
+{
+  "schema": "v030-rereview-evidence/1",
+  "purpose": "Re-review contract evidence for issue #432 @476e9e3 — B04a module-owned defs, B05a shell layout, B05b state-match, B03a param row form",
+  "source": {
+    "branch": "432",
+    "base": "release-0-3-0",
+    "reviewedHead": "476e9e3",
+    "includes": ["B04a capability.transform + carriers", "B05a shell-layout contract", "B05b ADOPTED_IA gating", "B03a row-level link slot"]
+  },
+  "capture": {
+    "browser": "Playwright, channel=chrome",
+    "afterViewport": "1600x1000",
+    "layoutViewports": ["1600x1000", "1280x720"],
+    "beforeServer": "git worktree @476e9e3, port 8474",
+    "afterServer": "working tree mockups/, port 8473",
+    "wait": "domcontentloaded + .app > * + 400ms"
+  },
+  "cases": [
+    { "name": "b03a-param-transform-before", "path": "/app.html?stage=composite", "port": 8474, "selector": ".panel.ec .section:has(.s-head .title:text-is(\"Transform\"))", "shot": "shots/b03a-param-transform-before.png", "evaluates": "B03a before: 9px link glyph inside Y axis cell, per-axis sunken faces" },
+    { "name": "b03a-param-transform-after", "path": "/app.html?stage=composite", "port": 8473, "selector": ".panel.ec .section:has(.s-head .title:text-is(\"Transform\"))", "shot": "shots/b03a-param-transform-after.png", "evaluates": "B03a after: cluster-leading .pv-linkslot, 11px glyph, 16x16 hit region, single value face" },
+    { "name": "b03a-param-roles-before", "path": "/app.html?stage=composite", "port": 8474, "selector": ".panel.ec", "shot": "shots/b03a-param-roles-before.png", "evaluates": "B03a before: role states scalar/vector/choice/text/color" },
+    { "name": "b03a-param-roles-after", "path": "/app.html?stage=composite", "port": 8473, "selector": ".panel.ec", "shot": "shots/b03a-param-roles-after.png", "evaluates": "B03a after: same roles on unified row contract" },
+    { "name": "b03a-param-link-off", "path": "/app.html?stage=composite", "port": 8473, "action": "click scale .pv-link once", "selector": ".panel.ec .section:has(.s-head .title:text-is(\"Transform\"))", "shot": "shots/b03a-param-link-off.png", "evaluates": "B03a link off state — same slot, tertiary glyph" },
+    { "name": "b04a-module-inspector", "path": "/app.html?stage=composite&layer=Footage — hero_001", "port": 8473, "selector": ".panel.ec", "shot": "shots/b04a-module-inspector.png", "evaluates": "B04a: inspector rendered entirely from module/capability-owned defs via carriers" },
+    { "name": "b05b-inspector-current", "path": "/app.html?stage=composite", "port": 8473, "selector": ".panel.ec", "shot": "shots/b05b-inspector-current.png", "evaluates": "B05b baseline inspector state" },
+    { "name": "b05b-inspector-canvas", "path": "/app.html?variant=canvas&stage=composite", "port": 8473, "selector": ".panel.ec", "shot": "shots/b05b-inspector-canvas.png", "evaluates": "B05b same param IDs/values on canvas variant" },
+    { "name": "b05b-inspector-dockwin", "path": "/app.html?variant=dockwin&stage=composite", "port": 8473, "selector": ".panel.ec", "shot": "shots/b05b-inspector-dockwin.png", "evaluates": "B05b same param IDs/values on dockwin variant (was legacy path)" },
+    { "name": "b05b-inspector-ws-dockwin", "path": "/app.html?stage=composite&ws=dockwin", "port": 8473, "selector": ".panel.ec", "shot": "shots/b05b-inspector-ws-dockwin.png", "evaluates": "B05b shell swap on current stage" },
+    { "name": "b05b-inspector-ws-dock", "path": "/app.html?stage=composite&ws=dock&wsaux=viewer", "port": 8473, "selector": ".panel.ec", "shot": "shots/b05b-inspector-ws-dock.png", "evaluates": "B05b dock shell + aux viewer instance" },
+    { "name": "b05a-layout-canvas-1600", "path": "/app.html?stage=composite&ws=canvas", "port": 8473, "viewport": "1600x1000", "shot": "shots/b05a-layout-canvas-1600.png", "evaluates": "B05a canvas shell at 1600x1000" },
+    { "name": "b05a-layout-dock-1600", "path": "/app.html?stage=composite&ws=dock&wsaux=viewer", "port": 8473, "viewport": "1600x1000", "shot": "shots/b05a-layout-dock-1600.png", "evaluates": "B05a dock shell at 1600x1000" },
+    { "name": "b05a-layout-dockwin-1600", "path": "/app.html?stage=composite&ws=dockwin", "port": 8473, "viewport": "1600x1000", "shot": "shots/b05a-layout-dockwin-1600.png", "evaluates": "B05a dockwin shell at 1600x1000" },
+    { "name": "b05a-layout-canvas-1280", "path": "/app.html?stage=composite&ws=canvas", "port": 8473, "viewport": "1280x720", "shot": "shots/b05a-layout-canvas-1280.png", "evaluates": "B05a canvas shell at 1280x720" },
+    { "name": "b05a-layout-dock-1280", "path": "/app.html?stage=composite&ws=dock&wsaux=viewer", "port": 8473, "viewport": "1280x720", "shot": "shots/b05a-layout-dock-1280.png", "evaluates": "B05a dock shell at 1280x720" },
+    { "name": "b05a-layout-dockwin-1280", "path": "/app.html?stage=composite&ws=dockwin", "port": 8473, "viewport": "1280x720", "shot": "shots/b05a-layout-dockwin-1280.png", "evaluates": "B05a dockwin shell at 1280x720" }
+  ],
+  "readmeMedia": {
+    "note": "docs/media/*.png regenerated via scripts/mockups/capture-readme.mts after B03a row-form change (5 files updated)"
+  },
+  "gates": {
+    "foundation-contract": "56/56",
+    "modules-contract": "34/34",
+    "panels-contract": "41/41",
+    "geometry-check": "PASS",
+    "geometry-negative": "16/16 (shell-collapse -> shell-layout added)",
+    "mise-check": "PASS"
+  }
+}
