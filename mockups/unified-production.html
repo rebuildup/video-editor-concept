@@ -128,7 +128,9 @@ body {
 .vbox.dim .tag { color: var(--ink-tertiary); border: 1px solid var(--line-hairline); }
 .vstate { position: absolute; left: var(--space-3); top: var(--space-3);
   font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-tertiary);
-  display: flex; gap: var(--space-2); align-items: center; }
+  display: flex; gap: var(--space-2); align-items: center;
+  background: rgba(10,11,13,.7); padding: 3px 8px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); }
 .vstate .dot { width: 7px; height: 7px; border-radius: 50%; background: #6fd08a; }
 .vcomp { position: absolute; right: var(--space-3); top: var(--space-3);
   font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-secondary);
@@ -710,8 +712,8 @@ const S = {
   selDev: 'eq',                  // mix-local device selection
   devEdits: {},                  // device param overrides: {devId:{paramId:value}}
   playing: false,
-  annotate: true,                // vars scene: clean preview vs edit overlay
-  localView: { edit:{curveMode:'value'}, mix:{selDev:'eq'}, vars:{} },
+  annotate: false,               // vars scene: clean preview vs edit overlay (per-scene view state)
+  localView: { edit:{curveMode:'value'}, mix:{selDev:'eq'}, vars:{annotate:false} },
 };
 if (Q.get('mode') === 'en') S.varMode = 'en';
 if (Q.get('t')) S.t = Number(Q.get('t')) || S.t;
@@ -725,10 +727,11 @@ if (Q.get('scene') === 'mix') S.localView.mix.selDev = S.selDev;
    form only — the URL is normalised on load so it never pretends to carry
    live state. Context-local view state (curveMode in edit, selDev in mix)
    is stashed per scene and restored independently on return. */
-const stashView = (sc) => { S.localView[sc].curveMode = S.curveMode; S.localView[sc].selDev = S.selDev; };
+const stashView = (sc) => { S.localView[sc].curveMode = S.curveMode; S.localView[sc].selDev = S.selDev; S.localView[sc].annotate = S.annotate; };
 const applyView = (sc) => {
   S.curveMode = S.localView[sc].curveMode ?? 'value';
   S.selDev = S.localView[sc].selDev ?? 'eq';
+  S.annotate = S.localView[sc].annotate ?? false;
 };
 function switchScene(sc, push = true) {
   if (sc === S.scene) return;
@@ -842,11 +845,11 @@ function compBoxes(compName, instId, selId) {
     return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
   }).join('');
 }
-/* annotate=false (vars "clean preview") hides edit overlays — layer boxes
-   and safe margins are production aids, not program content. */
-const annotateOn = () => S.annotate !== false;
-const vmarginsHTML = () => (annotateOn() ? '<div class="vmargins"></div>' : '');
-function heroArt(compName, instId, selId, localT) {
+/* annotate=false (program output / vars "clean preview") hides edit overlays —
+   layer boxes, matte guides and safe margins are production aids, not program
+   content. The edit comp viewer always passes annotate=true. */
+const vmarginsHTML = (annotate) => (annotate ? '<div class="vmargins"></div>' : '');
+function heroArt(compName, instId, selId, localT, annotate) {
   const accent = accentFor(instId);
   const comp = D.comps[compName];
   const rigCurve = comp.curves.rig, wipeCurve = comp.curves.wipe;
@@ -855,9 +858,9 @@ function heroArt(compName, instId, selId, localT) {
   // rig X is a comp-px param on a ~2000px design space → % offset from centre
   const rigDX = (rigX / 20 - 50).toFixed(2);
   const wipeLeft = (50 + wipeX / 3840 * 100).toFixed(2);
-  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML()}
-    ${annotateOn() ? '<div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>' : ''}
-    ${annotateOn() ? compBoxes(compName, instId, selId) : ''}
+  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML(annotate)}
+    ${annotate ? '<div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>' : ''}
+    ${annotate ? compBoxes(compName, instId, selId) : ''}
     <div data-rigwrap style="position:absolute;inset:0;transform:translateX(${rigDX}%)">
       <div class="vtitle">${esc(valOf('product_name'))}</div>
       <div class="vtag">${esc(valOf('tagline'))}</div>
@@ -865,16 +868,16 @@ function heroArt(compName, instId, selId, localT) {
     <div class="vbar" style="background:${accent}"></div>
     <div class="vwipe" style="left:${wipeLeft}%;background:${accent}"></div>`;
 }
-function lowerthirdArt(compName, instId, selId) {
+function lowerthirdArt(compName, instId, selId, _localT, annotate) {
   const accent = accentFor(instId);
-  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML()}
+  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML(annotate)}
     <div class="vltband"><div class="ltacc" style="background:${accent}"></div>
     <div class="ltline1">${esc(valOf('product_name'))}</div>
     <div class="ltline2">${esc(valOf('tagline'))}</div></div>`;
 }
-function endcardArt(instId) {
+function endcardArt(_compName, instId, _selId, _localT, annotate) {
   const accent = accentFor(instId);
-  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML()}
+  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML(annotate)}
     <div class="vend"><div class="elogo" style="background:${accent}"></div>
     <div class="et">${esc(valOf('product_name'))}</div>
     <div class="es">${esc(valOf('tagline'))}</div>
@@ -883,15 +886,15 @@ function endcardArt(instId) {
 function gradeArt() { return `<div class="art-grade"></div><div class="glbl">Grade_Pass · adjustment null</div>`; }
 function clipArt(kind) { return `<div class="plate"></div><div class="scan"></div><div class="art-${kind}"></div>`; }
 const COMP_ART = { hero:heroArt, lowerthird:lowerthirdArt, endcard:endcardArt, grade:gradeArt };
-function compArt(compName, localT, instIdArg) {
+function compArt(compName, localT, instIdArg, annotate = false) {
   const comp = D.comps[compName];
   const info = compLocalInfo(compName, prefClipForComp(compName));
   const instId = instIdArg !== undefined ? instIdArg : (info && info.viaInst ? info.inst : null);
   const selId = (S.sel && S.sel.kind==='layer' && S.sel.comp===compName) ? S.sel.id : null;
   const t = localT ?? (info ? info.local : 0);
-  return COMP_ART[comp.art](compName, instId, selId, t);
+  return COMP_ART[comp.art](compName, instId, selId, t, annotate);
 }
-function seqArt(seqName) {
+function seqArt(seqName, annotate = false) {
   const seq = D.seqs[seqName], local = seqLocal(seqName);
   if (local < 0 || local >= seq.dur) return `<div class="vempty">out of derived range</div>`;
   const videoLanes = seq.lanes.filter((l)=>!l.audio).slice().reverse();
@@ -902,7 +905,7 @@ function seqArt(seqName) {
       const comp = D.comps[clip.nest];
       const off = clip.inst==='hero-1' ? (S.trims['hero-1']||0)/D.fps : 0;
       const cl = local - clip.span[0] + off;
-      if (cl>=0 && cl<comp.dur) return compArt(clip.nest, cl, clip.inst);
+      if (cl>=0 && cl<comp.dur) return compArt(clip.nest, cl, clip.inst, annotate);
     }
     return clipArt(clip.art||'drone');
   }
@@ -987,7 +990,7 @@ function editHTML() {
     <section class="surface area-compcol">
       <div class="s-head">Comp — ${esc(compName)} <span class="where" data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span></div>
       <div class="upviewer-wrap"><div class="upviewer" style="aspect-ratio:${comp.w}/${comp.h}">
-        <div class="vframe">${compArt(compName, cl, compInstId)}</div>
+        <div class="vframe">${compArt(compName, cl, compInstId, true)}</div>
         <div class="vstate"><span class="dot"></span><span data-live="compname">${esc(compName)}</span> · comp · <span data-live="selname">${esc(selName())}</span></div>
         <div class="vcomp num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · ${compViaText(info)}</div>
         <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${compName}">${tcOf(cl)}</span></span></div>
@@ -1391,7 +1394,7 @@ function varsHTML() {
     return `<div class="outcell">
       <div class="s-head" style="padding:5px 10px">${esc(sn)} <span class="where">${meta}</span></div>
       <div class="upviewer-wrap"><div class="upviewer${tall?' tall':''}" style="aspect-ratio:${D.seqs[sn].w}/${D.seqs[sn].h}">
-        <div class="vframe">${seqArt(sn)}</div>
+        <div class="vframe">${seqArt(sn, S.annotate)}</div>
         <div class="vstate"><span class="dot"></span>${esc(sn)} · output</div>
         <div class="vcomp">${D.seqs[sn].w}×${D.seqs[sn].h}</div>
         <div class="vtime num"><span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'out of range'}</span></div>
@@ -1403,6 +1406,7 @@ function varsHTML() {
     <section class="surface area-vars">
       <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}</span></div>
       <span class="seg full" style="margin:8px 12px 0"><button data-act="varmode" data-m="jp" class="${S.varMode==='jp'?'active':''}">JP</button><button data-act="varmode" data-m="en" class="${S.varMode==='en'?'active':''}">EN</button></span>
+      <span class="seg full" style="margin:6px 12px 0"><button data-act="annotate" class="${S.annotate?'active':''}" title="show layer boxes / guides on output previews">edit overlay ${S.annotate?'on':'off'}</button></span>
       <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to 3 comps</div>${rows}
         <div class="sec-title" style="padding:10px 12px 4px">BINDINGS · definition scope</div>${binds}
         <div class="sec-title" style="padding:10px 12px 4px">INSTANCE OVERRIDES</div>${ovr}
@@ -1432,7 +1436,7 @@ function updateLive(){
     const [kind,arg]=el.dataset.live.split(':');
     if(kind==='sct') el.textContent=tcOf(S.t);
     else if(kind==='lct'){const inR=seqInRange(arg);el.textContent=inR?tcOf(seqLocal(arg)):'——:——:——:——';}
-    else if(kind==='lfr'){const inR=seqInRange(arg);el.textContent=inR?`frame ${Math.round(seqLocal(arg)*D.fps)}/${D.seqs[arg].dur*D.fps}`:'out of range';}
+    else if(kind==='lfr'){const inR=seqInRange(arg);el.textContent=inR?`${Math.round(seqLocal(arg)*D.fps)}/${D.seqs[arg].dur*D.fps}`:'out of range';}
     else if(kind==='cloc'){const i=compLocalInfo(arg,prefClipForComp(arg));el.textContent=i?tcOf(i.local):'——';}
     else if(kind==='compwhere'){const i=compLocalInfo(arg,prefClipForComp(arg));el.textContent=`comp projection · ${i?tcOf(i.local):'——'} local${i&&compStateNote(i)?' · '+compStateNote(i):''}`;}
     else if(kind==='compvia'){const i=compLocalInfo(arg,prefClipForComp(arg));const c=D.comps[arg];el.textContent=`${c.w}×${c.h} · 24fps · ${compViaText(i)}`;}
@@ -1496,6 +1500,7 @@ document.addEventListener('click',e=>{
     case 'trim': { const d=Number(actEl.dataset.d); S.trims['hero-1']=Math.max(0,(S.trims['hero-1']||0)+d); renderAll(); break; }
     case 'varmode': S.varMode=actEl.dataset.m; renderAll(); break;
     case 'curvemode': S.curveMode=actEl.dataset.m; renderAll(); break;
+    case 'annotate': S.annotate=!S.annotate; renderAll(); break;
     case 'devsel': S.selDev=actEl.dataset.dev; renderAll(); break;
     case 'devedit': beginTextEdit(actEl,v=>{ S.devEdits[actEl.dataset.dev]=S.devEdits[actEl.dataset.dev]||{}; S.devEdits[actEl.dataset.dev][actEl.dataset.param]=v; }); break;
     case 'numedit': beginTextEdit(actEl,v=>{ // rig X nudge → writes curve key at comp-local playhead on the edit target comp
