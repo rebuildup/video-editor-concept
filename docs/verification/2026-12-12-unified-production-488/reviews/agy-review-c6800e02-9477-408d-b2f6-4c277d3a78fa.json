@@ -1,0 +1,107 @@
+{
+  "version": "1.0.0",
+  "id": "c6800e02-9477-408d-b2f6-4c277d3a78fa",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "9750a413ea5c3ef3dfc1b21d20a29d6ac52a2d5bf331ecf8e4559f025e971208",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "4K inspector is about 15% of the width and truncates headers, keys, span and lane names that FHD shows in full. Repro: image 1 against image 2, and all 4K interact images. Impact: the 4K evidence is less informative than FHD and trim values are unverifiable. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "Secondary text, the value/speed toggle and the top-right transport/language cluster are unreadably small at 4K (about 5–6px at 2000px display width). Repro: images 1 and 3–12. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "The lower-third comp view (images 4 and 5) has a PINNED OUT OF EXTENT tooltip covering the comp timecode/local readout. It also shows overlapping NOVA ONE and tagline glyphs, an empty graph with a micro hint, and no seek-to-instance affordance. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "Image 5 (lower_text selected): the Content field is clipped, there is no on-canvas selection box, and the 'PARENT=COMP RO…' heading is truncated. Fix needed for SA-05: yes (small).",
+        "severity": "minor"
+      },
+      {
+        "description": "Images 6 and 7 (trim steps): the inspector tail value is truncated and the span shows only seconds. The clip label collapses to 'hero-1 ⋯' with crowded badges. The exact trim frames cannot be verified. Fix needed for SA-05: yes (minor).",
+        "severity": "minor"
+      },
+      {
+        "description": "Images 9–11 (curve key drag and speed graph): the live readout is far from the key and the post-drag state is almost identical to the live state. The inspector shows no numeric key value while the clip is selected. The speed graph appears read-only and its toggle is nearly invisible. Fix needed for SA-05: only if an editable speed graph is required.",
+        "severity": "minor"
+      },
+      {
+        "description": "Timecode is duplicated 5–6 times and the two footer rows are redundant. Empty lanes and a small comp frame waste space, and the primary work area is not obvious. Fix needed for SA-05: no.",
+        "severity": "minor"
+      },
+      {
+        "description": "State continuity and the comp-local vs sequence time model are consistent across the steps: 38:12 with comp-local 4:12/4:20, 40:00 with 6:08, 41:00 with 7:08, and program frames 924, 960 and 984 of 2160. Fix needed: no.",
+        "severity": "info"
+      }
+    ],
+    "summary": "The model is largely coherent across the 12 images. Shared time, selection, nest trim (+8f moves comp-local from 4:12 to 4:20), tail trim (t-31f), ruler seek (comp-local 6:08 at 40:00), curve key drag (live readout and keyframe strip sync) and play/pause stay consistent. Changes are needed for SA-05 evidence because of readability and clarity problems. (1) At 4K the inspector and lane labels truncate (e.g. 'INSPECTOR — TIT…', 'Keys 4 @ 0:00 0:02 0:0…', 'Graphi…'), while FHD shows them in full. (2) Secondary labels and the value/speed toggle are about 5–6px and unreadable, and the top-right 'IP FN' transport/language cluster is clipped. (3) In the lower-third out-of-extent states the PINNED tooltip covers the comp timecode readout, the lower-third preview shows overlapping NOVA ONE and tagline glyphs, and the graph pane is empty with micro hint text. (4) The lower_text Content field is clipped, there is no on-canvas selection box, and the 'PARENT=COMP RO…' heading is truncated. (5) After the trim steps the inspector truncates the tail value and shows the span only to the second, so the exact frame result cannot be verified. Minor issues: the curve-drag readout sits far from the key and the drag-live and post-drag frames look nearly identical; the speed graph appears read-only with no visible handles; the same timecode is repeated 5–6 times and the footer rows are redundant; the primary work area is not obvious. Compared with After Effects, Premiere Pro, Resolve and Final Cut Pro, the dual sequence/comp-local time display and the explicit trim badges are better. The timeline controls, graph editing depth and viewer-dominant hierarchy are worse or only different by design.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "5e02a916-b76a-4bd1-bde7-7d8016ef89da",
+    "durationSeconds": 92.133957,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 56681,
+      "output_tokens": 11822,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 77230,
+      "total_tokens": 68503
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/c6800e02-9477-408d-b2f6-4c277d3a78fa",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-18T18:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\tdisabled\t\nClaude and GPT models\tWeekly Limit Remaining\t0%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\tdisabled\t\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
