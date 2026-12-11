@@ -317,7 +317,7 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
 .side[data-view="vars"] .pv-insp, .side[data-view="vars"] .pv-route,
 .side[data-view="sig"] .pv-insp, .side[data-view="sig"] .pv-route { display: none; }
 .side[data-view="vars"] .pv-vars, .side[data-view="sig"] .pv-sig { display: flex; }
-.pv-vars[hidden], .pv-sig[hidden] { display: none; }
+.pv-vars[hidden], .pv-sig[hidden], .pv-insp-text2[hidden] { display: none; }
 
 /* signal 投影: node chain + automation lane */
 .sigflow { display: flex; flex-direction: column; gap: 6px; padding: 10px var(--space-3); }
@@ -460,16 +460,16 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
               <div class="plate"></div><div class="scan"></div>
               <div class="vmargins"></div>
               <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
-              <div class="vnull sel"><span class="lbl">TitleRig (parent) · selected</span></div>
+              <div class="vnull sel" data-selbox="rig"><span class="lbl">TitleRig (parent) · selected</span></div>
               <div class="vbox" style="left:22%;top:30%;width:56%;height:18%"><span class="tag">text · product_name → var</span></div>
-              <div class="vbox" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
+              <div class="vbox" style="left:30%;top:44%;width:40%;height:10%" data-selbox="text2"><span class="tag">text · tagline → var</span></div>
               <div class="vbox dim" style="left:38%;top:56%;width:24%;height:4%"><span class="tag">shape · matte src</span></div>
               <div class="vbox dim" style="left:41%;top:62%;width:18%;height:3%"><span class="tag">accent bar → var</span></div>
               <div class="vtitle" style="font-size:104px;top:32%">NOVA <span class="accent">ONE</span></div>
               <div class="vtag" data-i18n="tagline">音が、形になる。</div>
               <div class="vbar"></div>
             </div>
-            <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · TitleRig position selected</div>
+            <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · <span data-fx="selstate"></span></div>
             <div class="vcomp">3840×2160 · 24fps · comp local 0:04:12</div>
             <div class="vtime num"><span data-fx="tc"></span> <span class="sub">master ↔ nest · comp local <span data-fx="clocal"></span></span></div>
           </div>
@@ -478,9 +478,9 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
           <div class="p-head" style="padding:6px 12px">Layers — Hero_Title_12s</div>
           <div class="lrow"><span class="sw2" style="background:#3a3f4a"></span><span class="nm">accent_bar</span><span class="tag2 var">→var</span></div>
           <div class="lrow"><span class="sw2" style="background:#d08ad0"></span><span class="nm">shape_luma (matte src)</span><span class="tag2 mat">matte</span></div>
-          <div class="lrow"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">tagline · text2</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+          <div class="lrow" data-sellrow="text2"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">tagline · text2</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
           <div class="lrow"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">product_name · text1</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
-          <div class="lrow sel"><span class="sw2" style="background:#e8c07a"></span><span class="nm">TitleRig</span><span class="tag2 par">parent null</span></div>
+          <div class="lrow sel" data-sellrow="rig"><span class="sw2" style="background:#e8c07a"></span><span class="nm">TitleRig</span><span class="tag2 par">parent null</span></div>
           <div class="lrow"><span class="sw2" style="background:#2a3140"></span><span class="nm">bg_plate</span></div>
         </div>
       </section>
@@ -504,6 +504,23 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
             <div class="prop"><span class="pl">Matte Mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">Alpha · Inverted ✗</div></div>
           </div>
         </div>
+        <!-- ?sel=text2: shared selection が text2 child にある時の inspector -->
+        <div class="panel pv-insp-text2" hidden style="flex:1.2;min-height:0">
+          <div class="p-head">Inspector — tagline · text2 <span class="right"><span class="chip kind-comp">child of TitleRig</span></span></div>
+          <div class="scroll">
+            <div class="sec-title">TRANSFORM · parent=TitleRig</div>
+            <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval pv-x num">0</div><div class="pval pv-y num">0</div></div></div>
+            <div class="prop"><span class="pl">Position</span><span class="pk"></span><div class="pair"><div class="pval pv-x num">+24</div><div class="pval pv-y num">+18</div></div></div>
+            <div class="prop"><span class="pl">Scale</span><span class="pk"></span><div class="pair"><div class="pval pv-x num">100%</div><div class="pval pv-y num">100%</div></div></div>
+            <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+            <div class="sec-title">TEXT · tagline</div>
+            <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start" data-i18n="tagline">音が、形になる。</div></div>
+            <div class="prop"><span class="pl">Font Size</span><span class="pk"></span><div class="pval num">120px</div></div>
+            <div class="prop"><span class="pl">Tracking</span><span class="pk"></span><div class="pval num">+40</div></div>
+            <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f2f4f8;border:1px solid var(--line-strong)"></span><span class="u">#F2F4F8</span></div></div>
+          </div>
+        </div>
+
         <div class="route pv-route">
           <div class="rhead">SIGNAL — A1 music_full</div>
           <div class="rrow"><span>A1 clip</span><span class="send">gain −6dB</span><span class="fx">→ EQ → Comp</span><span class="send">send ▸</span><span class="dst">A4 Reverb</span></div>
@@ -574,7 +591,7 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
   <!-- status: shared state + 操作凡例 -->
   <footer class="status">
     <span>Master_90s · <span class="k" data-fx="tc"></span> · <span data-fx="frame"></span></span>
-    <span>·</span><span>selection: TitleRig.position</span>
+    <span>·</span><span>selection: <span data-fx="selname"></span></span>
     <span>·</span><span>contexts: 7 open · panes: 3 docked + 1 detached</span>
   </footer>
 </div>
@@ -599,6 +616,8 @@ const fmt = {
   frameref: () => `seq local = master frame ${frame}`,
   clocal: () => clocal,
   trimtag: () => (FX.trimFrames > 0 ? `trim +${FX.trimFrames}f` : ''),
+  selstate: () => (params.get('sel') === 'text2' ? 'tagline · text2 selected' : 'TitleRig position selected'),
+  selname: () => (params.get('sel') === 'text2' ? 'text2 (tagline)' : 'TitleRig.position'),
   beatgrid: (el) => {
     if (!params.get('beat')) return;
     const beatPct = (60 / tempo.bpm) / FX.duration * 100;
@@ -657,6 +676,18 @@ if (params.get('only') === 'seq') document.body.classList.add('onlyseq');
 const v = params.get('view');
 if (v === 'vars' || v === 'sig') {
   document.querySelector('.side').dataset.view = v;
+}
+// ?sel=text2: shared selection を TitleRig から子 text2 へ移す前後状態。
+// viewer 強調・layer stack・inspector・status が同じ対象を指すことを示す。
+if (params.get('sel') === 'text2') {
+  document.querySelector('[data-selbox="rig"]').classList.remove('sel');
+  document.querySelector('[data-selbox="text2"]').classList.add('sel');
+  document.querySelector('[data-sellrow="rig"]').classList.remove('sel');
+  document.querySelector('[data-sellrow="text2"]').classList.add('sel');
+  if (!v) {
+    document.querySelector('.pv-insp').style.display = 'none';
+    document.querySelector('.pv-insp-text2').hidden = false;
+  }
 }
 </script>
 </body>
