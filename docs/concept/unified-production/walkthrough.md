@@ -10,7 +10,7 @@
 
 | # | 必要な文脈と配置 | 構成操作 | unified-ops.html との対応 |
 | --- | --- | --- | --- |
-| O1 rough cut | `Master_90s seq` のみ。navigator 不要 | open(seq) | tabs: Master_90s、panes: seq のみの縮退状態 |
+| O1 rough cut | `Master_90s seq` のみ。navigator 不要 | open(seq) | `?only=seq` で縮退状態を実装: dock は seq pane のみ、他の開いている文脈は tab に残る(dock ≠ open の区別) |
 | O2 comp 化 | seq 編集中に `Hero_Title_12s cmp` を **expand beside** で隣に開く。戻りは tab 切替 | open + expand beside | 現在の 2 pane(seq+comp)がこの状態 |
 | O3 親子+matte | comp pane 内で完結。layer stack と viewer が同一 pane に同居 | 追加操作なし | comp pane の viewer+layerstack が該当 |
 | O4 変数 bind | `Brand vars value` を tab で開き、inspector の Fill/Content と往復。comp は開いたまま | open(value) | tabs の `Brand vars` が該当。`?view=vars` で値投影の最小形を実装済み |
@@ -47,7 +47,7 @@
 
 ## 証跡
 
-- `mockups/unified-ops.html` — 合成状態の mockup(文脈タブ 7・pane 3・detached 1・navigator 展開)。`?view=vars|sig` で side 投影、`?mode=en`/`?trim=N`/`?beat=1` で共有状態の前後状態、`?nav=closed` で project navigation を閉じた構成(到達経路は topbar の `≡ Project` に残る)を切替
+- `mockups/unified-ops.html` — 合成状態の mockup(文脈タブ 7・pane 3・detached 1・navigator 展開)。`?view=vars|sig` で side 投影、`?mode=en`/`?trim=N`/`?beat=1` で共有状態の前後状態、`?nav=closed` で project navigation を閉じた構成(到達経路は topbar の `≡ Project` に残る)、`?only=seq` で seq 単独 dock の縮退構成を切替
 - `docs/verification/2026-12-11-unified-production/d05/` — 既定構成の 4K/1440p/1080p capture + manifest(overflow 無し)
-- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)、`manifest-trim.json` + `ops-trim4*`/`ops-trim4-en*`(O6 nest trim の comp local 変化)、`manifest-beat.json` + `ops-beat*`/`ops-beat-trim4-en*`(O9 拍グリッド、他状態との合成も確認)、`manifest-taboverflow.json` + `ops-taboverflow-*`(文脈タブ overflow 時の ⋯ affordance)、`manifest-nav.json` + `ops-navclosed*`/`ops-navclosed-all*`(navigator を閉じた構成と他状態との合成)
+- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)、`manifest-trim.json` + `ops-trim4*`/`ops-trim4-en*`(O6 nest trim の comp local 変化)、`manifest-beat.json` + `ops-beat*`/`ops-beat-trim4-en*`(O9 拍グリッド、他状態との合成も確認)、`manifest-taboverflow.json` + `ops-taboverflow-*`(文脈タブ overflow 時の ⋯ affordance)、`manifest-nav.json` + `ops-navclosed*`/`ops-navclosed-all*`(navigator を閉じた構成と他状態との合成)、`manifest-onlyseq.json` + `ops-onlyseq*`/`ops-onlyseq-beat*`(seq 単独 dock の縮退構成)
 - D03 証跡 `docs/verification/2026-12-11-unified-production/d03/` — 3 配置例の比較画像(配置例として保持)

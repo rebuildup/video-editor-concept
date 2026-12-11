@@ -92,6 +92,9 @@ body {
 .main { display: grid; grid-template-columns: 288px minmax(0,1fr); min-height: 0; }
 body.navclosed .main { grid-template-columns: minmax(0,1fr); }
 body.navclosed .explorer { display: none; }
+/* ?only=seq: O1 rough cut の縮退構成。開いている文脈は tab に残るが dock は seq のみ */
+body.onlyseq .canvas { grid-template-columns: minmax(0,1fr); }
+body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: none; }
 
 /* project navigation: 要求時 explorer(検索 + 階層) */
 .explorer { border-right: 1px solid var(--line-hairline); background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
@@ -650,6 +653,7 @@ const revealTabMore = () => {
 revealTabMore();
 addEventListener('resize', revealTabMore);
 if (params.get('nav') === 'closed') document.body.classList.add('navclosed');
+if (params.get('only') === 'seq') document.body.classList.add('onlyseq');
 const v = params.get('view');
 if (v === 'vars' || v === 'sig') {
   document.querySelector('.side').dataset.view = v;
