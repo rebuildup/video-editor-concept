@@ -109,7 +109,7 @@ body {
 .vend .elogo { width: min(74px, 15cqw); height: min(74px, 15cqw); border-radius: 14px; background: var(--up-accent, #E8FF47); opacity: .9; }
 .vmatte { position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%);
   width: min(800px, 52cqw); aspect-ratio: 800/270; border: 2px dashed rgba(216,140,200,.8); border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%; }
-.vmatte .lbl { position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+.vmatte .lbl { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
   font-size: 14px; color: #d08ad0; font-family: var(--font-mono); white-space: nowrap; }
 .vtitle { position: absolute; left: 50%; top: 32%; transform: translate(-50%,-50%);
   font-size: min(120px, 8cqw); font-weight: 800; letter-spacing: .01em; color: #f2f4f8;
@@ -123,7 +123,7 @@ body {
   width: min(360px, 26cqw); height: min(14px, 1.4cqw); border-radius: 3px; opacity: .85; }
 .vbox { position: absolute; border: 1.5px solid var(--accent-line); border-radius: 4px; }
 .vbox.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(134,170,255,.35); }
-.vbox .tag { position: absolute; top: -20px; left: -1px; font-size: 12px; color: var(--accent-line);
+.vbox .tag { position: absolute; top: calc(-20px - var(--tl, 0) * 15px); left: -1px; font-size: 12px; color: var(--accent-line);
   font-family: var(--font-mono); background: var(--bg-panel); padding: 0 5px; white-space: nowrap; z-index: 2; }
 .vbox.dim { border-color: rgba(134,170,255,.35); }
 .vbox.dim .tag { color: var(--ink-tertiary); border: 1px solid var(--line-hairline); }
@@ -201,7 +201,7 @@ body {
   font-size: 11px; color: var(--ink-secondary); overflow: hidden; white-space: nowrap; cursor: pointer;
 }
 .clip:hover { border-color: var(--ink-secondary); }
-.clip .nm { overflow:hidden; text-overflow:ellipsis; flex: 0 1 auto; min-width: 5ch; }
+.clip .nm { overflow:hidden; text-overflow:ellipsis; flex: 1 1 auto; min-width: 5ch; }
 .clip.sel { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink-primary); }
 .clip.nest { border-style: dashed; }
 .clip .instbadge { font-family:var(--font-mono); font-size:9px; color:var(--accent-line);
@@ -228,11 +228,17 @@ body {
 .clip .trimtag { font-family:var(--font-mono); font-size:10px; color:var(--accent-line); border:1px solid var(--accent-line); border-radius:3px; padding:0 4px; flex:none; }
 .clip .trimtag:empty { display:none; }
 .clip[data-slip] { cursor: grab; }
+.trimh { position:absolute; top:0; bottom:0; width:9px; z-index:4; display:none; cursor:ew-resize; }
+.trimh.l { left:-3px; border-left:2px solid var(--accent-line); }
+.trimh.r { right:-3px; border-right:2px solid var(--accent-line); }
+.clip.sel .trimh { display:block; }
+.trimh:hover { background: rgba(134,170,255,.18); }
 .slipread { position:fixed; z-index:99; pointer-events:none; background:var(--bg-panel);
   border:1px solid var(--accent-line); border-radius:var(--radius-xs); padding:2px 8px;
   font-family:var(--font-mono); font-size:10px; color:var(--accent-line); }
 .clip .thumb { flex:1; height: 26px; border-radius: 3px; margin: 0 2px; opacity:.85; min-width: 30px;
   background-size: cover; background-position: center; }
+.clip.nest .thumb { flex: 0 0 30px; min-width: 30px; }
 .thumb.drone { background:
   radial-gradient(90% 70% at 50% 110%, rgba(90,140,255,.4), transparent 65%),
   linear-gradient(180deg,#0a0f1e,#05070d); }
@@ -284,22 +290,31 @@ body {
 .ckdot { position:absolute; width:11px; height:11px; margin:-5.5px 0 0 -5.5px; pointer-events:auto;
   background:var(--bg-panel); border:1.5px solid var(--accent-line); transform:rotate(45deg);
   border-radius:2px; cursor:grab; z-index:3; }
-.ckdot.sel { background:var(--accent-line); }
+.ckdot.sel { background:var(--accent-line); width:14px; height:14px; margin:-7px 0 0 -7px;
+  box-shadow:0 0 0 2px var(--bg-panel), 0 0 0 3.5px var(--accent-line); }
 .ckdot:hover { border-color:var(--ink-primary); }
+/* persistent selected-key readout pinned next to the key diamond — visible
+   in end-state captures, not only mid-drag like .ckread */
+.cknear { position:absolute; transform:translate(-50%,-135%); pointer-events:none; z-index:5;
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-primary);
+  background:var(--bg-panel); border:1px solid var(--accent-line); border-radius:3px;
+  padding:1px 6px; white-space:nowrap; }
 .ckgrid { stroke: var(--line-hairline); stroke-width: .5; opacity: .5; vector-effect:non-scaling-stroke; }
 .ckpath { fill: none; stroke: var(--accent-line); stroke-width: 1.6; vector-effect:non-scaling-stroke; }
 
 /* keyframe strip */
-.ktl { flex: none; height: 58px; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
-.ktl .kticks { position:absolute; left:0; right:0; top:0; bottom:20px; }
+.ktl { flex: none; height: 60px; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
+.ktl .kticks { position:absolute; left:0; right:0; top:0; height:15px; }
 .ktl .ktick { position:absolute; top:0; bottom:0; border-left:1px solid var(--line-hairline); font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); padding:1px 4px; }
-.ktl .kdiamond { position:absolute; top:14px; width:9px; height:9px; background:var(--accent-line);
+.ktl .kkey { position:absolute; top:0; }
+.ktl .kdiamond { position:absolute; top:19px; left:-4.5px; width:9px; height:9px; background:var(--accent-line);
   transform:rotate(45deg); border-radius:1px; z-index:2; }
-.ktl .kdiamond .kl { position:absolute; left:50%; transform:translateX(-50%);
+/* key labels sit below the diamond row as siblings — nesting them inside the
+   rotated .kdiamond rendered the text at 45° and up/down alternation used to
+   collide with the tick labels in the strip's top band */
+.ktl .kkey .kl { position:absolute; left:0; top:33px; transform:translateX(-50%);
   font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap;
-  max-width:130px; overflow:hidden; text-overflow:ellipsis; }
-.ktl .kdiamond .kl.up { top:-14px; }
-.ktl .kdiamond .kl.dn { top:24px; }
+  max-width:90px; overflow:hidden; text-overflow:ellipsis; }
 .ckph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.55; pointer-events:none; z-index:2; }
 .ckdrag { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.8; pointer-events:none; z-index:2; }
 .ckread { position:absolute; top:6px; right:8px; font-family:var(--font-mono); font-size:10px;
@@ -379,7 +394,8 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .rwire { fill:none; stroke:var(--ink-tertiary); stroke-width:1.2; opacity:.65; }
 .rwire.send { stroke:var(--accent-line); stroke-dasharray:5 4; opacity:.9; }
 .rnode:hover { border-color: var(--ink-secondary); }
-.rnode.sel { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
+.rnode.sel { border-color: var(--accent-line); background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-line), 0 0 16px rgba(134,170,255,.3); }
 .rnode .rn { font-size: var(--text-sm); font-weight:600; color:var(--ink-primary); display:flex; align-items:center; gap:8px; }
 .rnode .rn .dot { width:8px; height:8px; border-radius:50%; flex:none; }
 .rnode .rs { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); margin-top:3px; }
@@ -421,8 +437,14 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .aupath { fill:none; stroke:var(--accent-line); stroke-width:1.5; vector-effect:non-scaling-stroke; }
 .audot { position:absolute; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; z-index:5;
   border-radius:50%; background:var(--bg-panel); border:1.5px solid var(--accent-line); cursor:grab; }
-.audot.sel { background:var(--accent-line); }
+.audot.sel { background:var(--accent-line); box-shadow:0 0 0 2px var(--bg-panel),0 0 0 3.5px var(--accent-line); }
 .audot:hover { border-color:var(--ink-primary); }
+/* dragged automation key readout pinned next to the dot — live during drag,
+   cleared on release re-render */
+.aunear { position:absolute; transform:translate(-50%,-150%); pointer-events:none; z-index:6;
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-primary);
+  background:var(--bg-panel); border:1px solid var(--accent-line); border-radius:3px;
+  padding:1px 5px; white-space:nowrap; }
 /* HTML key-glyph layer over the plot SVG — physical size, % position */
 .apdots { position:absolute; left:170px; right:0; top:0; bottom:0; pointer-events:none; }
 .apdots .audot { pointer-events:auto; }
@@ -475,6 +497,8 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .chan .amode { height:13px; padding:0 3px; border-radius:2px; border:1px solid var(--line-hairline);
   background:var(--bg-sunken); font-family:var(--font-mono); font-size:8px; color:var(--ink-disabled);
   cursor:pointer; }
+.chan .amode.wr { color:var(--accent-line); border-color:var(--accent-line); }
+.chan.seldev { outline:1px solid var(--accent-line); outline-offset:-1px; border-radius:2px; }
 .chan .amode:hover { color:var(--ink-secondary); border-color:var(--line-strong); }
 .chan .frow { flex:1; min-height:0; display:flex; align-items:stretch; justify-content:center; gap:4px; }
 .chan .fader { width:16px; flex:none;
@@ -525,6 +549,16 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   background:var(--bg-panel); border:1.5px solid var(--accent-line); }
 .eqlbl { position:absolute; transform:translate(6px,-50%); font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap; }
 .eqbox { border:1px solid var(--line-hairline); border-radius:var(--radius-sm); background:var(--bg-app); }
+/* compressor transfer curve + gain-reduction meter — same plot contract as
+   the EQ curve so device panels stay visually consistent */
+.cmpwrap { padding: var(--space-3); position: relative; }
+.cmpwrap svg { width:100%; height:150px; display:block; }
+.cmpmarks { position:absolute; left:var(--space-3); right:var(--space-3); top:var(--space-3); height:150px; pointer-events:none; }
+.grm { display:flex; align-items:center; gap:8px; padding:4px var(--space-3) 0; }
+.grm .gl { font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); width:34px; flex:none; }
+.grm .gbar { flex:1; height:8px; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:2px; position:relative; overflow:hidden; }
+.grm .gbar i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,#6fd08a,#e8c07a 60%,#e07070); }
+.grm .gv { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); width:52px; text-align:right; flex:none; }
 
 /* ---------- variables editor ---------- */
 .vrow { display:flex; align-items:center; gap:8px; padding:6px 12px; border-bottom:1px solid var(--line-hairline); }
@@ -614,6 +648,63 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .main-mix .rnode { max-width: 560px; }
   .main-mix .chan { flex-basis: 132px; }
   .main-mix .mbus { flex-basis: 170px; }
+  /* many scene rules use hardcoded px instead of the type tokens, so the
+     token bump above alone left 4K chrome at ~6-8px. Scale those explicitly;
+     the inspector also widens because its prop rows carry the edit context */
+  .main-edit { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 540px; }
+  .clip { font-size: 14px; }
+  .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 12px; }
+  .tick { font-size: 13px; }
+  .uptl-head { font-size: 15px; }
+  .uptl-head .ic { font-size: 10px; }
+  .uptl-head .hctl button { width: 20px; height: 20px; font-size: 11px; }
+  .uptl-foot { font-size: 13px; }
+  .vbox .tag { font-size: 15px; }
+  .vmatte .lbl { font-size: 16px; }
+  .vstate, .vcomp { font-size: 13px; }
+  .vtime { font-size: 17px; }
+  .vtime .sub { font-size: 13px; }
+  .vempty { font-size: 16px; }
+  .sec-title { font-size: 13px; }
+  .lrow .tag2 { font-size: 12px; }
+  .curvebox .cb-head { font-size: 13px; }
+  .cb-head .cksel, .cb-head .cb-range { font-size: 12px; }
+  .cb-head .seg button { height: 24px; font-size: 12px; }
+  .ckread, .cknear, .slipread { font-size: 12px; }
+  .ktl .ktick, .ktl .kkey .kl { font-size: 12px; }
+  .ktl .kdiamond { width: 11px; height: 11px; top: 20px; left: -5.5px; }
+  .status { font-size: 12px; }
+  .rnode .rn { font-size: 16px; }
+  .rnode .rs { font-size: 13px; }
+  .rlegend, .rarrow { font-size: 12px; }
+  .aulane .alabel { font-size: 13px; }
+  .aulane .alabel .alv, .aulane .alabel .alrng, .autoruler .spacer .rsp { font-size: 11px; }
+  .audot { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
+  .aunear { font-size: 12px; }
+  .chan .cn { font-size: 12px; }
+  .chan .cv { font-size: 12px; }
+  .chan .cnote { font-size: 10px; }
+  .chan .panrow .pl, .chan .panrow .pr { font-size: 10px; }
+  .chan .panrow .pv { font-size: 11px; }
+  .chan .mbtn, .chan .sbtn { width: 18px; height: 16px; font-size: 10px; }
+  .chan .amode { height: 16px; font-size: 10px; }
+  .chan .fader { width: 20px; }
+  .chan .meter { width: 12px; }
+  .mixer .mhead { font-size: 13px; }
+  .monrow .mlabel { font-size: 11px; }
+  .monrow .mval { font-size: 12px; }
+  .tbtn { height: 22px; font-size: 12px; }
+  .auc-name { font-size: 12px; }
+  .auc-clip { font-size: 11px; }
+  .eqlbl { font-size: 12px; }
+  .eqmk { width: 11px; height: 11px; }
+  .grm .gl { font-size: 11px; }
+  .grm .gv { font-size: 12px; }
+  .vbind { font-size: 12px; }
+  .vloc { font-size: 11px; }
+  .bindrow { font-size: 12px; }
+  .outmeta { font-size: 12px; }
+  .seeknote { font-size: 12px; }
 }
 </style>
 </head>
@@ -818,6 +909,10 @@ for (const [seqName, seq] of Object.entries(D.seqs))
 const overrideFor = (instId) => D.vars.overrides.find((o) => o.inst === instId);
 const allClips = () => { const out=[]; for (const [sn,s] of Object.entries(D.seqs)) for (const l of s.lanes) for (const c of l.clips) out.push({seq:sn,lane:l,clip:c}); return out; };
 const clipById = (id) => allClips().find((x) => x.clip.id === id);
+/* effective sequence span: S.spans holds head/tail trim overrides applied by
+   dragging a clip's edge handles; everything that reads clip timing goes
+   through here so trim propagates to every projection at once */
+const clipSpan = (c) => (S.spans && S.spans[c.id]) || c.span;
 
 /* ---------- state ---------- */
 const S = {
@@ -827,6 +922,7 @@ const S = {
   varEdits: {},
   sel: { kind:'layer', comp:'Hero_Title_12s', id:'rig' },
   trims: { 'hero-1': 0 },
+  spans: {},                      // clipId → [in,out] seq-trim override (head/tail drag)
   beat: false,
   curveMode: 'value',            // value | speed graph (edit-local view state)
   selKey: null,                  // {curve owner, index} | {lane, index} key sel
@@ -897,14 +993,14 @@ function compLocalInfo(compName, prefClip) {
     const order = ['Master_90s', 'Cutdown_15s_916', 'Cutdown_15s_161'];
     for (const sn of order) {
       const local = seqLocal(sn);
-      const hit = cands.find((i) => i.seq === sn && local >= i.clip.span[0] && local < i.clip.span[1]);
+      const hit = cands.find((i) => i.seq === sn && local >= clipSpan(i.clip)[0] && local < clipSpan(i.clip)[1]);
       if (hit) { inst = hit; break; }
     }
   }
   if (inst) {
     const local = seqLocal(inst.seq);
     const off = inst.inst && S.trims[inst.inst] ? S.trims[inst.inst] / D.fps : 0;
-    const raw = local - inst.clip.span[0] + off;
+    const raw = local - clipSpan(inst.clip)[0] + off;
     const cl = Math.min(dur, Math.max(0, raw));
     return { seq: inst.seq, inst: inst.inst, local: cl, raw, state: raw < 0 ? 'before' : raw >= dur ? 'after' : 'live', viaInst: true };
   }
@@ -926,7 +1022,7 @@ function editCompTarget() {
   }
   if (s && s.kind === 'layer' && D.comps[s.comp]) return { compName: s.comp, inst: null };
   const local = seqLocal('Master_90s');
-  const act = INSTANCES.find((i) => i.seq === 'Master_90s' && local >= i.clip.span[0] && local < i.clip.span[1]);
+  const act = INSTANCES.find((i) => i.seq === 'Master_90s' && local >= clipSpan(i.clip)[0] && local < clipSpan(i.clip)[1]);
   return { compName: act ? act.comp : 'Hero_Title_12s', inst: null };
 }
 const compStateNote = (info) => info.state === 'live' ? '' : info.state === 'unbound'
@@ -962,11 +1058,13 @@ function waveSvg(seed, w=300, h=16) {
 
 /* ---------- art generators ---------- */
 function compBoxes(compName, instId, selId) {
-  return D.comps[compName].nodes.filter((n)=>n.pos).map((n)=>{
+  // --tl staggers tag lanes so overlapping layer bounds don't stack labels
+  // on top of each other (and on the vtitle/vtag artwork below)
+  return D.comps[compName].nodes.filter((n)=>n.pos).map((n,i)=>{
     const p=n.pos, isSel = selId===n.id;
     const cls = isSel?'vbox sel':'vbox dim';
     const tag = n.id==='rig'?'TitleRig (parent)':n.name;
-    return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
+    return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%;--tl:${i%3}"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
   }).join('');
 }
 /* annotate=false (program output / vars "clean preview") hides edit overlays —
@@ -1023,12 +1121,12 @@ function seqArt(seqName, annotate = false) {
   if (local < 0 || local >= seq.dur) return `<div class="vempty">out of derived range</div>`;
   const videoLanes = seq.lanes.filter((l)=>!l.audio).slice().reverse();
   for (const lane of videoLanes) {
-    const clip = lane.clips.find((c)=>local>=c.span[0] && local< c.span[1]);
+    const clip = lane.clips.find((c)=>local>=clipSpan(c)[0] && local< clipSpan(c)[1]);
     if (!clip) continue;
     if (clip.nest) {
       const comp = D.comps[clip.nest];
       const off = clip.inst && S.trims[clip.inst] ? S.trims[clip.inst]/D.fps : 0;
-      const cl = local - clip.span[0] + off;
+      const cl = local - clipSpan(clip)[0] + off;
       if (cl>=0 && cl<comp.dur) return compArt(clip.nest, cl, clip.inst, annotate);
     }
     return clipArt(clip.art||'drone');
@@ -1042,7 +1140,7 @@ function overviewRowsHTML(sn) {
   const seq = D.seqs[sn];
   return seq.lanes.filter((l) => l.clips.length).map((l) => {
     const clips = l.clips.map((c) => {
-      const [a, b] = c.span;
+      const [a, b] = clipSpan(c);
       return `<div class="auc-clip${l.audio ? ' audio' : ''}${l.ret ? ' ret' : ''}${c.nest ? ' nest' : ''}" style="left:${(a / seq.dur) * 100}%;width:${((b - a) / seq.dur) * 100}%">${esc(c.name)}${c.src ? `<span class="srcspan">src ${tcShort(c.src[0])}</span>` : ''}</div>`;
     }).join('');
     return `<div class="auc-row"><span class="auc-name">${esc(l.id)} · ${esc(l.name)}</span><div class="auc-track" data-ovseek="${sn}">${clips}</div></div>`;
@@ -1072,17 +1170,19 @@ function editHTML() {
     <span class="hctl"><button title="mute">M</button><button title="solo">S</button></span></div>`).join('');
   const rows = seq.lanes.map((lane,li)=>{
     const clips = lane.clips.map((c)=>{
-      const [a,b]=c.span;
+      const [a,b]=clipSpan(c);
       const cls=['clip',c.nest?'nest':'',lane.audio?'audio':'',lane.ret?'ret':'',
         S.sel&&S.sel.kind==='clip'&&S.sel.id===c.id?'sel':''].join(' ').trim();
       const ovr = c.inst && overrideFor(c.inst);
       const trim = c.inst && (S.trims[c.inst]||0)>0 ? `<span class="trimtag">trim +${S.trims[c.inst]}f</span>` : '';
+      const seqTrim = S.spans[c.id] ? `<span class="trimtag" style="border-color:var(--ink-secondary);color:var(--ink-secondary)">seq ✂</span>` : '';
+      const trimH = lane.ret ? '' : `<i class="trimh l" data-trim="head" data-clip="${c.id}"></i><i class="trimh r" data-trim="tail" data-clip="${c.id}"></i>`;
       const inner = c.nest
         ? `<span class="instbadge">${esc(c.inst)}</span><span class="nm">${esc(c.name)}</span>${trim}<span class="thumb" style="background:${D.comps[c.nest].art==='hero'?'linear-gradient(135deg,#1a2030,#0a0d14)':'#222'}"></span>`
         : lane.audio
           ? `<span class="nm">${esc(c.name)}</span>${c.fx?c.fx.map(f=>`<span class="fxchip">${f}</span>`).join(''):''}${c.send?`<span class="send">send→${c.send}</span>`:''}<span class="wave">${waveSvg(c.wave||1)}</span>`
           : `<span class="nm">${esc(c.name)}</span><span class="thumb ${c.art}"></span><span class="srcspan">src ${tcShort(c.src?c.src[0]:a)}–${tcShort(c.src?c.src[1]:b)}</span>`;
-      return `<div class="${cls}" data-clip="${c.id}" data-slip="${c.nest?c.inst:''}" data-span="${a},${b}" title="${esc(c.name)}${c.inst ? ' · ' + esc(c.inst) : ''} · ${tcShort(a)}–${tcShort(b)}${c.nest?' · drag to slip source trim':''}" style="left:${(a/seq.dur)*100}%;width:calc(${((b-a)/seq.dur)*100}% - 1px)">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}</div>`;
+      return `<div class="${cls}" data-clip="${c.id}" data-slip="${c.nest?c.inst:''}" data-span="${a},${b}" title="${esc(c.name)}${c.inst ? ' · ' + esc(c.inst) : ''} · ${tcShort(a)}–${tcShort(b)} · drag edges to trim in/out${c.nest?' · drag body to slip source trim':''}" style="left:${(a/seq.dur)*100}%;width:calc(${((b-a)/seq.dur)*100}% - 1px)">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}${seqTrim}${trimH}</div>`;
     }).join('');
     const vacant = !lane.clips.length;
     return `<div class="uptl-lane${vacant ? ' vacant' : ''}">${clips}${vacant ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : ''}</div>`;
@@ -1225,12 +1325,20 @@ function curvePanelHTML(compName) {
     : `${fmtNum(spd.a)}–${fmtNum(spd.b)} ${esc(cv.unit)}/s`;
   const info = compLocalInfo(compName, prefClipForComp(compName));
   const ph = info && info.state==='live' ? `<div class="ckph" style="left:${(curveFX(info.local,dur)*100).toFixed(3)}%"></div>` : '';
+  // persistent selected-key tag next to its diamond — survives end-state
+  // captures, complementing the transient .ckread shown only mid-drag
+  const near = (S.curveMode==='value' && selKeyInfo) ? (()=>{
+    const k=cv.keys[S.selKey.index];
+    const fx=Math.min(96,Math.max(4,(X(k.t)/CURVE_W)*100));
+    const fy=Math.min(90,Math.max(12,(Y(k.v)/CURVE_H)*100));
+    return `<div class="cknear" style="left:${fx.toFixed(2)}%;top:${fy.toFixed(2)}%">k${S.selKey.index+1} · ${tcOf(k.t)} · ${fmtNum(k.v)}${esc(cv.unit)}</div>`;
+  })() : '';
   return `<div class="cb-head">${esc(nodeName)} · ${esc(cv.param)}
     <span class="cb-range num">${rangeTxt}</span>
     <span class="cksel num" title="${fromSel?'curve follows layer selection':'comp default curve — select a layer to retarget'}">${fromSel?'sel':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcOf(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
     <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
-    <div class="cpdots">${dots}</div>${ph}<div class="ckread"></div></div>`;
+    <div class="cpdots">${dots}</div>${ph}${near}<div class="ckread"></div></div>`;
 }
 
 /* comp keyframe strip — docked under the curve as a work surface.
@@ -1249,12 +1357,11 @@ function keyStripHTML(compName, prefClip) {
     kMap.set(k.t,e);
   }
   const kList=[...kMap.values()].sort((a,b)=>a.t-b.t);
-  const kDiamonds=kList.map((e,i)=>{
-    const up=i%2===0;
-    return `<div class="kdiamond" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%"><span class="kl ${up?'up':'dn'}">${esc(e.labels.join('·'))} ${tcShort(e.t)}</span></div>`;
+  const kDiamonds=kList.map((e)=>{
+    return `<div class="kkey" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%" title="${esc(e.labels.join(' · '))} @ ${tcShort(e.t)}"><span class="kdiamond"></span><span class="kl">${tcShort(e.t)}</span></div>`;
   }).join('');
   const kPlay = info&&info.state==='live' ? `<div class="kplay" data-live="phc:${compName}" style="left:${(curveFX(cl,comp.dur)*100).toFixed(3)}%"></div>` : '';
-  return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;left:8px;top:38px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>`;
+  return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;right:8px;top:40px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>`;
 }
 
 /* layer stack — the edit target comp's layer list, selection-adjacent */
@@ -1338,12 +1445,13 @@ function inspectorHTML() {
     }
   } else if (s && s.kind === 'clip') {
     const found = clipById(s.id); const c = found.clip, lane = found.lane;
-    const [a, b] = c.span;
+    const [a, b] = clipSpan(c);
     const ovr = c.inst && overrideFor(c.inst);
     title = `Inspector — ${c.name}`;
     chip = `<span class="chip">${esc(found.seq)} · ${esc(lane.name)}</span>`;
     body = SEC(`CLIP · ${esc(lane.name)} lane`,
       PROP('Span', pvRead(`${tcShort(a)}–${tcShort(b)} @${found.seq}`)) +
+      (S.spans[c.id] ? PROP('Seq trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f · edge-drag on clip`)) : '') +
       (c.src ? PROP('Source', pvRead(`${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a - c.src[0])}`)) : '') +
       (c.nest ? PROP('Nest', pvRead(`${c.nest} · ${D.comps[c.nest].dur}s comp`)) +
         PROP('Local ↔ seq', pvRead(`comp local = seq − ${tcShort(a)}${c.inst && S.trims[c.inst] ? ' + trim' : ''}`)) : '')) +
@@ -1452,7 +1560,7 @@ const clipActiveOn = (laneId) => {
   const lane = D.seqs['Master_90s'].lanes.find((l) => l.id === laneId);
   if (!lane) return false;
   const t = seqLocal('Master_90s');
-  return lane.clips.some((c) => t >= c.span[0] && t < c.span[1]);
+  return lane.clips.some((c) => t >= clipSpan(c)[0] && t < clipSpan(c)[1]);
 };
 const chanMeter = (chId) => {
   if (chId !== 'mst') {
@@ -1487,7 +1595,7 @@ function mixHTML() {
   const vLanes=vseq.lanes.filter(l=>!l.audio).slice().reverse();
   let film=`<div class="fspacer"></div>`;
   for(let s=0;s<90;s+=3){
-    const clip=vLanes.map(l=>l.clips.find(c=>s>=c.span[0]&&s<c.span[1])).find(Boolean);
+    const clip=vLanes.map(l=>l.clips.find(c=>s>=clipSpan(c)[0]&&s<clipSpan(c)[1])).find(Boolean);
     const inner=clip?(clip.nest?'<div class="thumb" style="background:linear-gradient(135deg,#1a2030,#0a0d14)"></div>':`<div class="thumb ${clip.art}"></div>`):'';
     film+=`<div class="ft">${inner}</div>`;
   }
@@ -1571,6 +1679,32 @@ function mixHTML() {
     devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<path class="ckpath" d="${path}"/></svg>
       <div class="eqmarks">${dbLbl}${freqLbl}${marks}</div></div>
       <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p))).join('')}</div></div>`;
+  } else if (S.selDev==='comp') {
+    // compressor transfer curve + gain-reduction meter — the panel shows what
+    // the threshold/ratio numbers mean and how much GR the signal gets now,
+    // instead of four bare numeric fields (EQ gets the same treatment)
+    const numOf=(s)=>parseFloat(String(s).replace('−','-'));
+    const pnum=(id)=>{const e=S.devEdits.comp&&S.devEdits.comp[id];return numOf(e!==undefined?e:dv.params.find(p=>p.id===id).val);};
+    const thr=pnum('thr'), rat=Math.max(1,pnum('rat'));
+    const W=360,H=150,PL=30,PR=8,PT=8,PB=18;
+    const X=(db)=>PL+((db+60)/66)*(W-PL-PR);
+    const Y=(db)=>PT+(1-(db+24)/48)*(H-PT-PB);
+    const out=(i)=>i<=thr?i:thr+(i-thr)/rat;
+    let cpath=`M${X(-60).toFixed(1)},${Y(out(-60)).toFixed(1)}`;
+    for(let i=-59;i<=6;i++) cpath+=` L${X(i).toFixed(1)},${Y(out(i)).toFixed(1)}`;
+    let cgrid='';
+    for(const db of [-48,-36,-24,-12,0]) cgrid+=`<line class="ckgrid" x1="${PL}" y1="${Y(db)}" x2="${W-PR}" y2="${Y(db)}"/>`;
+    cgrid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}" style="stroke:var(--line-strong);stroke-dasharray:4 3"/>`;
+    const thrFx=((X(thr)-PL)/(W-PL-PR)*100).toFixed(2), thrFy=((Y(out(thr))-PT)/(H-PT-PB)*100).toFixed(2);
+    const cmarks=`<i class="eqmk" style="left:${thrFx}%;top:${thrFy}%"></i><span class="eqlbl" style="left:${thrFx}%;top:${thrFy}%">thr</span>`;
+    // GR follows the live A1 track level at the shared playhead
+    const tl=laneById('a1trk'); const inDb=tl?curveAt(tl.keys,seqLocal('Master_90s')):-6;
+    const gr=Math.max(0,inDb-out(inDb));
+    const grPct=Math.min(100,gr/24*100);
+    devBody=`<div class="cmpwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${cgrid}<path class="ckpath" d="${cpath}"/></svg>
+      <div class="cmpmarks">${cmarks}</div>
+      <div class="grm"><span class="gl">GR</span><div class="gbar"><i style="width:${grPct.toFixed(0)}%"></i></div><span class="gv num">−${gr.toFixed(1)}dB</span></div></div>
+      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}</div></div>`;
   } else {
     devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}</div></div>`;
   }
@@ -1580,6 +1714,10 @@ function mixHTML() {
   const muted=(id)=>!!(S.chanMute&&S.chanMute[id]);
   const soloed=(id)=>!!(S.chanSolo&&S.chanSolo[id]);
   const anySolo=Object.keys(S.chanSolo||{}).some(k=>S.chanSolo[k]);
+  // a channel strip highlights when the device selected in the device pane
+  // lives on its insert path — routing selection ↔ strip linkage
+  const DEV_CHAN={eq:'a1',comp:'a1',verb:'a4'};
+  const devOnChan=(id)=>Object.keys(DEV_CHAN).some(d=>DEV_CHAN[d]===id&&S.selDev===d);
   const strip=(c)=>{
     if(c.vid) return `<div class="chan vid${anySolo?' dim':''}">
     <span class="cn">${esc(c.name)}<span class="m" style="color:#9fd8b4;border-color:#9fd8b4">V</span></span>
@@ -1593,11 +1731,11 @@ function mixHTML() {
     const pan=chanPan(c.id), panPct=(pan+100)/2*100;
     const hasPan=!!PAN_FOR_CHAN[c.id]||c.pan!==undefined;
     const dimCls=(muted(c.id)||(anySolo&&!soloed(c.id)))?' dim':'';
-    return `<div class="chan${c.ret?' ret':''}${dimCls}">
+    return `<div class="chan${c.ret?' ret':''}${dimCls}${devOnChan(c.id)?' seldev':''}">
     <span class="cn">${esc(c.name)}${c.fx?`<span class="m" title="fx">fx</span>`:''}${c.ret?'<span class="m" style="color:#8cc8dc;border-color:#8cc8dc">R</span>':''}
       <button class="mbtn${muted(c.id)?' on':''}" data-act="chmute" data-ch="${c.id}" title="mute">M</button>
       <button class="sbtn${soloed(c.id)?' on':''}" data-act="chsolo" data-ch="${c.id}" title="solo">S</button>
-      <button class="amode" data-act="chanmode" data-ch="${c.id}" title="automation mode — click to cycle">${chanMode(c.id)}</button></span>
+      <button class="amode${chanModeAllowsWrite(c.id)?' wr':''}" data-act="chanmode" data-ch="${c.id}" title="automation mode — click to cycle">${chanMode(c.id)}</button></span>
     <div class="frow"><div class="fader" data-fader="${c.id}"><i style="height:${pct}%"></i><span class="cap" style="bottom:calc(${pct}% - 4px)"></span></div>
     <div class="meter"><i data-live="meter:${c.id}" style="height:${(chanMeter(c.id)*100).toFixed(0)}%"></i></div></div>
     <span class="cv num">${lvl.toFixed(1)}</span>
@@ -1658,13 +1796,13 @@ const locateComp = (compName) => {
   const inst = INSTANCES.find((i) => i.comp === compName && i.seq === 'Master_90s')
     || INSTANCES.find((i) => i.comp === compName);
   if (!inst) return;
-  S.t = D.seqs[inst.seq].in + inst.clip.span[0] + 0.05;
+  S.t = D.seqs[inst.seq].in + clipSpan(inst.clip)[0] + 0.05;
   renderAll();
 };
 const locateInst = (instId) => {
   const inst = INSTANCES.find((i) => i.inst === instId);
   if (!inst) return;
-  S.t = D.seqs[inst.seq].in + inst.clip.span[0] + 0.05;
+  S.t = D.seqs[inst.seq].in + clipSpan(inst.clip)[0] + 0.05;
   renderAll();
 };
 /* which clip feeds each output cell at the shared local time */
@@ -1673,7 +1811,7 @@ const outClipInfo = (sn) => {
   if (t < 0 || t >= seq.dur) return '——';
   for (const l of seq.lanes) {
     if (l.audio) continue;
-    const c = l.clips.find((c) => t >= c.span[0] && t < c.span[1]);
+    const c = l.clips.find((c) => t >= clipSpan(c)[0] && t < clipSpan(c)[1]);
     if (c) return c.nest ? `${c.nest} · ${c.inst}` : c.name;
   }
   return 'no video';
@@ -1747,9 +1885,10 @@ function layoutRWires() {
   const serial = nodes.filter((n) => !isBranch(n));
   const branch = nodes.filter(isBranch);
   let d = '';
+  const ARW='<defs><marker id="rarr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-tertiary)"/></marker><marker id="rarrs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent-line)"/></marker></defs>';
   for (let i = 0; i < serial.length - 1; i++) {
     const a = out(serial[i]), b = inn(serial[i + 1]);
-    d += `<path class="rwire" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 34).toFixed(1)},${a.y.toFixed(1)} ${(b.x - 34).toFixed(1)},${b.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}"/>`;
+    d += `<path class="rwire" marker-end="url(#rarr)" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 34).toFixed(1)},${a.y.toFixed(1)} ${(b.x - 34).toFixed(1)},${b.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}"/>`;
   }
   // send arcs leave the first serial node (clip) pre-fader; return arcs
   // merge each branch device back into the last serial node (master out)
@@ -1757,10 +1896,10 @@ function layoutRWires() {
   for (const b of branch) {
     const a = out(src), bi = inn(b);
     const my = Math.min(a.y, bi.y) - 34;
-    d += `<path class="rwire send" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 70).toFixed(1)},${my.toFixed(1)} ${(bi.x - 70).toFixed(1)},${my.toFixed(1)} ${bi.x.toFixed(1)},${bi.y.toFixed(1)}"/>`;
+    d += `<path class="rwire send" marker-end="url(#rarrs)" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 70).toFixed(1)},${my.toFixed(1)} ${(bi.x - 70).toFixed(1)},${my.toFixed(1)} ${bi.x.toFixed(1)},${bi.y.toFixed(1)}"/>`;
     const bo = out(b), mi = inn(dst);
     const ry = Math.max(bo.y, mi.y) + 34;
-    d += `<path class="rwire ret" d="M${bo.x.toFixed(1)},${bo.y.toFixed(1)} C${(bo.x + 70).toFixed(1)},${ry.toFixed(1)} ${(mi.x - 70).toFixed(1)},${ry.toFixed(1)} ${mi.x.toFixed(1)},${mi.y.toFixed(1)}"/>`;
+    d += `<path class="rwire ret" marker-end="url(#rarr)" d="M${bo.x.toFixed(1)},${bo.y.toFixed(1)} C${(bo.x + 70).toFixed(1)},${ry.toFixed(1)} ${(mi.x - 70).toFixed(1)},${ry.toFixed(1)} ${mi.x.toFixed(1)},${mi.y.toFixed(1)}"/>`;
   }
   let svg = g.querySelector('svg.rwires');
   if (!svg) {
@@ -1769,7 +1908,7 @@ function layoutRWires() {
     g.appendChild(svg);
   }
   svg.setAttribute('viewBox', `0 0 ${gr.width} ${gr.height}`);
-  svg.innerHTML = d;
+  svg.innerHTML = ARW + d;
 }
 
 /* ---------- render ---------- */
@@ -1846,6 +1985,7 @@ function beginTextEdit(el, commit){
   input.addEventListener('blur',done);
 }
 document.addEventListener('click',e=>{
+  if(e.target.closest('.trimh')) return;
   const clip=e.target.closest('.clip[data-clip]');
   if(clip){S.sel={kind:'clip',id:clip.dataset.clip};renderAll();return;}
   const seek=e.target.closest('[data-seek]');
@@ -1903,20 +2043,35 @@ document.addEventListener('pointerdown',e=>{
   const X=(t)=>(t/90)*W, Y=(v)=>6+(1-(v-lane.min)/(lane.max-lane.min))*(H-14);
   const startT=key.t,startV=key.v;
   S.selKey={lane:li,key};
+  // dragged-key readout pinned next to the dot — the lane label (.alv) alone
+  // was too far from the key to read as action→result feedback
+  const apdots=laneEl.querySelector('.apdots');
+  let near=apdots.querySelector('.aunear');
+  if(!near){near=document.createElement('div');near.className='aunear';apdots.appendChild(near);}
+  const fmtKV=(v)=>lane.pan?panStr(v):`${v.toFixed(1)}${lane.unit}`;
+  const syncNear=()=>{
+    const nx=Math.min(99,Math.max(1,X(key.t)));
+    const ny=Math.min(88,Math.max(10,(Y(key.v)/H)*100));
+    near.style.left=`${nx.toFixed(2)}%`; near.style.top=`${ny.toFixed(2)}%`;
+    near.textContent=`k${ki+1} · t ${key.t.toFixed(1)}s · ${fmtKV(key.v)}`;
+  };
   const move=(ev)=>{
     const r=plot.getBoundingClientRect();
     const fx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
     const fy=Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));
     key.t=fx*90;
-    // viewBox 100×64, plot Y = 6 + (1-frac)*(64-14)
-    const y=fy*64;
+    // viewBox 100×64, plot Y = 6 + (1-frac)*(64-14). Clamp to the plot band —
+    // the old unclamped map let fy=0/1 write values outside lane.min/max
+    // (e.g. +13.1dB on a −60..+6dB lane).
+    const y=Math.min(50,Math.max(6,fy*64));
     key.v=lane.min+(1-(y-6)/50)*(lane.max-lane.min);
     const pts=[...lane.keys].sort((a,b)=>a.t-b.t).map(k=>`${X(k.t).toFixed(2)},${Y(k.v).toFixed(2)}`).join(' ');
     plot.querySelector('.aupath').setAttribute('points',pts);
     dot.style.left=`${Math.min(99.5,Math.max(0.5,X(key.t))).toFixed(3)}%`;
     dot.style.top=`${(Y(key.v)/H*100).toFixed(3)}%`;
+    syncNear();
     const alv=laneEl.querySelector('.alv');
-    alv.textContent=`k${ki+1}/${lane.keys.length} t=${key.t.toFixed(1)}s v=${key.v.toFixed(1)}${lane.unit} Δt=${(key.t-startT>=0?'+':'')}${(key.t-startT).toFixed(1)}s Δv=${(key.v-startV>=0?'+':'')}${(key.v-startV).toFixed(1)}`;
+    alv.textContent=`k${ki+1}/${lane.keys.length} t=${key.t.toFixed(1)}s v=${fmtKV(key.v)} Δt=${(key.t-startT>=0?'+':'')}${(key.t-startT).toFixed(1)}s Δv=${(key.v-startV>=0?'+':'')}${(key.v-startV).toFixed(1)}`;
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);renderAll();};
   document.addEventListener('pointermove',move);
@@ -1946,6 +2101,7 @@ document.addEventListener('click',e=>{
    source trim (S.trims[inst]) — the on-clip equivalent of the inspector's
    ±4f buttons, with a live frame-delta readout; commit on release */
 document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.trimh')) return;
   const clip=e.target.closest('.clip[data-slip]');
   if(!clip||!clip.dataset.slip) return;
   if(e.target.closest('button,input,a,.p-value')) return;
@@ -1967,6 +2123,53 @@ document.addEventListener('pointerdown',e=>{
     S.trims[inst]=Math.max(0,base+dF);
     read.textContent=`${inst} slip ${dF>=0?'+':''}${dF}f → trim +${S.trims[inst]}f`;
     read.style.left=`${ev.clientX+14}px`; read.style.top=`${ev.clientY-10}px`;
+  };
+  const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);read.remove();if(moved)renderAll();};
+  document.addEventListener('pointermove',move);
+  document.addEventListener('pointerup',up);
+});
+/* sequence trim: drag a selected clip's edge handles to move its in/out
+   points. Writes S.spans[clipId] — every projection reads clipSpan() so the
+   new span propagates to the viewer, inspector, overview and mix strip.
+   Live-updates the clip box + a frame-delta readout; commits on release. */
+document.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.trimh');
+  if(!h) return;
+  e.preventDefault(); e.stopPropagation();
+  const clipEl=h.closest('.clip'); const cid=clipEl.dataset.clip;
+  const found=clipById(cid); if(!found) return;
+  const c=found.clip, mode=h.dataset.trim;
+  const [a0,b0]=clipSpan(c), seqDur=D.seqs[found.seq].dur;
+  const MIN=12/D.fps;                       // 12-frame minimum clip
+  const r=clipEl.getBoundingClientRect();
+  const pxPerSec=r.width/(b0-a0), x0=e.clientX;
+  const read=document.createElement('div');
+  read.className='slipread';
+  document.body.appendChild(read);
+  const apply=(dSec,ev)=>{
+    let s;
+    if(mode==='head'){
+      const na=Math.min(b0-MIN,Math.max(c.span[0],a0+dSec));
+      s=[na,b0];
+    }else{
+      const nb=Math.max(a0+MIN,Math.min(c.span[1],b0+dSec));
+      s=[a0,nb];
+    }
+    if(Math.abs(s[0]-a0)<1e-6&&Math.abs(s[1]-b0)<1e-6){delete S.spans[cid];}
+    else S.spans[cid]=s;
+    const cur=S.spans[cid]||[a0,b0];
+    const headF=Math.round((cur[0]-c.span[0])*D.fps), tailF=Math.round((c.span[1]-cur[1])*D.fps);
+    clipEl.style.left=`${(cur[0]/seqDur*100).toFixed(3)}%`;
+    clipEl.style.width=`calc(${((cur[1]-cur[0])/seqDur*100).toFixed(3)}% - 1px)`;
+    clipEl.dataset.span=`${cur[0]},${cur[1]}`;
+    read.textContent=`${c.name} ${mode} trim → in ${tcShort(cur[0])} out ${tcShort(cur[1])} · head +${headF}f tail −${tailF}f`;
+    read.style.left=`${ev.clientX+14}px`; read.style.top=`${ev.clientY-10}px`;
+  };
+  let moved=false;
+  const move=(ev)=>{
+    const dx=ev.clientX-x0;
+    if(Math.abs(dx)>3) moved=true;
+    if(moved) apply(dx/pxPerSec,ev);
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);read.remove();if(moved)renderAll();};
   document.addEventListener('pointermove',move);
@@ -2021,6 +2224,12 @@ document.addEventListener('pointerdown',e=>{
     });
     dragPh.style.left=`${(curveFX(key.t,dur)*100).toFixed(3)}%`;
     read.textContent=`t ${tcOf(key.t)} · ${fmtNum(key.v)} ${cv.unit} · Δt ${fmtNum(key.t-startT)}s · Δv ${fmtNum(key.v-startV)}`;
+    const near=box.querySelector('.cknear');
+    if(near){
+      near.style.left=`${Math.min(96,Math.max(4,(X(key.t)/W*100))).toFixed(2)}%`;
+      near.style.top=`${Math.min(90,Math.max(12,(Y(key.v)/H)*100)).toFixed(2)}%`;
+      near.textContent=`k${ki+1} · ${tcOf(key.t)} · ${fmtNum(key.v)}${cv.unit}`;
+    }
     if(keyRow) keyRow.textContent=keysText();
     syncViewer();
   };

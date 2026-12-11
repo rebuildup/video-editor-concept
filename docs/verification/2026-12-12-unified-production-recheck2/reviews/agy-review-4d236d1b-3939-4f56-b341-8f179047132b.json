@@ -1,0 +1,253 @@
+{
+  "version": "1.0.0",
+  "id": "4d236d1b-3939-4f56-b341-8f179047132b",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "6fc9fee1f9012f927d03272d8964abec94f92ee0c3001a7ed5ba1e00be1a721d",
+  "classification": "review-completed",
+  "verified": true,
+  "verdict": {
+    "comparisons": [
+      {
+        "assessment": "different_by_design",
+        "operation_or_layout": "Clip selection and trim with program and source monitors",
+        "ours": "Nested comp clips on the Graphics lane. The Inspector shows Span, Nest, Local↔seq and Source trim with ±4-frame buttons. The Program viewer sits beside a Comp viewer.",
+        "reference": "Premiere Pro / Final Cut Pro class NLE",
+        "reference_behavior": "Edge handles, a trim monitor, an Effect Controls panel or an FCP Inspector."
+      },
+      {
+        "assessment": "comparable",
+        "operation_or_layout": "Layer stack, parenting, matte and the Graph Editor value/speed toggle",
+        "ours": "The layers list shows parent and child relations, a matte source and curve markers. The value/speed toggle sits in the curve strip.",
+        "reference": "After Effects",
+        "reference_behavior": "A layer panel with parent columns, track mattes and a Graph Editor with Bezier handles."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Comp viewer overlays",
+        "ours": "Layer bounds are labelled, but the labels overlap at FHD.",
+        "reference": "After Effects",
+        "reference_behavior": "Clean selected-layer handles and an anchor point."
+      },
+      {
+        "assessment": "better",
+        "operation_or_layout": "Unified edit, comp and audio workspace",
+        "ours": "Camera, Graphics, Music, VO and Reverb lanes, a comp viewer and a curve strip share one playhead.",
+        "reference": "DaVinci Resolve",
+        "reference_behavior": "Separate Edit, Fusion and Fairlight pages."
+      },
+      {
+        "assessment": "comparable",
+        "operation_or_layout": "Ruler seek with nested time",
+        "ours": "The shared playhead updates the clock and the Program frame counter, and Comp local time shows an explicit out-of-extent state.",
+        "reference": "Premiere Pro / Resolve",
+        "reference_behavior": "The playhead scrubs and nested time is remapped without an explicit out-of-extent indicator."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Keyframe drag with a readout",
+        "ours": "The key moves, and the readout appears only in tiny header text.",
+        "reference": "After Effects / Resolve",
+        "reference_behavior": "A value/time tooltip and Bezier handles while dragging."
+      }
+    ],
+    "findings": [
+      {
+        "area": "4K spatial allocation and legibility",
+        "confidence": "high",
+        "expected": "The UI should scale or reflow at 4K so labels stay readable and the extra space goes to useful areas.",
+        "fix_needed": true,
+        "id": "F1",
+        "impact": "Controls such as trim buttons, curve keys and M/S buttons are tiny. Density is hard to judge. This weakens SA-05 4K evidence.",
+        "observation": "In 00-baseline-edit-4k and the interact captures, UI text is about 6-8px tall. The Program viewer is letterboxed with large dark bands. The Inspector is a narrow column that is mostly empty below the layer list. Timeline lanes are largely empty.",
+        "recommendation": "Add 4K scaling or density rules: larger base font, a minimum control size and a taller timeline or inspector. Reduce the Program viewer letterbox waste.",
+        "severity": "major"
+      },
+      {
+        "area": "FHD overlay collisions and truncation",
+        "confidence": "high",
+        "expected": "Overlays and labels are collision-free, and clips are identifiable.",
+        "fix_needed": true,
+        "id": "F2",
+        "impact": "It is unclear which layer is selected. Action→result mapping in the Comp viewer is weakened.",
+        "observation": "In 01-baseline-edit-fhd, the Comp HUD chip overlaps the 'matte: shape_luma' label. The product_name, tagline, TitleRig (parent) and accent_bar labels stack on each other and on the glyphs. Rotated curve-strip key labels collide with the ruler digits. Layer names and Graphics clip names are truncated ('Lo…', 'En…', 'product_name · te…').",
+        "recommendation": "Add label collision handling, reserve a HUD row, move key labels off the ruler row and shorten clip labels.",
+        "severity": "major"
+      },
+      {
+        "area": "Selection to inspector mapping (images 02-04)",
+        "confidence": "medium",
+        "expected": "Clip selection gives instance context, and layer selection gives comp-local layer context.",
+        "fix_needed": false,
+        "id": "F3",
+        "impact": "The mapping is clear. The one friction is the missing explicit 'playhead outside this clip' cue in the Program viewer.",
+        "observation": "Selecting the LowerThird clip switches the Comp viewer, Inspector (Span, Nest, Source trim, instance-override note) and layer list consistently. Selecting the lower_text layer shows the Text section and 'no instance @ shared time'. The Program viewer still shows the Hero title because the clip is not at the playhead, and the only cue is small text.",
+        "recommendation": "Add a visible 'playhead outside this clip' badge to the Program viewer.",
+        "severity": "minor"
+      },
+      {
+        "area": "Trim feedback (05-s1-edit-trim-hero)",
+        "confidence": "medium",
+        "expected": "A trim shows handles, a delta readout, and changed span or in/out numbers.",
+        "fix_needed": true,
+        "id": "F4",
+        "impact": "Trim evidence is indirect, so the trim action→result mapping is not demonstrated for SA-05.",
+        "observation": "The capture shows selection of Hero_Title_12s. The Inspector shows 'Source trim +8 f' with ±4 frame buttons, and the clip has a small 'trim +8f' chip. The clip edges and span are visually unchanged. There are no visible handles or delta tooltip. The Span reads 0:34–0:46, so it is unclear whether '+8f' is a slip, a head trim or a tail trim.",
+        "recommendation": "Capture before/after pairs for trim with the handle, delta tooltip and changed span, and clarify what Source trim means.",
+        "severity": "major"
+      },
+      {
+        "area": "Ruler seek continuity (06)",
+        "confidence": "medium",
+        "expected": "Shared time with comp-local remapping and out-of-extent notes.",
+        "fix_needed": false,
+        "id": "F5",
+        "impact": "State continuity is good. The Program and Comp contents can look contradictory without labels.",
+        "observation": "After the seek to 0:00:17:06, the ruler, header clock, Program frame counter (414/2160) and Comp local time (0:00:00:00, 'before instance extent · pinned') all update. The Hero clip stays selected. The Program viewer is a near-black frame with no source label, while the Comp viewer still shows the Hero title.",
+        "recommendation": "Label the source at the playhead in the Program viewer and dim the Comp viewer when out of extent.",
+        "severity": "minor"
+      },
+      {
+        "area": "Curve key drag feedback (07)",
+        "confidence": "medium",
+        "expected": "A readout near the key, an obvious selected key, and tangent handles.",
+        "fix_needed": true,
+        "id": "F6",
+        "impact": "The result of the edit is hard to read, and Bezier or ease editing is not demonstrated.",
+        "observation": "The second key moves up and right and the keyframe strip diamond follows. The only readout is tiny header text ('t=0:00:02:16 v=1014.4px'). There is no tooltip, no tangent handles and no visible selected-key emphasis. The Inspector shows the clip view, so the Keys row is not visible.",
+        "recommendation": "Add a value/time readout near the dragged key, a distinct selected-key style and tangent handles.",
+        "severity": "major"
+      },
+      {
+        "area": "Speed graph (08)",
+        "confidence": "medium",
+        "expected": "A labelled velocity graph with a zero baseline and units.",
+        "fix_needed": false,
+        "id": "F7",
+        "impact": "The toggle works, but the graph is not readable for editing.",
+        "observation": "Switching to speed shows a step-like polyline with the header '-13.4~23.1 px/s'. The graph has no axis labels or zero line.",
+        "recommendation": "Add y-axis labels, a zero baseline and units.",
+        "severity": "minor"
+      },
+      {
+        "area": "Transport (09)",
+        "confidence": "medium",
+        "expected": "Shared time advances everywhere, and the play state is unambiguous.",
+        "fix_needed": false,
+        "id": "F8",
+        "impact": "The play state is not clearly evidenced, and the transport buttons are tiny.",
+        "observation": "The clock advances from 17:06 to 18:06. The playhead and frame counter (414→438) move. Comp local stays 0:00:00:00. The play button looks highlighted. A static frame cannot show whether playback is running or paused.",
+        "recommendation": "Show a larger play-state indicator or a status label.",
+        "severity": "minor"
+      },
+      {
+        "area": "Hierarchy and space allocation",
+        "confidence": "medium",
+        "expected": "Space allocated by editing activity, with a dominant timeline and program monitor.",
+        "fix_needed": false,
+        "id": "F9",
+        "impact": "Clip detail is poor while empty lanes consume height.",
+        "observation": "The viewers take about 55% of the height. The timeline is about 38%, with empty lanes (Titles 2, Reverb) and a Music clip spanning the whole sequence. Graphics clips are truncated, and the Inspector bottom half is empty. The Comp viewer, curve strip and timeline compete as the primary work area.",
+        "recommendation": "Collapse or shrink empty lanes and give the Graphics clips more label room.",
+        "severity": "minor"
+      },
+      {
+        "area": "Naming consistency",
+        "confidence": "low",
+        "expected": "Display names and IDs are consistent with the meaning contract.",
+        "fix_needed": false,
+        "id": "F10",
+        "impact": "Minor.",
+        "observation": "Names are consistent across the shown steps: Hero_Title_12s (hero-1), TitleRig, accent_bar, shape_luma, LowerThird_Brand (lt-1, lt-2) and the lane names. The 'lt-ext' ID versus the 'lower_text' display name, and the 'trim +8f' chip, are ambiguous.",
+        "recommendation": "Show the display name with the ID on hover.",
+        "severity": "minor"
+      }
+    ],
+    "summary": "The edit scene reads as one coherent environment. The Program viewer is on the left, the Comp viewer sits over a curve strip in the centre, the Inspector is on the right and a multi-lane timeline runs along the bottom. Shared time stays consistent across all surfaces. Selection drives the Comp viewer, Inspector and layer list coherently. Comp-local versus sequence time is labelled, including 'out of extent' states. The weaknesses are legibility and feedback. 4K text is tiny and space is wasted. FHD overlays collide. Trim and curve-key edits show little visible feedback, because only end-state captures were provided. I did not read the allowed docs, so model consistency was judged from the images alone.",
+    "unverified": [
+      "Actual drag interactions (edge trim handles, ripple, snapping, cursor) cannot be confirmed from end-state screenshots.",
+      "Real playback cannot be judged from a single frame after play/pause.",
+      "The mix and vars scene tabs were not shown.",
+      "Exact pixel font sizes and contrast ratios at real display DPI.",
+      "Conformance to the allowed spec, meaning-contract and scenario docs was not checked, because they were not read. Consistency was judged from the images only.",
+      "Whether the 4K capture uses a different device pixel ratio from the intended one."
+    ],
+    "verdict": "pass_with_findings"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "52b0e043-30a5-4834-8df6-7312e0ec2435",
+    "durationSeconds": 77.883929,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 56123,
+      "output_tokens": 10912,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 62394,
+      "total_tokens": 67035
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": "/Users/rebui/work/video-editor-concept",
+    "protectedCheck": "clean",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/4d236d1b-3939-4f56-b341-8f179047132b",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.02,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T20:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.51,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.03,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t2%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t0%\t2026-12-11T20:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t51%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t3%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": []
+}

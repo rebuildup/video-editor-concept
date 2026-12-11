@@ -1,0 +1,216 @@
+{
+  "version": "1.0.0",
+  "id": "6d8c2f10-aaea-40ec-b3d7-cdb1f757de31",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "08ca79cdeddda78f8da7197a1e6bc33d11c6104e33133be1ad05d2ab46bf1cec",
+  "classification": "quota-exhausted",
+  "verified": false,
+  "verdict": {
+    "verdict": "fail",
+    "summary": "The mix scene has the right ingredients: a signal chain, a clip/track/pan/return/master automation lane stack, a device panel, a mixer strip and a shared clock. As evidence for SA-05 it is not acceptable. The two baselines look unrelated. The 4K capture is a blown-up FHD layout with very small text and large dead areas. The device panel is mostly empty. The routing graph is a tangle of crossing lines. Several action→result links are weak or inconsistent, and the fader/automation relationship is incoherent.",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "major",
+        "area": "4K spatial allocation / density",
+        "observation": "In image 1 (4K) the layout scales poorly. Text in the lane labels, node sublabels, status bar and mixer is roughly 5-6px, which is unreadable at a 2000px-wide preview. The signal pane (left, ~25%) holds only 5 nodes and leaves a large empty column below. The device pane (right, ~30%) uses about 15% of its height, and everything under the EQ parameters is empty. The mixer strip is crammed into the bottom-left corner, and the rest of its row is empty except for a tiny monitor/out line. The meter at the far right edge is detached from any strip.",
+        "expected": "At 4K there should be more usable detail, or controls that scale. For example, a larger device panel with knobs and a meter, a fuller mixer with the strips spread across, and readable labels.",
+        "impact": "The primary work area is the automation lanes. The device panel and mixer look like leftover space. This is the weak space-filling pattern the review spec warns about. 4K evidence does not show a purposeful layout.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Scale the typography and controls with the viewport, or reallocate the 4K space. Give the device panel a real UI. Widen the mixer strips and put them with the master and meter. Shrink or cap the empty signal and device columns."
+      },
+      {
+        "id": "F2",
+        "severity": "major",
+        "area": "Device panel (Compressor)",
+        "observation": "In images 4-8 the Compressor shows only four text rows (Threshold, Ratio, Attack, Release) with numeric fields. There is no transfer curve, gain-reduction meter, knob or slider, and no visual feedback for the −12→−18 dB change. In images 3 and 5 the only visible results are a changed number in the Compressor node sublabel and the right-panel value. No selection highlight is visible apart from a faint row tint on Threshold in image 5.",
+        "expected": "The changed parameter should be shown on a control and on a visualization, as in Pro Tools, Logic or Fairlight compressor plug-ins. The device panel should be a rich secondary work area.",
+        "impact": "The device-edit action→result mapping is detectable only through tiny numbers. It is weak as acceptance evidence. The EQ has a curve while the Compressor has nothing, so the device panel is inconsistent.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Add a Compressor transfer curve or GR meter and sliders or knobs. Make the edited parameter visibly active. Show a before/after value in the node."
+      },
+      {
+        "id": "F3",
+        "severity": "major",
+        "area": "Automation drag, fader move and the automation/fader relationship",
+        "observation": "Image 6 (automation drag): the A1 clip vol key moved from about 0:20 to a peak near 0:31 at +13.1 dB, and the lane label changed to 'sel k3 · t 31.3s · 13.1dB'. The y axis is labelled '−60–6dB', so +13.1 dB is above the scale's labelled maximum. The A1 clip-vol lane also lost one key near 0:20 compared with image 2 (two keys became a single apex). Image 7 (fader): after the fader moved to −12.3 the A1 track vol lane gets a new key at the playhead (0:18) and the fader readout shows −12.3. In image 8 the seek to 0:40:00 shows 'A1 track vol @playhead −10.4dB' and the fader changes to −10.4, so the fader follows the curve. That part is good. However, the track vol lane's y range and key position are hard to read: the key sits barely below the line, which does not look like −12.3 on a −60..6 dB scale. The hint line 'fader writes track-vol key' does not distinguish write/touch/latch modes, even though the strip has 'write' buttons.",
+        "expected": "A dB value on an automation lane should stay within its stated range. Moving the fader should write a clearly visible key, or show an obvious write state. Latch/touch/write semantics should be clear.",
+        "impact": "The mapping works (the fader value follows the playhead curve), but a +13.1 dB gain value is inconsistent with the declared −60..6 range, and the changes are visually subtle. This weakens the consistency between the dB scales.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Clamp drag to the lane's declared range, or change the declared range. Show the dragged key's value as a label near the key. Make the new fader key visible, with the write mode on the strip highlighted."
+      },
+      {
+        "id": "F4",
+        "severity": "major",
+        "area": "Routing graph readability and selection",
+        "observation": "In image 1 (4K) the nodes are staggered diagonally and the connecting lines cross each other (A1 clip → EQ, EQ → Compressor, and a dashed send curve that runs far to the left and loops back). In image 2 (FHD) the nodes are stacked with compressed spacing, and the connection lines are hidden behind the nodes and are not recognisable. The FHD and 4K graphs are therefore very different. The signal flow reads as top-to-bottom, but there are no arrowheads or port labels. Selection is a faint 1px outline: EQ in images 1-2, Compressor in images 4-8. Selecting Compressor (image 4) updates the device title and parameters, which is correct. It does not update anything else, such as the highlighted insert on the mixer strip or the automation lanes.",
+        "expected": "A routing graph should show a clean directional flow with clear selection and clear cross-pane linkage, as in Logic's signal flow or Resolve's Fairlight routing.",
+        "impact": "Selection → device panel is traceable. The graph itself is hard to read, and the 4K and FHD graphs are not equivalent. The primary routing evidence is weak.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Use a deterministic layout, add arrows, and enlarge the selection highlight. Make the FHD and 4K graph layouts match. Link the selection to the strip's insert slots."
+      },
+      {
+        "id": "F5",
+        "severity": "major",
+        "area": "State continuity and the shared clock (arrival, seek)",
+        "observation": "The task says image 3 (arrival) should show the shared time 0:00:17:23, but the clock reads 0:00:18:06. The status bar says 'shared 0:00:18:06' while the sequence is 90s long. The timecode format is shown as 0:00:18:06, 0:00:38:12 and 0:00:40:00, which is unlike the lane ruler's 0:10 / 0:20 labels. The arrival state also differs from the baseline: image 1 starts at 0:00:38:12 and the selected status shows 'sel rig (Hero_Title_12s)' in the baseline versus 'sel Hero_Title_12s · Graphics' in later images. Image 8 (seek to 0:40) does not land inside the Hero_Title_12s clip in the V2 lane. That clip spans roughly 0:30-0:42 and the playhead is at 0:40, so the seek is inside it. The status bar still reads 'sel Hero_Title_12s', so the selection is consistent.",
+        "expected": "The arrival frame should show the same time that the edit scene hands off (0:00:17:23). The timecode and ruler formats should be consistent with the edit scene.",
+        "impact": "The state continuity from edit→mix cannot be confirmed from the captured time. 18:06 vs 17:23 is a visible mismatch against the given spec, and the baseline's 'sel rig' differs from the later 'Hero_Title_12s'. The playhead at 0:40:00 correctly falls in the Hero_Title_12s range, so the seek result itself is fine.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Capture arrival at the handoff time, or document the actual time. Use one timecode format across the edit and mix scenes. Confirm that the selection name in the baseline and the arrival match."
+      },
+      {
+        "id": "F6",
+        "severity": "minor",
+        "area": "Naming and labelling",
+        "observation": "The mixer shows 'MSTMST' as a duplicated label. The 'A1 clip' node connects to the track chain without a clear clip-vs-track distinction. The 'A4 Reverb' node mixes a send, a return and an 'A4' channel (the fader strip A4 is 'return vol'). The bottom tips ('click ruler to seek · drag ◆ keys') are tiny. In the FHD image the video-lane strips V1/V2 are placeholders with large dead boxes, 'video lane · no audio path'. Pan 'L10' sits under the strip and overlaps with the L/R slider labels.",
+        "expected": "Consistent track/channel/device/insert/send/return naming, no duplicated labels, no overlapping text.",
+        "impact": "The meaning-model naming is mostly understandable, but the glitches make it look unfinished. The V1/V2 placeholder strips waste mixer space.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Fix the 'MSTMST' duplicate. Clarify the clip/track/send/return labels. Drop or shrink the V1/V2 placeholder strips in the mixer."
+      },
+      {
+        "id": "F7",
+        "severity": "note",
+        "area": "FHD layout (image 2)",
+        "observation": "The FHD layout is better balanced than 4K: text is readable, the signal pane and device pane stack on the left, the automation lanes are on the right with a compact clip strip below, and the mixer is at the bottom. The mixer remains cramped and tiny: 12px fader strips, a 'write' label that is barely readable, and a large empty area to the right of the master. The clip strip duplicates the edit timeline in miniature, with truncated labels ('LowerTh', 'EndCard'). The left stack gives the signal graph about 40% and the EQ about 45%.",
+        "expected": "A usable FHD layout where the primary work area is clear.",
+        "impact": "The FHD version is the better-supported evidence. The automation lanes are the obvious primary area. The interaction screenshots are all at 4K, so the FHD interactions were never captured.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Capture the interaction sequence at FHD as well, since FHD is the likely target."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Pro Tools / Logic Pro automation lanes",
+        "operation_or_layout": "Per-parameter automation lanes with draggable breakpoints, a shared playhead and a lane-label value readout",
+        "ours": "Five lanes (clip vol, track vol, pan, return vol, master), draggable keys, a live '@playhead' readout, and a shared ruler. The drag in image 6 produced a +13.1 dB key on a −60..6 dB lane.",
+        "reference_behavior": "Lanes show a value at the playhead and clamp to the declared range. The breakpoint and its value are visible while dragging. Write modes (touch/latch/write) are explicit.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools / Ableton Live mixer strip",
+        "operation_or_layout": "Fader with a dB readout, M/S/R/write buttons and meters, linked to track-volume automation",
+        "ours": "A1 fader reads −12.3 after the move and follows the curve (−10.4 at 0:40). The strips are tiny, with 'write' buttons that have no visible state, and the layout is a bottom bar.",
+        "reference_behavior": "A full-height fader with a clear dB scale, a visible automation mode, and the fader moving automatically during playback.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Logic Pro / Ableton plug-in window",
+        "operation_or_layout": "Compressor editing: threshold change with a visual response",
+        "ours": "A four-row text list with numeric fields and no graph or GR meter. The Threshold change from −12 to −18 is visible only in numbers.",
+        "reference_behavior": "A transfer curve, gain-reduction meter and knobs with live feedback.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Resolve Fairlight / Logic signal flow",
+        "operation_or_layout": "Routing/insert chain view with send and return",
+        "ours": "A node-link graph with serial inserts and a dashed pre-fader send. The 4K layout has crossing lines and no arrows. The FHD layout stacks the nodes and hides the links.",
+        "reference_behavior": "Linear insert slots on a channel strip, or a clean routing matrix. Fairlight shows the bus flow as a clear diagram.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere / Resolve audio with a linked timeline",
+        "operation_or_layout": "A shared playhead across the audio lanes and the clip strip",
+        "ours": "One playhead spans the automation lanes and the video/audio clip strips. The ruler has coarse 0:10 labels, and the clip strip at the bottom is a read-only mini timeline.",
+        "reference_behavior": "A single timeline where the playhead is shared across the tracks, with a timecode ruler that matches the edit view.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "Whether the edit→mix handoff time really was 0:00:17:23 in the edit scene: the arrival frame reads 0:00:18:06 and the edit scene image was not provided.",
+      "Whether the ruler and timecode format match the edit scene: only mix images were supplied.",
+      "Whether the interactions behave the same at FHD: all interaction captures are at 4K.",
+      "Drag behaviour in progress (live feedback while dragging), because only the end state is captured.",
+      "Whether a hover tooltip or an undo/redo path exists for the mix operations.",
+      "Audio playback and real meter behaviour, since these are static frames."
+    ]
+  },
+  "agy": {
+    "status": "ERROR",
+    "conversationId": "b481bfed-f085-489d-b370-fab5bf270ca5",
+    "durationSeconds": 43.672057,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 34247,
+      "output_tokens": 5641,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 23879,
+      "total_tokens": 39888
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": "/Users/rebui/work/video-editor-concept",
+    "protectedCheck": "clean",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/6d8c2f10-aaea-40ec-b3d7-cdb1f757de31",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.02,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T20:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t2%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t0%\t2026-12-11T20:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "agy exited 3: warning: Invalid \"unsandboxed\" permission rules found; they are ignored and grant nothing:\n  ~/.gemini/antigravity-cli/settings.json:\n    • unsandboxed(*)\n\nFix: replace \"unsandboxed\" with \"command\" (e.g. command(git status)), or remove the rule. Edit the file directly or use /permissions.\nerror: 5-h",
+    "agy reported quota exhaustion"
+  ]
+}

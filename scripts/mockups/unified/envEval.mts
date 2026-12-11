@@ -190,6 +190,22 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-trim-hero");
 await record(page, "S1-05", "trim hero-1 nest by +8 frames", before, after, image);
 
+/* edge trim: drag the selected clip's tail handle — span, seq-trim badge,
+   inspector row and readout must all reflect the new in/out */
+const tailH = page.locator('.clip[data-clip="n-hero"] .trimh.r');
+const thb = await tailH.boundingBox();
+before = after;
+if (thb) {
+  await page.mouse.move(thb.x + thb.width / 2, thb.y + thb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(thb.x - 46, thb.y + thb.height / 2, { steps: 6 });
+  await page.mouse.up();
+}
+await page.waitForTimeout(200);
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-trim-edge");
+await record(page, "S1-05b", "tail-trim Hero_Title_12s via edge handle", before, after, image);
+
 await page.click(".uptl-ruler .ticks", { position: { x: 620, y: 12 } });
 await page.waitForTimeout(180);
 before = after;
@@ -206,6 +222,8 @@ if (dbb) {
   await page.mouse.move(dbb.x + dbb.width / 2, dbb.y + dbb.height / 2);
   await page.mouse.down();
   await page.mouse.move(dbb.x + dbb.width / 2 + 90, dbb.y + dbb.height / 2 - 42, { steps: 8 });
+  // capture mid-drag: .ckread + .cknear must show the live key readout
+  await shot(page, "s1-edit-curve-key-drag-live");
   await page.mouse.up();
 }
 await page.waitForTimeout(220);
@@ -262,6 +280,8 @@ if (abb) {
   await page.mouse.move(abb.x + abb.width / 2, abb.y + abb.height / 2);
   await page.mouse.down();
   await page.mouse.move(abb.x + abb.width / 2 + 140, abb.y + abb.height / 2 - 52, { steps: 8 });
+  // capture mid-drag: .aunear must pin the dragged key's value next to it
+  await shot(page, "s2-mix-automation-drag-live");
   await page.mouse.up();
 }
 await page.waitForTimeout(240);
