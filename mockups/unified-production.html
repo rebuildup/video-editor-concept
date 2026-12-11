@@ -731,21 +731,57 @@ const seqLocal = (sn) => S.t - D.seqs[sn].in;
 const seqInRange = (sn) => { const l = seqLocal(sn); return l >= 0 && l < D.seqs[sn].dur; };
 const valOf = (key) => (S.varEdits[S.varMode] && S.varEdits[S.varMode][key]) ?? D.vars.modes[S.varMode][key];
 const accentFor = (instId) => { const o = instId && overrideFor(instId); return o ? o.value : valOf('accent'); };
-function compLocalInfo(compName) {
+/* comp local time mapping (#466): the edit comp column projects the
+   *resolved edit target*, not a fixed comp. The target comp comes from the
+   selection (nest clip → its comp, layer → its comp) or, with no explicit
+   comp selection, the instance active at the shared time. Time maps through
+   the instance's span; outside the extent the viewer shows a pinned preview
+   at the clamped boundary instead of free-running comp-local time. */
+function compLocalInfo(compName, prefClip) {
   const cands = INSTANCES.filter((i) => i.comp === compName);
-  if (!cands.length) return null;
-  const order = ['Master_90s', 'Cutdown_15s_916', 'Cutdown_15s_161'];
-  for (const sn of order) {
-    const inst = cands.find((i) => i.seq === sn);
-    if (!inst) continue;
-    const local = seqLocal(sn);
-    if (local >= inst.clip.span[0] && local < inst.clip.span[1]) {
-      const off = inst.inst === 'hero-1' ? (S.trims['hero-1'] || 0) / D.fps : 0;
-      return { seq:sn, inst:inst.inst, local: local - inst.clip.span[0] + off, viaInst:true };
+  const dur = D.comps[compName].dur;
+  let inst = prefClip ? (cands.find((i) => i.clip === prefClip) || null) : null;
+  if (!inst) {
+    const order = ['Master_90s', 'Cutdown_15s_916', 'Cutdown_15s_161'];
+    for (const sn of order) {
+      const local = seqLocal(sn);
+      const hit = cands.find((i) => i.seq === sn && local >= i.clip.span[0] && local < i.clip.span[1]);
+      if (hit) { inst = hit; break; }
     }
   }
-  return { seq:null, inst:null, local: S.t % D.comps[compName].dur, viaInst:false };
+  if (inst) {
+    const local = seqLocal(inst.seq);
+    const off = inst.inst === 'hero-1' ? (S.trims['hero-1'] || 0) / D.fps : 0;
+    const raw = local - inst.clip.span[0] + off;
+    const cl = Math.min(dur, Math.max(0, raw));
+    return { seq: inst.seq, inst: inst.inst, local: cl, raw, state: raw < 0 ? 'before' : raw >= dur ? 'after' : 'live', viaInst: true };
+  }
+  return { seq: null, inst: null, local: 0, raw: null, state: 'unbound', viaInst: false };
 }
+const prefClipForComp = (compName) => {
+  const s = S.sel;
+  if (s && s.kind === 'clip') {
+    const f = clipById(s.id);
+    if (f && f.clip.nest === compName) return f.clip;
+  }
+  return null;
+};
+function editCompTarget() {
+  const s = S.sel;
+  if (s && s.kind === 'clip') {
+    const f = clipById(s.id);
+    if (f && f.clip.nest) return { compName: f.clip.nest, inst: f.clip };
+  }
+  if (s && s.kind === 'layer' && D.comps[s.comp]) return { compName: s.comp, inst: null };
+  const local = seqLocal('Master_90s');
+  const act = INSTANCES.find((i) => i.seq === 'Master_90s' && local >= i.clip.span[0] && local < i.clip.span[1]);
+  return { compName: act ? act.comp : 'Hero_Title_12s', inst: null };
+}
+const compStateNote = (info) => info.state === 'live' ? '' : info.state === 'unbound'
+  ? 'no instance @ shared time · pinned' : `${info.state} instance extent · pinned`;
+const compViaText = (info) => info.viaInst
+  ? `${info.state === 'live' ? '' : 'out of extent · '}via ${info.inst} @ ${info.seq}`
+  : 'no instance @ shared time';
 const selName = () => {
   const s = S.sel;
   if (!s) return 'none';
@@ -822,10 +858,10 @@ function endcardArt(instId) {
 function gradeArt() { return `<div class="art-grade"></div><div class="glbl">Grade_Pass · adjustment null</div>`; }
 function clipArt(kind) { return `<div class="plate"></div><div class="scan"></div><div class="art-${kind}"></div>`; }
 const COMP_ART = { hero:heroArt, lowerthird:lowerthirdArt, endcard:endcardArt, grade:gradeArt };
-function compArt(compName, localT) {
+function compArt(compName, localT, instIdArg) {
   const comp = D.comps[compName];
-  const info = compLocalInfo(compName);
-  const instId = info && info.viaInst ? info.inst : null;
+  const info = compLocalInfo(compName, prefClipForComp(compName));
+  const instId = instIdArg !== undefined ? instIdArg : (info && info.viaInst ? info.inst : null);
   const selId = (S.sel && S.sel.kind==='layer' && S.sel.comp===compName) ? S.sel.id : null;
   const t = localT ?? (info ? info.local : 0);
   return COMP_ART[comp.art](compName, instId, selId, t);
@@ -841,7 +877,7 @@ function seqArt(seqName) {
       const comp = D.comps[clip.nest];
       const off = clip.inst==='hero-1' ? (S.trims['hero-1']||0)/D.fps : 0;
       const cl = local - clip.span[0] + off;
-      if (cl>=0 && cl<comp.dur) return compArt(clip.nest, cl);
+      if (cl>=0 && cl<comp.dur) return compArt(clip.nest, cl, clip.inst);
     }
     return clipArt(clip.art||'drone');
   }
@@ -899,11 +935,14 @@ function editHTML() {
     const empty = !lane.clips.length ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : '';
     return `<div class="uptl-lane">${clips}${empty}</div>`;
   }).join('');
-  const compName = 'Hero_Title_12s';
-  const info = compLocalInfo(compName);
-  const cl = info?info.local:0;
-  const tall = D.seqs['Master_90s'].h > D.seqs['Master_90s'].w;
+  const tgt = editCompTarget();
+  const compName = tgt.compName;
+  const info = compLocalInfo(compName, tgt.inst);
+  const cl = info.local;
   const comp = D.comps[compName];
+  const compInstId = info.viaInst ? info.inst : (tgt.inst ? tgt.inst.inst : null);
+  const stateNote = compStateNote(info);
+  const tall = seq.h > seq.w;
   return `<div class="main-edit">
     <section class="surface area-program">
       <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
@@ -921,15 +960,15 @@ function editHTML() {
       </div>
     </section>
     <section class="surface area-compcol">
-      <div class="s-head">Nest — Hero_Title_12s <span class="where">comp projection · <span data-live="cloc:${compName}">${tcOf(cl)}</span> local</span></div>
+      <div class="s-head">Comp — ${esc(compName)} <span class="where" data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span></div>
       <div class="upviewer-wrap"><div class="upviewer" style="aspect-ratio:${comp.w}/${comp.h}">
-        <div class="vframe">${compArt(compName, cl)}</div>
-        <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp · <span data-live="selname">${esc(selName())}</span></div>
-        <div class="vcomp">3840×2160 · 24fps · via hero-1 @ Master</div>
+        <div class="vframe">${compArt(compName, cl, compInstId)}</div>
+        <div class="vstate"><span class="dot"></span><span data-live="compname">${esc(compName)}</span> · comp · <span data-live="selname">${esc(selName())}</span></div>
+        <div class="vcomp num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · ${compViaText(info)}</div>
         <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${compName}">${tcOf(cl)}</span></span></div>
       </div></div>
       <div class="curvebox">${curvePanelHTML(compName)}</div>
-      ${keyStripHTML(compName)}
+      ${keyStripHTML(compName, tgt.inst)}
     </section>
     <aside class="surface area-insp">${inspectorHTML()}</aside>
     <section class="surface area-timeline">
@@ -1003,19 +1042,20 @@ function curvePanelHTML(compName) {
     <div class="cpdots">${dots}</div></div>`;
 }
 
-/* comp keyframe strip — docked under the curve as a work surface */
-function keyStripHTML(compName) {
+/* comp keyframe strip — docked under the curve as a work surface.
+   prefClip pins the strip/playhead to the selected instance even when the
+   shared time is outside its extent (pinned preview). */
+function keyStripHTML(compName, prefClip) {
   const comp=D.comps[compName];
-  const info=compLocalInfo(compName); const cl=info?info.local:0;
+  const info=compLocalInfo(compName, prefClip); const cl=info?info.local:0;
   const kTicks=[0,3,6,9].filter(t=>t<comp.dur).concat([comp.dur]).map(t=>`<div class="ktick" style="left:${(t/comp.dur)*100}%">${tcShort(t)}</div>`).join('');
   const kDiamonds = comp.keys.map((k)=>`<div class="kdiamond" style="left:${(k.t/comp.dur)*100}%"><span class="kl">${esc(k.label)} ${tcOf(k.t).slice(3,8)}</span></div>`).join('');
-  const kPlay = info&&info.viaInst ? `<div class="kplay" data-live="phc:${compName}" style="left:${(cl/comp.dur)*100}%"></div>` : '';
+  const kPlay = info&&info.state==='live' ? `<div class="kplay" data-live="phc:${compName}" style="left:${(cl/comp.dur)*100}%"></div>` : '';
   return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;left:8px;top:38px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>`;
 }
 
-/* layer stack — stays in the inspector as the selection-adjacent list */
-function layerstackHTML() {
-  const compName='Hero_Title_12s';
+/* layer stack — the edit target comp's layer list, selection-adjacent */
+function layerstackHTML(compName) {
   const comp=D.comps[compName];
   const lrows = comp.nodes.slice().reverse().map((n)=>{
     const tags=[n.type==='null'?'parent null':n.parent?`child of ${n.parent}`:'',n.role||'',n.var?`→${n.var}`:'',n.curve?'◆curve':''].filter(Boolean).map((t,i)=>
@@ -1024,7 +1064,7 @@ function layerstackHTML() {
     const isSel = S.sel&&S.sel.kind==='layer'&&S.sel.comp===compName&&S.sel.id===n.id;
     return `<div class="lrow${isSel?' sel':''}" data-act="layer" data-comp="${esc(compName)}" data-node="${esc(n.id)}"><span class="sw2" style="background:${sw}"></span><span class="nm">${esc(n.name)}</span>${tags}</div>`;
   }).join('');
-  return `<div class="section"><div class="s-head"><span class="title">LAYERS — Hero_Title_12s</span><span class="spacer"></span><span class="chip kind-comp">bottom→top</span></div><div class="s-body" style="padding:0"><div class="layerstack" style="max-height:190px">${lrows}</div></div></div>`;
+  return `<div class="section"><div class="s-head"><span class="title">LAYERS — ${esc(compName)}</span><span class="spacer"></span><span class="chip kind-comp">bottom→top</span></div><div class="s-body" style="padding:0"><div class="layerstack" style="max-height:190px">${lrows}</div></div></div>`;
 }
 
 /* ===== inspector =====
@@ -1125,9 +1165,9 @@ function inspectorHTML() {
         PROP('Var mode', pvRead(`${S.varMode.toUpperCase()} · ${esc(D.vars.collection)}`)) +
         PROP('Nest trim', pvNum(`hero-1 +${S.trims['hero-1'] || 0}`, 'f')));
   }
-  // the comp layer stack stays visible for every selection — it is the
-  // selection-adjacent object list, not part of the inspected object
-  body += layerstackHTML();
+  // the edit target comp's layer stack stays visible for every selection —
+  // it is the selection-adjacent object list, not part of the inspected object
+  body += layerstackHTML(editCompTarget().compName);
   return `<div class="panel" style="flex:1;min-height:0">
     <div class="panel-head"><span class="title">${esc(title)}</span><span class="spacer"></span>${chip}</div>
     <div class="panel-body">${body}</div>
@@ -1308,6 +1348,7 @@ function renderAll() {
   $('#playbtn').textContent=S.playing?'❚❚':'▶';
   $('#playbtn').classList.toggle('active',S.playing);
   $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trim hero-1 +${S.trims['hero-1']||0}f</span><span class="hint">one store — every surface is a projection</span>`;
+  lastCompTarget = S.scene==='edit' ? editCompTarget().compName : null;
   updateLive();
 }
 function updateLive(){
@@ -1316,18 +1357,27 @@ function updateLive(){
     if(kind==='sct') el.textContent=tcOf(S.t);
     else if(kind==='lct'){const inR=seqInRange(arg);el.textContent=inR?tcOf(seqLocal(arg)):'——:——:——:——';}
     else if(kind==='lfr'){const inR=seqInRange(arg);el.textContent=inR?`frame ${Math.round(seqLocal(arg)*D.fps)}/${D.seqs[arg].dur*D.fps}`:'out of range';}
-    else if(kind==='cloc'){const i=compLocalInfo(arg);el.textContent=i?tcOf(i.local):'——';}
+    else if(kind==='cloc'){const i=compLocalInfo(arg,prefClipForComp(arg));el.textContent=i?tcOf(i.local):'——';}
+    else if(kind==='compwhere'){const i=compLocalInfo(arg,prefClipForComp(arg));el.textContent=`comp projection · ${i?tcOf(i.local):'——'} local${i&&compStateNote(i)?' · '+compStateNote(i):''}`;}
+    else if(kind==='compvia'){const i=compLocalInfo(arg,prefClipForComp(arg));const c=D.comps[arg];el.textContent=`${c.w}×${c.h} · 24fps · ${compViaText(i)}`;}
+    else if(kind==='compname'){el.textContent=editCompTarget().compName;}
     else if(kind==='ph'){if(seqInRange(arg))el.style.left=`${(seqLocal(arg)/D.seqs[arg].dur)*100}%`;}
     else if(kind==='phov'){const sq=D.seqs[arg];const f=Math.min(0.998,Math.max(0,(S.t-sq.in)/sq.dur));el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
-    else if(kind==='phc'){const i=compLocalInfo(arg);if(i&&i.viaInst)el.style.left=`${(i.local/D.comps[arg].dur)*100}%`;}
+    else if(kind==='phc'){const i=compLocalInfo(arg,prefClipForComp(arg));if(i&&i.state==='live')el.style.left=`${(i.local/D.comps[arg].dur)*100}%`;}
     else if(kind==='phm'){const f=Math.min(0.998,S.t/90);el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
     else if(kind==='selname'){el.textContent=selName();}
   });
 }
-let raf=null,lastArtKey='';
+let raf=null,lastArtKey='',lastCompTarget=null;
 function tick(){
   if(!S.playing) return;
   S.t+=1/30; if(S.t>=90)S.t=0;
+  // the edit comp target follows the instance active at the shared time —
+  // re-render when playback crosses into a different comp's extent
+  if(S.scene==='edit'){
+    const tgtNow=editCompTarget().compName;
+    if(tgtNow!==lastCompTarget){lastCompTarget=tgtNow;renderAll();return;}
+  }
   // refresh program art when the frame under the playhead changes clip/comp-local phase
   const key=`${Math.floor(S.t*2)}|${S.trims['hero-1']}|${S.varMode}|${S.varEdits?JSON.stringify(S.varEdits):''}`;
   if(key!==lastArtKey){lastArtKey=key;const pa=$('#program-art');if(pa)pa.innerHTML=seqArt('Master_90s');}
@@ -1372,9 +1422,15 @@ document.addEventListener('click',e=>{
     case 'curvemode': S.curveMode=actEl.dataset.m; renderAll(); break;
     case 'devsel': S.selDev=actEl.dataset.dev; renderAll(); break;
     case 'devedit': beginTextEdit(actEl,v=>{ S.devEdits[actEl.dataset.dev]=S.devEdits[actEl.dataset.dev]||{}; S.devEdits[actEl.dataset.dev][actEl.dataset.param]=v; }); break;
-    case 'numedit': beginTextEdit(actEl,v=>{ // rig X nudge → writes curve key at playhead comp-local
-      const comp=D.comps['Hero_Title_12s'];const info=compLocalInfo('Hero_Title_12s');
-      if(info){comp.curves.rig.keys.push({t:Math.min(12,Math.max(0,info.local)),v:Number(v)||1004});comp.curves.rig.keys.sort((a,b)=>a.t-b.t);}
+    case 'numedit': beginTextEdit(actEl,v=>{ // rig X nudge → writes curve key at comp-local playhead on the edit target comp
+      const tgt=editCompTarget();const comp=D.comps[tgt.compName];
+      const info=compLocalInfo(tgt.compName,tgt.inst);
+      if(info&&info.viaInst){
+        const node=S.sel&&S.sel.kind==='layer'&&S.sel.comp===tgt.compName?comp.nodes.find(n=>n.id===S.sel.id):null;
+        const cvKey=(node&&node.curve)||(comp.curves.rig?'rig':Object.keys(comp.curves)[0]);
+        const cv=cvKey&&comp.curves[cvKey];
+        if(cv){cv.keys.push({t:Math.min(comp.dur,Math.max(0,info.local)),v:Number(v)||cv.keys[0].v});cv.keys.sort((a,b)=>a.t-b.t);}
+      }
     }); break;
   }
 });
