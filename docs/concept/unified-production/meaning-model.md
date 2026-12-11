@@ -1,6 +1,6 @@
 # 意味モデル・制作方法統合案の比較(D02)
 
-[Unified production spec](spec.md) の UP-01〜07 と [scenario.md](scenario.md) の fixture(F1〜F7)を使い、制作方法を横断する project の意味モデル候補を比較する。命名・最終 topology・track/layer model/API はここでは固定せず、比較の結果と残る未決を記録する。採否の確定は D03 の実寸証拠を経て D04 の ADR で行う(SA-02)。
+[Unified production spec](spec.md) の UP-01〜07 と [scenario.md](scenario.md) の fixture(F1〜F7)を使い、制作方法を横断する project の意味モデル候補を比較する。命名・最終 topology・track/layer model/API はここでは固定しない。採否は未確定 — D04 で一度案Bを採用したが、U05 レビューにより暫定へ差し戻し、F1〜F7 の契約検証を経て再決定する(SA-02)。
 
 ## 分解: モデルが決めなければならないこと
 
@@ -21,15 +21,15 @@ sequence/track/clip の編集世界と comp/layer の合成世界を別 model �
 - **欠点**: nest がまさに断絶点になる。clip↔layer の変換で time stretch/remap・audio・選択・ID の意味が落ちる(Premiere→AE で実証済みの失敗)。F1(nest 時間)・F5(時間系)・O6(trim の往復)で負例を量産する。変数・matte・routing を両世界に重複定義することになり、UP-05/07 の「同じ project で扱う」要求を構造的に満たせない。
 - **判定**: UP-01 の「別モードに移ると複製・再入力・書出が必須」を解消できない。却下候補。
 
-> **D02-01 レビュー対応**: 「案Aをわざと断絶させた比較対象にしない」という指摘を受け、案Aを共有 identity/参照を持つ二世界として再検討した。その場合でも clip/track→layer/comp の双方向写像規則・nest 境界での time/選択/parameter 保存の証明が必要になり、F1/F5 の負例は構造の断絶ではなく変換規則の複雑さとして残る。つまり案B が優位なのは「写像規則を一つの graph 上の containment edge に集約できる」点であり、案A非断絶版の利点(編集/合成で見え方が違う)は案Bの view 投影で回収する判断を維持する。
+> **D02-01 / U05 レビュー対応**: 「案Aをわざと断絶させた比較対象にしない」という指摘を受け、案Aを**共有 identity/参照を持つ非断絶の二世界**として再検討する。非断絶版では clip/track→layer/comp の双方向写像規則・nest 境界での time/選択/parameter 保存の証明が必要になり、F1/F5 の負例は構造の断絶ではなく**変換規則の複雑さ**として残る。つまり案B が優位なのは「写像規則を一つの graph 上の containment edge に集約できる」点であり、案A非断絶版の利点(編集/合成で見え方が違う)は案Bの view 投影で回収する**仮説**に留まる。静止画はこの仮説の証拠にならず、F1〜F7 の具体例での契約比較が必要(U05)。
 
 ### 案B: 単一 object graph + capability 役割 + view 投影
 
 project 内の全ての制作対象を一つの graph の node とし、種類は class ではなく **役割(capability の組)** で区別する。view は graph の投影であり、データ変換を伴わない。
 
-- object: 全 node が安定 ID・任意の時間 extent(source↔local の写像)・任意の空間 extent・parameter 集(MF-01 の型付き契約)を持つ。clip は「時間参照役」、layer は「空間+時間役」、track は「順序/グループ制約役」、comp/sequence は「container 役」、device は「信号処理役」、variable は「値定義役」。役割は排他でなく組み合わせ可能(例: nest された comp instance は clip 役と layer 役を同時に持つ)。
-- time: project master clock(frame)を正本とし、container ごとの local time と media source time を写像で結ぶ。拍/小節は tempo map による注釈層で frame へ変換可能な別表現。automation/envelope は所属 container の local time で評価。
-- reference: matte・parent・変数 binding・send/return・同期を**型付き edge**として一級市民化。edge は方向・scope(definition/instance)・有効性規則を持ち、暗黙参照(「隣のレイヤー」)を禁止。
+- object: 全 node が安定 ID・任意の時間 extent(source↔local の写像)・任意の空間 extent・parameter 集(MF-01 の型付き契約)を持つ。clip は「時間参照役」、layer は「空間+時間役」、track は「順序/グループ制約役」、comp/sequence は「container 役」、device は「信号処理役」、variable は「値定義役」。役割は排他でなく組み合わせ可能(例: nest された comp instance は clip 役と layer 役を同時に持つ)。**役割語彙の上限は未確定** — 「6 役割程度」という初期の目安は U05 で撤回し、UP-01〜07 を表すのに必要な最小語彙を fixture で検証してから決める。
+- time: 時間の正本(単一 master clock か、context ごとの clock か)は**未確定**。container ごとの local time と media source time の写像、独立した音声 sample/tempo の扱い、拍/小節の tempo map 注釈層は共通の検討対象。「frame master」を先に固定しない。automation/envelope の評価時間も同じ写像規則に従う必要がある。
+- reference: matte・parent・変数 binding・send/return・同期を**型付き edge**として一級市民化する方向は有力だが、edge の最小集合と scope(definition/instance)・有効性規則の詳細は未確定。暗黙参照(「隣のレイヤー」)を禁止する原則は維持。
 - view: 編集投影(track×clip 行列)、合成投影(layer stack+canvas)、信号投影(routing graph)、値投影(variable manager)は同じ graph を読む。shared time/selection は project 状態、zoom/scroll/camera は view-local。
 
 - **利点**: nest は「変換」でなく「containment edge」であり、ID・選択・時刻・parameter が境界を越えて保存される。F1〜F7 全てに構造的な答えを持つ。MF-06 の独立 module 追加と相性が良い(新しい役割=capability 宣言、view=投影追加)。
@@ -46,35 +46,44 @@ object を完全に均質化し、clip/layer/track の区別を view の並べ�
 
 ## fixture による比較
 
-| Fixture | 案A | 案B | 案C |
+| Fixture | 案A(非断絶: 共有 identity の二世界) | 案B | 案C |
 | --- | --- | --- | --- |
-| F1 nest 時間 | 変換点で意味が落ちる(実証済み失敗) | containment + local time 写像で定義可能 | 書けるが「誰が時間を持つか」が暗黙 |
-| F2 matte 越境 | comp 間参照の規則が世界ごとに必要 | 型付き edge + scope/有効性で統一的に扱える | edge は書けるが対象の空間性が不明瞭 |
-| F3 変数伝播 | 変数を両世界へ二重定義するか片方に限定するかの分岐が出る | binding edge の scope(definition/instance)で一貫 | 書けるが override の意味が view 依存になる |
-| F4 containment | parent/group/folder/nest が別操作系で混同しやすい | containment/parent/bind を別 edge 型に分離すれば区別可能 | 全て「並び」の違いに見え区別が消える |
-| F5 時間系 | 世界ごとに timebase が違い変換が必要 | master/local/source の写像で統一、拍は注釈層 | node が時間を持つかの判定が暗黙 |
-| F6 audio routing | 編集世界に routing 概念がなく後付けになる | route edge として映像の参照と同型に扱える | 書けるが信号の向きが view 依存 |
-| F7 4K 同時状態 | view が別 model を読むため状態同期が複雑 | shared project state + view-local state の分離が明確 | 同じが、対象の性質が弱い |
+| F1 nest 時間 | 双方向写像規則が必要。規則を誤ると実証済み失敗を再現 | containment + local time 写像で定義可能(写像規則自体は未検証) | 書けるが「誰が時間を持つか」が暗黙 |
+| F2 matte 越境 | 世界ごとの参照規則+共有 ID で扱えるが、scope/有効性を両世界で整合させる必要 | 型付き edge + scope/有効性で統一的に扱える | edge は書けるが対象の空間性が不明瞭 |
+| F3 変数伝播 | 変数を両世界へ結ぶ binding 規則が必要。instance override の scope を世界間で一致させる | binding edge の scope(definition/instance)で一貫(規則詳細は未確定) | 書けるが override の意味が view 依存になる |
+| F4 containment | parent/group/folder/nest が別操作系。共有 ID があっても操作系の区別は残る | containment/parent/bind を別 edge 型に分離すれば区別可能 | 全て「並び」の違いに見え区別が消える |
+| F5 時間系 | 世界ごとの timebase 変換規則が増える。独立音声 sample/tempo の置き場が問題 | master/local/source の写像で統一できる可能性(正本未確定) | node が時間を持つかの判定が暗黙 |
+| F6 audio routing | 編集世界に routing 概念がなく、橋渡し edge/規則が必要 | route edge として映像の参照と同型に扱える | 書けるが信号の向きが view 依存 |
+| F7 4K 同時状態 | view が別 model を読むため状態同期が複雑。共有 project state の範囲を定義する必要 | shared project state + view-local state の分離が明確 | 同じが、対象の性質が弱い |
 
-## 推奨(暫定)
+## 比較の現状と最小契約の候補(U05 更新)
 
-**案B を基盤とし、案C の「役割=capability の束」の語彙節約を取り込む。** すなわち:
+当初「案B を基盤」とした推奨は、静止画では意味保存を証明できないため**暫定へ差し戻した**。現在の比較状態:
 
-- object は一つの graph、node の種類は固定 enum ではなく capability の宣言で表す。ただし語彙は「時間参照/空間変換/信号処理/値定義/容器/整理」の 6 役割程度に絞り、増殖を禁じる。
-- clip と layer は別 class ではなく「時間参照役±空間変換役」の組合せとして扱い、nest は containment edge。これにより UP-01 の往復で ID/選択/時刻が保存される。
-- 参照は matte/parent/binding/route/sync の型付き edge に統一し、「暗黙の隣接参照」を禁止する。これが UP-02/03/05/07 を一つの原則で貫く。
-- 時間は master frame clock + container local + source の写像、拍/小節は変換可能な注釈層。
-- view は投影であり、同じ node が編集面/合成面/信号面/値面に別の見え方をする。これが UP-08 の複数 workspace と SA-01 の cross-surface 伝播を支える。
+- **案B(単一 graph + capability 役割 + view 投影)**: fixture への適合性は高いが、「全てが node」の抽象化リスクと、役割語彙・edge 型・時間正本の最小契約が未検証。nest=containment・sync edge・frame master の記述は検証前の仮置きであり確定ではない。
+- **案A 非断絶版(共有 identity を持つ二世界)**: clip/track と layer/comp が安定 ID・参照・時間写像を共有する構成。編集/合成で見え方が違う利点は残るが、双方向写像規則・nest 境界の保存規則・変数/matte/routing の両世界整合が全て証明責任になる。断絶版よりはるかに強いが、写像規則の複雑さは残る。
+- **案C(均質 node)**: 意味を view 側へ逃がす案Bの劣化版として不採用方向は維持。ただし「役割=capability の束」という語彙節約の発想は案B/案A双方の node 表現に使える。
 
-この推奨は fixture 上の構造的優位に基づく暫定判断であり、**D03 の実寸 mockup で「役割の組合せが画面上で破綻しないか」「投影の切替が制作方法の切替として自然か」を検証してから D04 の ADR で確定する**。案A の「編集と合成で見え方が違う」という利点は、案Bでも view 投影の違いとして回収できると判断したが、実画面で確認する。
+**確定に必要な契約検証(F1〜F7 の具体例)**:
 
-> **D04 確定**: [ADR-0010](../../adr/ADR-0010.md) で案B を採用した。workspace 側の決定(固定 mode を採用せず対象・文脈・配置を合成する)も同 ADR が正本。
+1. nest の definition/複数 instance で、ID・選択・時刻・parameter が境界を越えて保存されるか(負例: 4 frame trim でテキストがずれる)。
+2. trim/remap・time stretch で source↔local↔sequence の写像が一意か。
+3. 独立した音声 sample/tempo と映像 frame の関係をどう置くか(単一 master clock を仮定しない)。
+4. 同期(sync)と評価依存(evaluation dependency)を別の意味として区別できるか。
+5. track の順序/重なり/transition 制約を意味モデルで表せるか。
+6. B03b の既存同期契約を回帰させない。
+
+これらを満たす**最小の契約**を ADR に記録してから採否を決める。対象/文脈/配置の分離(workspace 側の決定)はこの比較と独立に維持する。
+
+> **U05 レビュー対応**: ADR-0010 の案B採用記述は暫定へ修正した。意味モデルの確定・SA-05 受入は保留。
 
 ## 残る未決(D03/D04 へ)
 
-- 役割語彙の確定(6 役割で UP-01〜07 を全て表せるか、fixture で検証)。
-- clip/track の「順序・重なり・gap・transition」を capability でどう表すか(案B では track=順序制約役だが、transition は edge か node か)。
+- 役割語彙の最小集合(UP-01〜07 を表すのに必要な capability の下限。上限は設けない)。
+- clip/track の「順序・重なり・gap・transition」を意味モデルでどう表すか(順序制約・edge・別存在の比較)。
+- 時間の正本: 単一 master clock か context 別 clock か。独立音声 sample/tempo・subframe の扱い。
 - 変数の time-varying 値(FC-13: keyframe/automation との関係)を binding edge の評価規則としてどう定義するか。
+- 同期(sync)と評価依存の区別、B03b 同期契約との整合。
 - 複数 view での「編集中の投影」の優先順位と、playhead/selection の shared 範囲(F7 の実測が必要)。
 - 命名: clip/layer/track/comp/sequence の利用者向け呼称を役割語彙とどう対応付けるか。
 
