@@ -1,0 +1,213 @@
+{
+  "version": "1.0.0",
+  "id": "34d919d9-3086-4566-a0bc-f6602a8b60ad",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "0f608b7fe1e48988e57b35e879aba620ba2ca83533acaaa1ac915b63d7c2fed8",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "comparisons": [
+      {
+        "assessment": "better",
+        "operation_or_layout": "Simultaneous Program sequence output + nested Comp viewer with explicit comp-local vs shared sequence time mapping and out-of-extent pinning",
+        "ours": "Shows Master_90s Program viewer alongside the active nested Comp viewer with explicit `comp local = seq - 0:34 + trim` formula, out-of-extent pinning (`before instance extent · pinned · via lt-2 @ Master_90s`), and instance-only variable override callout (`lt-2.accent = #FF5A1F ≠ #E8FF47`) in one surface.",
+        "reference": "Adobe Premiere Pro + After Effects (Dynamic Link)",
+        "reference_behavior": "Requires round-tripping between two separate applications or switching timeline tabs; nested comp time alignment and per-instance Essential Graphics overrides are not surfaced together with live sequence-to-local offset math in a single view."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Curve & Speed Graph editing (value graph, speed graph, and keyframe strip)",
+        "ours": "Piecewise-linear value graph with no bezier/easing handles; speed graph renders a read-only stepped derivative with no draggable velocity handles or keyframe markers; keyframe strip below shows an unexplained 5th diamond (`0:04`), lags during live drag, and rounds `0:02:17` to `0:03`.",
+        "reference": "Adobe After Effects (Graph Editor) / DaVinci Resolve Fusion (Spline Editor)",
+        "reference_behavior": "Provides bezier/ease handles in both Value and Speed graphs so editors directly sculpt acceleration/deceleration, keeps keyframe diamonds strictly synchronized with the active property curve, and displays cursor-adjacent numeric readouts during drag."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Timeline navigation, trimming tools, and 4K/FHD space utilization",
+        "ours": "Timeline is fixed to the full 90s overview with no visible zoom controls, tool palette (blade/slip/ripple/snap), or track-height controls; at 4K, UI text is unscaled and tiny while ~35% of the Program panel and ~55% of the Inspector are empty black void; at FHD, instance badges (`lt-1`, `lt-2`) disappear from clips.",
+        "reference": "DaVinci Resolve (Edit page) / Premiere Pro / Final Cut Pro",
+        "reference_behavior": "Provides dedicated timeline zoom/scroll, toolbars, responsive high-DPI UI scaling at 4K without shrinking metadata to ~10px, and dynamic viewer sizing that fills available monitor space without large letterbox voids."
+      },
+      {
+        "assessment": "comparable",
+        "operation_or_layout": "Multi-surface transport, ruler seek, and playhead synchronization",
+        "ours": "Ruler seek (`0:00:15:03`) and play/pause (`0:00:16:03`) cleanly synchronize the transport clock, Program viewer (`drone_intro`, frame `363/2160` -> `387/2160`), Comp viewer (pinned at `0:00:00:00`), curve playhead, and timeline playhead in lockstep.",
+        "reference": "DaVinci Resolve / Premiere Pro",
+        "reference_behavior": "Single shared transport clock updates Program monitor, timeline playhead, and active effect/curve playhead synchronously on scrub and playback."
+      },
+      {
+        "assessment": "different_by_design",
+        "operation_or_layout": "Nested clip source-offset adjustment (`Source trim` buttons) vs edge tail trimming (`Seq trim`)",
+        "ours": "Exposes discrete `-4 frames` / `+4 frames` buttons in the Inspector for per-instance source slip (`trim +8f`) alongside direct edge-handle trimming (`tail -30f`) with inline clip badges (`trim +8f`, `t-30f`).",
+        "reference": "Premiere Pro / Final Cut Pro (Slip tool vs Trim tool)",
+        "reference_behavior": "Distinguishes Slip (shifting internal source frames) from Trim (changing timeline in/out) as separate direct-manipulation timeline tools rather than calling both 'trim' or relying on stepped ±4f Inspector buttons."
+      }
+    ],
+    "findings": [
+      {
+        "area": "4K Spatial Allocation & Readability",
+        "confidence": "high",
+        "expected": "UI typography, metadata, and controls should scale cleanly for 4K viewports while maximizing useful canvas area for the Program monitor, Comp viewer, and Inspector.",
+        "fix_needed": true,
+        "id": "F-01",
+        "impact": "Critical production telemetry (comp-local time, instance path, live drag readout, timeline timecode) is hard to read at 4K while large portions of the screen sit unused, weakening primary visual hierarchy.",
+        "observation": "In 00-baseline-edit-4k.png (and all 4K interact captures 02–11), UI text appears unscaled in small CSS pixels (~9–11px) with low-contrast grey labels, while ~35% of the Program panel (above/below the 16:9 canvas) and ~55–65% of the right Inspector column are empty black void. Meanwhile, the Comp viewer canvas renders larger than the Program monitor, blurring which viewer is the primary master output.",
+        "recommendation": "Apply responsive 4K/HiDPI scaling for typography and controls, allow the Program viewer to fill its available panel height/width without excess vertical void, and rebalance Inspector width/content density.",
+        "severity": "major"
+      },
+      {
+        "area": "FHD Clipping & Information Loss",
+        "confidence": "high",
+        "expected": "At 1920x1080, all curve axis labels, keyframe strip labels, Inspector rows, and clip instance identifiers should remain legible and unclipped.",
+        "fix_needed": true,
+        "id": "F-02",
+        "impact": "Editors on FHD displays lose instance identity (`lt-1` vs `lt-2`) on the timeline and experience clipped curve-editor bounds.",
+        "observation": "In 01-baseline-edit-fhd.png, the curve graph's right-most x-axis label (`0:12`) is clipped at the right edge, the bottom label `keyframe strip · comp local 12s` is vertically cramped/clipped against the bottom divider, Inspector row `product_name · text1` truncates to `product_name · te…` with 2-line wrapping on `child of TitleRig`, and timeline clips on `V Graphics` drop their instance prefixes (`lt-1`, `lt-2`, `ec-1`), rendering two indistinguishable `LowerT...` clips.",
+        "recommendation": "Add horizontal/bottom padding to the curve graph and keyframe strip, keep compact instance IDs (`lt-1`, `lt-2`) visible on FHD timeline clips, and prevent Inspector layer metadata from truncating/wrapping awkwardly.",
+        "severity": "major"
+      },
+      {
+        "area": "Curve Editor & Keyframe Strip Consistency",
+        "confidence": "high",
+        "expected": "The keyframe strip directly beneath the curve graph should match the displayed curve's keyframes in count, live position during drag, and frame-accurate timecode.",
+        "fix_needed": true,
+        "id": "F-03",
+        "impact": "Creates conflicting keyframe state between the graph and its own strip, and misrepresents frame-accurate key positions (`0:02:17` shown as `0:03`).",
+        "observation": "Across 00, 01, 02, 05–11, `TITLERIG · POSITION X` has 4 keys (`0:00`, `0:02`, `0:08`, `0:12`), yet the `keyframe strip · comp local 12s` directly below it displays 5 diamonds including an unexplained diamond at `0:04`. During live drag (08-s1-edit-curve-key-drag-live.png), the curve key moves to `0:02:17` while the keyframe strip diamond remains stationary at `0:02`; on release (09-s1-edit-curve-key-drag.png), it snaps to `0:03` (whole-second rounding).",
+        "recommendation": "Sync the keyframe strip live during drag, display frame-accurate timecode (or clearly distinguish comp-wide vs active-property keys if `0:04` belongs to another layer like `wipe_bar`).",
+        "severity": "major"
+      },
+      {
+        "area": "Trim Frame-Accuracy Readout",
+        "confidence": "high",
+        "expected": "Inspector Span readout should reflect frame-accurate sequence in/out times matching the applied frame trim.",
+        "fix_needed": true,
+        "id": "F-04",
+        "impact": "Contradicts the frame-accurate `tail -30f` readout directly below it and undermines trust in frame-level editing precision.",
+        "observation": "In 06-s1-edit-trim-edge.png through 11-s1-edit-play-clock.png, after tail-trimming `hero-1` (`0:34–0:46` at 24fps) by `tail -30f` (-1s 6f = `0:44:18`), the Inspector `CLIP · GRAPHICS LANE` section displays `Span: 0:34–0:45 @Master_90s`, rounding `0:44:18` up to `0:45`.",
+        "recommendation": "Format Inspector clip `Span` with frame precision (`0:00:34:00–0:00:44:18`) so it matches `Seq trim: head +0f · tail -30f` and the rest of the 24fps timecode model.",
+        "severity": "minor"
+      },
+      {
+        "area": "Live Curve Drag Readout Placement & Speed Graph Editability",
+        "confidence": "high",
+        "expected": "Mid-drag readouts should be immediately readable near the dragged keyframe, and Speed Graph mode should provide clear interactive affordances for easing/velocity control.",
+        "fix_needed": false,
+        "id": "F-05",
+        "impact": "Forces eye travel across a 4K canvas during precision key drags and makes Speed Graph mode feel diagnostic-only rather than an editing tool.",
+        "observation": "In 08-s1-edit-curve-key-drag-live.png, the live readout (`t 0:00:02:17 · 1034.4 px · Δt 0.7s · Δv 30.4`) is anchored in tiny text at the far top-right of the curve pane rather than near the dragged key (unlike the post-release pill in 09). In 10-s1-edit-speed-graph.png, the speed graph renders a stepped line with no keyframe markers or bezier/velocity handles, leaving no visible way to edit easing in speed mode.",
+        "recommendation": "Anchor the live drag readout near the active keyframe/cursor (matching the post-release pill placement) and add easing/velocity handle affordances if Speed Graph is intended for interactive motion tuning.",
+        "severity": "minor"
+      },
+      {
+        "area": "Timeline Selection Continuity on Comp Layer Selection",
+        "confidence": "high",
+        "expected": "When drilling into a layer inside a nested comp instance, the timeline should retain a secondary/context highlight on the parent clip instance.",
+        "fix_needed": false,
+        "id": "F-06",
+        "impact": "Weakens visual continuity between the timeline and Comp viewer when multiple instances of the same comp (`lt-1`, `lt-2`) exist.",
+        "observation": "In 03-s1-edit-select-lowerthird.png, `lt-2` is highlighted on the timeline. After selecting layer `lower_text` in 04-s1-edit-select-lower-text.png, the blue highlight on `lt-2` disappears completely from the timeline even though the Comp viewer remains scoped `via lt-2 @ Master_90s`. Also in 04, the Inspector `TEXT · LOWER_TEXT` `Content` row slightly clips its right-side variable-binding indicator (`→…`).",
+        "recommendation": "Preserve a muted/secondary context outline on the active parent clip instance (`lt-2`) when a child layer is selected, and give the Inspector `Content` row sufficient width for the variable-binding badge.",
+        "severity": "minor"
+      },
+      {
+        "area": "Footer Redundancy & Terminology Polish",
+        "confidence": "medium",
+        "expected": "Status bars should avoid duplicating identical state across stacked rows, and trim/layer labels should minimize ambiguity with standard NLE conventions.",
+        "fix_needed": false,
+        "id": "F-07",
+        "impact": "Adds visual noise at the bottom edge and creates minor cognitive friction for editors accustomed to Slip vs Trim and top-down layer stacks.",
+        "observation": "In all 12 images, the bottom footer has two stacked rows repeating the same shared timecode (`shared 0:00:38:12` / `0:00:15:03` / `0:00:16:03`) and selection (`TitleRig (Hero_Title_12s)` / `Hero_Title_12s · Graphics`). Additionally, `NEST TRIM / Source trim` (slip offset) and `Seq trim` (duration trim) overload the word 'trim', and `LAYERS` is labeled `BOTTOM-TOP` (inverted from typical AE/Resolve z-order) without explicit layer indices.",
+        "recommendation": "Consolidate the two bottom status rows into one clean status bar, consider naming source offset 'Slip / Source offset' to distinguish it from sequence head/tail trim, and clarify layer z-order numbering if `BOTTOM-TOP` is intentional.",
+        "severity": "note"
+      }
+    ],
+    "summary": "The unified edit environment demonstrates strong, coherent action→result state continuity across all 12 captures: clip/layer selection, per-instance variable overrides (`lt-2.accent`), nest source-offset (`+8f`) and tail-edge (`-30f`) trimming, ruler seeking (`0:00:15:03` with out-of-extent comp pinning), live curve key dragging with readout (`0:00:02:17`), speed-graph switching, and transport playback (`0:00:16:03`) all synchronize cleanly across Program, Comp, Curve, Timeline, and Inspector surfaces. However, it passes with notable findings that need attention for SA-05 polish: unscaled tiny typography and large empty voids at 4K, FHD clipping of the curve axis/keyframe strip and loss of timeline instance badges (`lt-1`/`lt-2`), a 5-vs-4 keyframe strip mismatch with drag lag and whole-second rounding, and imprecise whole-second Span rounding (`0:34–0:45`) after a `-30f` trim.",
+    "unverified": [
+      "Exact compliance with the allowed context documents (`docs/concept/unified-production/*.md` and `docs/research/*.md`) could not be verified because those markdown files were not present in the read-only review workspace.",
+      "Interactive drag physics, cursor feedback, hit-target sizes, hover states, and keyboard shortcuts (beyond the static mid-drag and post-action frames) could not be verified from static screenshots.",
+      "Visual frame difference in Program/Comp output from the `+8f` source trim (`05-s1-edit-trim-hero.png` vs `02-s1-edit-initial.png`) could not be confirmed purely from rendered artwork pixels because TitleRig Position X is in a flat hold segment between 0:02 and 0:08 (though comp-local time `0:00:04:20` and curve playhead position visibly updated).",
+      "Behavior of the `mix · 処理/automation` and `vars · 変数/成果物` scenes, `EN` variant switching, and timeline zoom/scroll interactions were outside the provided 12 edit-scene images."
+    ],
+    "verdict": "pass_with_findings"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "d643bf9f-e955-4cb3-84b6-9fc9720b8f51",
+    "durationSeconds": 131.351835,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 28920,
+      "output_tokens": 15566,
+      "thinking_tokens": 10935,
+      "cache_read_tokens": 55588,
+      "total_tokens": 44486
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/34d919d9-3086-4566-a0bc-f6602a8b60ad",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.01,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.93,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t1%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t93%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
