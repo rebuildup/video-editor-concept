@@ -444,7 +444,7 @@ body {
               <div class="vbox dim" style="left:38%;top:56%;width:24%;height:4%"><span class="tag">shape · matte src</span></div>
               <div class="vbox dim" style="left:41%;top:62%;width:18%;height:3%"><span class="tag">accent bar → var</span></div>
               <div class="vtitle" style="font-size:104px;top:32%">NOVA <span class="accent">ONE</span></div>
-              <div class="vtag">音が、形になる。</div>
+              <div class="vtag" data-i18n="tagline">音が、形になる。</div>
               <div class="vbar"></div>
             </div>
             <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · TitleRig position selected</div>
@@ -495,9 +495,9 @@ body {
           <div class="scroll">
             <div class="sec-title">COLLECTION · mode=JP · propagates to 4 comps</div>
             <div class="prop"><span class="pl">product_name</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">NOVA ONE</div></div>
-            <div class="prop"><span class="pl">tagline</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">音が、形になる。</div></div>
+            <div class="prop"><span class="pl">tagline</span><span class="pk"></span><div class="pval" style="justify-content:flex-start" data-i18n="tagline">音が、形になる。</div></div>
             <div class="prop"><span class="pl">accent</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E8FF47;border:1px solid var(--line-strong)"></span>#E8FF47</div></div>
-            <div class="prop"><span class="pl">cta_label</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">詳しく見る</div></div>
+            <div class="prop"><span class="pl">cta_label</span><span class="pk"></span><div class="pval" style="justify-content:flex-start" data-i18n="cta">詳しく見る</div></div>
             <div class="sec-title">USED BY</div>
             <div class="prop"><span class="pl">Hero_Title_12s</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">text1 · text2 · accent_bar</div></div>
             <div class="prop"><span class="pl">LowerThird_Brand</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">lower_text · accent</div></div>
@@ -541,7 +541,7 @@ body {
           <div class="fw-viewer">
             <div class="plate"></div>
             <div class="endtxt">NOVA <span style="color:#E8FF47">ONE</span></div>
-            <div class="endsub">音が、形になる。</div>
+            <div class="endsub" data-i18n="tagline">音が、形になる。</div>
           </div>
           <div class="fw-meta"><span>comp local 0:02:04</span><span>·</span><span>var mode JP</span><span class="ok">· shared ✓</span></div>
         </div>
@@ -588,8 +588,23 @@ document.querySelectorAll('[data-span]').forEach((el) => {
   el.style.left = `${pct(a)}%`;
   el.style.width = `${pct(b - a)}%`;
 });
-// ?view=vars|sig で side pane の投影を切替える mockup 用ハンドラ。
-const v = new URLSearchParams(location.search).get('view');
+// ?view=vars|sig で side pane の投影、?mode=en で変数 mode を切替える。
+// 文字列は JP を markup の初期値とし、EN は fixture から差し替える(O5 の前後状態)。
+const params = new URLSearchParams(location.search);
+const STR = {
+  jp: { tagline: '音が、形になる。', cta: '詳しく見る' },
+  en: { tagline: 'Sound becomes form.', cta: 'Learn more' },
+};
+const mode = params.get('mode') === 'en' ? 'en' : 'jp';
+document.querySelectorAll('[data-i18n]').forEach((el) => {
+  el.textContent = STR[mode][el.dataset.i18n];
+});
+document.querySelectorAll('.mode-switch').forEach((sw) => {
+  sw.querySelectorAll('span').forEach((sp, i) => {
+    sp.classList.toggle('on', (i === 1) === (mode === 'en'));
+  });
+});
+const v = params.get('view');
 if (v === 'vars' || v === 'sig') {
   document.querySelector('.side').dataset.view = v;
 }
