@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Unified Production — composed workspace (D05)</title>
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+/* D05: ADR-0010 の構成操作モデルを 1 つの作業空間として実装。
+   固定 mode ではなく、文脈タブ + pane + project navigation +
+   detached window の組合せで NOVA の作業を構成する。
+   shared time=0:00:38:12、selection=TitleRig.position。 */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg-app); color: var(--ink-primary);
+  font-family: var(--font-sans); font-size: var(--text-md);
+  overflow: hidden;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ops {
+  height: 100vh; display: grid;
+  grid-template-rows: 48px 1fr 38px;
+}
+
+/* ---------- topbar: project nav + context tabs + transport ---------- */
+.topbar {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-3); background: var(--bg-panel);
+  border-bottom: 1px solid var(--line-hairline); min-width: 0;
+}
+.projbtn {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--bg-raised);
+  color: var(--ink-primary); font-size: var(--text-sm); cursor: default;
+}
+.projbtn .pm { color: var(--ink-tertiary); font-size: 11px; }
+.projname { flex: none; font-weight: 600; font-size: var(--text-md); white-space: nowrap; }
+.projname .dim { color: var(--ink-tertiary); font-weight: 400; }
+
+/* context tabs: 開いている対象 × 投影。単一行 scroll、
+   選択は underline の形状で示す(色だけにしない) */
+.tabs {
+  flex: 1; min-width: 0; display: flex; align-items: stretch;
+  overflow-x: auto; scrollbar-width: none;
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary);
+  border-right: 1px solid var(--line-hairline);
+  position: relative; white-space: nowrap; cursor: default;
+}
+.tab .tk { font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-xs); padding: 0 4px; }
+.tab .tk.seq { color: #9fd8b4; border-color: rgba(120,200,150,.4); }
+.tab .tk.cmp { color: var(--accent-line); border-color: var(--accent-line); }
+.tab .tk.val { color: #e8c07a; border-color: rgba(220,170,90,.4); }
+.tab .tk.sig { color: #d08ad0; border-color: rgba(200,140,200,.4); }
+.tab.on { color: var(--ink-primary); background: var(--bg-sunken); }
+.tab.on::after {
+  content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px;
+  border-bottom: 2px solid var(--accent);
+}
+.tab .x { color: var(--ink-disabled); font-size: 11px; margin-left: 2px; }
+.tab .x:hover { color: var(--ink-primary); }
+.tab .pop { color: var(--ink-disabled); font-size: 10px; }
+.tab.detached .pop { color: var(--accent-line); }
+
+.topbar .spacer { flex: none; }
+.mode-switch { display: flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.mode-switch span { padding: 3px 12px; font-size: var(--text-xs); color: var(--ink-secondary); }
+.mode-switch span.on { background: var(--accent-soft); color: var(--accent-line); }
+.tc {
+  flex: none; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
+  padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--bg-sunken); min-width: 148px; text-align: center;
+}
+.transport { display: flex; flex: none; gap: 2px; }
+.tbtn {
+  width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--ink-secondary); border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.tbtn:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tbtn.play { color: var(--accent-line); }
+
+/* ---------- main: explorer + canvas ---------- */
+.main { display: grid; grid-template-columns: 288px minmax(0,1fr); min-height: 0; }
+
+/* project navigation: 要求時 explorer(検索 + 階層) */
+.explorer { border-right: 1px solid var(--line-hairline); background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
+.ex-head { padding: 10px 12px 8px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.search {
+  margin: 0 10px 8px; display: flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 10px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--bg-sunken);
+  color: var(--ink-tertiary); font-size: var(--text-sm);
+}
+.search .cur { color: var(--accent-line); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.ex-scroll { flex: 1; overflow: hidden; padding-bottom: 8px; }
+.tgroup { padding: 10px 12px 3px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.tnode { display: flex; align-items: center; gap: 7px; padding: 4px 12px; font-size: var(--text-sm); color: var(--ink-secondary); white-space: nowrap; }
+.tnode .tw { width: 12px; color: var(--ink-tertiary); font-size: 9px; flex: none; }
+.tnode .nm { overflow: hidden; text-overflow: ellipsis; }
+.tnode.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.tnode.sel .nm { font-weight: 600; }
+.tnode .meta { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.tnode.dim { opacity: .55; }
+.tnode .kind { font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); border: 1px solid var(--line-strong); border-radius: var(--radius-xs); padding: 0 4px; flex: none; }
+.tnode.opened { color: var(--accent-line); }
+.tnode.opened::after { content: "· open"; margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--accent-line); }
+.tnode.opened .meta { display: none; }
+.ex-foot { flex: none; padding: 8px 12px; border-top: 1px solid var(--line-hairline); font-size: var(--text-2xs); color: var(--ink-disabled); font-family: var(--font-mono); }
+
+/* canvas: pane grid */
+.canvas { position: relative; display: grid; min-width: 0; min-height: 0;
+  grid-template-columns: minmax(0,1.05fr) minmax(0,1fr) 400px;
+  grid-template-rows: minmax(0,1fr);
+  background: var(--bg-app);
+}
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.pane-seq { border-right: 1px solid var(--line-hairline); }
+.pane-comp { border-right: 1px solid var(--line-hairline); }
+.ptag {
+  flex: none; display: flex; align-items: center; gap: var(--space-2);
+  padding: 7px var(--space-3); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing: .06em; color: var(--ink-tertiary); text-transform: uppercase;
+  border-bottom: 1px solid var(--line-hairline); background: var(--bg-panel);
+}
+.ptag .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); }
+.ptag .ops-btns { margin-left: auto; display: flex; gap: 4px; }
+.ptag .ops-btns + .where { margin-left: 8px; }
+.obtn {
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-xs);
+  background: transparent; color: var(--ink-tertiary); font-size: 12px;
+}
+.obtn.hot { color: var(--accent-line); border-color: var(--accent-line); }
+
+/* viewer(前 probe と同じ構成) */
+.viewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
+.viewer {
+  position: relative; width: 100%; aspect-ratio: 16/9;
+  background: #05060a; border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+.vframe { position: absolute; inset: 0; }
+.vframe .plate { position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 30%, #1a2030 0%, #0a0d14 55%, #05060a 100%); }
+.vframe .scan { position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.012) 3px 4px); }
+.vtitle { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%);
+  font-size: 120px; font-weight: 800; letter-spacing: .01em; color: #f2f4f8;
+  text-shadow: 0 4px 30px rgba(0,0,0,.6); white-space: nowrap; }
+.vtitle .accent { color: var(--up-accent, #E8FF47); }
+.vtag { position: absolute; left: 50%; top: 47%; transform: translateX(-50%);
+  font-size: 30px; font-weight: 500; color: #a8adb8; letter-spacing: .12em; white-space: nowrap; }
+.vbar { position: absolute; left: 50%; top: 56%; transform: translateX(-50%);
+  width: 300px; height: 9px; background: var(--up-accent, #E8FF47); border-radius: 2px; opacity: .9; }
+.vmatte { position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%);
+  width: 800px; height: 270px; border: 2px dashed rgba(216,140,200,.8); border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%; }
+.vmatte .lbl { position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+  font-size: 14px; color: #d08ad0; font-family: var(--font-mono); white-space: nowrap; }
+.vnull { position: absolute; left: 50%; top: 40%; width: 14px; height: 14px;
+  transform: translate(-50%,-50%); border: 2px solid #e8c07a; border-radius: 50%; }
+.vnull::after { content:""; position:absolute; inset:-7px; border:1px dashed rgba(232,192,122,.5); border-radius:50%; }
+.vnull .lbl { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:11px; color:#e8c07a; font-family:var(--font-mono); white-space:nowrap; }
+.vbox { position: absolute; border: 1.5px solid var(--accent-line); border-radius: 4px; }
+.vbox .tag { position: absolute; top: -20px; left: -1px; font-size: 12px; color: var(--accent-line);
+  font-family: var(--font-mono); background: var(--bg-panel); padding: 0 5px; white-space: nowrap; }
+.vbox.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(134,170,255,.35); }
+.vbox.dim { border-color: rgba(134,170,255,.35); }
+.vstate { position: absolute; left: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-tertiary);
+  display: flex; gap: var(--space-2); align-items: center; }
+.vstate .dot { width: 7px; height: 7px; border-radius: 50%; background: #6fd08a; }
+.vcomp { position: absolute; right: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-secondary);
+  background: rgba(10,11,13,.7); padding: 3px 8px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); }
+.vtime { position: absolute; left: var(--space-3); bottom: var(--space-3);
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary);
+  background: rgba(10,11,13,.75); padding: 4px 10px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); }
+.vtime .sub { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.vmargins { position:absolute; inset: 3.7%; border: 1px dashed rgba(255,255,255,.14); pointer-events:none; }
+
+/* seq pane mini timeline */
+.minitl { flex: none; height: 150px; border-top: 1px solid var(--line-hairline); display: flex; flex-direction: column; background: var(--bg-panel); }
+.minitl .tl-ruler { flex: none; display: flex; border-bottom: 1px solid var(--line-hairline); height: 30px; }
+.minitl .tl-ruler .ticks { flex: 1; position: relative; height: 30px; }
+.minitl .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); padding: 2px 5px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+.minitl .tick.major { border-left-color: var(--line-strong); color: var(--ink-secondary); }
+.minitl .tick .bar { color: var(--ink-disabled); }
+.minitl .tl-body { flex: 1; display: flex; min-height: 0; }
+.minitl .tl-heads { width: 132px; flex: none; border-right: 1px solid var(--line-hairline); overflow: hidden; }
+.minitl .tl-head { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-xs); color: var(--ink-secondary); }
+.minitl .tl-head .ic { width: 14px; height: 14px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 8px; color: var(--ink-tertiary); }
+.minitl .tl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.minitl .tl-corner { width: 132px; flex: none; border-right: 1px solid var(--line-hairline); }
+.minitl .tl-rows { flex: 1; position: relative; overflow: hidden; }
+.minitl .tl-lane { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--line-hairline); height: 36px; }
+.minitl .clip { position: absolute; top: 4px; bottom: 4px; border-radius: var(--radius-sm);
+  background: var(--bg-raised); border: 1px solid var(--line-strong);
+  display: flex; align-items: center; padding: 0 6px; gap: 5px;
+  font-size: 11px; color: var(--ink-secondary); overflow: hidden; white-space: nowrap; }
+.minitl .clip .nm { overflow:hidden; text-overflow:ellipsis; }
+.minitl .clip.sel { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink-primary); }
+.minitl .clip.nest { border-style: dashed; }
+.minitl .clip.nest::after { content:"▸ comp"; font-family:var(--font-mono); font-size:10px; color:var(--accent-line); margin-left:auto; }
+.minitl .clip.audio { background: #14201a; border-color: rgba(120,200,150,.3); }
+.minitl .clip.audio .wave { flex:1; height:12px; opacity:.6;
+  background: repeating-linear-gradient(90deg, rgba(140,220,170,.5) 0 2px, transparent 2px 5px); }
+.minitl .clip .fxchip { font-family:var(--font-mono); font-size:10px; color:#d08ad0; border:1px solid rgba(200,140,200,.35); padding:0 4px; border-radius:3px; }
+.minitl .clip .send { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); }
+.minitl .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
+.minitl .playhead::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
+
+/* comp pane layer stack */
+.layerstack { flex: none; max-height: 180px; overflow: hidden; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.lrow { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); }
+.lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
+.lrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.lrow .tag2 { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); }
+.lrow .tag2.mat { color: #d08ad0; }
+.lrow .tag2.par { color: #e8c07a; }
+.lrow .tag2.var { color: var(--accent-line); }
+
+/* side: inspector + routing (unified.html と同じ部品) */
+.side { grid-column: 3; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.panel { display: flex; flex-direction: column; min-height: 0; }
+.p-head { display: flex; align-items: center; gap: var(--space-2); padding: 8px var(--space-3);
+  border-bottom: 1px solid var(--line-hairline); font-size: var(--text-2xs); font-weight: 600;
+  letter-spacing:.04em; color: var(--ink-secondary); text-transform: uppercase; flex: none; }
+.p-head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.chip { font-size: var(--text-2xs); padding: 1px 7px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-strong); color: var(--ink-tertiary); font-family: var(--font-mono); }
+.chip.kind-comp { color: var(--accent-line); border-color: var(--accent-line); }
+.scroll { flex: 1; overflow: hidden; }
+.prop { display: grid; grid-template-columns: 96px 18px minmax(0,1fr); align-items: center; gap: 4px; padding: 4px var(--space-3); min-height: 26px; }
+.prop .pl { font-size: var(--text-sm); color: var(--ink-secondary); }
+.prop .pk { width: 14px; height: 14px; border-radius: 3px; display:inline-flex; align-items:center; justify-content:center; font-size: 9px; color: var(--ink-tertiary); }
+.prop .pk.on { color: var(--accent-line); }
+.pval { display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+  background: var(--bg-sunken); border-radius: var(--radius-xs); height: 22px; padding: 0 8px;
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary); }
+.pval .u { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.pval.sel { outline: 1px solid var(--accent-line); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.sec-title { padding: 10px var(--space-3) 4px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.route { border-top: 1px solid var(--line-hairline); padding: 8px var(--space-3); flex: none; }
+.route .rrow { display: flex; align-items: center; gap: 8px; font-size: var(--text-2xs); color: var(--ink-secondary); padding: 3px 0; }
+.route .rrow .fx { font-family: var(--font-mono); color: #d08ad0; }
+.route .rrow .send { color: var(--ink-tertiary); }
+.route .rrow .dst { color: var(--accent-line); font-family: var(--font-mono); }
+.route .rhead { font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); padding-bottom: 4px; }
+
+/* detached window: 独立化した pane。canvas 上に浮き、共有状態は維持 */
+.float-win {
+  position: absolute; right: var(--space-4); bottom: var(--space-4);
+  width: 560px; background: var(--bg-panel); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  display: flex; flex-direction: column; z-index: 10; overflow: hidden;
+}
+.float-win .fw-title {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-raised); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing:.05em; color: var(--ink-secondary); text-transform: uppercase;
+}
+.float-win .fw-title .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); text-transform: none; font-size: 10px; letter-spacing: 0; }
+.float-win .fw-body { padding: var(--space-3); }
+.float-win .fw-viewer {
+  position: relative; width: 100%; aspect-ratio: 16/9;
+  background: #0a0d14; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.float-win .fw-viewer .plate { position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 30%, #232a3a 0%, #0d1017 60%, #07080c 100%); }
+.float-win .fw-viewer .endtxt { position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%);
+  font-size: 44px; font-weight: 800; color: #f2f4f8; letter-spacing: .02em; white-space: nowrap; }
+.float-win .fw-viewer .endsub { position: absolute; left: 50%; top: 60%; transform: translateX(-50%);
+  font-size: 15px; color: #a8adb8; letter-spacing: .1em; white-space: nowrap; }
+.float-win .fw-meta { display: flex; gap: var(--space-3); padding-top: 7px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+.float-win .fw-meta .ok { color: #6fd08a; }
+
+/* status bar: shared state + 操作凡例 */
+.status {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: 0 var(--space-4); border-top: 1px solid var(--line-hairline);
+  background: var(--bg-panel); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  white-space: nowrap; overflow: hidden;
+}
+.status .k { color: var(--ink-secondary); font-family: var(--font-mono); }
+.status .legend { margin-left: auto; display: flex; gap: var(--space-3); font-family: var(--font-mono); }
+.status .legend b { color: var(--ink-disabled); font-weight: 400; }
+.status .legend span { color: var(--ink-secondary); }
+</style>
+</head>
+<body>
+<div class="ops" style="--up-accent:#E8FF47">
+
+  <!-- topbar: project nav + context tabs + shared transport -->
+  <header class="topbar">
+    <button class="projbtn"><span class="pm">≡</span> Project</button>
+    <span class="projname">NOVA Launch Film <span class="dim">/ composed workspace</span></span>
+    <nav class="tabs" aria-label="open contexts">
+      <div class="tab on"><span class="tk seq">seq</span>Master_90s<span class="x">×</span></div>
+      <div class="tab"><span class="tk cmp">cmp</span>Hero_Title_12s<span class="x">×</span></div>
+      <div class="tab"><span class="tk cmp">cmp</span>EndCard_4s<span class="pop">⧉</span><span class="x">×</span></div>
+      <div class="tab"><span class="tk val">val</span>Brand vars<span class="x">×</span></div>
+      <div class="tab"><span class="tk sig">sig</span>A1 chain<span class="x">×</span></div>
+      <div class="tab"><span class="tk cmp">cmp</span>LowerThird_Brand<span class="x">×</span></div>
+      <div class="tab"><span class="tk seq">seq</span>Cutdown_15s_916<span class="x">×</span></div>
+    </nav>
+    <span class="spacer"></span>
+    <div class="mode-switch"><span class="on">JP</span><span>EN</span></div>
+    <div class="transport">
+      <button class="tbtn">⏮</button><button class="tbtn">⏪</button>
+      <button class="tbtn play">▶</button>
+      <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
+    </div>
+    <div class="tc num">0:00:38:12</div>
+  </header>
+
+  <div class="main">
+    <!-- project navigation: 要求時 explorer -->
+    <aside class="explorer">
+      <div class="ex-head">PROJECT — NOVA Launch Film</div>
+      <div class="search">⌕ <span>NOVA</span><span class="cur">▌</span></div>
+      <div class="ex-scroll">
+        <div class="tgroup">SEQUENCES</div>
+        <div class="tnode sel opened"><span class="tw">▾</span><span class="nm">Master_90s</span><span class="meta">90.0s</span></div>
+        <div class="tnode" style="padding-left:26px"><span class="tw">·</span><span class="nm">Cutdown_15s_161</span><span class="meta">15s</span></div>
+        <div class="tnode opened"><span class="tw">·</span><span class="nm">Cutdown_15s_916</span><span class="meta">15s</span></div>
+        <div class="tnode" style="padding-left:26px"><span class="tw">·</span><span class="nm">Cutdown_15s_101</span><span class="meta">15s</span></div>
+        <div class="tgroup">COMPOSITIONS</div>
+        <div class="tnode opened"><span class="kind">cmp</span><span class="nm">Hero_Title_12s</span><span class="meta">12s</span></div>
+        <div class="tnode"><span class="kind">cmp</span><span class="nm">LowerThird_Brand</span><span class="meta">4s</span></div>
+        <div class="tnode opened"><span class="kind">cmp</span><span class="nm">EndCard_4s</span><span class="meta">4s · detached</span></div>
+        <div class="tnode"><span class="kind">cmp</span><span class="nm">Grade_Pass</span><span class="meta">null</span></div>
+        <div class="tgroup">ASSETS</div>
+        <div class="tnode dim"><span class="tw">▸</span><span class="nm">cam/</span><span class="meta">6</span></div>
+        <div class="tnode dim"><span class="tw">▸</span><span class="nm">audio/</span><span class="meta">5</span></div>
+        <div class="tnode dim"><span class="tw">▸</span><span class="nm">design/</span><span class="meta">2</span></div>
+        <div class="tnode dim"><span class="tw">▸</span><span class="nm">fonts/</span><span class="meta">2</span></div>
+        <div class="tgroup">VARIABLES</div>
+        <div class="tnode opened"><span class="kind">var</span><span class="nm">Brand · JP mode</span><span class="meta">4 · open</span></div>
+      </div>
+      <div class="ex-foot">open → context tab · ⌕ search first · no pinned tree</div>
+    </aside>
+
+    <!-- canvas: 3 pane + detached window -->
+    <div class="canvas">
+      <!-- pane 1: sequence edit (主文脈) -->
+      <section class="pane pane-seq">
+        <div class="ptag">Sequence — Master_90s <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">edit projection · seq local = master frame 917</span></div>
+        <div class="viewer-wrap">
+          <div class="viewer">
+            <div class="vframe">
+              <div class="plate"></div><div class="scan"></div>
+              <div class="vmargins"></div>
+              <div class="vbox dim" style="left:37.8%;top:30%;width:13.3%;height:26%"><span class="tag">nest → Hero_Title_12s</span></div>
+              <div class="vbox dim" style="left:10%;top:62%;width:8%;height:12%"><span class="tag">LowerThird_Brand</span></div>
+              <div class="vbox dim" style="left:55%;top:34%;width:20%;height:30%"><span class="tag">stage_reveal</span></div>
+              <div class="vbox sel" style="left:37.8%;top:44%;width:13.3%;height:14%"><span class="tag">selected: nest instance</span></div>
+            </div>
+            <div class="vstate"><span class="dot"></span>Master_90s composite · nest instance selected</div>
+            <div class="vcomp">3840×2160 · 24fps · sequence projection</div>
+            <div class="vtime num">0:00:38:12 <span class="sub">seq local = master frame 917</span></div>
+          </div>
+        </div>
+        <div class="minitl">
+          <div class="tl-ruler">
+            <div class="tl-corner"></div>
+            <div class="ticks">
+              <div class="tick" style="left:0%">0:00</div>
+              <div class="tick major" style="left:30%">0:27</div>
+              <div class="tick" style="left:37.8%">0:34</div>
+              <div class="tick major" style="left:60%">0:54</div>
+              <div class="tick" style="left:90%">1:21</div>
+              <div class="tick major" style="left:100%;transform:translateX(-100%)">1:30</div>
+            </div>
+          </div>
+          <div class="tl-body">
+            <div class="tl-heads">
+              <div class="tl-head"><span class="ic">C</span><span class="nm">V1 Camera</span></div>
+              <div class="tl-head"><span class="ic">T</span><span class="nm">V2 Title</span></div>
+              <div class="tl-head"><span class="ic">M</span><span class="nm">A1 Music</span></div>
+            </div>
+            <div class="tl-rows" style="position:relative">
+              <div class="tl-lane" style="top:0;height:36px">
+                <div class="clip" style="left:0%;width:22%"><span class="nm">drone_intro</span></div>
+                <div class="clip nest sel" style="left:37.8%;width:13.3%"><span class="nm">Hero_Title_12s</span></div>
+                <div class="clip" style="left:55%;width:20%"><span class="nm">stage_reveal</span></div>
+              </div>
+              <div class="tl-lane" style="top:36px;height:36px">
+                <div class="clip" style="left:37.8%;width:13.3%"><span class="nm">Title text · var</span></div>
+              </div>
+              <div class="tl-lane" style="top:72px;height:36px">
+                <div class="clip audio" style="left:0%;width:100%"><span class="nm">music_full</span><span class="fxchip">EQ</span><span class="fxchip">Comp</span><span class="wave"></span><span class="send">send→A4</span></div>
+              </div>
+              <div class="playhead" style="left:42.22%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- pane 2: comp edit (expand beside で隣に展開した文脈) -->
+      <section class="pane pane-comp">
+        <div class="ptag">Comp — Hero_Title_12s <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">nest local 0:04:12 · comp 12s</span></div>
+        <div class="viewer-wrap">
+          <div class="viewer">
+            <div class="vframe">
+              <div class="plate"></div><div class="scan"></div>
+              <div class="vmargins"></div>
+              <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
+              <div class="vnull"><span class="lbl">TitleRig (parent)</span></div>
+              <div class="vbox" style="left:22%;top:30%;width:56%;height:18%"><span class="tag">text · product_name → var</span></div>
+              <div class="vbox sel" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
+              <div class="vbox dim" style="left:38%;top:56%;width:24%;height:4%"><span class="tag">shape · matte src</span></div>
+              <div class="vbox dim" style="left:41%;top:62%;width:18%;height:3%"><span class="tag">accent bar → var</span></div>
+              <div class="vtitle" style="font-size:104px;top:32%">NOVA <span class="accent">ONE</span></div>
+              <div class="vtag">音が、形になる。</div>
+              <div class="vbar"></div>
+            </div>
+            <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · TitleRig position selected</div>
+            <div class="vcomp">3840×2160 · 24fps · comp local 0:04:12</div>
+            <div class="vtime num">0:00:38:12 <span class="sub">master ↔ nest ↔ comp local</span></div>
+          </div>
+        </div>
+        <div class="layerstack">
+          <div class="p-head" style="padding:6px 12px">Layers — Hero_Title_12s</div>
+          <div class="lrow"><span class="sw2" style="background:#3a3f4a"></span><span class="nm">accent_bar</span><span class="tag2 var">→var</span></div>
+          <div class="lrow"><span class="sw2" style="background:#d08ad0"></span><span class="nm">shape_luma (matte src)</span><span class="tag2 mat">matte</span></div>
+          <div class="lrow sel"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">tagline · text2</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+          <div class="lrow"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">product_name · text1</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+          <div class="lrow"><span class="sw2" style="background:#e8c07a"></span><span class="nm">TitleRig</span><span class="tag2 par">parent null</span></div>
+          <div class="lrow"><span class="sw2" style="background:#2a3140"></span><span class="nm">bg_plate</span></div>
+        </div>
+      </section>
+
+      <!-- pane 3: side — inspector + signal routing -->
+      <aside class="side">
+        <div class="panel" style="flex:1.2;min-height:0">
+          <div class="p-head">Inspector — TitleRig <span class="right"><span class="chip kind-comp">nested</span></span></div>
+          <div class="scroll">
+            <div class="sec-title">TRANSFORM · parent=comp root</div>
+            <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval pv-x num">960</div><div class="pval pv-y num">540</div></div></div>
+            <div class="prop"><span class="pl">Position</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num sel">1,004</div><div class="pval pv-y num sel">486</div></div></div>
+            <div class="prop"><span class="pl">Scale</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num">100%</div><div class="pval pv-y num">100%</div></div></div>
+            <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+            <div class="prop"><span class="pl">Opacity</span><span class="pk on">◆</span><div class="pval num">100%</div></div>
+            <div class="sec-title">TEXT · product_name</div>
+            <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">NOVA ONE</div></div>
+            <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E8FF47;border:1px solid var(--line-strong)"></span><span class="u">var:accent</span></div></div>
+            <div class="sec-title">MATTE · out</div>
+            <div class="prop"><span class="pl">Matte Source</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">shape_luma · shared ✓</div></div>
+            <div class="prop"><span class="pl">Matte Mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">Alpha · Inverted ✗</div></div>
+          </div>
+        </div>
+        <div class="route">
+          <div class="rhead">SIGNAL — A1 music_full</div>
+          <div class="rrow"><span>A1 clip</span><span class="send">gain −6dB</span><span class="fx">→ EQ → Comp</span><span class="send">send ▸</span><span class="dst">A4 Reverb</span></div>
+          <div class="rrow"><span>A4 return</span><span class="fx">reverb 18%</span><span class="send">→ master</span><span class="dst">Out</span></div>
+          <div class="rrow"><span class="send" style="margin-left:auto">automation: volume @0:38:12 → −3.0dB</span></div>
+        </div>
+      </aside>
+
+      <!-- detached window: EndCard_4s を独立化(共有 time/selection は維持) -->
+      <div class="float-win">
+        <div class="fw-title">EndCard_4s · comp <span class="where">detached · shared time/sel</span><span class="obtn hot" title="dock back">⇤</span><span class="obtn" title="close">×</span></div>
+        <div class="fw-body">
+          <div class="fw-viewer">
+            <div class="plate"></div>
+            <div class="endtxt">NOVA <span style="color:#E8FF47">ONE</span></div>
+            <div class="endsub">音が、形になる。</div>
+          </div>
+          <div class="fw-meta"><span>comp local 0:02:04</span><span>·</span><span>var mode JP</span><span class="ok">· shared ✓</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- status: shared state + 操作凡例 -->
+  <footer class="status">
+    <span>Master_90s · <span class="k">0:00:38:12</span> · frame 917/2160</span>
+    <span>·</span><span>selection: TitleRig.position</span>
+    <span>·</span><span>contexts: 7 open · panes: 3 docked + 1 detached</span>
+    <span class="legend"><b>ops</b><span>open</span><span>⇥ expand</span><span>⧉ detach</span><span>× close</span><span>≡ navigate</span></span>
+  </footer>
+</div>
+</body>
+</html>
