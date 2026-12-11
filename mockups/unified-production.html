@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Unified Production — editing surfaces (#458 / U03)</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="icon" href="data:,">
+<style>
+/* #458: real production surfaces for the SAME NOVA fixture.
+   Not a second product UI — same tokens, same parameter/row/panel/command
+   language as unified-ops/unified. Three task compositions (?scene=):
+   edit  = 素材編集→nest精密編集→親出力 (program + comp + inspector + full timeline)
+   mix   = 処理/automation と映像時間の連携 (routing + automation lanes + mixer/device)
+   vars  = 変数変更と複数成果物比較 (variable editor + 3 output viewers)
+   Layout is derived from the work each surface holds, not equal columns.
+   All surfaces render from one store S; shared time/selection/vars propagate. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg-app); color: var(--ink-primary);
+  font-family: var(--font-sans); font-size: var(--text-md);
+  overflow: hidden;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.app { height: 100vh; display: grid; grid-template-rows: 48px minmax(0,1fr) 34px; }
+
+/* ---------- topbar ---------- */
+.topbar {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-3); background: var(--bg-panel);
+  border-bottom: 1px solid var(--line-hairline); min-width: 0;
+}
+.projname { flex: none; font-weight: 600; font-size: var(--text-md); white-space: nowrap; }
+.projname .dim { color: var(--ink-tertiary); font-weight: 400; }
+.scene-tabs { flex: none; display: flex; gap: 4px; margin-left: var(--space-4); }
+.scene-tabs a {
+  font-size: var(--text-xs); color: var(--ink-secondary); text-decoration: none;
+  padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid transparent;
+}
+.scene-tabs a.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
+.spacer { flex: 1; }
+.mode-switch { display: flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.mode-switch span { padding: 3px 12px; font-size: var(--text-xs); color: var(--ink-secondary); cursor: pointer; user-select: none; }
+.mode-switch span.on { background: var(--accent-soft); color: var(--accent-line); }
+.tc {
+  flex: none; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
+  padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--bg-sunken); min-width: 148px; text-align: center;
+}
+.transport { display: flex; flex: none; gap: 2px; }
+.tbtn {
+  width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--ink-secondary); border-radius: var(--radius-sm);
+  font-size: 13px; cursor: pointer;
+}
+.tbtn:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tbtn.play { color: var(--accent-line); }
+
+/* ---------- shared surface chrome ---------- */
+.surface { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.s-head {
+  flex: none; display: flex; align-items: center; gap: var(--space-2);
+  padding: 7px var(--space-3); border-bottom: 1px solid var(--line-hairline);
+  font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
+  color: var(--ink-tertiary); text-transform: uppercase; background: var(--bg-panel);
+}
+.s-head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.s-head .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); text-transform: none; letter-spacing: 0; font-size: 10px; }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+
+/* viewer + program art (same language as unified-ops) */
+.viewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
+.viewer {
+  position: relative; width: 100%; aspect-ratio: 16/9;
+  background: #05060a; border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+#scene { height: 100%; min-height: 0; }
+#scene > * { height: 100%; }
+.viewer { container-type: inline-size; }
+.vframe { position: absolute; inset: 0; }
+.vframe .plate { position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 30%, #1a2030 0%, #0a0d14 55%, #05060a 100%); }
+.vframe .scan { position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.012) 3px 4px); }
+.vframe .art-stage { position:absolute; inset:0;
+  background: radial-gradient(80% 60% at 50% 20%, rgba(255,214,140,.20), transparent 60%),
+             linear-gradient(180deg, #141821 0%, #0b0e15 70%); }
+.vframe .art-drone { position:absolute; inset:0;
+  background: radial-gradient(90% 70% at 50% 110%, rgba(90,140,255,.28), transparent 65%),
+             linear-gradient(180deg,#0a0f1e 0%, #05070d 100%); }
+.vframe .art-bts { position:absolute; inset:0;
+  background: linear-gradient(180deg,#10160f 0%, #1a2417 55%, #0d120c 100%); }
+.vframe .art-macro { position:absolute; inset:0;
+  background:
+    radial-gradient(60% 45% at 62% 40%, rgba(232,255,71,.20), transparent 60%),
+    radial-gradient(40% 30% at 30% 70%, rgba(120,200,255,.16), transparent 65%),
+    linear-gradient(160deg,#141210 0%, #0c0b09 100%); }
+.vframe .art-grade { position:absolute; inset:0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 119px, rgba(255,255,255,.05) 119px 120px),
+    repeating-linear-gradient(90deg, transparent 0 239px, rgba(255,255,255,.05) 239px 240px),
+    #0a0c10; }
+.vframe .glbl { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  font-family:var(--font-mono); font-size:22px; color:var(--ink-tertiary); letter-spacing:.1em; }
+.vltband { position: absolute; left: 0; right: 0; bottom: 14%; height: 18%;
+  background: linear-gradient(180deg, transparent, rgba(8,10,14,.92) 30%); }
+.vltband .ltline1 { position:absolute; left:8%; bottom:36%; font-size:min(46px,9cqw); font-weight:700; color:#f2f4f8; white-space:nowrap; }
+.vltband .ltline2 { position:absolute; left:8%; bottom:14%; font-size:min(26px,5cqw); font-weight:500; color:#a8adb8; letter-spacing:.08em; white-space:nowrap; }
+.vltband .ltacc { position:absolute; left:8%; bottom:60%; width:min(120px,24cqw); height:min(8px,1.6cqw); border-radius:2px; }
+.vend { position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px; }
+.vend .et { font-size: min(92px, 18cqw); font-weight: 800; color: #f2f4f8; letter-spacing: .01em; white-space: nowrap; }
+.vend .es { font-size: min(30px, 6cqw); font-weight: 500; color: #a8adb8; letter-spacing: .1em; white-space: nowrap; }
+.vend .ecta { margin-top: 14px; padding: 12px 34px; border: 2px solid var(--up-accent, #E8FF47);
+  border-radius: 6px; color: var(--up-accent, #E8FF47); font-size: min(24px, 4.6cqw); font-weight: 700; letter-spacing: .06em; }
+.vend .elogo { width: min(74px, 15cqw); height: min(74px, 15cqw); border-radius: 14px; background: var(--up-accent, #E8FF47); opacity: .9; }
+.vmatte { position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%);
+  width: min(800px, 52cqw); aspect-ratio: 800/270; border: 2px dashed rgba(216,140,200,.8); border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%; }
+.vmatte .lbl { position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+  font-size: 14px; color: #d08ad0; font-family: var(--font-mono); white-space: nowrap; }
+.vtitle { position: absolute; left: 50%; top: 32%; transform: translate(-50%,-50%);
+  font-size: min(120px, 8cqw); font-weight: 800; letter-spacing: .01em; color: #f2f4f8;
+  text-shadow: 0 4px 30px rgba(0,0,0,.6); white-space: nowrap; }
+.vtitle .accent { color: var(--up-accent, #E8FF47); }
+.vtag { position: absolute; left: 50%; top: 45%; transform: translateX(-50%);
+  font-size: min(30px, 2.6cqw); font-weight: 500; color: #a8adb8; letter-spacing: .12em; white-space: nowrap; }
+.vbar { position: absolute; left: 50%; top: 54%; transform: translateX(-50%);
+  width: min(300px, 20cqw); height: min(9px, .8cqw); border-radius: 2px; opacity: .9; }
+.vwipe { position: absolute; left: 50%; top: 62%; transform: translateX(-50%);
+  width: min(360px, 26cqw); height: min(14px, 1.4cqw); border-radius: 3px; opacity: .85; }
+.vbox { position: absolute; border: 1.5px solid var(--accent-line); border-radius: 4px; }
+.vbox.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(134,170,255,.35); }
+.vbox .tag { position: absolute; top: -20px; left: -1px; font-size: 12px; color: var(--accent-line);
+  font-family: var(--font-mono); background: var(--bg-panel); padding: 0 5px; white-space: nowrap; z-index: 2; }
+.vbox.dim { border-color: rgba(134,170,255,.35); }
+.vbox.dim .tag { color: var(--ink-tertiary); border: 1px solid var(--line-hairline); }
+.vstate { position: absolute; left: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-tertiary);
+  display: flex; gap: var(--space-2); align-items: center; }
+.vstate .dot { width: 7px; height: 7px; border-radius: 50%; background: #6fd08a; }
+.vcomp { position: absolute; right: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-secondary);
+  background: rgba(10,11,13,.7); padding: 3px 8px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); }
+.vtime { position: absolute; left: var(--space-3); bottom: var(--space-3);
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary);
+  background: rgba(10,11,13,.75); padding: 4px 10px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); }
+.vtime .sub { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.vmargins { position:absolute; inset: 3.7%; border: 1px dashed rgba(255,255,255,.14); pointer-events:none; }
+.vempty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-size:14px; color:var(--ink-disabled); }
+
+/* ---------- inspector / parameter rows (shared contract) ---------- */
+.prop { display: grid; grid-template-columns: 104px 18px minmax(0,1fr); align-items: center; gap: 4px; padding: 4px var(--space-3); min-height: 26px; }
+.prop .pl { font-size: var(--text-sm); color: var(--ink-secondary); }
+.prop .pk { width: 14px; height: 14px; border-radius: 3px; display:inline-flex; align-items:center; justify-content:center; font-size: 9px; color: var(--ink-tertiary); }
+.prop .pk.on { color: var(--accent-line); }
+.pval {
+  display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+  background: var(--bg-sunken); border-radius: var(--radius-xs); height: 22px; padding: 0 8px;
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary);
+}
+.pval .u { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.pval.sel { outline: 1px solid var(--accent-line); }
+.pval.editable { cursor: text; }
+.pval.editable:hover { outline: 1px dashed var(--accent-line); }
+.pval input { width: 100%; border: none; outline: none; background: transparent;
+  color: var(--ink-primary); font-family: var(--font-mono); font-size: var(--text-sm); text-align: right; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.sec-title { padding: 10px var(--space-3) 4px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.chip { font-size: var(--text-2xs); padding: 1px 7px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-strong); color: var(--ink-tertiary); font-family: var(--font-mono); }
+.chip.kind-comp { color: var(--accent-line); border-color: var(--accent-line); }
+.obtn {
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-xs);
+  background: transparent; color: var(--ink-tertiary); font-size: 12px; cursor: pointer;
+}
+.obtn:hover { color: var(--ink-primary); border-color: var(--ink-secondary); }
+.obtn.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
+.ovrbox { border: 1px solid rgba(220,120,120,.45); border-radius: var(--radius-sm); padding: 6px 8px; margin: 4px var(--space-3); font-size: var(--text-2xs); color: #e8a0a0; font-family: var(--font-mono); }
+.ovrbox .okv { color: #e8c07a; }
+
+/* ---------- sequence timeline (edit surface, real editing chrome) ---------- */
+.tl { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-panel); border-top: 1px solid var(--line-hairline); }
+.tl-ruler { flex: none; display: flex; border-bottom: 1px solid var(--line-hairline); cursor: pointer; }
+.tl-corner { width: 148px; flex: none; border-right: 1px solid var(--line-hairline); }
+.tl-ruler .ticks { flex: 1; position: relative; height: 34px; }
+.tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); padding: 3px 6px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); pointer-events: none; }
+.tick.major { border-left-color: var(--line-strong); color: var(--ink-secondary); }
+.tick.beat { border-left-color: rgba(134,170,255,.28); }
+.tl-body { flex: 1; display: flex; min-height: 0; }
+.tl-heads { width: 148px; flex: none; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; overflow: hidden; }
+.tl-head { display: flex; align-items: center; gap: 7px; flex: 1; min-height: 0; padding: 0 10px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-sm); color: var(--ink-secondary); }
+.tl-head .ic { width: 15px; height: 15px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 8px; color: var(--ink-tertiary); }
+.tl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tl-head .hctl { margin-left: auto; display: flex; gap: 3px; }
+.tl-head .hctl button { width: 16px; height: 16px; font-size: 9px; line-height: 1;
+  background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 3px; color: var(--ink-tertiary); cursor: pointer; }
+.tl-rows { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; overflow: hidden; }
+.tl-lane { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid var(--line-hairline); }
+.clip {
+  position: absolute; top: 5px; bottom: 5px; border-radius: var(--radius-sm);
+  background: var(--bg-raised); border: 1px solid var(--line-strong);
+  display: flex; align-items: center; padding: 0 7px; gap: 6px;
+  font-size: 11px; color: var(--ink-secondary); overflow: hidden; white-space: nowrap; cursor: pointer;
+}
+.clip:hover { border-color: var(--ink-secondary); }
+.clip .nm { overflow:hidden; text-overflow:ellipsis; flex: none; max-width: 40%; }
+.clip.sel { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink-primary); }
+.clip.nest { border-style: dashed; }
+.clip.nest::after { content:"▸ comp"; font-family:var(--font-mono); font-size:10px; color:var(--accent-line); margin-left:auto; flex:none; }
+.clip.audio { background: #14201a; border-color: rgba(120,200,150,.3); }
+.clip.ret { background: #101820; border-color: rgba(140,200,220,.3); }
+.clip .fxchip { font-family:var(--font-mono); font-size:10px; color:#d08ad0; border:1px solid rgba(200,140,200,.35); padding:0 4px; border-radius:3px; flex:none; }
+.clip .send { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.clip .srcspan { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.clip .ovrbadge { font-family:var(--font-mono); font-size:10px; color:#e8a0a0; border:1px solid rgba(220,120,120,.5); border-radius:3px; padding:0 4px; flex:none; }
+.clip .trimtag { font-family:var(--font-mono); font-size:10px; color:var(--accent-line); border:1px solid var(--accent-line); border-radius:3px; padding:0 4px; flex:none; }
+.clip .trimtag:empty { display:none; }
+.clip .thumb { flex:1; height: 26px; border-radius: 3px; margin: 0 2px; opacity:.85; min-width: 30px;
+  background-size: cover; background-position: center; }
+.thumb.drone { background:
+  radial-gradient(90% 70% at 50% 110%, rgba(90,140,255,.4), transparent 65%),
+  linear-gradient(180deg,#0a0f1e,#05070d); }
+.thumb.stage { background:
+  radial-gradient(80% 60% at 50% 20%, rgba(255,214,140,.35), transparent 60%),
+  linear-gradient(180deg,#141821,#0b0e15); }
+.thumb.bts { background: linear-gradient(180deg,#10160f,#1a2417 55%,#0d120c); }
+.thumb.macro { background:
+  radial-gradient(60% 45% at 62% 40%, rgba(232,255,71,.3), transparent 60%),
+  linear-gradient(160deg,#141210,#0c0b09); }
+.clip.audio .wave { flex:1; height:16px; opacity:.75; }
+.clip .wave svg { width:100%; height:100%; display:block; }
+.laneempty { position:absolute; inset:0; display:flex; align-items:center; padding-left:12px;
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-disabled); }
+.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
+.playhead::before { content:""; position:absolute; top:0; left:-5px; border:5px solid transparent; border-top-color: var(--accent); }
+.tl-foot { flex: none; display:flex; align-items:center; gap:var(--space-3); padding: 5px var(--space-3);
+  border-top:1px solid var(--line-hairline); font-size:10px; color:var(--ink-tertiary); }
+.tl-foot .k { color: var(--ink-secondary); font-family:var(--font-mono); }
+
+/* ---------- layer stack ---------- */
+.layerstack { flex: none; max-height: 190px; overflow-y: auto; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.comp-tools { border-top: 1px solid var(--line-hairline); }
+.lrow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); cursor: pointer; user-select: none; }
+.lrow:hover { background: var(--bg-hover); }
+.lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
+.lrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.lrow .tag2 { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); }
+.lrow .tag2.mat { color: #d08ad0; }
+.lrow .tag2.par { color: #e8c07a; }
+.lrow .tag2.var { color: var(--accent-line); }
+.lrow .key { font-size: 10px; color: var(--accent-line); flex: none; }
+
+/* ---------- value/speed graph ---------- */
+.curvebox { flex: none; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.curvebox .cb-head { display:flex; align-items:center; gap:6px; padding:5px 12px;
+  font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase; }
+.curvebox .cb-head .seg { margin-left:auto; display:flex; border:1px solid var(--line-strong); border-radius:var(--radius-xs); overflow:hidden; }
+.curvebox .cb-head .seg span { padding:2px 8px; font-size:10px; color:var(--ink-secondary); cursor:pointer; font-family:var(--font-mono); }
+.curvebox .cb-head .seg span.on { background:var(--accent-soft); color:var(--accent-line); }
+.curvebox svg { display:block; width:100%; height:150px; }
+.ckt { stroke: var(--line-hairline); stroke-width: 1; }
+.ckgrid { stroke: var(--line-hairline); stroke-width: .5; opacity: .5; }
+.ckpath { fill: none; stroke: var(--accent-line); stroke-width: 1.6; }
+.ckdot { fill: var(--bg-panel); stroke: var(--accent-line); stroke-width: 1.6; cursor: grab; }
+.ckdot.sel { fill: var(--accent-line); }
+.cklbl { font-family: var(--font-mono); font-size: 9px; fill: var(--ink-disabled); }
+
+/* keyframe strip */
+.ktl { flex: none; height: 58px; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
+.ktl .kticks { position:absolute; left:0; right:0; top:0; bottom:20px; }
+.ktl .ktick { position:absolute; top:0; bottom:0; border-left:1px solid var(--line-hairline); font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); padding:1px 4px; }
+.ktl .kdiamond { position:absolute; top:14px; width:9px; height:9px; background:var(--accent-line);
+  transform:rotate(45deg); border-radius:1px; z-index:2; }
+.ktl .kdiamond .kl { position:absolute; top:-15px; left:50%; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap; }
+.ktl .kplay { position:absolute; top:0; bottom:20px; width:1px; background:var(--accent); z-index:3; }
+.ktl .kplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
+
+/* ---------- scene grids ---------- */
+/* edit: program + comp column + inspector, full-width timeline bottom */
+.main-edit {
+  display: grid; min-height: 0;
+  grid-template-columns: minmax(0,1.18fr) minmax(0,1fr) 404px;
+  grid-template-rows: minmax(0,1fr) 440px;
+  grid-template-areas:
+    "program compcol insp"
+    "timeline timeline insp";
+}
+.area-program { grid-area: program; border-right: 1px solid var(--line-hairline); }
+.area-compcol { grid-area: compcol; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; }
+.area-insp { grid-area: insp; border-left: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); }
+.area-timeline { grid-area: timeline; display: flex; flex-direction: column; min-height: 0; }
+
+/* mix: routing | automation | device+mixer */
+.main-mix {
+  display: grid; min-height: 0;
+  grid-template-columns: minmax(0,30fr) minmax(0,42fr) minmax(0,28fr);
+  grid-template-rows: minmax(0,1fr);
+  grid-template-areas: "route auto dev";
+}
+.area-route { grid-area: route; border-right: 1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; }
+.area-auto { grid-area: auto; border-right: 1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; }
+.area-dev { grid-area: dev; display:flex; flex-direction:column; min-height:0; background:var(--bg-panel); }
+
+/* vars: variable editor | output comparison */
+.main-vars {
+  display: grid; min-height: 0;
+  grid-template-columns: 420px minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  grid-template-areas: "vars outs";
+}
+.area-vars { grid-area: vars; border-right: 1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; background:var(--bg-panel); }
+.area-outs { grid-area: outs; display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:1px; background:var(--line-hairline); min-height:0; }
+.outcell { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--bg-app); }
+.outcell .viewer-wrap { flex:1; padding: var(--space-2); }
+.outcell .viewer { border-radius: var(--radius-sm); }
+.outmeta { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px;
+  border-top:1px solid var(--line-hairline); background:var(--bg-panel);
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); }
+.outmeta .on { color: var(--ink-primary); font-weight:600; }
+
+/* ---------- routing graph ---------- */
+.rgraph { flex:1; overflow:auto; padding: var(--space-3); display:flex; flex-direction:column; gap:10px; }
+.rnode { border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--bg-raised);
+  padding:8px 12px; cursor:pointer; }
+.rnode:hover { border-color: var(--ink-secondary); }
+.rnode.sel { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
+.rnode .rn { font-size: var(--text-sm); font-weight:600; color:var(--ink-primary); display:flex; align-items:center; gap:8px; }
+.rnode .rn .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+.rnode .rs { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); margin-top:3px; }
+.rnode.fx .dot { background:#d08ad0; } .rnode.ret .dot { background:#8cc8dc; }
+.rnode.src .dot { background:#9fd8b4; } .rnode.out .dot { background:var(--accent-line); }
+.rnode.bus { border-style:dashed; }
+.rarrow { padding-left:16px; font-family:var(--font-mono); font-size:10px; color:var(--ink-disabled); }
+.rarrow .send { color: var(--ink-tertiary); }
+.rarrow b { color: var(--accent-line); font-weight:400; }
+
+/* ---------- automation editor ---------- */
+.filmstrip { flex:none; display:flex; gap:2px; padding:8px var(--space-3) 4px; border-bottom:1px solid var(--line-hairline); overflow:hidden; }
+.filmstrip .ft { flex:1; min-width:0; aspect-ratio:16/9; border-radius:2px; position:relative; overflow:hidden; display:flex; }
+.filmstrip .ft .thumb { height:100%; border-radius:2px; }
+.filmstrip .ft::after { content:""; position:absolute; inset:0; background:rgba(5,6,10,.15); }
+.autoruler { flex:none; display:flex; border-bottom:1px solid var(--line-hairline); cursor:pointer; height:30px; }
+.autoruler .ticks { flex:1; position:relative; height:100%; }
+.autoruler .spacer { width:170px; flex:none; border-right:1px solid var(--line-hairline); }
+.autolanes { flex:1; position:relative; overflow:hidden; }
+.aulane { position:absolute; left:0; right:0; border-bottom:1px solid var(--line-hairline); }
+.aulane .alabel { position:absolute; left:0; top:0; bottom:0; width:170px; padding:6px 10px;
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary);
+  border-right:1px solid var(--line-hairline); background:var(--bg-panel); z-index:4;
+  display:flex; flex-direction:column; justify-content:center; gap:2px; }
+.aulane .alabel .alv { color:var(--ink-tertiary); font-size:9px; }
+.aulane svg.plot { position:absolute; left:170px; right:0; top:0; bottom:0; width:calc(100% - 170px); height:100%; cursor:crosshair; }
+.auzero { stroke: var(--line-strong); stroke-width:1; stroke-dasharray:3 3; }
+.aupath { fill:none; stroke:var(--accent-line); stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.audot { fill:var(--bg-panel); stroke:var(--accent-line); stroke-width:1.5; cursor:grab; }
+.audot.sel { fill:var(--accent-line); }
+.audot:hover { fill:var(--accent-line); }
+.augrid { stroke: var(--line-hairline); stroke-width:.5; opacity:.55; }
+.auplay { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); z-index:6; pointer-events:none; }
+.auplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
+.autofocus { position:absolute; left:170px; right:0; top:0; bottom:0; }
+
+/* ---------- mixer ---------- */
+.mixer { flex:none; border-top:1px solid var(--line-hairline); background:var(--bg-panel); }
+.mixer .mhead { display:flex; align-items:center; gap:6px; padding:6px 12px;
+  font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase;
+  border-bottom:1px solid var(--line-hairline); }
+.chanrow2 { display:flex; gap:0; padding: 8px 10px 10px; align-items:stretch; overflow-x:auto; }
+.chan { flex:1; min-width:64px; display:flex; flex-direction:column; align-items:center; gap:5px; }
+.chan .cn { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); display:flex; align-items:center; gap:4px; }
+.chan .cn .m { width:14px; height:14px; border-radius:2px; border:1px solid var(--line-strong);
+  font-size:8px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink-tertiary); cursor:pointer; }
+.chan .cn .m.on { color:#6fd08a; border-color:#6fd08a; }
+.chan .fader { width:12px; flex:1; max-height:120px; min-height:52px;
+  background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:3px; position:relative; cursor:pointer; }
+.chan .fader i { position:absolute; left:1px; right:1px; bottom:1px; height:62%;
+  background:var(--accent-line); border-radius:2px 2px 0 0; }
+.chan .fader .cap { position:absolute; left:-3px; right:-3px; height:8px;
+  background:var(--ink-primary); border-radius:2px; }
+.chan .cv { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); }
+.chan .meter { width:12px; height:34px; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:2px; position:relative; overflow:hidden; }
+.chan .meter i { position:absolute; left:0; right:0; bottom:0; height:70%; background:linear-gradient(180deg,#6fd08a,#e8c07a 70%,#e07070); }
+
+/* ---------- device editor ---------- */
+.eqwrap { padding: var(--space-3); }
+.eqwrap svg { width:100%; height:170px; display:block; }
+.eqbox { border:1px solid var(--line-hairline); border-radius:var(--radius-sm); background:var(--bg-app); }
+
+/* ---------- variables editor ---------- */
+.modebar2 { display:flex; gap:4px; padding:8px 12px; }
+.modebar2 .m { flex:1; text-align:center; font-size:var(--text-xs); padding:5px 0; border-radius:var(--radius-sm); border:1px solid var(--line-strong); color:var(--ink-secondary); cursor:pointer; }
+.modebar2 .m.on { background: var(--accent-soft); color: var(--accent-line); border-color: var(--accent-line); }
+.vrow { display:flex; align-items:center; gap:8px; padding:6px 12px; border-bottom:1px solid var(--line-hairline); }
+.vrow .vn { width:130px; flex:none; font-family:var(--font-mono); font-size:var(--text-xs); color:var(--ink-primary); }
+.vrow .vv { flex:1; min-width:0; display:flex; align-items:center; gap:6px; }
+.vrow .vv input { flex:1; min-width:0; border:none; outline:none; background:transparent; color:var(--ink-primary);
+  font-family:var(--font-mono); font-size:var(--text-sm); }
+.vrow .vv .sw { width:12px; height:12px; border-radius:2px; flex:none; border:1px solid var(--line-strong); }
+.vrow .vbind { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.bindrow { display:flex; align-items:center; gap:6px; padding:4px 12px; font-size:10px; color:var(--ink-tertiary); font-family:var(--font-mono); }
+.bindrow .arrow { color:var(--ink-disabled); }
+.bindrow .dst { color:var(--ink-secondary); }
+
+/* ---------- status ---------- */
+.status {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: 0 var(--space-4); border-top: 1px solid var(--line-hairline);
+  background: var(--bg-panel); font-size: 10px; color: var(--ink-tertiary);
+  white-space: nowrap; overflow: hidden;
+}
+.status .k { color: var(--ink-secondary); font-family: var(--font-mono); }
+.status .hint { margin-left: auto; color: var(--ink-disabled); }
+
+/* ---------- FHD recomposition (<=2200px): same composition, narrower
+   columns; comp editing chrome lives in the inspector so monitor columns
+   stay usable at 1080p ---------- */
+@media (max-width: 2200px) {
+  /* FHD: same side-by-side composition, narrower columns; comp chrome
+     lives in the inspector so the comp column stays monitor-only */
+  .main-edit {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 340px;
+    grid-template-rows: minmax(0,1fr) 300px;
+    grid-template-areas:
+      "program compcol insp"
+      "timeline timeline insp";
+  }
+  .main-mix {
+    grid-template-columns: minmax(0,34fr) minmax(0,66fr);
+    grid-template-rows: minmax(0,1.15fr) minmax(0,.85fr);
+    grid-template-areas:
+      "route auto"
+      "dev auto";
+  }
+  .area-route { border-right: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); }
+  .area-auto { grid-row: 1 / -1; border-right: none; }
+  .area-dev { border-top: none; }
+  .main-vars { grid-template-columns: 340px minmax(0,1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app" style="--up-accent:#E8FF47">
+  <header class="topbar">
+    <span class="projname">NOVA Launch Film <span class="dim">/ unified production surfaces</span></span>
+    <nav class="scene-tabs">
+      <a href="?scene=edit" class="js-scene" data-scene="edit">edit · 素材→nest→出力</a>
+      <a href="?scene=mix" class="js-scene" data-scene="mix">mix · 処理/automation</a>
+      <a href="?scene=vars" class="js-scene" data-scene="vars">vars · 変数/成果物</a>
+    </nav>
+    <span class="spacer"></span>
+    <div class="mode-switch" id="modeswitch"><span data-act="varmode" data-m="jp">JP</span><span data-act="varmode" data-m="en">EN</span></div>
+    <div class="transport">
+      <button class="tbtn">⏮</button><button class="tbtn">⏪</button>
+      <button class="tbtn play" id="playbtn" data-act="play">▶</button>
+      <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
+    </div>
+    <div class="tc num" id="toptc"></div>
+  </header>
+  <main id="scene" class="main-edit"></main>
+  <footer class="status" id="status"></footer>
+</div>
+<script>
+/* ================================================================
+   #458: one store, three task compositions. Every surface is a
+   projection of S — same fixture as unified-ops (NOVA Launch Film),
+   extended with real editing data: clip source spans, waveforms,
+   automation keys, device params, variable bindings, curves.
+   ================================================================ */
+const Q = new URLSearchParams(location.search);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- fixture ---------- */
+const D = {
+  fps: 24,
+  project: 'NOVA Launch Film',
+  vars: {
+    collection: 'Brand',
+    modes: {
+      jp: { product_name:'NOVA ONE', tagline:'音が、形になる。', accent:'#E8FF47', cta_label:'詳しく見る' },
+      en: { product_name:'NOVA ONE Pro', tagline:'Sound, made visible.', accent:'#FF5A1F', cta_label:'Learn more' },
+    },
+    overrides: [ { inst:'lt-2', comp:'LowerThird_Brand', variable:'accent', value:'#FF5A1F' } ],
+    usedBy: {
+      Hero_Title_12s: 'text1 · text2 · accent_bar · wipe',
+      LowerThird_Brand: 'lower_text · accent_edge',
+      EndCard_4s: 'end_text · tagline · cta_label',
+    },
+  },
+  seqs: {
+    'Master_90s': { dur:90, in:0, out:90, w:3840, h:2160,
+      lanes: [
+        { id:'V1', name:'Camera', clips:[
+          {id:'c-drone', name:'drone_intro', span:[0,22], art:'drone', src:[0,22]},
+          {id:'c-stage', name:'stage_reveal', span:[50,72], art:'stage', src:[4,26]},
+          {id:'c-macro', name:'macro_product', span:[82,90], art:'macro', src:[10,18]},
+        ]},
+        { id:'V2', name:'Graphics', clips:[
+          {id:'n-hero', name:'Hero_Title_12s', span:[34,46], nest:'Hero_Title_12s', inst:'hero-1'},
+          {id:'n-lt1', name:'LowerThird_Brand', span:[50,54], nest:'LowerThird_Brand', inst:'lt-1'},
+          {id:'n-lt2', name:'LowerThird_Brand', span:[76,80], nest:'LowerThird_Brand', inst:'lt-2'},
+          {id:'n-ec', name:'EndCard_4s', span:[86,90], nest:'EndCard_4s', inst:'ec-1'},
+        ]},
+        { id:'V3', name:'Titles 2', clips:[] },
+        { id:'A1', name:'Music', audio:true, clips:[
+          {id:'a-mus', name:'music_full', span:[0,90], audio:true, fx:['EQ','Comp'], send:'A4', wave:7},
+        ]},
+        { id:'A2', name:'VO', audio:true, clips:[
+          {id:'a-vo', name:'vo_take3', span:[36,44], audio:true, wave:3, src:[48,56]},
+        ]},
+        { id:'A4', name:'Reverb Return', audio:true, ret:true, clips:[] },
+      ]},
+    'Cutdown_15s_916': { dur:15, in:34, out:49, w:1080, h:1920, derived:'Master_90s',
+      lanes: [
+        { id:'V1', name:'Camera', clips:[
+          {id:'n-hero-c', name:'Hero_Title_12s', span:[0,12], nest:'Hero_Title_12s', inst:'hero-cut'},
+          {id:'c-bts', name:'bts_handheld', span:[12,15], art:'bts', src:[8,11]},
+        ]},
+        { id:'V2', name:'Graphics', clips:[
+          {id:'n-lt-c', name:'LowerThird_Brand', span:[10,14], nest:'LowerThird_Brand', inst:'lt-cut'},
+        ]},
+        { id:'A1', name:'Music', audio:true, clips:[
+          {id:'a-mus-c', name:'music_full', span:[0,15], audio:true, src:[34,49], wave:7},
+        ]},
+      ]},
+    'Cutdown_15s_161': { dur:15, in:34, out:49, w:1920, h:1080, derived:'Master_90s',
+      lanes: [
+        { id:'V1', name:'Camera', clips:[
+          {id:'n-hero-c', name:'Hero_Title_12s', span:[0,12], nest:'Hero_Title_12s', inst:'hero-cut'},
+          {id:'c-stage', name:'stage_reveal', span:[12,15], art:'stage', src:[14,17]},
+        ]},
+        { id:'V2', name:'Graphics', clips:[
+          {id:'n-lt-c', name:'LowerThird_Brand', span:[10,14], nest:'LowerThird_Brand', inst:'lt-cut'},
+        ]},
+        { id:'A1', name:'Music', audio:true, clips:[
+          {id:'a-mus-c', name:'music_full', span:[0,15], audio:true, src:[34,49], wave:7},
+        ]},
+      ]},
+  },
+  comps: {
+    'Hero_Title_12s': { dur:12, w:3840, h:2160, art:'hero',
+      keys: [ {t:2.0,label:'TitleRig X'},{t:8.0,label:'TitleRig X'},{t:10.0,label:'Opacity'} ],
+      curves: {
+        'rig': { param:'TitleRig · Position X', unit:'px', vmin:940, vmax:1060,
+          keys:[{t:0,v:960},{t:2,v:1004},{t:8,v:1004},{t:12,v:972}] },
+        'wipe': { param:'wipe_bar · Position X', unit:'px', vmin:-400, vmax:400,
+          keys:[{t:0,v:-320},{t:4,v:0},{t:8,v:0},{t:12,v:320}] },
+      },
+      nodes: [
+        {id:'bg', name:'bg_plate', type:'plate'},
+        {id:'shape_luma', name:'shape_luma · matte src', type:'shape', role:'matte src', pos:{l:38,t:56,w:24,h:4}},
+        {id:'wipe', name:'wipe_bar', type:'shape', curve:'wipe', pos:{l:30,t:62,w:40,h:3}},
+        {id:'text2', name:'tagline · text2', type:'text', var:'tagline', parent:'TitleRig', pos:{l:30,t:44,w:40,h:10}},
+        {id:'text1', name:'product_name · text1', type:'text', var:'product_name', parent:'TitleRig', pos:{l:22,t:30,w:56,h:18}},
+        {id:'accent_bar', name:'accent_bar', type:'shape', var:'accent', pos:{l:38,t:56,w:24,h:4}},
+        {id:'rig', name:'TitleRig', type:'null', curve:'rig', pos:{l:37.8,t:44,w:13.3,h:14}},
+      ]},
+    'LowerThird_Brand': { dur:4, w:3840, h:2160, art:'lowerthird',
+      keys: [ {t:0.5,label:'Position'},{t:3.0,label:'Opacity'} ],
+      curves: {},
+      nodes: [
+        {id:'lt-ext', name:'lower_text', type:'text', var:'tagline', pos:{l:8,t:62,w:52,h:12}},
+        {id:'lt-acc', name:'accent_edge', type:'shape', var:'accent', pos:{l:8,t:56,w:6,h:22}},
+        {id:'lt-logo', name:'brand_mark', type:'shape', pos:{l:8,t:40,w:5,h:9}},
+      ]},
+    'EndCard_4s': { dur:4, w:3840, h:2160, art:'endcard',
+      keys: [], curves: {},
+      nodes: [
+        {id:'ec-text', name:'end_text', type:'text', var:'tagline', pos:{l:30,t:38,w:40,h:12}},
+        {id:'ec-cta', name:'cta_label', type:'text', var:'cta_label', pos:{l:42,t:56,w:16,h:7}},
+        {id:'ec-logo', name:'brand_mark', type:'shape', pos:{l:47,t:20,w:6,h:11}},
+      ]},
+    'Grade_Pass': { dur:12, w:3840, h:2160, art:'grade', adjustment:true,
+      keys: [], curves: {},
+      nodes: [ {id:'grade-null', name:'Grade_Null', type:'null'} ]},
+  },
+  sig: {
+    title: 'A1 music_full',
+    chain: [
+      { cls:'src', name:'A1 clip', sub:'music_full · gain −6dB' },
+      { cls:'fx', name:'EQ · 3-Band', sub:'HP 80Hz · +2dB @120Hz', dev:'eq' },
+      { cls:'fx', name:'Compressor', sub:'2.5:1 · −12dB', dev:'comp' },
+      { cls:'ret', name:'A4 Reverb', sub:'18% · decay 2.8s', dev:'verb' },
+      { cls:'out', name:'Master Out', sub:'limiter −1dBTP' },
+    ],
+    devices: {
+      eq: { name:'EQ · 3-Band', params:[
+        { id:'hp', label:'High-pass', val:'80 Hz', kind:'num' },
+        { id:'bq', label:'Low shelf · 120Hz', val:'+2.0 dB', kind:'num' },
+        { id:'mq', label:'Mid · 800Hz', val:'0.0 dB', kind:'num' },
+        { id:'hq', label:'High · 8kHz', val:'−1.0 dB', kind:'num' },
+      ]},
+      comp: { name:'Compressor', params:[
+        { id:'thr', label:'Threshold', val:'−12 dB', kind:'num' },
+        { id:'rat', label:'Ratio', val:'2.5 : 1', kind:'num' },
+        { id:'atk', label:'Attack', val:'10 ms', kind:'num' },
+        { id:'rel', label:'Release', val:'120 ms', kind:'num' },
+      ]},
+      verb: { name:'A4 Reverb', params:[
+        { id:'mix', label:'Mix', val:'18 %', kind:'num' },
+        { id:'dec', label:'Decay', val:'2.8 s', kind:'num' },
+        { id:'pre', label:'Pre-delay', val:'24 ms', kind:'num' },
+      ]},
+    },
+    sends: [ ['A1 clip','gain −6dB','→ EQ → Comp','send ▸','A4 Reverb · pre-fader 35%'],
+             ['A4 return','reverb 18%','→ master','','Out · automation below'] ],
+    automation: [
+      { id:'a1vol', label:'A1 · clip volume', unit:'dB', min:-60, max:6, zero:0,
+        keys:[{t:0,v:-6},{t:22,v:-6},{t:23,v:-9},{t:50,v:-9},{t:51,v:-6},{t:72,v:-6},{t:73,v:-8},{t:90,v:-8}] },
+      { id:'a4ret', label:'A4 · return volume', unit:'dB', min:-60, max:6, zero:0,
+        keys:[{t:0,v:0},{t:34,v:0},{t:35,v:-4},{t:46,v:-4},{t:47,v:0},{t:90,v:0}] },
+      { id:'a1pan', label:'A1 · pan', unit:'', min:-100, max:100, zero:0,
+        keys:[{t:0,v:-10},{t:45,v:-10},{t:46,v:10},{t:90,v:10}] },
+    ],
+    channels: [
+      { id:'a1', name:'A1', db:-6.0, pan:-10, wave:7, fx:'EQ·Comp' },
+      { id:'a2', name:'A2', db:-12.0, pan:0, wave:3 },
+      { id:'v1', name:'V1', db:0.0, pan:0, vid:true },
+      { id:'v2', name:'V2', db:-3.0, pan:0, vid:true },
+      { id:'a4', name:'A4', db:0.0, ret:true },
+      { id:'mst', name:'MST', db:0.0, master:true },
+    ],
+  },
+};
+
+/* ---------- instance index ---------- */
+const INSTANCES = [];
+for (const [seqName, seq] of Object.entries(D.seqs))
+  for (const lane of seq.lanes)
+    for (const clip of lane.clips)
+      if (clip.nest) INSTANCES.push({ seq:seqName, lane:lane.id, clip, inst:clip.inst, comp:clip.nest });
+const instById = (id) => INSTANCES.find((i) => i.inst === id);
+const overrideFor = (instId) => D.vars.overrides.find((o) => o.inst === instId);
+const allClips = () => { const out=[]; for (const [sn,s] of Object.entries(D.seqs)) for (const l of s.lanes) for (const c of l.clips) out.push({seq:sn,lane:l,clip:c}); return out; };
+const clipById = (id) => allClips().find((x) => x.clip.id === id);
+
+/* ---------- state ---------- */
+const S = {
+  scene: Q.get('scene') || 'edit',
+  t: 38.5,                       // shared master seconds
+  varMode: 'jp',
+  varEdits: {},
+  sel: { kind:'layer', comp:'Hero_Title_12s', id:'rig' },
+  trims: { 'hero-1': 0 },
+  beat: false,
+  curveMode: 'value',            // value | speed graph
+  selKey: null,                  // {curve owner, index} for graph/automation key sel
+  selDev: 'eq',
+  devEdits: {},                  // device param overrides: {devId:{paramId:value}}
+  playing: false,
+};
+if (Q.get('mode') === 'en') S.varMode = 'en';
+if (Q.get('t')) S.t = Number(Q.get('t')) || S.t;
+if (Q.get('sel') === 'clip') S.sel = { kind:'clip', id:'n-hero' };
+if (Q.get('trim')) S.trims['hero-1'] = Number(Q.get('trim')) || 0;
+
+/* ---------- derived helpers ---------- */
+const pad = (n) => String(n).padStart(2, '0');
+const tcOf = (sec) => {
+  const f = Math.round(sec * D.fps);
+  const ff = f % D.fps, s = Math.floor(f / D.fps);
+  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(ff)}`;
+};
+const tcShort = (sec) => { const s = Math.round(sec); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+const seqLocal = (sn) => S.t - D.seqs[sn].in;
+const seqInRange = (sn) => { const l = seqLocal(sn); return l >= 0 && l < D.seqs[sn].dur; };
+const valOf = (key) => (S.varEdits[S.varMode] && S.varEdits[S.varMode][key]) ?? D.vars.modes[S.varMode][key];
+const accentFor = (instId) => { const o = instId && overrideFor(instId); return o ? o.value : valOf('accent'); };
+function compLocalInfo(compName) {
+  const cands = INSTANCES.filter((i) => i.comp === compName);
+  if (!cands.length) return null;
+  const order = ['Master_90s', 'Cutdown_15s_916', 'Cutdown_15s_161'];
+  for (const sn of order) {
+    const inst = cands.find((i) => i.seq === sn);
+    if (!inst) continue;
+    const local = seqLocal(sn);
+    if (local >= inst.clip.span[0] && local < inst.clip.span[1]) {
+      const off = inst.inst === 'hero-1' ? (S.trims['hero-1'] || 0) / D.fps : 0;
+      return { seq:sn, inst:inst.inst, local: local - inst.clip.span[0] + off, viaInst:true };
+    }
+  }
+  return { seq:null, inst:null, local: S.t % D.comps[compName].dur, viaInst:false };
+}
+const selName = () => {
+  const s = S.sel;
+  if (!s) return 'none';
+  if (s.kind === 'layer') return `${s.id} (${s.comp})`;
+  if (s.kind === 'clip') { const c = clipById(s.id); return c ? `${c.clip.name} · ${c.lane.name}` : s.id; }
+  if (s.kind === 'dev') return D.sig.devices[s.id] ? D.sig.devices[s.id].name : s.id;
+  return s.kind;
+};
+/* curve eval: linear interp between keys */
+function curveAt(keys, t) {
+  const ks = keys.slice().sort((a,b)=>a.t-b.t);
+  if (t <= ks[0].t) return ks[0].v;
+  for (let i=1;i<ks.length;i++) if (t <= ks[i].t) {
+    const a=ks[i-1], b=ks[i];
+    return a.v + (b.v-a.v)*(t-a.t)/(b.t-a.t);
+  }
+  return ks[ks.length-1].v;
+}
+/* deterministic waveform */
+function waveSvg(seed, w=300, h=16) {
+  let pts='', x=0; let v = seed*37%13;
+  const step = w/48;
+  for (let i=0;i<=48;i++){ v=(v*1103515245+12345)%2147483648; const y=h/2+Math.sin(i/3+seed)*h*.28+(v%7-3)*h*.06; pts+=`${(x).toFixed(1)},${y.toFixed(1)} `; x+=step; }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="rgba(140,220,170,.75)" stroke-width="1"/></svg>`;
+}
+
+/* ---------- art generators ---------- */
+function compBoxes(compName, instId, selId) {
+  return D.comps[compName].nodes.filter((n)=>n.pos).map((n)=>{
+    const p=n.pos, isSel = selId===n.id;
+    const cls = isSel?'vbox sel':'vbox dim';
+    const tag = n.id==='rig'?'TitleRig (parent)':n.name;
+    return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
+  }).join('');
+}
+function heroArt(compName, instId, selId, localT) {
+  const accent = accentFor(instId);
+  const comp = D.comps[compName];
+  const rigCurve = comp.curves.rig, wipeCurve = comp.curves.wipe;
+  const rigX = rigCurve ? curveAt(rigCurve.keys, localT) : 1004;
+  const wipeX = wipeCurve ? curveAt(wipeCurve.keys, localT) : 0;
+  // rig X is a comp-px param on a ~2000px design space → % offset from centre
+  const rigDX = (rigX / 20 - 50).toFixed(2);
+  const wipeLeft = (50 + wipeX / 3840 * 100).toFixed(2);
+  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+    <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
+    ${compBoxes(compName, instId, selId)}
+    <div style="position:absolute;inset:0;transform:translateX(${rigDX}%)">
+      <div class="vtitle">${esc(valOf('product_name'))}</div>
+      <div class="vtag">${esc(valOf('tagline'))}</div>
+    </div>
+    <div class="vbar" style="background:${accent}"></div>
+    <div class="vwipe" style="left:${wipeLeft}%;background:${accent}"></div>`;
+}
+function lowerthirdArt(compName, instId, selId) {
+  const accent = accentFor(instId);
+  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+    <div class="vltband"><div class="ltacc" style="background:${accent}"></div>
+    <div class="ltline1">${esc(valOf('product_name'))}</div>
+    <div class="ltline2">${esc(valOf('tagline'))}</div></div>`;
+}
+function endcardArt(instId) {
+  const accent = accentFor(instId);
+  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+    <div class="vend"><div class="elogo" style="background:${accent}"></div>
+    <div class="et">${esc(valOf('product_name'))}</div>
+    <div class="es">${esc(valOf('tagline'))}</div>
+    <div class="ecta" style="border-color:${accent};color:${accent}">${esc(valOf('cta_label'))}</div></div>`;
+}
+function gradeArt() { return `<div class="art-grade"></div><div class="glbl">Grade_Pass · adjustment null</div>`; }
+function clipArt(kind) { return `<div class="plate"></div><div class="scan"></div><div class="art-${kind}"></div>`; }
+const COMP_ART = { hero:heroArt, lowerthird:lowerthirdArt, endcard:endcardArt, grade:gradeArt };
+function compArt(compName, localT) {
+  const comp = D.comps[compName];
+  const info = compLocalInfo(compName);
+  const instId = info && info.viaInst ? info.inst : null;
+  const selId = (S.sel && S.sel.kind==='layer' && S.sel.comp===compName) ? S.sel.id : null;
+  const t = localT ?? (info ? info.local : 0);
+  return COMP_ART[comp.art](compName, instId, selId, t);
+}
+function seqArt(seqName) {
+  const seq = D.seqs[seqName], local = seqLocal(seqName);
+  if (local < 0 || local >= seq.dur) return `<div class="vempty">out of derived range</div>`;
+  const videoLanes = seq.lanes.filter((l)=>!l.audio).slice().reverse();
+  for (const lane of videoLanes) {
+    const clip = lane.clips.find((c)=>local>=c.span[0] && local< c.span[1]);
+    if (!clip) continue;
+    if (clip.nest) {
+      const comp = D.comps[clip.nest];
+      const off = clip.inst==='hero-1' ? (S.trims['hero-1']||0)/D.fps : 0;
+      const cl = local - clip.span[0] + off;
+      if (cl>=0 && cl<comp.dur) return compArt(clip.nest, cl);
+    }
+    return clipArt(clip.art||'drone');
+  }
+  return `<div class="plate"></div><div class="scan"></div><div class="vempty">no video at local ${tcShort(local)}</div>`;
+}
+function thumbClass(art) { return `thumb ${art||'drone'}`; }
+
+/* ---------- renderers ---------- */
+const $ = (s)=>document.querySelector(s);
+
+function topbarTC() { $('#toptc').innerHTML = `<span data-live="sct">${tcOf(S.t)}</span>`; }
+
+/* ===== scene=edit ===== */
+function editHTML() {
+  const seq = D.seqs['Master_90s'];
+  const local = seqLocal('Master_90s');
+  const pct = (seqLocal('Master_90s')/seq.dur)*100;
+  // ruler ticks ~5s + beat marks
+  let ticks='';
+  for (let s=0;s<=seq.dur;s+=5){
+    const major = s%10===0||s===seq.dur;
+    const edge = s===seq.dur ? 'transform:translateX(-100%)' : '';
+    ticks+=`<div class="tick${major?' major':''}${S.beat?' beat':''}" style="left:${(s/seq.dur)*100}%;${edge}">${tcShort(s)}</div>`;
+  }
+  if (S.beat) for (let b=0;b<=seq.dur*2;b++){ const s=b*0.5; if(s%5!==0) ticks+=`<div class="tick beat" style="left:${(s/seq.dur)*100}%"></div>`; }
+  const heads = seq.lanes.map((l)=>`<div class="tl-head"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
+    <span class="hctl"><button title="mute">M</button><button title="solo">S</button></span></div>`).join('');
+  const rows = seq.lanes.map((lane,li)=>{
+    const clips = lane.clips.map((c)=>{
+      const [a,b]=c.span;
+      const cls=['clip',c.nest?'nest':'',lane.audio?'audio':'',lane.ret?'ret':'',
+        S.sel&&S.sel.kind==='clip'&&S.sel.id===c.id?'sel':''].join(' ').trim();
+      const ovr = c.inst && overrideFor(c.inst);
+      const trim = c.inst==='hero-1' && (S.trims['hero-1']||0)>0 ? `<span class="trimtag">trim +${S.trims['hero-1']}f</span>` : '';
+      const inner = c.nest
+        ? `<span class="nm">${esc(c.name)}</span>${trim}<span class="thumb" style="background:${D.comps[c.nest].art==='hero'?'linear-gradient(135deg,#1a2030,#0a0d14)':'#222'}"></span>`
+        : lane.audio
+          ? `<span class="nm">${esc(c.name)}</span>${c.fx?c.fx.map(f=>`<span class="fxchip">${f}</span>`).join(''):''}${c.send?`<span class="send">send→${c.send}</span>`:''}<span class="wave">${waveSvg(c.wave||1)}</span>`
+          : `<span class="nm">${esc(c.name)}</span><span class="thumb ${c.art}"></span><span class="srcspan">src ${tcShort(c.src?c.src[0]:a)}–${tcShort(c.src?c.src[1]:b)}</span>`;
+      return `<div class="${cls}" data-clip="${c.id}" data-span="${a},${b}" style="left:${(a/seq.dur)*100}%;width:${((b-a)/seq.dur)*100}%">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}</div>`;
+    }).join('');
+    const empty = !lane.clips.length ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : '';
+    return `<div class="tl-lane">${clips}${empty}</div>`;
+  }).join('');
+  const compName = 'Hero_Title_12s';
+  const info = compLocalInfo(compName);
+  const cl = info?info.local:0;
+  const tall = D.seqs['Master_90s'].h > D.seqs['Master_90s'].w;
+  const comp = D.comps[compName];
+  return `<div class="main-edit">
+    <section class="surface area-program">
+      <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
+      <div class="viewer-wrap"><div class="viewer${tall?' tall':''}" style="aspect-ratio:${seq.w}/${seq.h}">
+        <div class="vframe" id="program-art">${seqArt('Master_90s')}</div>
+        <div class="vstate"><span class="dot"></span>Master_90s · program out · <span data-live="selname">${esc(selName())}</span></div>
+        <div class="vcomp">3840×2160 · 24fps · sequence</div>
+        <div class="vtime num"><span data-live="lct:Master_90s">${tcOf(local)}</span> <span class="sub">frame <span data-live="lfr:Master_90s">${Math.round(local*D.fps)}/2160</span></span></div>
+      </div></div>
+    </section>
+    <section class="surface area-compcol">
+      <div class="s-head">Nest — Hero_Title_12s <span class="where">comp projection · <span data-live="cloc:${compName}">${tcOf(cl)}</span> local</span></div>
+      <div class="viewer-wrap"><div class="viewer" style="aspect-ratio:${comp.w}/${comp.h}">
+        <div class="vframe">${compArt(compName, cl)}</div>
+        <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp · <span data-live="selname">${esc(selName())}</span></div>
+        <div class="vcomp">3840×2160 · 24fps · via hero-1 @ Master</div>
+        <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${compName}">${tcOf(cl)}</span></span></div>
+      </div></div>
+    </section>
+    <aside class="surface area-insp">${inspectorHTML()}</aside>
+    <section class="surface area-timeline">
+      <div class="tl">
+        <div class="tl-ruler" data-seek="Master_90s"><div class="tl-corner"></div><div class="ticks">${ticks}</div></div>
+        <div class="tl-body"><div class="tl-heads">${heads}</div>
+          <div class="tl-rows">
+            ${rows}
+            <div class="playhead" data-live="ph:Master_90s" style="left:${pct}%"></div>
+          </div>
+        </div>
+        <div class="tl-foot"><span>Master_90s · 90s · 24fps</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span>
+          <span>selection: <span data-live="selname">${esc(selName())}</span></span>
+          <span style="margin-left:auto">click ruler/clip · drag curve/automation keys</span></div>
+      </div>
+    </section>
+  </div>`;
+}
+
+/* curve panel: value/speed graph for selected comp node (or default rig) */
+function curvePanelHTML(compName) {
+  const comp = D.comps[compName];
+  let nodeId = null, curveKey = null;
+  if (S.sel && S.sel.kind==='layer' && S.sel.comp===compName) {
+    const n = comp.nodes.find(x=>x.id===S.sel.id);
+    if (n && n.curve) { nodeId=n.id; curveKey=n.curve; }
+  }
+  if (!curveKey) { const rig=comp.nodes.find(x=>x.curve==='rig'); if(rig){nodeId=rig.id;curveKey='rig';} }
+  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params on selection</div><div style="padding:12px;font-size:11px;color:var(--ink-disabled)">select a layer with a curve (TitleRig / wipe_bar)</div>`;
+  const cv = comp.curves[curveKey];
+  const W=560,H=150,PL=34,PR=8,PT=10,PB=20;
+  const dur=comp.dur;
+  const X=(t)=>PL+(t/dur)*(W-PL-PR);
+  const Y=(v)=>PT+(1-(v-cv.vmin)/(cv.vmax-cv.vmin))*(H-PT-PB);
+  let grid='';
+  for(let i=0;i<=4;i++){const y=PT+(i/4)*(H-PT-PB);grid+=`<line class="ckgrid" x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}"/>`;}
+  for(let t=0;t<=dur;t+=Math.ceil(dur/6)){grid+=`<line class="ckgrid" x1="${X(t)}" y1="${PT}" x2="${X(t)}" y2="${H-PB}"/><text class="cklbl" x="${X(t)+2}" y="${H-6}">${t}s</text>`;}
+  const pts=cv.keys.map(k=>`${X(k.t).toFixed(1)},${Y(k.v).toFixed(1)}`).join(' ');
+  let path='';
+  if (S.curveMode==='value') {
+    path=`<polyline class="ckpath" points="${pts}"/>`;
+  } else {
+    // speed graph: derivative per segment drawn as a stepped path
+    let d='';
+    for(let i=0;i<cv.keys.length-1;i++){
+      const a=cv.keys[i],b=cv.keys[i+1];
+      const dv=(b.v-a.v)/(b.t-a.t);
+      const x0=X(a.t),x1=X(b.t),ym=Y(dv);
+      d+=`${i?'L':'M'}${x0.toFixed(1)},${ym.toFixed(1)} L${((x0+x1)/2).toFixed(1)},${ym.toFixed(1)} `;
+    }
+    path=`<path class="ckpath" d="${d}" fill="none"/>`;
+  }
+  // dots only meaningful on the value graph
+  const dots=S.curveMode==='value'?cv.keys.map((k,i)=>`<circle class="ckdot${S.selKey&&S.selKey.curve===curveKey&&S.selKey.index===i?' sel':''}" data-curve="${curveKey}" data-ki="${i}" cx="${X(k.t)}" cy="${Y(k.v)}" r="4"/>`).join(''):'';
+  const nodeName = comp.nodes.find(n=>n.id===nodeId)?.name||curveKey;
+  return `<div class="cb-head">${esc(nodeName)} · ${esc(cv.param)}
+    <span class="seg"><span data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'on':''}">value</span><span data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'on':''}">speed</span></span></div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      ${grid}${path}${dots}
+      <text class="cklbl" x="6" y="${PT+8}">${cv.vmin}</text><text class="cklbl" x="6" y="${H-PB}">${cv.vmax}</text>
+      <text class="cklbl" x="${W-PR-30}" y="${PT+8}">${cv.unit}${S.curveMode==='speed'?'/s':''}</text>
+    </svg>`;
+}
+
+/* comp tools docked inside the inspector: layers + value graph + key strip.
+   The comp column stays monitor-only so it survives narrow viewports. */
+function compToolsHTML() {
+  const compName='Hero_Title_12s';
+  const comp=D.comps[compName];
+  const lrows = comp.nodes.slice().reverse().map((n)=>{
+    const tags=[n.type==='null'?'parent null':n.parent?`child of ${n.parent}`:'',n.role||'',n.var?`→${n.var}`:'',n.curve?'◆curve':''].filter(Boolean).map((t,i)=>
+      `<span class="tag2${i===0&&n.parent?' par':''}${n.var?' var':''}${n.role?' mat':''}">${esc(t)}</span>`).join('');
+    const sw={rig:'#e8c07a',text1:'#f2f4f8',text2:'#f2f4f8',accent_bar:'#E8FF47',shape_luma:'#d08ad0',wipe:'#FF5A1F','lt-ext':'#f2f4f8','lt-acc':'#E8FF47','lt-logo':'#3a3f4a','ec-text':'#f2f4f8','ec-cta':'#E8FF47','ec-logo':'#3a3f4a','grade-null':'#3a3f4a',bg:'#2a3140'}[n.id]||'#3a3f4a';
+    const isSel = S.sel&&S.sel.kind==='layer'&&S.sel.comp===compName&&S.sel.id===n.id;
+    return `<div class="lrow${isSel?' sel':''}" data-act="layer" data-comp="${esc(compName)}" data-node="${esc(n.id)}"><span class="sw2" style="background:${sw}"></span><span class="nm">${esc(n.name)}</span>${tags}</div>`;
+  }).join('');
+  const info=compLocalInfo(compName); const cl=info?info.local:0;
+  const kTicks=[0,3,6,9].filter(t=>t<comp.dur).concat([comp.dur]).map(t=>`<div class="ktick" style="left:${(t/comp.dur)*100}%">${tcShort(t)}</div>`).join('');
+  const kDiamonds = comp.keys.map((k)=>`<div class="kdiamond" style="left:${(k.t/comp.dur)*100}%"><span class="kl">${esc(k.label)} ${tcOf(k.t).slice(3,8)}</span></div>`).join('');
+  const kPlay = info&&info.viaInst ? `<div class="kplay" data-live="phc:${compName}" style="left:${(cl/comp.dur)*100}%"></div>` : '';
+  return `<div class="comp-tools">
+    <div class="layerstack" style="max-height:none"><div class="s-head" style="padding:5px 12px">Layers — Hero_Title_12s · bottom→top</div>${lrows}</div>
+    <div class="curvebox">${curvePanelHTML(compName)}</div>
+    <div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;left:8px;top:38px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>
+  </div>`;
+}
+
+/* ===== inspector ===== */
+function inspectorHTML() {
+  const s=S.sel;
+  let head='Inspector', chip='', body='';
+  if (s && s.kind==='layer') {
+    const comp=D.comps[s.comp]; const node=comp.nodes.find(n=>n.id===s.id);
+    if(!node) return '';
+    head=`Inspector — ${node.name}`;
+    chip=`<span class="right"><span class="chip kind-comp">${esc(s.comp)}</span></span>`;
+    const curve = node.curve ? D.comps[s.comp].curves[node.curve] : null;
+    if (node.type==='null') {
+      body=`<div class="sec-title">TRANSFORM · comp local</div>
+        <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval num">960</div><div class="pval num">540</div></div></div>
+        <div class="prop"><span class="pl">Position X</span><span class="pk on">◆</span><div class="pval num sel editable" data-act="numedit" data-what="rigx">${curve?curveAt(curve.keys,compLocalInfo(s.comp)?.local??0).toFixed(0):'1,004'}</div></div>
+        <div class="prop"><span class="pl">Position Y</span><span class="pk on">◆</span><div class="pval num">486</div></div>
+        <div class="prop"><span class="pl">Scale</span><span class="pk"></span><div class="pair"><div class="pval num">100%</div><div class="pval num">100%</div></div></div>
+        <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+        <div class="prop"><span class="pl">Opacity</span><span class="pk on">◆</span><div class="pval num">100%</div></div>
+        <div class="sec-title">PARENTING / REFS</div>
+        <div class="prop"><span class="pl">Parent</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">comp root</div></div>
+        <div class="prop"><span class="pl">Children</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">text1 · text2</div></div>
+        ${curve?`<div class="sec-title">CURVE · ${esc(curve.param)}</div>
+        <div class="prop"><span class="pl">Keys</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${curve.keys.length} @ ${curve.keys.map(k=>tcOf(k.t).slice(3,8)).join(' ')}</div></div>`:''}`;
+    } else if (node.type==='text') {
+      const accent = accentFor(null);
+      body=`<div class="sec-title">TRANSFORM · parent=${esc(node.parent||'comp root')}</div>
+        <div class="prop"><span class="pl">Position</span><span class="pk"></span><div class="pair"><div class="pval num">+24</div><div class="pval num">+18</div></div></div>
+        <div class="prop"><span class="pl">Scale</span><span class="pk"></span><div class="pair"><div class="pval num">100%</div><div class="pval num">100%</div></div></div>
+        <div class="sec-title">TEXT · ${esc(node.name)}</div>
+        <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start;overflow:hidden;text-overflow:ellipsis">${esc(node.var?valOf(node.var):'—')}</div></div>
+        <div class="prop"><span class="pl">Font Size</span><span class="pk"></span><div class="pval num">120px</div></div>
+        <div class="prop"><span class="pl">Tracking</span><span class="pk"></span><div class="pval num">+40</div></div>
+        <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(accent)};border:1px solid var(--line-strong)"></span><span class="u">${node.var?'var:'+node.var:'literal'}</span></div></div>`;
+    } else if (node.type==='shape') {
+      const accent = accentFor(null);
+      body=`<div class="sec-title">SHAPE · ${esc(node.name)}</div>
+        <div class="prop"><span class="pl">Type</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(node.role||'shape')}</div></div>
+        ${node.var?`<div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(accent)};border:1px solid var(--line-strong)"></span><span class="u">var:${esc(node.var)}</span></div></div>`:''}
+        ${node.curve?`<div class="prop"><span class="pl">Position X</span><span class="pk on">◆</span><div class="pval num sel">animated</div></div>`:''}`;
+    } else {
+      body=`<div class="prop"><span class="pl">Type</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(node.type)}</div></div>`;
+    }
+  } else if (s && s.kind==='clip') {
+    const found=clipById(s.id); const c=found.clip, lane=found.lane;
+    const [a,b]=c.span;
+    const inst=c.inst?instById(c.inst):null;
+    const ovr=c.inst&&overrideFor(c.inst);
+    head=`Inspector — ${c.name}`;
+    chip=`<span class="right"><span class="chip">${esc(found.seq)} · ${esc(lane.name)}</span></span>`;
+    body=`<div class="sec-title">CLIP · ${esc(lane.name)} lane</div>
+      <div class="prop"><span class="pl">Span</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${tcShort(a)}–${tcShort(b)} @${esc(found.seq)}</div></div>
+      ${c.src?`<div class="prop"><span class="pl">Source</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a-c.src[0])}</div></div>`:''}
+      ${c.nest?`<div class="prop"><span class="pl">Nest</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(c.nest)} · ${D.comps[c.nest].dur}s comp</div></div>
+      <div class="prop"><span class="pl">Local ↔ seq</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">comp local = seq − ${tcShort(a)}${c.inst==='hero-1'?' + trim':''}</div></div>`:''}
+      ${c.nest&&c.inst==='hero-1'?`<div class="sec-title">NEST TRIM · instance hero-1</div>
+      <div class="prop"><span class="pl">Source trim</span><span class="pk on">◆</span><div class="pval" style="justify-content:flex-start;gap:6px"><button class="obtn" data-act="trim" data-d="-4" style="width:22px;height:22px;font-size:11px">−4f</button><span class="num" style="min-width:38px;text-align:center">${S.trims['hero-1']||0}f</span><button class="obtn" data-act="trim" data-d="4" style="width:22px;height:22px;font-size:11px">+4f</button></div></div>`:''}
+      ${c.audio?`<div class="sec-title">AUDIO</div>
+      <div class="prop"><span class="pl">Gain</span><span class="pk on">◆</span><div class="pval num sel">−6.0 dB</div></div>
+      <div class="prop"><span class="pl">Pan</span><span class="pk on">◆</span><div class="pval num">−10</div></div>
+      <div class="prop"><span class="pl">FX</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${(c.fx||[]).join(' · ')||'—'}${c.send?` · send→${c.send}`:''}</div></div>`:''}
+      ${ovr?`<div class="sec-title">INSTANCE OVERRIDE</div>
+      <div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div>`:''}`;
+  } else if (s && s.kind==='dev') {
+    const dv=D.sig.devices[s.id];
+    head=`Inspector — ${dv.name}`;
+    chip=`<span class="right"><span class="chip kind-comp">A1 insert</span></span>`;
+    body=`<div class="sec-title">DEVICE · ${esc(dv.name)}</div>`+
+      dv.params.map(p=>`<div class="prop"><span class="pl">${esc(p.label)}</span><span class="pk"></span><div class="pval num editable" data-act="devedit" data-dev="${s.id}" data-param="${p.id}">${esc((S.devEdits[s.id]&&S.devEdits[s.id][p.id])??p.val)}</div></div>`).join('');
+  } else {
+    head=`Inspector — ${esc('Master_90s')}`;
+    body=`<div class="sec-title">SELECTION</div>
+      <div class="prop"><span class="pl">Shared sel</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(selName())}</div></div>
+      <div class="sec-title">PROJECT</div>
+      <div class="prop"><span class="pl">Clock</span><span class="pk"></span><div class="pval num" data-live="sct">${tcOf(S.t)}</div></div>
+      <div class="prop"><span class="pl">Var mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${S.varMode.toUpperCase()} · ${esc(D.vars.collection)}</div></div>
+      <div class="prop"><span class="pl">Nest trim</span><span class="pk"></span><div class="pval num">hero-1 +${S.trims['hero-1']||0}f</div></div>`;
+  }
+  return `<div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
+    <div class="s-head">${esc(head)} ${chip}</div>
+    <div class="scroll">${body}${compToolsHTML()}</div>
+  </div>`;
+}
+
+/* ===== scene=mix ===== */
+function mixHTML() {
+  const sig=D.sig;
+  // filmstrip: real per-clip thumbs sampled every 3s on the master clock
+  const vseq=D.seqs['Master_90s'];
+  const vLanes=vseq.lanes.filter(l=>!l.audio).slice().reverse();
+  let film='';
+  for(let s=0;s<90;s+=3){
+    const clip=vLanes.map(l=>l.clips.find(c=>s>=c.span[0]&&s<c.span[1])).find(Boolean);
+    const inner=clip?(clip.nest?'<div class="thumb" style="background:linear-gradient(135deg,#1a2030,#0a0d14)"></div>':`<div class="thumb ${clip.art}"></div>`):'';
+    film+=`<div class="ft">${inner}</div>`;
+  }
+  // routing graph
+  const rnodes = sig.chain.map((n,i)=>{
+    const sel = n.dev && S.selDev===n.dev;
+    const cls=['rnode',n.cls,sel?'sel':''].join(' ');
+    const act = n.dev?`data-act="devsel" data-dev="${n.dev}"`:'';
+    return `<div class="${cls}" ${act} style="margin-left:${i*14}px"><div class="rn"><span class="dot"></span>${esc(n.name)}</div><div class="rs">${esc(n.sub)}</div></div>`;
+  }).join('');
+  const rgraph = rnodes
+    + sig.sends.map(r=>`<div class="rarrow" style="margin-left:14px"><span class="send">${esc(r[3]||'')}</span> → <b>${esc(r[4])}</b></div>`).join('')
+    + `<div class="rarrow" style="margin-left:0">automation lanes below are bound to <b>A1 clip volume</b> · <b>A4 return volume</b> · <b>A1 pan</b> — same master clock as the edit timeline</div>`;
+  // automation lanes fill the column height — lane size follows the display,
+  // which is the point of a 4K automation surface (viewBox stretches)
+  const lanePct=(100/sig.automation.length).toFixed(3);
+  const lanes = sig.automation.map((lane,li)=>{
+    const W=100,H=64;
+    const X=(t)=>(t/90)*W;
+    const Y=(v)=>6+(1-(v-lane.min)/(lane.max-lane.min))*(H-14);
+    const pts=[...lane.keys].sort((a,b)=>a.t-b.t).map(k=>`${X(k.t).toFixed(2)},${Y(k.v).toFixed(2)}`).join(' ');
+    const dots=lane.keys.map((k,ki)=>`<circle class="audot${S.selKey&&S.selKey.lane===li&&S.selKey.index===ki?' sel':''}" data-lane="${li}" data-ki="${ki}" cx="${X(k.t)}" cy="${Y(k.v)}" r="1.6"/>`).join('');
+    let gl='';
+    for(let t=0;t<=90;t+=10) gl+=`<line class="augrid" x1="${X(t)}" y1="0" x2="${X(t)}" y2="${H}"/>`;
+    gl+=`<line class="auzero" x1="0" y1="${Y(lane.zero)}" x2="${W}" y2="${Y(lane.zero)}"/>`;
+    const envAt = curveAt(lane.keys, seqLocal('Master_90s'));
+    return `<div class="aulane" style="top:${(li*100/sig.automation.length).toFixed(3)}%;height:${lanePct}%">
+      <div class="alabel">${esc(lane.label)}<span class="alv num">@playhead ${envAt.toFixed(1)}${esc(lane.unit)}</span></div>
+      <svg class="plot" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-lane-svg="${li}">${gl}<polyline class="aupath" points="${pts}"/>${dots}</svg>
+    </div>`;
+  }).join('');
+  const laneCount=sig.automation.length;
+  const playFrac=seqLocal('Master_90s')/90;
+  const playLeft=`calc(170px + (100% - 170px) * ${playFrac.toFixed(4)})`;
+  // device editor — param values honour S.devEdits overrides
+  const dv=D.sig.devices[S.selDev]||D.sig.devices.eq;
+  const devVal=(p)=>(S.devEdits[S.selDev]&&S.devEdits[S.selDev][p.id])??p.val;
+  const devHead = `<div class="s-head">Device — ${esc(dv.name)} <span class="where">A1 insert · shared params</span></div>`;
+  let devBody='';
+  if (S.selDev==='eq') {
+    // EQ curve: HP 80Hz, +2dB@120Hz, -1dB@8k on log axis 20-20k
+    const W=360,H=150,PL=30,PR=8,PT=8,PB=18;
+    const fmin=20,fmax=20000;
+    const X=(f)=>PL+(Math.log10(f/fmin)/Math.log10(fmax/fmin))*(W-PL-PR);
+    const Y=(db)=>PT+(1-(db+12)/24)*(H-PT-PB);
+    const gain=(f)=>{ // simplified model of the 3 params
+      let g=0;
+      if(f<80) g-=18*Math.log10(80/f)*0.9;
+      g+=2.0*Math.exp(-Math.pow(Math.log10(f/120),2)/0.08);
+      g+=-1.0*Math.exp(-Math.pow(Math.log10(f/8000),2)/0.1);
+      return g;
+    };
+    let path='';
+    for(let i=0;i<=60;i++){const f=fmin*Math.pow(fmax/fmin,i/60);path+=(i?' L':'M')+X(f).toFixed(1)+','+Y(gain(f)).toFixed(1);}
+    const dots=[[80,'HP'],[120,'+2dB'],[8000,'−1dB']].map(([f,l])=>`<circle cx="${X(f)}" cy="${Y(gain(f))}" r="3" fill="var(--bg-panel)" stroke="var(--accent-line)" stroke-width="1.5"/><text class="cklbl" x="${X(f)+4}" y="${Y(gain(f))-4}">${l}</text>`).join('');
+    let grid='';
+    [50,100,200,500,1000,2000,5000,10000].forEach(f=>{grid+=`<line class="ckgrid" x1="${X(f)}" y1="${PT}" x2="${X(f)}" y2="${H-PB}"/><text class="cklbl" x="${X(f)-8}" y="${H-4}">${f>=1000?(f/1000)+'k':f}</text>`;});
+    grid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}"/>`;
+    devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      ${grid}<path class="ckpath" d="${path}"/>${dots}
+      <text class="cklbl" x="${PL}" y="${PT+8}">+12dB</text><text class="cklbl" x="${PL}" y="${H-PB}">−12dB</text></svg></div>
+      <div class="scroll" style="flex:1">${dv.params.map(p=>`<div class="prop"><span class="pl">${esc(p.label)}</span><span class="pk"></span><div class="pval num editable" data-act="devedit" data-dev="eq" data-param="${p.id}">${esc(devVal(p))}</div></div>`).join('')}</div>`;
+  } else {
+    devBody=`<div class="scroll" style="flex:1">${dv.params.map(p=>`<div class="prop"><span class="pl">${esc(p.label)}</span><span class="pk"></span><div class="pval num editable" data-act="devedit" data-dev="${S.selDev}" data-param="${p.id}">${esc(devVal(p))}</div></div>`).join('')}</div>`;
+  }
+  // mixer
+  const chans=sig.channels.map(c=>`<div class="chan">
+    <span class="cn">${esc(c.name)}${c.fx?`<span class="m" title="fx">fx</span>`:''}${c.vid?'<span class="m" style="color:#9fd8b4;border-color:#9fd8b4">V</span>':''}${c.ret?'<span class="m" style="color:#8cc8dc;border-color:#8cc8dc">R</span>':''}</span>
+    <div class="fader" data-fader="${c.id}"><i style="height:${Math.max(4,Math.min(100,(c.db+60)/66*100))}%"></i><span class="cap" style="bottom:calc(${Math.max(4,Math.min(100,(c.db+60)/66*100))}% - 4px)"></span></div>
+    <span class="cv num">${c.db.toFixed(1)}</span>
+    <div class="meter"><i style="height:${c.master?92:c.vid?55:70}%"></i></div>
+  </div>`).join('');
+  return `<div class="main-mix">
+    <section class="surface area-route">
+      <div class="s-head">Signal — ${esc(sig.title)} <span class="where">route/send/return projection</span></div>
+      <div class="rgraph">${rgraph}</div>
+    </section>
+    <section class="surface area-auto">
+      <div class="s-head">Automation — Master_90s <span class="where">sequence clock · drag keys</span></div>
+      <div class="filmstrip">${film}</div>
+      <div class="autoruler" data-seek="mix"><div class="spacer"></div><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=5){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick${s%10===0?' major':''}" style="left:${(s/90)*100}%;${edge}">${tcShort(s)}</div>`;}return t;})()}</div></div>
+      <div class="autolanes">
+        ${lanes}
+        <div class="auplay" data-live="phm" style="left:${playLeft}"></div>
+      </div>
+      <div class="tl-foot"><span>A1 music_full · 120BPM grid</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span><span style="margin-left:auto">click ruler to seek · drag ◆ keys</span></div>
+    </section>
+    <section class="surface area-dev">
+      ${devHead}
+      ${devBody}
+      <div class="mixer"><div class="mhead">Mixer — channels · fader = clip/track gain</div>
+        <div class="chanrow2">${chans}</div></div>
+    </section>
+  </div>`;
+}
+
+/* ===== scene=vars ===== */
+function varsHTML() {
+  const v=D.vars;
+  const rows=Object.keys(v.modes[S.varMode]).map(k=>{
+    const isCol=k==='accent';
+    return `<div class="vrow"><span class="vn">${esc(k)}</span>
+      <span class="vv">${isCol?`<span class="sw" style="background:${esc(valOf(k))}"></span>`:''}
+      <input data-vkey="${esc(k)}" value="${esc(valOf(k))}" spellcheck="false"></span>
+      <span class="vbind">${Object.keys(v.usedBy).length} comps</span></div>`;
+  }).join('');
+  const binds=Object.entries(v.usedBy).map(([c,u])=>`<div class="bindrow"><span class="dst">${esc(c)}</span><span class="arrow">←</span><span>${esc(u)}</span></div>`).join('');
+  const ovr=v.overrides.map(o=>`<div class="bindrow"><span class="dst">${esc(o.inst)}</span><span class="arrow">·</span><span>${esc(o.variable)}=${esc(o.value)} ≠ ${esc(v.modes[S.varMode][o.variable])}</span></div>`).join('');
+  // outputs: master + 2 cutdowns at shared time
+  const outs=[['Master_90s','3840×2160 · 16:9'],['Cutdown_15s_916','1080×1920 · 9:16'],['Cutdown_15s_161','1920×1080 · 16:9']];
+  const cells=outs.map(([sn,meta])=>{
+    const inR=seqInRange(sn);
+    const tall=D.seqs[sn].h>D.seqs[sn].w;
+    return `<div class="outcell">
+      <div class="s-head" style="padding:5px 10px">${esc(sn)} <span class="where">${meta}</span></div>
+      <div class="viewer-wrap"><div class="viewer${tall?' tall':''}" style="aspect-ratio:${D.seqs[sn].w}/${D.seqs[sn].h}">
+        <div class="vframe">${seqArt(sn)}</div>
+        <div class="vstate"><span class="dot"></span>${esc(sn)} · output</div>
+        <div class="vcomp">${D.seqs[sn].w}×${D.seqs[sn].h}</div>
+        <div class="vtime num"><span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'out of range'}</span></div>
+      </div></div>
+      <div class="outmeta"><span class="on">${esc(sn)}</span><span>local <span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'——'}</span></span><span>mode ${S.varMode.toUpperCase()}</span><span style="margin-left:auto">shared ✓</span></div>
+    </div>`;
+  }).join('');
+  return `<div class="main-vars">
+    <section class="surface area-vars">
+      <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}</span></div>
+      <div class="modebar2"><span class="m${S.varMode==='jp'?' on':''}" data-act="varmode" data-m="jp">JP</span><span class="m${S.varMode==='en'?' on':''}" data-act="varmode" data-m="en">EN</span></div>
+      <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to 3 comps</div>${rows}
+        <div class="sec-title" style="padding:10px 12px 4px">BINDINGS · definition scope</div>${binds}
+        <div class="sec-title" style="padding:10px 12px 4px">INSTANCE OVERRIDES</div>${ovr}
+        <div style="padding:10px 12px;font-size:10px;color:var(--ink-disabled);font-family:var(--font-mono)">edit a value → all bound comps + outputs re-render. lt-2 override stays instance-scoped.</div>
+      </div>
+    </section>
+    <section class="area-outs">${cells}</section>
+  </div>`;
+}
+
+/* ---------- render ---------- */
+function renderAll() {
+  document.querySelectorAll('.js-scene').forEach(a=>a.classList.toggle('on',a.dataset.scene===S.scene));
+  const host=$('#scene');
+  host.innerHTML = S.scene==='edit'?editHTML():S.scene==='mix'?mixHTML():varsHTML();
+  host.className='';
+  topbarTC();
+  document.querySelectorAll('.mode-switch').forEach(sw=>sw.querySelectorAll('span').forEach(sp=>sp.classList.toggle('on',sp.dataset.m===S.varMode)));
+  $('#playbtn').textContent=S.playing?'❚❚':'▶';
+  $('#playbtn').classList.toggle('play',S.playing);
+  $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trim hero-1 +${S.trims['hero-1']||0}f</span><span class="hint">one store — every surface is a projection</span>`;
+  updateLive();
+}
+function updateLive(){
+  document.querySelectorAll('[data-live]').forEach(el=>{
+    const [kind,arg]=el.dataset.live.split(':');
+    if(kind==='sct') el.textContent=tcOf(S.t);
+    else if(kind==='lct'){const inR=seqInRange(arg);el.textContent=inR?tcOf(seqLocal(arg)):'——:——:——:——';}
+    else if(kind==='lfr'){const inR=seqInRange(arg);el.textContent=inR?`frame ${Math.round(seqLocal(arg)*D.fps)}/${D.seqs[arg].dur*D.fps}`:'out of range';}
+    else if(kind==='cloc'){const i=compLocalInfo(arg);el.textContent=i?tcOf(i.local):'——';}
+    else if(kind==='ph'){if(seqInRange(arg))el.style.left=`${(seqLocal(arg)/D.seqs[arg].dur)*100}%`;}
+    else if(kind==='phc'){const i=compLocalInfo(arg);if(i&&i.viaInst)el.style.left=`${(i.local/D.comps[arg].dur)*100}%`;}
+    else if(kind==='phm'){const f=S.t/90;el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
+    else if(kind==='selname'){el.textContent=selName();}
+  });
+}
+let raf=null,lastArtKey='';
+function tick(){
+  if(!S.playing) return;
+  S.t+=1/30; if(S.t>=90)S.t=0;
+  // refresh program art when the frame under the playhead changes clip/comp-local phase
+  const key=`${Math.floor(S.t*2)}|${S.trims['hero-1']}|${S.varMode}|${S.varEdits?JSON.stringify(S.varEdits):''}`;
+  if(key!==lastArtKey){lastArtKey=key;const pa=$('#program-art');if(pa)pa.innerHTML=seqArt('Master_90s');}
+  updateLive();
+  raf=requestAnimationFrame(tick);
+}
+
+/* ---------- interaction ---------- */
+function seekFromEvent(e, seqName){
+  const el=e.currentTarget;
+  const ref=el.querySelector('.ticks')||el;   // exclude the track-header corner
+  const r=ref.getBoundingClientRect();
+  const frac=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+  const seq=D.seqs[seqName]||D.seqs['Master_90s'];
+  const dur=seqName==='mix'?90:seq.dur;
+  S.t = seqName==='mix' ? frac*90 : seq.in + frac*seq.dur;
+  renderAll();
+}
+function beginTextEdit(el, commit){
+  const input=document.createElement('input');
+  input.value=el.dataset.val||el.textContent; input.spellcheck=false;
+  el.textContent=''; el.appendChild(input); input.focus(); input.select();
+  const done=()=>{const v=input.value.trim();if(v)commit(v);setTimeout(renderAll,0);};
+  input.addEventListener('keydown',ev=>{if(ev.key==='Enter')done();if(ev.key==='Escape')setTimeout(renderAll,0);ev.stopPropagation();});
+  input.addEventListener('blur',done);
+}
+document.addEventListener('click',e=>{
+  const clip=e.target.closest('.clip[data-clip]');
+  if(clip){S.sel={kind:'clip',id:clip.dataset.clip};renderAll();return;}
+  const seek=e.target.closest('[data-seek]');
+  if(seek){seekFromEvent(e,seek.dataset.seek);return;}
+  const actEl=e.target.closest('[data-act]');
+  if(!actEl) return;
+  const act=actEl.dataset.act;
+  switch(act){
+    case 'play': S.playing=!S.playing; if(S.playing){lastArtKey='';tick();} renderAll(); break;
+    case 'layer': S.sel={kind:'layer',comp:actEl.dataset.comp,id:actEl.dataset.node}; renderAll(); break;
+    case 'trim': { const d=Number(actEl.dataset.d); S.trims['hero-1']=Math.max(0,(S.trims['hero-1']||0)+d); renderAll(); break; }
+    case 'varmode': S.varMode=actEl.dataset.m; renderAll(); break;
+    case 'curvemode': S.curveMode=actEl.dataset.m; renderAll(); break;
+    case 'devsel': S.selDev=actEl.dataset.dev; renderAll(); break;
+    case 'devedit': beginTextEdit(actEl,v=>{ S.devEdits[actEl.dataset.dev]=S.devEdits[actEl.dataset.dev]||{}; S.devEdits[actEl.dataset.dev][actEl.dataset.param]=v; }); break;
+    case 'numedit': beginTextEdit(actEl,v=>{ // rig X nudge → writes curve key at playhead comp-local
+      const comp=D.comps['Hero_Title_12s'];const info=compLocalInfo('Hero_Title_12s');
+      if(info){comp.curves.rig.keys.push({t:Math.min(12,Math.max(0,info.local)),v:Number(v)||1004});comp.curves.rig.keys.sort((a,b)=>a.t-b.t);}
+    }); break;
+  }
+});
+/* variable value edits: input event commits on change */
+document.addEventListener('change',e=>{
+  const inp=e.target.closest('input[data-vkey]');
+  if(inp){S.varEdits[S.varMode]=S.varEdits[S.varMode]||{};S.varEdits[S.varMode][inp.dataset.vkey]=inp.value;setTimeout(renderAll,0);}
+});
+/* automation key drag: pointerdown on .audot → move updates that key */
+document.addEventListener('pointerdown',e=>{
+  const dot=e.target.closest('.audot');
+  if(!dot) return;
+  e.preventDefault();
+  const li=Number(dot.dataset.lane), ki=Number(dot.dataset.ki);
+  const lane=D.sig.automation[li]; const key=lane.keys[ki];
+  const plot=dot.closest('svg.plot');
+  const move=(ev)=>{
+    const r=plot.getBoundingClientRect();
+    const fx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
+    const fy=Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));
+    key.t=fx*90;
+    // viewBox 100×64, plot Y = 6 + (1-frac)*(64-14)
+    const y=fy*64;
+    key.v=lane.min+(1-(y-6)/50)*(lane.max-lane.min);
+    // repaint just this lane (no full render — keeps the drag alive)
+    const W=100,H=64;
+    const X=(t)=>(t/90)*W, Y=(v)=>6+(1-(v-lane.min)/(lane.max-lane.min))*(H-14);
+    const pts=[...lane.keys].sort((a,b)=>a.t-b.t).map(k=>`${X(k.t).toFixed(2)},${Y(k.v).toFixed(2)}`).join(' ');
+    plot.querySelector('.aupath').setAttribute('points',pts);
+    dot.setAttribute('cx',X(key.t)); dot.setAttribute('cy',Y(key.v));
+    const alv=dot.closest('.aulane').querySelector('.alv');
+    alv.textContent=`@playhead ${curveAt(lane.keys,S.t).toFixed(1)}${lane.unit}`;
+  };
+  const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);renderAll();};
+  document.addEventListener('pointermove',move);
+  document.addEventListener('pointerup',up);
+});
+/* fader click → set channel dB from position */
+document.addEventListener('click',e=>{
+  const f=e.target.closest('.fader[data-fader]');
+  if(!f) return;
+  const r=f.getBoundingClientRect();
+  const frac=Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height));
+  const ch=D.sig.channels.find(c=>c.id===f.dataset.fader);
+  ch.db=Math.round((-60+frac*66)*10)/10;
+  renderAll();
+});
+/* curve dot drag (value graph) — repaints in place; full render on release */
+document.addEventListener('pointerdown',e=>{
+  const dot=e.target.closest('.ckdot');
+  if(!dot) return;
+  e.preventDefault();
+  const comp=D.comps['Hero_Title_12s'];
+  const cvKey=dot.dataset.curve, ki=Number(dot.dataset.ki);
+  const cv=comp.curves[cvKey]; const key=cv.keys[ki];
+  const W=560,H=150,PL=34,PR=8,PT=10,PB=20,dur=comp.dur;
+  const X=(t)=>PL+(t/dur)*(W-PL-PR);
+  const Y=(v)=>PT+(1-(v-cv.vmin)/(cv.vmax-cv.vmin))*(H-PT-PB);
+  const move=(ev)=>{
+    const svg=document.querySelector('.curvebox svg');
+    if(!svg) return;
+    const r=svg.getBoundingClientRect();
+    const fx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
+    const fy=Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));
+    const x=fx*560, y=fy*150;
+    key.t=Math.min(dur,Math.max(0,(x-PL)/(W-PL-PR)*dur));
+    key.v=cv.vmin+(1-(y-PT)/(H-PT-PB))*(cv.vmax-cv.vmin);
+    const sorted=[...cv.keys].sort((a,b)=>a.t-b.t);
+    svg.querySelector('.ckpath').setAttribute('points',sorted.map(k=>`${X(k.t).toFixed(1)},${Y(k.v).toFixed(1)}`).join(' '));
+    // keep each dot glued to its own key object via index in the unsorted array
+    cv.keys.forEach((k,i)=>{
+      const d=svg.querySelector(`.ckdot[data-ki="${i}"]`);
+      if(d){d.setAttribute('cx',X(k.t));d.setAttribute('cy',Y(k.v));}
+    });
+  };
+  const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);cv.keys.sort((a,b)=>a.t-b.t);renderAll();};
+  document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);
+});
+/* scene tabs are plain links (?scene=) — init marks active */
+renderAll();
+</script>
+</body>
+</html>
