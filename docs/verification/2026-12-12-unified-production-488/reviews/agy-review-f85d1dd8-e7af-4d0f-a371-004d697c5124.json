@@ -1,0 +1,71 @@
+{
+  "version": "1.0.0",
+  "id": "f85d1dd8-e7af-4d0f-a371-004d697c5124",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "9750a413ea5c3ef3dfc1b21d20a29d6ac52a2d5bf331ecf8e4559f025e971208",
+  "classification": "quota-exhausted",
+  "verified": false,
+  "verdict": null,
+  "agy": {
+    "status": "ERROR",
+    "conversationId": "4b31f160-7f9a-4efd-80a1-0a70cc88940e",
+    "durationSeconds": 0,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 0,
+      "total_tokens": 0
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/f85d1dd8-e7af-4d0f-a371-004d697c5124",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-18T18:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\tdisabled\t\nClaude and GPT models\tWeekly Limit Remaining\t0%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\tdisabled\t\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "agy exited 3: warning: Invalid \"unsandboxed\" permission rules found; they are ignored and grant nothing:\n  ~/.gemini/antigravity-cli/settings.json:\n    • unsandboxed(*)\n\nFix: replace \"unsandboxed\" with \"command\" (e.g. command(git status)), or remove the rule. Edit the file directly or use /permissions.\nerror: Thi",
+    "agy reported quota exhaustion"
+  ]
+}
