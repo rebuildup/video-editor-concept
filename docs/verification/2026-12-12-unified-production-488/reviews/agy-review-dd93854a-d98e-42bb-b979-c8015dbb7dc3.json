@@ -1,0 +1,125 @@
+{
+  "version": "1.0.0",
+  "id": "dd93854a-d98e-42bb-b979-c8015dbb7dc3",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "59e2dde53f0cd028f33fd24a33d965fa373f3a6163d1e518aee2e3d026f3efcc",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "Mixer and master are under-allocated. Repro: 01-baseline-mix-4k.png, 03-s2-mix-arrival.png and 08-s2-mix-fader.png. The three small strips (A1/A2/A4) sit in the middle of a full-width bottom band that is mostly empty. The master is only a '0.0' text with no fader or meter. The fader is the primary gain control, so it should be larger and grouped with the master. SA-05 fix needed.",
+        "severity": "major"
+      },
+      {
+        "description": "The FHD baseline is cramped. Repro: 02-baseline-mix-fhd.png. The strip M/S/write buttons are tiny and the pan readout 'L10' overlaps the strip border. The lane label text is tiny and low contrast. At 4K the lane label wraps over 4–6 lines (e.g. 'sel k3 t 28.5s v 6.0dB'). SA-05 fix needed.",
+        "severity": "major"
+      },
+      {
+        "description": "Selection state on arrival is inconsistent. Repro: 03-s2-mix-arrival.png vs 01-baseline-mix-4k.png and 02-baseline-mix-fhd.png. EQ is highlighted and shown in the Device panel. The status bar says 'sel Hero_Title_12s · Graphics', a graphics clip with no audio, while the baselines say 'sel TitleRig (Hero_Title_12s)'. The link between the selected clip and the A1 signal chain is not explained. SA-05 fix or explanation needed.",
+        "severity": "major"
+      },
+      {
+        "description": "Routing graph links cross behind node text in 02-baseline-mix-fhd.png and 01-baseline-mix-4k.png. The serial chain order is hard to read; a vertical insert list would be clearer. Fix recommended, not blocking.",
+        "severity": "minor"
+      },
+      {
+        "description": "The Compressor device plot has overlapping axis and readout labels ('in dB', '-5.4dB', '0'), and the curve is a near-straight line. Repro: 04-s2-mix-select-comp.png and 05-s2-mix-device-edit.png. The threshold edit does update the curve, the GR bar and the node subtitle ('2.5:1 · -18dB'). Fix recommended, not blocking.",
+        "severity": "minor"
+      },
+      {
+        "description": "The automation drag leaves a +6.0dB key (Δ+15dB) that persists in later shots. Repro: 06/07-automation-drag and the later screenshots. Live feedback (tooltip, lane label) is good, but the value is extreme. Not blocking.",
+        "severity": "minor"
+      },
+      {
+        "description": "The A1 clip node shows two stacked dB values ('clip vol -2.7dB · -12.3dB') without labels saying which is clip gain and which is track gain. Repro: 08-s2-mix-fader.png. Not blocking.",
+        "severity": "minor"
+      },
+      {
+        "description": "Naming differs between edit and mix. Edit tracks are Camera, Graphics, Titles 2, Music, VO and Reverb Ret…; mix lanes are V1 Camera, V2 Graphics, A1 Music, A2 VO and A4 return. Titles 2 is missing from mix, there is no A3, and the baseline clock (38:12) differs from the edit handoff clock (40:23). Not blocking.",
+        "severity": "minor"
+      }
+    ],
+    "summary": "The mix scene works as one environment. The shared clock (0:00:40:23) and the 0:00–1:30 ruler carry over from edit. Device selection, parameter edit, automation drag, fader move and seek each give a visible result. The weak points are density and hierarchy. The mixer and master strips are tiny in an otherwise empty bottom band, and the FHD layout is cramped. The routing graph has links running through node text, and the Compressor plot has overlapping labels. The selection shown on arrival is inconsistent. Fixes are needed for SA-05 on the mixer sizing, the FHD density and the arrival selection state. Compared with Pro Tools, Logic, Ableton and Fairlight, the automation lanes are comparable, the mixer strips and routing view are worse, and the shared clock across scenes is better. The 4K images reached me downsampled to about 2000px wide, so I could not check native 3840x2160 detail.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "e5956bc5-93f0-41fb-9e99-75ed65e182f0",
+    "durationSeconds": 62.522205,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 46272,
+      "output_tokens": 7858,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 93216,
+      "total_tokens": 54130
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/dd93854a-d98e-42bb-b979-c8015dbb7dc3",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.89,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.32,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.63,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t89%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t32%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t63%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}

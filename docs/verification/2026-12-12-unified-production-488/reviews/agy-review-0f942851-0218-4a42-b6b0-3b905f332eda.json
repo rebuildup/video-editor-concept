@@ -1,0 +1,112 @@
+{
+  "version": "1.0.0",
+  "id": "0f942851-0218-4a42-b6b0-3b905f332eda",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "0bf1a0ec4da19e47935527e668c43149a4faa8f59fe649bf021c4184c4014feb",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "4K baseline does not scale (image 1 vs image 2). Type and controls are about half the relative size of FHD. The program viewer has large dead black bands, the inspector is more than half empty, and the timeline lanes are tall and sparse. Fix needed for SA-05: yes. Add DPI-aware sizing or reallocate the space.",
+        "severity": "major"
+      },
+      {
+        "description": "The graph editor and keyframe strip are cramped (images 1, 2 and 9–11). The graph is about 100–130px tall. The strip captions collide with the timeline ruler, and there are no value-axis labels. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "The Graphics lane renders differently at FHD and 4K (image 1 vs image 2). Lower-third clips are named solid clips at 4K and dashed, unnamed boxes at FHD. Fix needed for SA-05: yes, minor.",
+        "severity": "minor"
+      },
+      {
+        "description": "Play state is ambiguous in image 12. The top-right play button is highlighted, but the program transport play icon is not. There are also two tiny duplicate transports. Fix needed for SA-05: yes.",
+        "severity": "minor"
+      },
+      {
+        "description": "Trim feedback is numeric only (images 3, 5 and 6). There is no ghost edge, delta tooltip or ripple/overwrite mode indicator. The span reads 0:34–0:45 where 46s minus 30f is about 44.75s, so it rounds. Fix needed for SA-05: recommended, not blocking.",
+        "severity": "minor"
+      },
+      {
+        "description": "The lower_text selection box in the comp viewer is a very wide thin line (image 5). The comp viewer is pinned and out of extent, so it shows content unrelated to the program frame. Fix needed for SA-05: no.",
+        "severity": "minor"
+      },
+      {
+        "description": "The curve key drag and speed graph match the comp-local curve model (images 8–11). The speed graph shows piecewise-constant steps, as expected for linear segments. The live and committed frames show an identical key position, so they cannot be told apart. Fix needed for SA-05: no.",
+        "severity": "info"
+      }
+    ],
+    "summary": "One coherent production surface with a shared-time store. The numbers I checked are consistent: 38:12 gives comp-local 4:12, a +8f trim gives 4:20, 39:23 gives 6:07, and the frame count is 959/2160. Selection, trim and seek map clearly from action to result. Curve editing is adequate. Three problems keep this from clean SA-05 acceptance evidence. (1) The 4K layout does not scale. (2) The graph editor is cramped and its keyframe-strip labels collide. (3) Several results are only numeric, with no visual feedback, and the play state is ambiguous. I judged only from on-screen labels and did not read the allowed docs, so conformance to the documented model is unconfirmed.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "21841173-c2f6-4f16-9472-5476cc52fed9",
+    "durationSeconds": 84.203063,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 55884,
+      "output_tokens": 10555,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 77101,
+      "total_tokens": 66439
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/0f942851-0218-4a42-b6b0-3b905f332eda",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.36,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.71,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\tdisabled\t\nClaude and GPT models\tWeekly Limit Remaining\t36%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t71%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
