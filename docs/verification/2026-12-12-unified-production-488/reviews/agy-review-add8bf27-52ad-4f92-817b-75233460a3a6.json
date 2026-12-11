@@ -1,0 +1,112 @@
+{
+  "version": "1.0.0",
+  "id": "add8bf27-52ad-4f92-817b-75233460a3a6",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "20fef914c33071e1a231359fac5fb9584f2ebc92730ed08c833d517e86312503",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "Arrival evidence (image 3, s2-mix-arrival) shows shared time 0:00:16:03, not the stated 0:00:17:23. No edit-scene frame was supplied, so continuity across the edit-to-mix switch cannot be verified. Fix needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "Selection context is inconsistent. From image 3 onward the status bar says 'sel Hero_Title_12s · Graphics', while the baselines say 'sel TitleRig (Hero_Title_12s)'. The signal and device panels show the A1 chain, and nothing links the selected graphics clip to it. In image 9 (ruler seek) the playhead enters Hero_Title_12s, but the clip is not highlighted and no other surface reacts to it. Fix needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "Routing graph readability (images 2 and 4). Wires are diagonal straight lines that cross behind node labels, so port-to-port connections are unclear. The graph shows no fader or pan position, and pre/post-fader placement is explained only in a footnote. Selecting Compressor (image 4) changes only the node border and does not highlight the signal path. Fix needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "Space allocation at 4K (image 1). The nodes fill about 40% of the signal panel width. The area below the four device parameter rows is empty, and the mixer is three tiny strips with the right two-thirds blank. The text appears to be at 1x size, so labels are tiny. The V1/V2 video lanes take about 30% of the automation column height in a mix scene. Fix needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "FHD layout (image 2). The 'L10' pan readout is clipped near the neighbouring strip. Device parameter values sit about 500 px from their labels. The mixer buttons are tiny, and the master is just '0.0' with no fader or meter. Fix needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Compressor transfer curve (images 4 and 5) is nearly straight, so ratio and knee are not visible. The axis labels overlap. The threshold edit (-12 to -18 dB) is still clearly reflected by the 'thr' marker, the row highlight, the node subtext and the GR readout (-3.6 to -7.2 dB). Fix not needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Automation drag and fader move are good evidence. The drag shows a live tooltip 'k3 · t 28.5s · 6.0dB' with Δt=+5.5s and Δv=+15.0dB, and the selected key is reported in the lane header after release. The fader move writes a track-vol key at the playhead (-12.2 dB), and the fader, lane values and clip vol agree after the seek (-10.2, -4.0, -2.0). The -60 to +6 dB scale makes the track-vol key and dip visually small. Fix not needed for SA-05.",
+        "severity": "info"
+      }
+    ],
+    "summary": "The mix scene has clear action→result mapping for the Compressor threshold edit, the automation key drag, the fader move and the ruler seek. Values stay consistent across the shared clock, the fader and the automation lanes. It is weak as a production surface, and several fixes are needed before it counts as SA-05 acceptance evidence. The routing graph is hard to read, and the 4K layout wastes space. The FHD layout has clipped controls. The device panel and master section are thin. The arrival capture is at 0:00:16:03, not the stated 0:00:17:23, and no edit-scene frame was supplied to show the handoff.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "9f064b42-ed03-4a8e-847e-22b3df4d2acd",
+    "durationSeconds": 75.436327,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 44342,
+      "output_tokens": 9056,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 89730,
+      "total_tokens": 53398
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/add8bf27-52ad-4f92-817b-75233460a3a6",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.41,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.82,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\tdisabled\t\nClaude and GPT models\tWeekly Limit Remaining\t41%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t82%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}

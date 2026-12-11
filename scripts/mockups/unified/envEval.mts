@@ -206,12 +206,15 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-trim-edge");
 await record(page, "S1-05b", "tail-trim Hero_Title_12s via edge handle", before, after, image);
 
-await page.click(".uptl-ruler .ticks", { position: { x: 620, y: 12 } });
+/* seek inside the Hero_Title_12s extent (span 0:34–0:45 after the trims) so
+   the curve/transport captures show a live comp, not a pinned clamp */
+const tickBox = await page.locator('.uptl-ruler .ticks').boundingBox();
+await page.click('.uptl-ruler .ticks', { position: { x: (tickBox?.width ?? 600) * (40 / 90), y: 12 } });
 await page.waitForTimeout(180);
 before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-ruler-seek");
-await record(page, "S1-06", "seek Master_90s ruler", before, after, image);
+await record(page, "S1-06", "seek Master_90s ruler into Hero extent", before, after, image);
 
 await page.click('[data-act="curvemode"][data-m="value"]');
 await page.waitForTimeout(120);

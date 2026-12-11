@@ -155,8 +155,12 @@ body {
    full-brightness frame reads as live program output */
 .vpinned { position:absolute; left:var(--space-3); bottom:52px; z-index:3;
   font-family:var(--font-mono); font-size:var(--text-2xs); letter-spacing:.04em;
-  color:#e8c07a; background:rgba(30,24,8,.82); border:1px solid #e8c07a55;
-  padding:3px 9px; border-radius:var(--radius-xs); }
+  color:#e8c07a; background:rgba(30,24,8,.85); border:1px solid #e8c07a66;
+  padding:4px 10px; border-radius:var(--radius-xs); }
+/* pinned comp reads as a different projection mode, not live program out —
+   tint the viewer frame while the badge is up */
+.upviewer.pinned { border-color:#e8c07a88;
+  box-shadow:0 0 0 1px rgba(232,192,122,.25), 0 12px 40px rgba(0,0,0,.5); }
 .vmargins { position:absolute; inset: 3.7%; border: 1px dashed rgba(255,255,255,.14); pointer-events:none; }
 .vempty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
   font-family:var(--font-mono); font-size:14px; color:var(--ink-disabled); }
@@ -306,6 +310,8 @@ body {
 .lrow .tag2.par { color: #e8c07a; }
 .lrow .tag2.var { color: var(--accent-line); }
 .lrow .key { font-size: 10px; color: var(--accent-line); flex: none; }
+.lrow.cksrc { box-shadow: inset 3px 0 0 var(--accent-line); }
+.lrow .tag2.cks { color: var(--accent-line); }
 
 /* ---------- value/speed graph ----------
    Plot coordinates live in the SVG (non-uniform stretch is acceptable for
@@ -449,6 +455,8 @@ body {
 svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; overflow:visible; }
 .rwire { fill:none; stroke:var(--ink-tertiary); stroke-width:1.2; opacity:.65; }
 .rwire.send { stroke:var(--accent-line); stroke-dasharray:5 4; opacity:.9; }
+.rwire.lit { stroke:var(--accent-line); opacity:1; stroke-width:1.8; }
+.rport { fill:var(--bg-panel); stroke:var(--ink-tertiary); stroke-width:1; }
 .rnode:hover { border-color: var(--ink-secondary); }
 .rnode.sel { border-color: var(--accent-line); background: var(--accent-soft);
   box-shadow: 0 0 0 2px var(--accent-line), 0 0 16px rgba(134,170,255,.3); }
@@ -526,6 +534,10 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .auc-clip.audio { background:#14201a; border-color:rgba(120,200,150,.3); }
 .auc-clip.ret { background:#101820; border-color:rgba(140,200,220,.3); }
 .auc-clip.nest { border-style:dashed; color:var(--accent-line); border-color:var(--accent-line); }
+/* clip under the shared playhead / explicit selection stays marked inside
+   the mix overview so sequence context is never lost in the audio view */
+.auc-clip.hot { border-color:var(--ink-primary); box-shadow:inset 0 0 0 1px var(--ink-primary); }
+.auc-clip.sel { outline:1px solid var(--accent-line); outline-offset:-1px; }
 .auc-clip { container-type: inline-size; gap: 4px; }
 .auc-clip .auc-nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .auc-clip .srcspan { margin-left:auto; flex:none; }
@@ -583,7 +595,10 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .chan .pan i { position:absolute; top:-2px; width:5px; height:12px; margin-left:-2.5px;
   background:var(--ink-primary); border-radius:1px; }
 /* master bus + monitor/out section — the right side of the strip */
-.m-side { flex:1; display:flex; align-items:stretch; min-width:0; border-left:1px solid var(--line-hairline); }
+.m-side { flex:0 0 400px; display:flex; align-items:stretch; min-width:0; border-left:1px solid var(--line-hairline); }
+/* few channels + one master bus: centre the strip group so the band doesn't
+   leave a dead right third (console strips cluster, monitor section docks) */
+.chanrow2 { justify-content: center; }
 .mbus { flex:0 0 150px; display:flex; flex-direction:column; align-items:center; gap:4px;
   padding:0 8px; border-right:1px solid var(--line-hairline); }
 .mbus .frow.tall { min-height:0; }
@@ -707,11 +722,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
    stay at a readable physical size instead of rendering the FHD UI at 1x. */
 @media (min-width: 2560px) {
   :root {
-    --text-2xs: 12px; --text-2xs-lh: 16px;
-    --text-xs: 14px;  --text-xs-lh: 19px;
-    --text-sm: 15px;  --text-sm-lh: 21px;
-    --text-md: 16px;  --text-md-lh: 23px;
-    --text-lg: 20px;  --text-lg-lh: 28px;
+    --text-2xs: 14px; --text-2xs-lh: 18px;
+    --text-xs: 16px;  --text-xs-lh: 21px;
+    --text-sm: 18px;  --text-sm-lh: 24px;
+    --text-md: 20px;  --text-md-lh: 27px;
+    --text-lg: 24px;  --text-lg-lh: 32px;
   }
   /* mix at 4K: lanes get a designed height instead of stretching into
      sparse curves; the sequence overview absorbs the remaining height;
@@ -731,7 +746,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   }
   .area-route { border-right: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); }
   .area-dev { border-top: none; }
-  .main-mix .rnode { max-width: 560px; }
+  .main-mix .rnode { max-width: 720px; }
   .main-mix .chan { flex-basis: 152px; }
   .main-mix .mbus { flex-basis: 170px; }
   /* many scene rules use hardcoded px instead of the type tokens, so the
@@ -741,62 +756,64 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .uptl-heads { width: 215px; }
   /* vars panel widens at 4K so binding/override rows stop truncating */
   .main-vars { grid-template-columns: minmax(440px,520px) minmax(0,1fr); }
-  .clip { font-size: 14px; }
-  .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 12px; }
-  .tick { font-size: 13px; }
-  .uptl-head { font-size: 15px; }
-  .uptl-head .ic { font-size: 10px; }
-  .uptl-head .hctl button { width: 20px; height: 20px; font-size: 11px; }
-  .uptl-foot { font-size: 13px; }
-  .vbox .tag { font-size: 15px; }
-  .vmatte .lbl { font-size: 16px; }
-  .vstate, .vcomp { font-size: 13px; }
-  .vtime { font-size: 17px; }
-  .vtime .sub { font-size: 13px; }
-  .vempty { font-size: 16px; }
-  .sec-title { font-size: 13px; }
-  .lrow .tag2 { font-size: 12px; }
-  .curvebox .cb-head { font-size: 13px; }
-  .cb-head .cksel, .cb-head .cb-range { font-size: 12px; }
-  .cb-head .seg button { height: 24px; font-size: 12px; }
-  .ckread, .cknear, .slipread { font-size: 12px; }
-  .ktl .ktick, .ktl .kkey .kl { font-size: 12px; }
-  .ktl .kdiamond { width: 11px; height: 11px; top: 20px; left: -5.5px; }
-  .status { font-size: 12px; }
-  .rnode .rn { font-size: 16px; }
-  .rnode .rs { font-size: 13px; }
-  .rlegend, .rarrow { font-size: 12px; }
-  .aulane .alabel { font-size: 13px; }
-  .aulane .alabel .alv, .aulane .alabel .alrng, .autoruler .spacer .rsp { font-size: 11px; }
-  .audot { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
-  .aunear { font-size: 12px; }
-  .chan .cn { font-size: 12px; }
-  .chan .cv { font-size: 12px; }
-  .chan .cnote { font-size: 10px; }
-  .chan .panrow .pl, .chan .panrow .pr { font-size: 10px; }
-  .chan .panrow .pv { font-size: 11px; }
-  .chan .mbtn, .chan .sbtn { width: 18px; height: 16px; font-size: 10px; }
-  .chan .amode { height: 16px; font-size: 10px; }
-  .chan .fader { width: 20px; }
-  .chan .meter { width: 12px; }
-  .mixer .mhead { font-size: 13px; }
-  .monrow .mlabel { font-size: 11px; }
-  .monrow .mval { font-size: 12px; }
-  .tbtn { height: 22px; font-size: 12px; }
-  .auc-name { font-size: 12px; }
-  .auc-clip { font-size: 11px; }
-  .eqlbl { font-size: 12px; }
-  .eqmk { width: 11px; height: 11px; }
-  .grm .gl { font-size: 11px; }
-  .grm .gv { font-size: 12px; }
-  .vbind { font-size: 12px; }
-  .vloc { font-size: 11px; }
-  .bindrow { font-size: 12px; }
-  .outmeta { font-size: 12px; }
-  .seeknote { font-size: 12px; }
-  .ktl .kcap { font-size: 12px; }
-  .vtrans .vmark, .vtrans .vsub { font-size: 12px; }
-  .vtrans .vttc { font-size: 15px; }
+  .clip { font-size: 16px; }
+  .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 13px; }
+  .tick { font-size: 15px; }
+  .uptl-head { font-size: 17px; }
+  .uptl-head .ic { font-size: 12px; }
+  .uptl-head .hctl button { width: 22px; height: 22px; font-size: 12px; }
+  .uptl-foot { font-size: 14px; }
+  .vbox .tag { font-size: 17px; }
+  .vmatte .lbl { font-size: 18px; }
+  .vstate, .vcomp { font-size: 15px; }
+  .vtime { font-size: 19px; }
+  .vtime .sub { font-size: 15px; }
+  .vempty { font-size: 18px; }
+  .sec-title { font-size: 15px; }
+  .lrow .tag2 { font-size: 13px; }
+  .curvebox .cb-head { font-size: 15px; }
+  .cb-head .cksel, .cb-head .cb-range { font-size: 13px; }
+  .cb-head .seg button { height: 26px; font-size: 13px; }
+  .ckread, .cknear, .slipread { font-size: 13px; }
+  .ktl .ktick, .ktl .kkey .kl { font-size: 13px; }
+  .ktl .kcap { font-size: 13px; }
+  .ktl .kdiamond { width: 12px; height: 12px; top: 20px; left: -6px; }
+  .status { font-size: 14px; }
+  .rnode .rn { font-size: 18px; }
+  .rnode .rs { font-size: 14px; }
+  .rlegend, .rarrow { font-size: 13px; }
+  .aulane .alabel { font-size: 15px; }
+  .aulane .alabel .alv, .aulane .alabel .alrng, .autoruler .spacer .rsp { font-size: 12px; }
+  .audot { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+  .aunear { font-size: 13px; }
+  .chan .cn { font-size: 14px; }
+  .chan .cv { font-size: 14px; }
+  .chan .cnote { font-size: 11px; }
+  .chan .panrow .pl, .chan .panrow .pr { font-size: 11px; }
+  .chan .panrow .pv { font-size: 12px; }
+  .chan .mbtn, .chan .sbtn { width: 20px; height: 18px; font-size: 11px; }
+  .chan .amode { height: 18px; font-size: 11px; }
+  .chan .fader { width: 22px; }
+  .chan .meter { width: 14px; }
+  .mixer .mhead { font-size: 15px; }
+  .monrow .mlabel { font-size: 12px; }
+  .monrow .mval { font-size: 13px; }
+  .tbtn { height: 24px; font-size: 13px; }
+  .auc-name { font-size: 13px; }
+  .auc-clip { font-size: 12px; }
+  .eqlbl { font-size: 13px; }
+  .eqmk { width: 12px; height: 12px; }
+  .grm .gl { font-size: 12px; }
+  .grm .gv { font-size: 13px; }
+  .cmpwrap .gticks { font-size: 10px; }
+  .vbind { font-size: 13px; }
+  .vloc { font-size: 12px; }
+  .bindrow { font-size: 13px; }
+  .outmeta { font-size: 13px; }
+  .seeknote { font-size: 13px; }
+  .vtrans .vmark, .vtrans .vsub { font-size: 13px; }
+  .vtrans .vttc { font-size: 17px; }
+  .vpinned { font-size: 13px; padding: 4px 12px; bottom: 56px; }
 }
 </style>
 </head>
@@ -1273,10 +1290,15 @@ function thumbClass(art) { return `thumb ${art||'drone'}`; }
    overview strip (edit) and the automation context zone (mix) */
 function overviewRowsHTML(sn) {
   const seq = D.seqs[sn];
+  const local = seqLocal(sn);
   return seq.lanes.filter((l) => l.clips.length).map((l) => {
     const clips = l.clips.map((c) => {
       const [a, b] = clipSpan(c);
-      return `<div class="auc-clip${l.audio ? ' audio' : ''}${l.ret ? ' ret' : ''}${c.nest ? ' nest' : ''}" style="left:${(a / seq.dur) * 100}%;width:${((b - a) / seq.dur) * 100}%"><span class="auc-nm">${esc(c.name)}</span>${c.src ? `<span class="srcspan">src ${tcShort(c.src[0])}</span>` : ''}</div>`;
+      // playhead position and selection both mark the overview clip so the
+      // sequence context stays visible inside the mix automation column
+      const hot = local >= a && local < b ? ' hot' : '';
+      const sel = S.sel && S.sel.kind === 'clip' && S.sel.id === c.id ? ' sel' : '';
+      return `<div class="auc-clip${l.audio ? ' audio' : ''}${l.ret ? ' ret' : ''}${c.nest ? ' nest' : ''}${hot}${sel}" style="left:${(a / seq.dur) * 100}%;width:${((b - a) / seq.dur) * 100}%"><span class="auc-nm">${esc(c.name)}</span>${c.src ? `<span class="srcspan">src ${tcShort(c.src[0])}</span>` : ''}</div>`;
     }).join('');
     return `<div class="auc-row"><span class="auc-name">${esc(l.id)} · ${esc(l.name)}</span><div class="auc-track" data-ovseek="${sn}">${clips}</div></div>`;
   }).join('');
@@ -1357,7 +1379,7 @@ function editHTML() {
     </section>
     <section class="surface area-compcol">
       <div class="s-head">Comp — ${esc(compName)} <span class="where"><span data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span> · <span class="num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · ${compViaText(info)}</span></span></div>
-      <div class="upviewer-wrap"><div class="upviewer" style="--ar:${comp.w}/${comp.h}">
+      <div class="upviewer-wrap"><div class="upviewer${stateNote?' pinned':''}" style="--ar:${comp.w}/${comp.h}">
         <div class="vframe">${compArt(compName, cl, compInstId, true)}</div>
         <div class="vstate"><span class="dot"></span>comp · <span data-live="selname">${esc(selName())}</span></div>
         <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${compName}">${tcOf(cl)}</span></span></div>
@@ -1478,6 +1500,7 @@ function curvePanelHTML(compName) {
   // comp default fallback? Keeps the panel target explicit instead of a
   // fixed 'TITLERIG' that looks detached from what is selected.
   const fromSel = !!(S.sel && S.sel.kind==='layer' && S.sel.comp===compName && S.sel.id===nodeId);
+  const clipCtx = !!(S.sel && S.sel.kind==='clip') && (()=>{const f=S.sel.id&&clipById(S.sel.id);return !!(f&&f.clip.nest===compName);})();
   const selKeyInfo = S.selKey && S.selKey.curve===curveKey ? cv.keys[S.selKey.index] : null;
   const rangeTxt = S.curveMode==='value'
     ? `${cv.vmin}–${cv.vmax} ${esc(cv.unit)}`
@@ -1495,7 +1518,7 @@ function curvePanelHTML(compName) {
   const headTxt = cv.param.startsWith(nodeName) ? esc(cv.param) : `${esc(nodeName)} · ${esc(cv.param)}`;
   return `<div class="cb-head">${headTxt}
     <span class="cb-range num">${rangeTxt}</span>
-    <span class="cksel num" title="${fromSel?'curve follows layer selection':'comp default curve — select a layer to retarget'}">${fromSel?'sel':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcOf(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
+    <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcOf(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
     <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     ${spd && spd.a < 0 && spd.b > 0 ? `<div class="ckzr" style="top:${((Y(0)/CURVE_H)*100).toFixed(2)}%">0 ${esc(cv.unit)}/s</div>` : ''}
@@ -1534,6 +1557,11 @@ function keyStripHTML(compName, prefClip) {
 /* layer stack — the edit target comp's layer list, selection-adjacent */
 function layerstackHTML(compName) {
   const comp=D.comps[compName];
+  // when a nest clip (not a layer) is selected the curve panel falls back to
+  // the comp's default curve — mark that source node so the panel target is
+  // never ambiguous against the clip-level inspector
+  const clipCtx=S.sel&&S.sel.kind==='clip'&&S.sel.id&&clipById(S.sel.id)&&clipById(S.sel.id).clip.nest===compName;
+  const panelCurve=clipCtx?activeCurveKey(compName):null;
   const lrows = comp.nodes.slice().reverse().map((n)=>{
     const tags=[n.type==='null'?'null':n.parent?`↳${n.parent}`:'',n.role||'',n.var?`→${n.var}`:'',n.curve?'◆curve':''].filter(Boolean).map((t,i)=>
       `<span class="tag2${i===0&&n.parent?' par':''}${n.var?' var':''}${n.role?' mat':''}">${esc(t)}</span>`).join('');
@@ -1542,9 +1570,10 @@ function layerstackHTML(compName) {
        override) instead of the definition-mode swatch */
     const sw=n.var==='accent'?accentFor(S.clipMem[compName]?S.clipMem[compName].inst:null):swMap;
     const isSel = S.sel&&S.sel.kind==='layer'&&S.sel.comp===compName&&S.sel.id===n.id;
-    return `<div class="lrow${isSel?' sel':''}" data-act="layer" data-comp="${esc(compName)}" data-node="${esc(n.id)}"><span class="sw2" style="background:${sw}"></span><span class="nm">${esc(n.name)}</span>${tags}</div>`;
+    const isCurveSrc = !!(panelCurve&&n.curve===panelCurve);
+    return `<div class="lrow${isSel?' sel':''}${isCurveSrc?' cksrc':''}" data-act="layer" data-comp="${esc(compName)}" data-node="${esc(n.id)}"><span class="sw2" style="background:${sw}"></span><span class="nm">${esc(n.name)}</span>${isCurveSrc?'<span class="tag2 cks">curve src</span>':''}${tags}</div>`;
   }).join('');
-  return `<div class="section layerstack-sec"><div class="s-head"><span class="title">LAYERS — ${esc(compName)}</span><span class="spacer"></span><span class="chip kind-comp">list top→bottom · renders ↑</span></div><div class="s-body" style="padding:0"><div class="layerstack">${lrows}</div></div></div>`;
+  return `<div class="section layerstack-sec"><div class="s-head"><span class="title">LAYERS — ${esc(compName)}</span><span class="spacer"></span><span class="chip kind-comp">FG→BG · renders ↑</span></div><div class="s-body" style="padding:0"><div class="layerstack">${lrows}</div></div></div>`;
 }
 
 /* ===== inspector =====
@@ -1781,8 +1810,15 @@ function mixHTML() {
     const sel = n.dev && S.selDev===n.dev;
     const cls=['rnode',n.cls,n.branch?'branch':'',sel?'sel':''].join(' ');
     const act = n.dev?`data-act="devsel" data-dev="${n.dev}"`:'';
-    const sub = n.dev ? ((devSub(n.dev) ?? n.sub) + (n.branch ? ' · send 35% pre-fader' : ''))
+    let sub = n.dev ? ((devSub(n.dev) ?? n.sub) + (n.branch ? ' · send 35% pre-fader' : ''))
       : (n.name==='A1 clip'&&a1volDb!=null ? `music_full · clip vol ${a1volDb.toFixed(1)}dB @playhead` : n.sub);
+    // output/return nodes carry their live channel level so the graph shows
+    // where the faders actually sit, not just topology
+    const CHAN_OF_NODE={ 'A1 clip':'a1', 'A4 Reverb':'a4', 'Master Out':'mst' };
+    if(!n.dev&&CHAN_OF_NODE[n.name]){
+      const cid=CHAN_OF_NODE[n.name], lv=chanLevel(cid);
+      sub+=` · ${lv.toFixed(1)}dB${cid==='a1'?' '+panStr(chanPan('a1')):''}`;
+    }
     const indent = n.branch ? i*14+72 : i*14;
     return `<div class="${cls}" ${act} style="margin-left:${indent}px"><div class="rn"><span class="dot"></span>${esc(n.name)}</div><div class="rs">${esc(sub)}</div></div>`;
   }).join('');
@@ -1943,12 +1979,12 @@ function mixHTML() {
     <div class="mout">
       <div class="monrow"><span class="mlabel">monitor</span>
         ${['dim','mono','stereo'].map(m=>`<button class="tbtn${S.monMode===m?' on':''}" data-act="mon" data-m="${m}">${m}</button>`).join('')}</div>
-      <div class="monrow"><span class="mlabel">out</span><span class="mval">limiter −1dBTP · master vol automation above</span></div>
+      <div class="monrow"><span class="mlabel">out</span><span class="mval">limiter −1dBTP</span></div>
     </div>
   </div>`;
   return `<div class="main-mix">
     <section class="surface area-route">
-      <div class="s-head">Signal — ${esc(sig.title)} <span class="where">route/send/return projection</span></div>
+      <div class="s-head">Signal — ${esc(sig.title)} <span class="where">route/send/return · sel ${esc(selName())}</span></div>
       <div class="rgraph">${rgraph}</div>
     </section>
     <section class="surface area-auto">
@@ -2072,9 +2108,12 @@ function layoutRWires() {
   const branch = nodes.filter(isBranch);
   let d = '';
   const ARW='<defs><marker id="rarr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-tertiary)"/></marker><marker id="rarrs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent-line)"/></marker></defs>';
+  const devSel = S.selDev || null;
+  const wireCls = (el) => (devSel && el.dataset.dev === devSel ? ' lit' : '');
   for (let i = 0; i < serial.length - 1; i++) {
     const a = out(serial[i]), b = inn(serial[i + 1]);
-    d += `<path class="rwire" marker-end="url(#rarr)" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 34).toFixed(1)},${a.y.toFixed(1)} ${(b.x - 34).toFixed(1)},${b.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}"/>`;
+    d += `<path class="rwire${wireCls(serial[i])}${wireCls(serial[i+1])}" marker-end="url(#rarr)" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 34).toFixed(1)},${a.y.toFixed(1)} ${(b.x - 34).toFixed(1)},${b.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}"/>`;
+    d += `<circle class="rport" cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="2.4"/><circle class="rport" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="2.4"/>`;
   }
   // send arcs leave the first serial node (clip) pre-fader; return arcs
   // merge each branch device back into the last serial node (master out)
@@ -2082,10 +2121,10 @@ function layoutRWires() {
   for (const b of branch) {
     const a = out(src), bi = inn(b);
     const my = Math.min(a.y, bi.y) - 34;
-    d += `<path class="rwire send" marker-end="url(#rarrs)" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 70).toFixed(1)},${my.toFixed(1)} ${(bi.x - 70).toFixed(1)},${my.toFixed(1)} ${bi.x.toFixed(1)},${bi.y.toFixed(1)}"/>`;
+    d += `<path class="rwire send${wireCls(b)}" marker-end="url(#rarrs)" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + 70).toFixed(1)},${my.toFixed(1)} ${(bi.x - 70).toFixed(1)},${my.toFixed(1)} ${bi.x.toFixed(1)},${bi.y.toFixed(1)}"/>`;
     const bo = out(b), mi = inn(dst);
     const ry = Math.max(bo.y, mi.y) + 34;
-    d += `<path class="rwire ret" marker-end="url(#rarr)" d="M${bo.x.toFixed(1)},${bo.y.toFixed(1)} C${(bo.x + 70).toFixed(1)},${ry.toFixed(1)} ${(mi.x - 70).toFixed(1)},${ry.toFixed(1)} ${mi.x.toFixed(1)},${mi.y.toFixed(1)}"/>`;
+    d += `<path class="rwire ret${wireCls(b)}" marker-end="url(#rarr)" d="M${bo.x.toFixed(1)},${bo.y.toFixed(1)} C${(bo.x + 70).toFixed(1)},${ry.toFixed(1)} ${(mi.x - 70).toFixed(1)},${ry.toFixed(1)} ${mi.x.toFixed(1)},${mi.y.toFixed(1)}"/>`;
   }
   let svg = g.querySelector('svg.rwires');
   if (!svg) {
@@ -2133,6 +2172,7 @@ function updateLive(){
       const i=compLocalInfo(arg,prefClipForComp(arg));
       const note=i?compStateNote(i):'';
       el.style.display=note?'':'none';
+      el.closest('.upviewer')?.classList.toggle('pinned',!!note);
       if(note) el.textContent=`PINNED · OUT OF EXTENT · clamped ${i?tcOf(i.local):''}`;
     }
     else if(kind==='progclip'){el.textContent=outClipInfo(arg||'Master_90s');}
