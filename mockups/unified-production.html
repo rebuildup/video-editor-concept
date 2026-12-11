@@ -252,7 +252,9 @@ body {
 /* nest clips narrower than ~5 chars of name keep only the instance badge —
    'lt-1 L...' carries no information the badge doesn't already give */
 @container (max-width: 105px) {
-  .clip.nest .nm { display: none; }
+  /* nest clip names stay visible at every width — hiding them made the same
+     selection render as a bare id box at FHD but a labelled clip at 4K */
+  .clip.nest .nm { display: inline; }
 }
 @container (max-width: 150px) {
   .clip .fxchip { display: none; }
@@ -815,10 +817,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .uptl-head .ic { font-size: 15px; width: 20px; height: 20px; }
   .uptl-head .hctl button { width: 28px; height: 28px; font-size: 15px; }
   .uptl-lane { min-height: 64px; }
-  /* clip-bearing lanes get a designed height; vacant lanes absorb the rest
-     so real lanes stop stretching into tall sparse strips at 4K */
+  /* clip-bearing lanes get a designed height; vacant lanes stay short so
+     empty Tracks 2 / Reverb Return don't read as half the timeline */
   .uptl-lane:not(.vacant) { flex: none; height: 128px; }
-  .uptl-lane.vacant { flex: 1; min-height: 56px; }
+  .uptl-lane.vacant { flex: none; height: 72px; }
+  .uptl-rows { justify-content: center; }
   .uptl-foot { font-size: 17px; }
   .vbox .tag { font-size: 21px; }
   .vmatte .lbl { font-size: 22px; }
@@ -872,6 +875,13 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .outmeta { font-size: 16px; }
   .seeknote { font-size: 16px; }
   .vpinned { font-size: 16px; padding: 6px 16px; bottom: 72px; }
+  /* inspector/layer-stack heads: taller row + ellipsised title so the
+     context chip can't collide with or clip the title at 4K */
+  .panel-head, .section > .s-head { height: 46px; }
+  .panel-head .title, .section > .s-head .title {
+    font-size: var(--text-xs); min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .panel-head .chip, .section > .s-head .chip { flex: none; white-space: nowrap; }
   .s-head { font-size: 19px; }
   .where { font-size: 15px; }
 }
@@ -1716,7 +1726,7 @@ function inspectorHTML() {
       (S.spans[c.id] ? PROP('Seq trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f`)) : '') +
       (c.src ? PROP('Source', pvRead(`${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a - c.src[0])}`)) : '') +
       (c.nest ? PROP('Nest', pvRead(`${c.nest} · ${D.comps[c.nest].dur}s comp`)) +
-        PROP('Local ↔ seq', pvRead(`comp local = seq − ${tcShort(a)}${c.inst && S.trims[c.inst] ? ' + trim' : ''}`)) : '')) +
+        PROP('Local ↔ seq', pvRead(`local = seq − ${tcShort(a)}`)) : '')) +
       (c.audio ? SEC('AUDIO',
         PROP('Gain', pvNum('−6.0', 'dB', true)) +
         PROP('Pan', pvNum('−10', '', true)) +
@@ -2210,7 +2220,7 @@ function renderAll() {
   $('#playbtn').textContent=S.playing?'❚❚':'▶';
   $('#playbtn').classList.toggle('active',S.playing);
   document.querySelectorAll('.pvplay').forEach(b=>{b.textContent=S.playing?'❚❚':'▶';b.classList.toggle('active',S.playing);});
-  $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trims ${Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k}+${v}f`).join(' ')||'none'}${Object.keys(S.spans).length?` · span✂ ${Object.keys(S.spans).length}`:''}</span><span class="hint">one store — every surface is a projection</span>`;
+  $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trims ${Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k}+${v}f`).join(' ')||'none'}${Object.keys(S.spans).length?` · spans:${Object.keys(S.spans).length}`:''}</span><span class="hint">one store — every surface is a projection</span>`;
   lastCompTarget = S.scene==='edit' ? editCompTarget().compName : null;
   updateLive();
   if (S.scene==='mix') layoutRWires();
