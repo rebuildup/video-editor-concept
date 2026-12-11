@@ -1,6 +1,6 @@
 # D06 統合シナリオ — NOVA 操作列を workspace 構成操作としてなぞる
 
-[scenario.md](scenario.md) の O1〜O12 を、ADR-0010 の構成モデル(文脈タブ / pane / project navigation / detached window)と [workspace-ops.md](workspace-ops.md) の操作語彙で実際になぞり、既定構成の妥当性と残る未決を検証する記録。mockup は `mockups/unified-ops.html` を基準に、各操作で必要になる構成の差分を記述する。
+[scenario.md](../scenario.md) の O1〜O12 を、ADR-0010 の構成モデル(文脈タブ / pane / project navigation / detached window)と [workspace-ops.md](../workspace-ops.md) の操作語彙で実際になぞり、既定構成の妥当性と残る未決を検証する記録。mockup は `mockups/unified-ops.html` を基準に、各操作で必要になる構成の差分を記述する。
 
 > **U04 対応以降の mockup の形**: `unified-ops.html` は query param の固定 markup ではなく、単一 fixture store から全 surface(タブ・explorer・canvas pane・detached window・topbar・status)を再描画するレンダリング型 mockup である。open/dock/undock/close/solo/選択/変数 mode/値編集/trim/playhead/検索は実 click handler が共有 state を変更し、全投影へ即時伝播する。query param は再現可能な**初期状態**としてのみ残る(`?view=` `?mode=` `?trim=` `?beat=` `?nav=` `?only=` `?sel=` `?panes=` `?cut=`)。操作の実行証拠は `scripts/mockups/unified/d06/matrix/interact.mts` の click probe(17 項目 PASS、証跡 `d06/interact/`)に記録する。実編集 engine は非対象であり、ここで検証するのは「同じ fixture/state を読む複数の実寸投影が実操作で一貫して更新される」ことまでである。
 
@@ -38,7 +38,7 @@
 - **U02(override badge と vars 行の矛盾)**: 解消。V2 lane の 2 instance は fixture 上の stable ID(`lt-1`/`lt-2`)を持ち、badge(`lt-2 · accent≠`)・vars 投影の overrides 行・inspector の選択詳細は全て同じ fixture から導出される。`lt-2` 選択で override 詳細が出て `lt-1` では出ない負例を probe(3 番)で確認。`@seq 0:52` 表記は instance の sequence 上の位置を指す
 - **U03(実寸の編集面)**: 部分的に解消。seq pane は minitl(lane header・clip・playhead・beatgrid・clip click→inspector)を持つ実寸面、comp pane は viewer+layer stack+inspector、cut916 は aspect 適合 viewer+独自 timeline を持つ。音声 lane・automation lane・変数横断編集も fixture として配置済み。**限界**: 各面は代表操作に耐える密度の簡略形であり、全パラメータ・全操作を持つ完全な編集面ではない(実編集 engine は非対象)。o11 の同時編集密度は引き続き残る未決
 - **U04(query param 固定 markup のみ)**: 解消。mockup を単一 fixture store からのレンダリング型へ再構成し、open→dock・detach→float・dock 復帰・close・solo・選択移動・mode 切替・値編集・trim・playhead・検索が実 click で共有 state を変更し全投影へ伝播することを `scripts/mockups/unified/d06/matrix/interact.mts` の 17 項目 probe で検証(`d06/interact/`)。query param は再現可能な初期状態としてのみ残る
-- **U05(案B確定の差し戻し)**: 対応済み。[ADR-0010](../../adr/ADR-0010.md) の決定 1 を暫定へ修正し、[meaning-model.md](meaning-model.md) で案A非断絶版と案B を F1〜F7 の具体例で再比較。役割語彙上限・frame master・edge 最小集合は確定前に固定しないと明記。意味モデル確定と SA-05 受入は保留
+- **U05(案B確定の差し戻し)**: 対応済み。[ADR-0010](../../../adr/ADR-0010.md) の決定 1 を暫定へ修正し、[meaning-model.md](../meaning-model.md) で案A非断絶版と案B を F1〜F7 の具体例で再比較。役割語彙上限・frame master・edge 最小集合は確定前に固定しないと明記。意味モデル確定と SA-05 受入は保留
 
 ### D03 指摘への対応(継続記録)
 

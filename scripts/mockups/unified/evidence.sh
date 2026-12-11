@@ -34,6 +34,8 @@ cd "$ROOT"
 for probe in \
   unified/wsCapture \
   unified/opsCapture \
+  unified/prodCapture \
+  unified/prodInteract \
   unified/d06/params/viewCapture \
   unified/d06/params/modeCapture \
   unified/d06/params/selCapture \

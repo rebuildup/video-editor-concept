@@ -99,4 +99,4 @@ object を完全に均質化し、clip/layer/track の区別を view の並べ�
 | FC-13 依存/同期 | binding/parent/sync の edge 型分離で対応 |
 | FC-01/04/05/06/09/10/11 | D03 の workspace/視覚設計で扱う。ここでは model への影響のみ記録 |
 
-FC-01〜13 の UP 対応・証跡 status の完全な台帳は [fc-ledger.md](fc-ledger.md) を正本とする。
+FC-01〜13 の UP 対応・証跡 status の完全な台帳は [fc-ledger.md](records/fc-ledger.md) を正本とする。

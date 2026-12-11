@@ -1,6 +1,6 @@
 # FC→UP 対応台帳
 
-[spec.md](spec.md) UP-10 / SA-05 の要求「FC→UP の対応を設計記録に残し、未決を維持」に対応する台帳。[future-concepts.md](../visual-control-redesign/future-concepts.md) の FC-01〜13 を Unified production の UP-01〜10 と D01〜D06 の証跡へ対応付ける。status は `evidenced`(mockup/記録で扱った)/ `partial`(一部のみ)/ `deferred`(後続 spec へ送る)の 3 値。deferred は失敗ではなく、UP-10 が要求する「未決の維持」である。
+[spec.md](../spec.md) UP-10 / SA-05 の要求「FC→UP の対応を設計記録に残し、未決を維持」に対応する台帳。[future-concepts.md](../../visual-control-redesign/future-concepts.md) の FC-01〜13 を Unified production の UP-01〜10 と D01〜D06 の証跡へ対応付ける。status は `evidenced`(mockup/記録で扱った)/ `partial`(一部のみ)/ `deferred`(後続 spec へ送る)の 3 値。deferred は失敗ではなく、UP-10 が要求する「未決の維持」である。
 
 | FC | 内容 | 対応 UP | status | 現在の設計記録・証跡 | 残る未決 |
 | --- | --- | --- | --- | --- | --- |
