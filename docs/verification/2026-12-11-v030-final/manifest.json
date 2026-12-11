@@ -37,6 +37,8 @@
     "script": "scripts/mockups/t08-fullscreen.sh",
     "probe": "scripts/mockups/t08-fullscreen.mts",
     "captureManifest": "t08-capture-manifest.json",
+    "captureManifestSchema": "v030-t08-capture/2",
+    "readinessContract": "load event + document.fonts + icons.svg symbol-id resolution + non-empty painted bbox for every visible svg>use + zero failed/4xx-5xx same-origin requests; one retry per case; identical path+viewport+fullPage parity groups must be byte-identical (5 groups verified)",
     "browser": "Chrome channel via playwright",
     "deviceScaleFactor": 1,
     "imageEncoding": "lossless WebP via cwebp",
@@ -44,6 +46,7 @@
     "cases": 25,
     "shots": 25,
     "beforeImages": 19,
+    "regeneration": "6 shots (composite-expanded-1600, composite-project-interview-1600, finish-1600, review-1600, system, system-full) were recaptured under the readiness contract after review found missing SVG glyphs; the other 19 were pixel-verified identical and kept",
     "parity": "case names and fixture paths mirror docs/verification/2026-12-04-v030-baseline/manifest.json; after-shots in shots/ pair 1:1 with before/ copies. Duplicate URLs are not counted as independent surfaces."
   },
   "relationshipToHistory": "docs/verification/2026-12-09-v030-t08/ and the incremental b0x/rereview/b03b evidence dirs remain the historical record of their respective heads; this directory is the consolidated final-candidate coverage captured against the same final UI tree (675605d).",
