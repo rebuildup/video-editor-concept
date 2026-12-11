@@ -272,8 +272,17 @@ body {
 .ktl .ktick { position:absolute; top:0; bottom:0; border-left:1px solid var(--line-hairline); font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); padding:1px 4px; }
 .ktl .kdiamond { position:absolute; top:14px; width:9px; height:9px; background:var(--accent-line);
   transform:rotate(45deg); border-radius:1px; z-index:2; }
-.ktl .kdiamond .kl { position:absolute; top:-15px; left:50%; transform:translateX(-50%);
-  font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap; }
+.ktl .kdiamond .kl { position:absolute; left:50%; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap;
+  max-width:130px; overflow:hidden; text-overflow:ellipsis; }
+.ktl .kdiamond .kl.up { top:-14px; }
+.ktl .kdiamond .kl.dn { top:24px; }
+.ckph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.55; pointer-events:none; z-index:2; }
+.ckdrag { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.8; pointer-events:none; z-index:2; }
+.ckread { position:absolute; top:6px; right:8px; font-family:var(--font-mono); font-size:10px;
+  color:var(--ink-primary); background:var(--bg-panel); border:1px solid var(--line-hairline);
+  padding:2px 6px; pointer-events:none; z-index:4; white-space:nowrap; }
+.ckdot.spd { pointer-events:none; border-style:dashed; opacity:.8; }
 .ktl .kplay { position:absolute; top:0; bottom:20px; width:1px; background:var(--accent); z-index:3; }
 .ktl .kplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
 
@@ -577,7 +586,6 @@ const D = {
   },
   comps: {
     'Hero_Title_12s': { dur:12, w:3840, h:2160, art:'hero',
-      keys: [ {t:2.0,label:'TitleRig X'},{t:8.0,label:'TitleRig X'},{t:10.0,label:'Opacity'} ],
       curves: {
         'rig': { param:'TitleRig · Position X', unit:'px', vmin:940, vmax:1060,
           keys:[{t:0,v:960},{t:2,v:1004},{t:8,v:1004},{t:12,v:972}] },
@@ -594,7 +602,6 @@ const D = {
         {id:'rig', name:'TitleRig', type:'null', curve:'rig', pos:{l:37.8,t:44,w:13.3,h:14}},
       ]},
     'LowerThird_Brand': { dur:4, w:3840, h:2160, art:'lowerthird',
-      keys: [ {t:0.5,label:'Position'},{t:3.0,label:'Opacity'} ],
       curves: {},
       nodes: [
         {id:'lt-ext', name:'lower_text', type:'text', var:'tagline', pos:{l:8,t:62,w:52,h:12}},
@@ -602,14 +609,14 @@ const D = {
         {id:'lt-logo', name:'brand_mark', type:'shape', pos:{l:8,t:40,w:5,h:9}},
       ]},
     'EndCard_4s': { dur:4, w:3840, h:2160, art:'endcard',
-      keys: [], curves: {},
+      curves: {},
       nodes: [
         {id:'ec-text', name:'end_text', type:'text', var:'tagline', pos:{l:30,t:38,w:40,h:12}},
         {id:'ec-cta', name:'cta_label', type:'text', var:'cta_label', pos:{l:42,t:56,w:16,h:7}},
         {id:'ec-logo', name:'brand_mark', type:'shape', pos:{l:47,t:20,w:6,h:11}},
       ]},
     'Grade_Pass': { dur:12, w:3840, h:2160, art:'grade', adjustment:true,
-      keys: [], curves: {},
+      curves: {},
       nodes: [ {id:'grade-null', name:'Grade_Null', type:'null'} ]},
   },
   sig: {
@@ -833,7 +840,7 @@ function heroArt(compName, instId, selId, localT) {
   return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML()}
     ${annotateOn() ? '<div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>' : ''}
     ${annotateOn() ? compBoxes(compName, instId, selId) : ''}
-    <div style="position:absolute;inset:0;transform:translateX(${rigDX}%)">
+    <div data-rigwrap style="position:absolute;inset:0;transform:translateX(${rigDX}%)">
       <div class="vtitle">${esc(valOf('product_name'))}</div>
       <div class="vtag">${esc(valOf('tagline'))}</div>
     </div>
@@ -991,9 +998,32 @@ function editHTML() {
 /* curve panel: value/speed graph for selected comp node (or default rig).
    SVG carries grid+path only; key diamonds are HTML glyphs positioned by
    plot fraction so physical size and hit region survive any resize. */
-const CURVE_W = 560, CURVE_H = 150, CURVE_PL = 34, CURVE_PR = 8, CURVE_PT = 10, CURVE_PB = 20;
-const curveX = (t, dur) => CURVE_PL + (t / dur) * (CURVE_W - CURVE_PL - CURVE_PR);
-const curveY = (v, cv) => CURVE_PT + (1 - (v - cv.vmin) / (cv.vmax - cv.vmin)) * (CURVE_H - CURVE_PT - CURVE_PB);
+const CURVE_W = 560, CURVE_H = 150, CURVE_PT = 10, CURVE_PB = 20;
+/* shared comp-time axis: curve plot and keyframe strip both map t/dur through
+   curveFX so vertical gridlines and strip ticks stay aligned at any width */
+const curveFX = (t, dur) => 0.03 + 0.94 * (t / dur);
+const curveX = (t, dur) => curveFX(t, dur) * CURVE_W;
+const compGridTimes = (dur) => {
+  const step = Math.max(1, Math.ceil(dur / 6));
+  const out = [];
+  for (let t = 0; t < dur; t += step) out.push(t);
+  if (out[out.length - 1] !== dur) out.push(dur);
+  return out;
+};
+const curveY = (v, rng) => CURVE_PT + (1 - (v - rng.a) / (rng.b - rng.a)) * (CURVE_H - CURVE_PT - CURVE_PB);
+/* speed graph gets its own value range derived from segment slopes — the
+   value vmin/vmax must not be reused for px/s units */
+const speedStats = (cv) => {
+  const slopes = [];
+  for (let i = 0; i < cv.keys.length - 1; i++) {
+    const a = cv.keys[i], b = cv.keys[i + 1];
+    slopes.push((b.v - a.v) / (b.t - a.t));
+  }
+  const lo = Math.min(0, ...slopes), hi = Math.max(0, ...slopes);
+  const pad = Math.max(1, (hi - lo) * 0.15);
+  return { a: lo - pad, b: hi + pad, slopes };
+};
+const fmtNum = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
 const curveGeom = (cvKey, compName) => {
   const comp = D.comps[compName];
   const cv = comp.curves[cvKey];
@@ -1009,37 +1039,53 @@ function curvePanelHTML(compName) {
   if (!curveKey) { const rig=comp.nodes.find(x=>x.curve==='rig'); if(rig){nodeId=rig.id;curveKey='rig';} }
   if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params on selection</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a curve (TitleRig / wipe_bar)</div>`;
   const { cv, dur } = curveGeom(curveKey, compName);
-  const X=(t)=>curveX(t,dur), Y=(v)=>curveY(v,cv);
+  const X=(t)=>curveX(t,dur);
+  const spd = S.curveMode==='speed' ? speedStats(cv) : null;
+  const rng = spd ? {a:spd.a,b:spd.b} : {a:cv.vmin,b:cv.vmax};
+  const Y=(v)=>curveY(v,rng);
   let grid='';
-  for(let i=0;i<=4;i++){const y=CURVE_PT+(i/4)*(CURVE_H-CURVE_PT-CURVE_PB);grid+=`<line class="ckgrid" x1="${CURVE_PL}" y1="${y}" x2="${CURVE_W-CURVE_PR}" y2="${y}"/>`;}
-  for(let t=0;t<=dur;t+=Math.ceil(dur/6)){grid+=`<line class="ckgrid" x1="${X(t)}" y1="${CURVE_PT}" x2="${X(t)}" y2="${CURVE_H-CURVE_PB}"/>`;}
+  for(let i=0;i<=4;i++){const y=CURVE_PT+(i/4)*(CURVE_H-CURVE_PT-CURVE_PB);grid+=`<line class="ckgrid" x1="${X(0)}" y1="${y}" x2="${X(dur)}" y2="${y}"/>`;}
+  for(const t of compGridTimes(dur)){grid+=`<line class="ckgrid" x1="${X(t)}" y1="${CURVE_PT}" x2="${X(t)}" y2="${CURVE_H-CURVE_PB}"/>`;}
+  if (spd && spd.a < 0 && spd.b > 0)
+    grid+=`<line class="ckgrid" x1="${X(0)}" y1="${Y(0)}" x2="${X(dur)}" y2="${Y(0)}" stroke="var(--ink-tertiary)" opacity=".8"/>`;
   const pts=cv.keys.map(k=>`${X(k.t).toFixed(1)},${Y(k.v).toFixed(1)}`).join(' ');
   let path='';
   if (S.curveMode==='value') {
     path=`<polyline class="ckpath" points="${pts}"/>`;
   } else {
-    // speed graph: derivative per segment drawn as a stepped path
-    let d='';
-    for(let i=0;i<cv.keys.length-1;i++){
-      const a=cv.keys[i],b=cv.keys[i+1];
-      const dv=(b.v-a.v)/(b.t-a.t);
-      const x0=X(a.t),x1=X(b.t),ym=Y(dv);
-      d+=`${i?'L':'M'}${x0.toFixed(1)},${ym.toFixed(1)} L${((x0+x1)/2).toFixed(1)},${ym.toFixed(1)} `;
+    // speed graph: piecewise-constant segment slopes as a stepped path
+    let d=`M${X(cv.keys[0].t).toFixed(1)},${Y(spd.slopes[0]).toFixed(1)}`;
+    for(let i=0;i<spd.slopes.length;i++){
+      const b=cv.keys[i+1];
+      d+=` L${X(b.t).toFixed(1)},${Y(spd.slopes[i]).toFixed(1)}`;
+      if(i+1<spd.slopes.length) d+=` L${X(b.t).toFixed(1)},${Y(spd.slopes[i+1]).toFixed(1)}`;
     }
     path=`<path class="ckpath" d="${d}" fill="none"/>`;
   }
-  // HTML key diamonds — constant px size, clamped inside the plot area
+  // HTML key diamonds — constant px size, clamped inside the plot area.
+  // Speed mode shows read-only speed keys (one per curve key, dashed);
+  // value mode keys stay draggable.
   const dots=S.curveMode==='value'?cv.keys.map((k,i)=>{
     const fx=Math.min(1,Math.max(0,(X(k.t)/CURVE_W)));
     const fy=Math.min(1,Math.max(0,(Y(k.v)/CURVE_H)));
     return `<i class="ckdot${S.selKey&&S.selKey.curve===curveKey&&S.selKey.index===i?' sel':''}" data-curve="${curveKey}" data-ki="${i}" style="left:${(fx*100).toFixed(3)}%;top:${(fy*100).toFixed(3)}%"></i>`;
+  }).join(''):spd?cv.keys.map((k,i)=>{
+    const sv=i<spd.slopes.length?spd.slopes[i]:spd.slopes[spd.slopes.length-1];
+    const fx=Math.min(1,Math.max(0,(X(k.t)/CURVE_W)));
+    const fy=Math.min(1,Math.max(0,(Y(sv)/CURVE_H)));
+    return `<i class="ckdot spd" style="left:${(fx*100).toFixed(3)}%;top:${(fy*100).toFixed(3)}%"></i>`;
   }).join(''):'';
   const nodeName = comp.nodes.find(n=>n.id===nodeId)?.name||curveKey;
+  const rangeTxt = S.curveMode==='value'
+    ? `${cv.vmin}–${cv.vmax} ${esc(cv.unit)}`
+    : `${fmtNum(spd.a)}–${fmtNum(spd.b)} ${esc(cv.unit)}/s`;
+  const info = compLocalInfo(compName, prefClipForComp(compName));
+  const ph = info && info.state==='live' ? `<div class="ckph" style="left:${(curveFX(info.local,dur)*100).toFixed(3)}%"></div>` : '';
   return `<div class="cb-head">${esc(nodeName)} · ${esc(cv.param)}
-    <span class="cb-range num">${cv.vmin}–${cv.vmax} ${esc(cv.unit)}${S.curveMode==='speed'?'/s':''}</span>
+    <span class="cb-range num">${rangeTxt}</span>
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
     <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
-    <div class="cpdots">${dots}</div></div>`;
+    <div class="cpdots">${dots}</div>${ph}<div class="ckread"></div></div>`;
 }
 
 /* comp keyframe strip — docked under the curve as a work surface.
@@ -1048,9 +1094,21 @@ function curvePanelHTML(compName) {
 function keyStripHTML(compName, prefClip) {
   const comp=D.comps[compName];
   const info=compLocalInfo(compName, prefClip); const cl=info?info.local:0;
-  const kTicks=[0,3,6,9].filter(t=>t<comp.dur).concat([comp.dur]).map(t=>`<div class="ktick" style="left:${(t/comp.dur)*100}%">${tcShort(t)}</div>`).join('');
-  const kDiamonds = comp.keys.map((k)=>`<div class="kdiamond" style="left:${(k.t/comp.dur)*100}%"><span class="kl">${esc(k.label)} ${tcOf(k.t).slice(3,8)}</span></div>`).join('');
-  const kPlay = info&&info.state==='live' ? `<div class="kplay" data-live="phc:${compName}" style="left:${(cl/comp.dur)*100}%"></div>` : '';
+  const kTicks=compGridTimes(comp.dur).map(t=>`<div class="ktick" style="left:${(curveFX(t,comp.dur)*100).toFixed(3)}%">${tcShort(t)}</div>`).join('');
+  // diamonds mark the union of real curve keys across the comp's curves —
+  // labels alternate above/below the diamond row to avoid collisions
+  const kMap=new Map();
+  for(const [ck,c] of Object.entries(comp.curves)) for(const k of c.keys){
+    const e=kMap.get(k.t)||{t:k.t,labels:[]};
+    if(!e.labels.includes(ck)) e.labels.push(ck);
+    kMap.set(k.t,e);
+  }
+  const kList=[...kMap.values()].sort((a,b)=>a.t-b.t);
+  const kDiamonds=kList.map((e,i)=>{
+    const up=i%2===0;
+    return `<div class="kdiamond" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%"><span class="kl ${up?'up':'dn'}">${esc(e.labels.join('·'))} ${tcShort(e.t)}</span></div>`;
+  }).join('');
+  const kPlay = info&&info.state==='live' ? `<div class="kplay" data-live="phc:${compName}" style="left:${(curveFX(cl,comp.dur)*100).toFixed(3)}%"></div>` : '';
   return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;left:8px;top:38px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>`;
 }
 
@@ -1083,7 +1141,7 @@ const pvVec = (x, y, unit = '', keyed = '', attrsX = '') =>
   PV(`<span class="pv-v"${attrsX ? ` ${attrsX}` : ''}><span class="pv-vn">${x}</span></span>` +
      `<span class="pv-v"><span class="pv-vn">${y}</span>${unit ? `<i class="pv-unit">${unit}</i>` : ''}</span>`,
      `pv-num pv-vec${keyed ? ' keyed' : ''}`);
-const pvRead = (v) => PV(`<span>${v}</span>`, 'pv-read');
+const pvRead = (v, attrs = '') => PV(`<span>${v}</span>`, 'pv-read', attrs);
 const pvText = (v) => PV(`<span>${v}</span>`, 'pv-text');
 const SEC = (title, inner) =>
   `<div class="section"><div class="s-head"><span class="title">${esc(title)}</span></div><div class="s-body">${inner}</div></div>`;
@@ -1113,7 +1171,7 @@ function inspectorHTML() {
         PROP('Parent', pvRead('comp root')) +
         PROP('Children', pvRead('text1 · text2'))) +
       (curve ? SEC(`CURVE · ${curve.param}`,
-        PROP('Keys', pvRead(`${curve.keys.length} @ ${curve.keys.map(k => tcOf(k.t).slice(3, 8)).join(' ')}`))) : '');
+        PROP('Keys', pvRead(`${curve.keys.length} @ ${curve.keys.map(k => tcShort(k.t)).join(' ')}`, `data-ckey="${esc(node.curve)}"`))) : '');
     } else if (node.type === 'text') {
       const accent = accentFor(null);
       body = SEC(`TRANSFORM · parent=${node.parent || 'comp root'}`,
@@ -1363,7 +1421,7 @@ function updateLive(){
     else if(kind==='compname'){el.textContent=editCompTarget().compName;}
     else if(kind==='ph'){if(seqInRange(arg))el.style.left=`${(seqLocal(arg)/D.seqs[arg].dur)*100}%`;}
     else if(kind==='phov'){const sq=D.seqs[arg];const f=Math.min(0.998,Math.max(0,(S.t-sq.in)/sq.dur));el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
-    else if(kind==='phc'){const i=compLocalInfo(arg,prefClipForComp(arg));if(i&&i.state==='live')el.style.left=`${(i.local/D.comps[arg].dur)*100}%`;}
+    else if(kind==='phc'){const i=compLocalInfo(arg,prefClipForComp(arg));if(i&&i.state==='live')el.style.left=`${(curveFX(i.local,D.comps[arg].dur)*100).toFixed(3)}%`;}
     else if(kind==='phm'){const f=Math.min(0.998,S.t/90);el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
     else if(kind==='selname'){el.textContent=selName();}
   });
@@ -1481,26 +1539,45 @@ document.addEventListener('click',e=>{
   renderAll();
 });
 /* curve dot drag (value graph) — .ckdot is an HTML glyph over .cpdots;
-   repaints in place; full render on release */
+   repaints in place and mirrors t/v into the plot readout, a drag playhead,
+   the inspector key row and the comp viewer; full render on release */
 document.addEventListener('pointerdown',e=>{
   const dot=e.target.closest('.ckdot');
-  if(!dot) return;
+  if(!dot||dot.classList.contains('spd')) return;
   e.preventDefault();
-  const comp=D.comps['Hero_Title_12s'];
+  const tgt=editCompTarget();
+  const comp=D.comps[tgt.compName];
   const cvKey=dot.dataset.curve, ki=Number(dot.dataset.ki);
   const cv=comp.curves[cvKey]; const key=cv.keys[ki];
   const box=dot.closest('.cb-plot');
-  const W=CURVE_W,H=CURVE_H,PL=CURVE_PL,PR=CURVE_PR,PT=CURVE_PT,PB=CURVE_PB,dur=comp.dur;
-  const X=(t)=>PL+(t/dur)*(W-PL-PR);
-  const Y=(v)=>PT+(1-(v-cv.vmin)/(cv.vmax-cv.vmin))*(H-PT-PB);
+  const W=CURVE_W,H=CURVE_H,dur=comp.dur;
+  const rng={a:cv.vmin,b:cv.vmax};
+  const X=(t)=>curveFX(t,dur)*W;
+  const Y=(v)=>curveY(v,rng);
+  const startT=key.t,startV=key.v;
+  S.selKey={curve:cvKey,index:ki};
+  let read=box.querySelector('.ckread'), dragPh=box.querySelector('.ckdrag');
+  if(!read){read=document.createElement('div');read.className='ckread';box.appendChild(read);}
+  if(!dragPh){dragPh=document.createElement('div');dragPh.className='ckdrag';box.appendChild(dragPh);}
+  const keyRow=document.querySelector(`.area-insp [data-ckey="${cvKey}"]`);
+  const vf=comp.art==='hero'?document.querySelector('.area-compcol .vframe'):null;
+  const keysText=()=>`${cv.keys.length} @ ${[...cv.keys].sort((a,b)=>a.t-b.t).map(k=>tcShort(k.t)).join(' ')}`;
+  const syncViewer=()=>{
+    if(!vf) return;
+    const cl=compLocalInfo(tgt.compName,prefClipForComp(tgt.compName))?.local??0;
+    const rig=comp.curves.rig;
+    if(rig){const w=vf.querySelector('[data-rigwrap]');if(w)w.style.transform=`translateX(${((curveAt(rig.keys,cl))/20-50).toFixed(2)}%)`;}
+    const wc=comp.curves.wipe;
+    if(wc){const el=vf.querySelector('.vwipe');if(el)el.style.left=`${(50+curveAt(wc.keys,cl)/3840*100).toFixed(2)}%`;}
+  };
   const move=(ev)=>{
     if(!box.isConnected) return;
     const r=box.getBoundingClientRect();
     const fx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
     const fy=Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));
-    const x=fx*W, y=fy*H;
-    key.t=Math.min(dur,Math.max(0,(x-PL)/(W-PL-PR)*dur));
-    key.v=cv.vmin+(1-(y-PT)/(H-PT-PB))*(cv.vmax-cv.vmin);
+    const y=fy*H;
+    key.t=Math.min(dur,Math.max(0,(fx-0.03)/0.94*dur));
+    key.v=rng.a+(1-(y-CURVE_PT)/(H-CURVE_PT-CURVE_PB))*(rng.b-rng.a);
     const sorted=[...cv.keys].sort((a,b)=>a.t-b.t);
     box.querySelector('.ckpath').setAttribute('points',sorted.map(k=>`${X(k.t).toFixed(1)},${Y(k.v).toFixed(1)}`).join(' '));
     // keep each dot glued to its own key object via index in the unsorted array
@@ -1508,6 +1585,10 @@ document.addEventListener('pointerdown',e=>{
       const d=box.querySelector(`.ckdot[data-ki="${i}"]`);
       if(d){d.style.left=`${(X(k.t)/W*100).toFixed(3)}%`;d.style.top=`${(Y(k.v)/H*100).toFixed(3)}%`;}
     });
+    dragPh.style.left=`${(curveFX(key.t,dur)*100).toFixed(3)}%`;
+    read.textContent=`t ${tcOf(key.t)} · ${fmtNum(key.v)} ${cv.unit} · Δt ${fmtNum(key.t-startT)}s · Δv ${fmtNum(key.v-startV)}`;
+    if(keyRow) keyRow.textContent=keysText();
+    syncViewer();
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);cv.keys.sort((a,b)=>a.t-b.t);renderAll();};
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);
