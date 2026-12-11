@@ -6,7 +6,7 @@ Issue #401 / acceptance.md。`docs/concept/visual-control-redesign/future-concep
 
 判定日は 2026-12-09、対象 head は branch `401`(=`400` head `2d529dd`
 + T08 証跡 branch `402` の内容を含む stack)。採用契約の正本は
-ADR-0008(control-system.md / workspace-information.md /
+ADR-0008(interaction-model.md / workspace-information.md /
 design-system.md §5.8.1)。
 
 ## 追跡可能性
