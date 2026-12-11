@@ -8,7 +8,9 @@
 
 - 全 surface は単一 store `S` の投影。sequence・comp・automation・variables は同じ project・同じ master clock・同じ selection を見る
 - 配置は「その面が担う仕事の量」から導く。面の数で均等分割しない(O11 の反省: 4 縦長 pane 均等分割は各面を使い物にならない大きさにした)
-- 全機能の同時常設は要求しない。3 つの `?scene=` は同じ workspace の異なる作業構成であり、mode ではない — 面の取捨は「今やる仕事」に従う
+- 3 つの `?scene=` は同じ workspace の異なる作業構成であり、mode ではない — 面の取捨は「今やる仕事」に従う
+- scene 遷移は **in-app navigation** として成立させる: tab/`history.pushState`/`popstate` で切替え、`S.localView` が scene ごとの局所 view 状態(curveMode・selDev)を保持する。単なる `?scene=` link による再読込は初期状態へ戻るため「状態保持」として数えない(負例として probe が検証)
+- view 層は標準基盤 `css/ui.css`(panel/prop/section/seg/icon-btn/btn)へ収束させる。独自 panel・param row・button 語彙は残さない(UP-R2)
 
 ## scene=edit — 素材編集 → nest 精密編集 → 親出力確認
 
@@ -17,8 +19,8 @@
 | 領域 | 内容 | 根拠 |
 | --- | --- | --- |
 | program viewer | Master_90s の sequence 投影。再生頭の clip に応じて art が切替わる | 「親出力の確認」は常に program で行う。nest の中身を sequence 文脈で見る |
-| comp viewer | Hero_Title_12s の comp 投影。TitleRig の position curve・wipe の位置が comp local time で animates | 精密編集の対象。program と同じ shared time から comp local へ写像する |
-| inspector | 選択対象の props。clip 選択時は span/source/nest/trim/audio FX、layer 選択時は transform/text/shape、**下部に comp tools(layers・value/speed graph・keyframe strip)を内蔵** | 選択が clip でも layer でも同じ面が文脈を切替える。comp tools を inspector に置くのは FHD で monitor 列を潰さないための主要判断(後述) |
+| comp viewer + comp tools | Hero_Title_12s の comp 投影と、その直下の curve box(value/speed graph・key drag)と keyframe strip(layers/value/speed 切替)。TitleRig の position curve・wipe の位置が comp local time で animates | 精密編集の対象。program と同じ shared time から comp local へ写像する。curve/strip は viewer と同じ column に置き、monitor 列の高さを奪わない(FHD 判断の維持) |
+| inspector | 選択対象の標準 `.prop` rows。clip 選択時は span/source/nest/trim/audio FX、layer 選択時は transform/text/shape、**下部に layer stack(comp の layer 選択面)を内蔵** | 選択が clip でも layer でも同じ面が文脈を切替える。panel/section/prop は `css/ui.css` の標準契約 |
 | sequence timeline | 全幅・lane 可変高の本物の timeline。ruler/beat tick、clip の source span・nest/fx/send chip・waveform・instance override badge、空 lane/return lane の明示 | UP-06 の track/clip/trim/gap/nest。素材編集面として clip 単位の情報密度を持つ |
 
 nest trim は clip inspector の `−4f/+4f` で行い、`S.trims['hero-1']` が comp local time と clip の `trim +Nf` badge に伝播する。これが「素材編集→nest 精密編集」の境界操作の実例。
@@ -30,10 +32,10 @@ nest trim は clip inspector の `−4f/+4f` で行い、`S.trims['hero-1']` が
 | 領域 | 内容 | 根拠 |
 | --- | --- | --- |
 | routing graph | clip→insert→send→return→master の鎖を node で表示。device node は選択で右の device editor に連動 | UP-07 の routing/send/return。信号の流れは graph、値の編集は device editor と役割を分ける |
-| automation editor | filmstrip(3s 毎の実 clip thumb)+ 共有 ruler + 3 lane(A1 volume / A4 return volume / A1 pan)。key は drag 可能、lane 高さは表示領域に追随 | UP-07 の automation。**lane の時間軸は Master_90s と同一**で、edit scene の timeline と同じ clock を見る。「映像時間との連携」は別 timeline ではなく同一時刻の別投影で実現する |
+| automation editor | filmstrip(3s 毎の実 clip thumb)+ 共有 ruler + 3 lane(A1 volume / A4 return volume / A1 pan)。lane は column の残り高を等分し、**key marker は HTML overlay(`.audot`)で物理サイズを保つ** — SVG plot は `preserveAspectRatio="none"` + `non-scaling-stroke` で伸縮しても marker が歪まない。最下部に sequence overview strip(全 track の縮小投影、click で seek) | UP-07 の automation。**lane の時間軸は Master_90s と同一**で、edit scene の timeline と同じ clock を見る。「映像時間との連携」は別 timeline ではなく同一時刻の別投影で実現する。overview strip は edit scene の `.seqov` と同一 generator を共有 |
 | device editor + mixer | 選択 device(EQ curve 付き/Comp/A4 Reverb)の param rows と、全 channel の fader/meter | 処理の値編集とチャンネルミックスを同じ列にまとめ、routing→device→fader の流れを左から右へ読ませる |
 
-EQ の周波数 response は概略曲線として描き、param 値の編集は device param rows と共有する。automation key の drag は lane 内で完結して再描画し、放出時に store へ確定する。
+EQ の周波数 response は概略曲線として描き、band label/marker は SVG ではなく HTML overlay(`.eqmk`/`.eqlbl`)で物理サイズを保つ。param 値の編集は device param rows と共有する。automation key の drag は lane 内で完結して再描画し、放出時に store へ確定する。
 
 ## scene=vars — 変数変更と複数成果物比較
 
@@ -53,15 +55,15 @@ EQ の周波数 response は概略曲線として描き、param 値の編集は 
 | scene | 面 | 4K(3840×2160) | FHD(1920×1080) | FHD での差分 |
 | --- | --- | --- | --- | --- |
 | edit | program viewer | 1835×1032 | 765×430 | 面積比で約 1/5。縦横比は維持、中央寄せ |
-| edit | comp viewer | 1551×873 | 765×430 | 同上。comp chrome は inspector 内なので monitor は潰れない |
-| edit | timeline | 3436×440・7 lane ≈63px/lane | 1580×300・7 lane ≈34px/lane | lane 高が約半分。clip 内の副次情報(src span/fx chip)は FHD で窮屈になることを確認(要: 情報階層の再校正、D03 所見 3 と同じ課題) |
-| mix | automation lanes | 1612×1950・3 lane ≈650px/lane | 1267×877・3 lane ≈292px/lane | lane 高は表示高に追随する設計のため FHD でも実用圏。key の drag 精度は物理画素に依存 |
+| edit | comp viewer | 1551×873 | 765×430 | 同上。curve box(132–185px)+keyframe strip は comp column 内で viewer の下に積み、monitor 自体は潰れない |
+| edit | timeline + seqov | 3436×440(7 lane ≈63px) + seqov 136 | 1580×300(7 lane ≈34px) + seqov 104 | lane 高が約半分。clip 内の副次情報(src span/fx chip)は FHD で窮屈になることを確認(要: 情報階層の再校正、D03 所見 3 と同じ課題)。seqov は全 track の縮小投影で clip 位置・playhead を一望 |
+| mix | automation lanes | 1612×1948(3 lane が残り高を等分 ≈500px + ovzone 190) | 1267×875(3 lane 等分 ≈220px + ovzone 150) | key marker は HTML overlay のため lane が高くても物理サイズ・drag 精度を維持。ovzone は edit seqov と同一の overview 投影 |
 | mix | routing / device+mixer | 1151 / 1075 幅 | 652 / 653 幅 | FHD では routing+device を上下 2 段に再配置(`route auto` / `dev auto`)。automation を最も広い領域に残す判断 |
 | vars | 出力 viewer | 各 1123 幅(916 は 1997 高) | 各 510 幅(916 は 907 高) | 3 出力の同時比較は FHD でも成立。9:16 の縦長 viewer が高さをほぼ使い切るのは format の正直な反映 |
 
-**4K の実質的価値**: program+comp の 2 monitor が同時に「読める大きさ」(1000px 級)を持ち、timeline は 63px lane で clip 内情報が読め、automation は 650px lane で key 編集の視覚的余裕がある。**FHD は「同じ構成が使える」が「同時に見える情報量と精密編集の余裕が減る」**という結論で、機能消失ではなく情報階層の再校正が課題として残る。
+**4K の実質的価値**: program+comp の 2 monitor が同時に「読める大きさ」(1000px 級)を持ち、timeline は 63px lane で clip 内情報が読め、automation は残り高を使う大きな plot 領域で key 編集の視覚的余裕がある(marker は物理サイズ固定)。**FHD は「同じ構成が使える」が「同時に見える情報量と精密編集の余裕が減る」**という結論で、機能消失ではなく情報階層の再校正が課題として残る。
 
-## shared state の実証(probe 17/17)
+## shared state と scene 遷移の実証(probe 25/25)
 
 `prodInteract.mts` が 4K で以下を実操作として検証(manifest-interact.json):
 
@@ -72,6 +74,7 @@ EQ の周波数 response は概略曲線として描き、param 値の編集は 
 - mode JP→EN → comp/vars/出力の全 surface で値が切替
 - 変数値編集 → 3 出力 viewer が同時に再描画
 - play → shared timecode が進行
+- **scene 遷移(UP-R1)**: edit→mix→vars→edit→mix の tab/pushState 遷移で trim・curveMode・selDev・shared clock が保持される。`history.back()` の popstate でも保持。全遷移を通じて reload/navigation 0・JS error 0。素の `?scene=` link(reload)は状態を持たないことを負例として明示 — 状態保持の成立条件は in-app 遷移であること
 
 ## UP 対応の範囲
 
@@ -95,5 +98,5 @@ EQ の周波数 response は概略曲線として描き、param 値の編集は 
 ## 検証状況
 
 - `prodCapture.mts`: 3 scene × 2 viewport、overflow=false・JS error 0(manifest.json)
-- `prodInteract.mts`: 17/17 PASS(manifest-interact.json)
+- `prodInteract.mts`: 25/25 PASS(manifest-interact.json)
 - `mise run check`: PASS(実行結果は PR に記録)

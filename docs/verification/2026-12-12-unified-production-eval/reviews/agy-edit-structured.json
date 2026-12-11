@@ -1,0 +1,219 @@
+{
+  "comparisons": [
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Clip trim and track structure",
+      "ours": "Full-width timeline fit to 90s with M/S headers, clip chips (src span, EQ/Comp/send, → comp, trim +8f) and a duplicate overview strip. Trim is done with inspector buttons (−4f/+4f) as a source slip of the nest instance. A selected clip and the playhead are clear.",
+      "reference": "Premiere Pro / Final Cut Pro / Resolve edit page (timeline editing)",
+      "reference_behavior": "Drag clip edges (ripple, roll, slip, slide tools), snapping, track targeting and lock, a zoomable timeline with a tool palette, and clip names that stay readable at the working zoom."
+    },
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Value and speed graph with key drag",
+      "ours": "A small value plot with no value-axis labels, no tangent handles, no drag readout, a blank speed graph, and a keyframe strip that is not registered to the plot.",
+      "reference": "After Effects graph editor / Premiere keyframe interpolation / Resolve curve editor",
+      "reference_behavior": "The AE graph editor fills the timeline panel with value/speed toggles, bezier handles, key readouts and a current-time line."
+    },
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Nest time mapping and layer stack",
+      "ours": "A pinned comp viewer showing comp-local time, with the layer stack always in the inspector. Comp-local time keeps running with the playhead outside the clip extent (F02), and the layer stack does not follow the selected nest (F03).",
+      "reference": "After Effects nested comps (comp tab) / Premiere nested sequence",
+      "reference_behavior": "AE shows comp-local time inside its own comp tab and Premiere opens a nested sequence as its own timeline with its own playhead. Neither shows a plausible local time for a playhead outside the clip's extent."
+    },
+    {
+      "assessment": "comparable",
+      "operation_or_layout": "Instance override disclosure (lt-2 accent)",
+      "ours": "A one-line scope note in the clip inspector ('lt-2.accent = #FF5A1F ≠ #E8FF47 — this instance only; definition unchanged') plus an 'lt-2-z' badge on the clip.",
+      "reference": "Premiere Pro Essential Graphics overrides / After Effects Essential Properties",
+      "reference_behavior": "Override state is shown per property with a link to the master, and the instance is marked on the clip."
+    },
+    {
+      "assessment": "different_by_design",
+      "operation_or_layout": "Dual monitors: Program and nest comp",
+      "ours": "Two equal-sized viewers, both carrying edit overlays, with transport in the top bar. Both show the same title frame at 38:12 and diverge at 16:23.",
+      "reference": "Premiere Pro Program monitor / Resolve Timeline viewer vs After Effects Composition panel",
+      "reference_behavior": "Premiere has separate Source and Program monitors with their own transport and overlay toggles. AE has one comp viewer with handles for the selected layer only."
+    },
+    {
+      "assessment": "comparable",
+      "operation_or_layout": "Inspector and layer stack",
+      "ours": "A narrow right inspector with sections (Transform comp local, Parenting/Refs, Curve, Layers). The parent-relative transform for text1 and the comp-local transform for TitleRig are distinguished. Values truncate at 4K and most of the column is empty.",
+      "reference": "After Effects timeline layer column / Premiere Effect Controls",
+      "reference_behavior": "AE keeps the layer list in a stable column with property rows and keyframes together. Premiere's Effect Controls shows full values for the selected clip."
+    },
+    {
+      "assessment": "comparable",
+      "operation_or_layout": "Audio lane chips and routing (EQ, Comp, send to A4, return lane)",
+      "ours": "Chips for EQ, Comp and send on the Music lane and an explicit 'Reverb' return lane with a text note. The send target A4 is not labelled on any visible lane.",
+      "reference": "Reaper / Resolve Fairlight / Premiere audio track mixer",
+      "reference_behavior": "Fairlight and Premiere show numbered, named tracks, and sends reference a visible bus track."
+    }
+  ],
+  "findings": [
+    {
+      "area": "Curve edit: speed graph (UP-04)",
+      "confidence": "high",
+      "expected": "A speed (velocity) graph derived from the position curve, with its own scale, like AE 'Edit Speed Graph'. The UP-04 claim 'value/speed graph 切替' must be demonstrable.",
+      "fix_needed": true,
+      "id": "F01",
+      "impact": "The one curve operation in this set that exercises the speed graph produces no visible result. Action-to-result mapping cannot be confirmed, and the px/s range is implausible.",
+      "observation": "s1-edit-speed-graph.png: after switching value to speed, the plot area is completely empty. There is no speed curve and no key markers, only faint grid lines. The y-range label changes to '940–1060 px/s', the same numeric range as the value graph with the unit changed. Only the toggle highlight and the label show the mode changed.",
+      "recommendation": "Render the derived speed curve with a speed-appropriate y-range and axis labels. Re-capture the speed-graph step showing the curve, ideally with a key drag in speed mode.",
+      "severity": "major"
+    },
+    {
+      "area": "Time model: comp-local vs sequence time",
+      "confidence": "high",
+      "expected": "Per the instance-path extent mapping in meaning-contract.md, a playhead outside the nest clip's extent has no comp-local time. The comp viewer should show an out-of-extent or pinned state, not a plausible local timecode.",
+      "fix_needed": true,
+      "id": "F02",
+      "impact": "The user cannot tell whether comp-local 4:23 is a real mapping or a stale value. The 'one master clock, context-specific extent' model is contradicted at the seek step that should prove it.",
+      "observation": "s1-edit-ruler-seek.png, s1-edit-curve-key-drag.png, s1-edit-speed-graph.png: the playhead is at 0:00:16:23, but the Hero_Title_12s clip spans about 0:34–0:46, so the playhead is about 17s before it. The comp viewer still renders the title and reports 'comp local 0:00:04:23'. After play to 17:23 it reads 0:05:23, so it runs 1:1 with shared time. The Program viewer at the same moment shows an empty dark gradient.",
+      "recommendation": "Show an explicit out-of-extent state in the comp viewer when the playhead is outside the instance, or define and label a pin/park behaviour. Add an in-extent and out-of-extent seek pair to the evidence.",
+      "severity": "major"
+    },
+    {
+      "area": "Selection continuity: inspector, layer stack, comp viewer",
+      "confidence": "high",
+      "expected": "The layer stack and comp viewer belong to the nest the selection refers to, or are explicitly marked as pinned and independent. Viewer selection tags should describe what that viewer shows.",
+      "fix_needed": true,
+      "id": "F03",
+      "impact": "Selection looks coherent (names echoed in six places) but the content shown is not the selected object's content, so a reviewer cannot trust which nest the layer list and comp viewer refer to.",
+      "observation": "s1-edit-select-lowerthird.png: the inspector header is 'LOWERTHIRD_BRAND' (span 1:16–1:20, override note). The lower section still reads 'LAYERS — HERO_TITLE_12S' with the Hero layers. The comp viewer still shows the Hero comp but its header chip says 'LowerThird_Brand · Graphics'. The Program header also says 'LowerThird_Brand · Graphics' although that clip is not under the playhead. The same happens with 'Hero_Title_12s · Graphics' on the Program frame at 16:23.",
+      "recommendation": "Either retarget the comp viewer, layer stack and curve box to the selected nest instance, or add an explicit pin state and stop writing the clip selection into viewer headers.",
+      "severity": "major"
+    },
+    {
+      "area": "Curve edit: key drag action to result",
+      "confidence": "high",
+      "expected": "A graph-editor key drag with live time and value readout (as in AE graph editor or Resolve curve editor), a key row in the inspector, and a measurable change in the comp value.",
+      "fix_needed": true,
+      "id": "F04",
+      "impact": "The drag is visible only as a moved dot in a small plot, so the consequence on the comp is not legible in the evidence.",
+      "observation": "s1-edit-curve-key-drag.png vs s1-edit-ruler-seek.png (crops of the curve box): key 2 moves up and right by roughly 0.7s and is drawn as a white diamond. Nothing else responds. The inspector still shows the Hero clip with no curve or key row. There is no time/value tooltip, no playhead line inside the plot, no change in the keyframe-strip diamonds, and no clearly measurable change in the comp viewer.",
+      "recommendation": "Add a drag readout (t, value, delta), a playhead line in the plot, and a numeric key row in the inspector. Capture before and after of the same comp-viewer value.",
+      "severity": "major"
+    },
+    {
+      "area": "Curve box vs keyframe strip registration",
+      "confidence": "medium",
+      "expected": "One shared comp-local time axis for plot and strip, and readable labels.",
+      "fix_needed": true,
+      "id": "F05",
+      "impact": "Two stacked surfaces for one parameter disagree on time, which undermines precision editing and the single-time-per-context claim.",
+      "observation": "4K crop of the curve box and strip: the plot is inset about 90 physical px from the left of the strip ruler. Key 2 plots at about 2.5s on the ruler while its strip diamond sits at 2.0s ('TitleRig X 0:02'); key 3 and its diamond agree at about 8s. The strip has 3 diamonds against 4 curve keys. Diamond labels are rotated about 45°, truncated ('TitleRig X 0:02:'), and collide with the ruler and the 'keyframe strip · comp local 12s' caption. First and last keys sit at about 0.7s and 11.8s, not 0 and 12.",
+      "recommendation": "Register the plot x-axis to the strip ruler, explain or align 4 keys vs 3 diamonds, and use horizontal or tooltip labels.",
+      "severity": "minor"
+    },
+    {
+      "area": "4K spatial allocation",
+      "confidence": "high",
+      "expected": "Extra 4K pixels should become editing capability (larger curve or graph editor, readable inspector), not empty bands. An overview strip is only meaningful when the timeline is zoomed.",
+      "fix_needed": true,
+      "id": "F06",
+      "impact": "The 'program and comp are readable at 1000px class' claim holds, but a large share of the viewer columns and most of the inspector is empty while the precision-edit surface is tiny. The viewers read as the hero and the edit surfaces as secondary.",
+      "observation": "baseline-edit-4k.png (viewed downscaled): the Program panel has about 115 display px of black above and below the 16:9 frame (about 430 physical px per column); the comp column is similar. The inspector column holds content only down to about y=300 of 1100. The curve box is about 90 display px tall. Two of six timeline lanes (Titles 2, Reverb) are empty placeholders. The 'Sequence overview' strip duplicates the main timeline (same full 0:00–1:30 range, same clips) and costs about 136 physical px. Panel text is very small relative to the canvas.",
+      "recommendation": "Use the dead band under each viewer for the curve and strip, hide the overview unless the timeline is zoomed, scale inspector type and width, and collapse empty lanes by default.",
+      "severity": "major"
+    },
+    {
+      "area": "FHD density, legibility and rendering",
+      "confidence": "high",
+      "expected": "At FHD the clip name should survive truncation and the viewer should render the same scene as at 4K, with labels outside the glyphs.",
+      "fix_needed": true,
+      "id": "F07",
+      "impact": "workspace-editing.md already calls FHD 'needs re-calibration'. The evidence confirms the FHD layout is not yet usable and that the rendered frame differs between resolutions.",
+      "observation": "baseline-edit-fhd.png: Graphics clips read 'Hero_Title···', 'L···', 'L···', 'E···', so the three LowerThird instances are indistinguishable. 'macr···' and 'vo_ta···' truncate too, and the last timeline clips are cut at the right edge. Secondary text ('sequence projection', 'child of TitleRig', 'matte src', 'empty lane') is low contrast. In both viewers the 'NOVA ONE' glyph tops are cropped flat and overlapped by label chips ('product_name · text1', 'tagline · text2 TitleRig (parent) · selected') that cut through the title and tagline. At 4K the same title is not cropped. The Program frame chip reads 'frame frame 924/2160'.",
+      "recommendation": "Truncate by priority (name before secondary chips), give repeated clips distinguishable short ids, fix the title cropping, and fix the 'frame frame' typo.",
+      "severity": "major"
+    },
+    {
+      "area": "Inspector value truncation at 4K",
+      "confidence": "high",
+      "expected": "The inspector should show the extent and nest mapping the model centers on in full. A roughly 400 physical px inspector beside two roughly 1,800 px viewers is a poor split.",
+      "fix_needed": true,
+      "id": "F08",
+      "impact": "The most meaning-critical rows (span, nest, local to sequence mapping) cannot be read in the evidence.",
+      "observation": "s1-edit-select-lowerthird.png and s1-edit-trim-hero.png at 4K: 'Span 1:16–1:20 @Ma…', 'Nest LowerThird_Br…', 'Local == seq … comp local = …', 'Hero_Title_12…' are truncated, while the viewer columns have large empty bands. In baseline-edit-4k.png 'Keys 4 @ 0:00; 0:0…' is truncated too.",
+      "recommendation": "Widen the inspector or put values on their own line, and show span, nest instance and mapping in full.",
+      "severity": "major"
+    },
+    {
+      "area": "Layer stack stability and double highlight",
+      "confidence": "medium",
+      "expected": "A layer panel that is a click target should stay in place, with one unambiguous selected row.",
+      "fix_needed": false,
+      "id": "F09",
+      "impact": "The next click target relocates after each selection, and the double highlight is ambiguous in the evidence.",
+      "observation": "Across initial, text1, lowerthird and trim, the layer list moves vertically (TitleRig row at y≈216, 174, 153, 167 in the 4K display). In s1-edit-select-text1.png both 'accent_bar' and 'product_name · text1' rows look highlighted, apparently hover plus selected.",
+      "recommendation": "Anchor the layer stack position and suppress hover styling on top of the selected row.",
+      "severity": "minor"
+    },
+    {
+      "area": "Visual hierarchy: Program vs comp viewer",
+      "confidence": "high",
+      "expected": "The Program viewer is the output-confirmation surface and should be clean by default with overlays toggleable, as in Premiere Program monitor or Resolve Timeline viewer. Overlays belong to the comp viewer.",
+      "fix_needed": true,
+      "id": "F10",
+      "impact": "Output and edit overlay are hard to tell apart, duplicated content takes roughly 60% of the screen, and the primary work area (timeline plus curve) is visually subordinate.",
+      "observation": "All images: the Program ('program out') viewer carries the same editing overlays as the comp viewer: per-layer bounding boxes, name chips, dashed matte ellipse and 'matte: shape_luma · shared'. At 38:12 the two frames are almost identical in content. At 16:23 the Program is a blank gradient. The two viewers have equal size and weight and neither shows edit focus.",
+      "recommendation": "Make Program clean by default with an overlay toggle, show which surface has edit focus, and give the viewer matching the active operation more weight.",
+      "severity": "major"
+    },
+    {
+      "area": "Camera clip operation not evidenced",
+      "confidence": "high",
+      "expected": "A camera-clip select or trim step and a Program frame that reflects the clip under the playhead.",
+      "fix_needed": true,
+      "id": "F11",
+      "impact": "The material-edit half of 素材→nest→出力 has no evidence here.",
+      "observation": "None of the 10 steps selects or trims a V1 camera clip. The Program viewer at 16:23 and 17:23 is a dark gradient with no footage cue, and its header names the selected Hero clip rather than the camera clip under the playhead. workspace-editing.md lists 'V1 camera clip を trim/確認' as the first edit-scene operation.",
+      "recommendation": "Add a camera-clip select/trim step and a placeholder footage frame to the capture sequence.",
+      "severity": "minor"
+    },
+    {
+      "area": "Transport and play-clock evidence",
+      "confidence": "medium",
+      "expected": "A play then pause pair, and transport placed with the viewers or timeline as in Premiere or Resolve.",
+      "fix_needed": false,
+      "id": "F12",
+      "impact": "Play/pause evidence is incomplete and transport is remote from the surfaces it controls.",
+      "observation": "s1-edit-play-clock.png: the clock advances 16:23 to 17:23, with the playhead moving about 19 display px, frame 431 and comp-local 5:23, which is consistent. The play button looks highlighted (running), and there is no paused capture. The transport is a cluster of small icons in the top-right corner, far from the viewers and timeline.",
+      "recommendation": "Capture play and pause states, and consider placing transport near the timeline or viewer.",
+      "severity": "minor"
+    },
+    {
+      "area": "Naming and lane consistency with the meaning model",
+      "confidence": "high",
+      "expected": "One consistent name and id vocabulary across surfaces, and route targets that point at a visible lane.",
+      "fix_needed": false,
+      "id": "F13",
+      "impact": "Small, but it weakens the 'one store, every surface a projection' message the evidence is meant to prove.",
+      "observation": "Status bar and footer say 'rig (Hero_Title_12s)' while the layer is 'TitleRig' and the instance is 'hero-1'. Timeline lanes are Camera/Graphics/Titles 2/Music/VO/Reverb while the overview strip uses V1/V2/A1/A2 and omits Titles 2 and Reverb. The Music clip chip says 'send→A4' but no timeline lane is labelled A4. The curve title reads 'TITLERIG · TITLERIG · POSITION X'.",
+      "recommendation": "Use one name format per object, label lanes with track ids, and make send chips point at a visible track.",
+      "severity": "minor"
+    },
+    {
+      "area": "Selection bounds and active-tab contrast",
+      "confidence": "medium",
+      "expected": "Selection bounds that fit the object and a clearly readable active tab.",
+      "fix_needed": false,
+      "id": "F14",
+      "impact": "Imprecise selection feedback and a weak current-scene cue.",
+      "observation": "s1-edit-select-text1.png: the selected product_name box is about 535×96 display px around glyphs about 390×60, with the text in its upper half. The active scene tab 'edit · 素材→nest→出力' is dim blue on blue in all images.",
+      "recommendation": "Hug the glyph bounds and raise active-tab text contrast.",
+      "severity": "minor"
+    }
+  ],
+  "summary": "Judged from the 10 rendered images only, plus workspace-editing.md and meaning-contract.md. The shared-time and selection spine works. The same timecode appears in the top bar, viewer chips, timeline footer and status bar, and it matches frame numbers (38:12 = frame 924, 16:23 = frame 407, 17:23 = frame 431). Comp-local time matches the nest offset (38:12 − 34:00 = 4:12, and 4:20 after +8f trim). The ruler seek moves the playhead, overview strip and viewers together. The nest trim shows a `trim +8f` badge and a status-bar echo. The lt-2 instance-override note (\"this instance only; definition unchanged\") is a clear scope cue.\n\nThe evidence does not support SA-05 acceptance as one production environment, for four reasons:\n- The speed graph renders empty.\n- Comp-local time and the layer stack stay pinned to Hero_Title_12s when the playhead or selection is elsewhere.\n- The curve key drag has no readout, and the curve plot is not registered to the keyframe strip.\n- Space is not allocated to the work. At 4K about a quarter of each viewer column and most of the inspector is empty, inspector values still truncate, and the curve box is tiny. At FHD clip names are unreadable and the title is cropped.\n\nReal-tool equivalents (Premiere timeline editing, After Effects graph editor and nested comps, Resolve) are stronger in the core edit operations.",
+  "unverified": [
+    "The 4K images were viewed downscaled (about 2000 px wide), so true physical type sizes and contrast at 3840x2160 cannot be confirmed. Estimates are inferred from the scaling.",
+    "Whether the drag in s1-edit-curve-key-drag.png changed the comp viewer value cannot be confirmed from the images. Any shift is at most a few px and no numeric readout exists.",
+    "Whether the keyframe-strip playhead marker truly disappears after the seek (it is visible in the trim image) was not conclusively established.",
+    "Play/pause behaviour: only a running state is shown, with no paused capture.",
+    "Whether selecting a different nest clip retargets or pins the comp viewer is inferred from a single lowerthird selection image.",
+    "Edge-drag clip trimming, camera-clip trim, snapping, timeline zoom and keyboard operations are not shown in any image, so they could not be evaluated."
+  ],
+  "verdict": "fail"
+}

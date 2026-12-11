@@ -28,14 +28,14 @@ for (const scene of SCENES) {
       const r = (s: string) => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; };
       return {
         sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, iw: innerWidth, ih: innerHeight,
-        clips: q(".clip").length, lanes: q(".tl-lane").length, props: q(".prop").length,
-        viewers: q(".viewer").length, lrows: q(".lrow").length,
+        clips: q(".clip").length, lanes: q(".uptl-lane").length, props: q(".prop").length,
+        viewers: q(".upviewer").length, lrows: q(".lrow").length,
         audots: q(".audot").length, ckdots: q(".ckdot").length,
         rnodes: q(".rnode").length, chans: q(".chan").length,
         vrows: q(".vrow").length, binds: q(".bindrow").length,
         curvePath: !!document.querySelector(".curvebox .ckpath"),
-        program: r(".area-program .viewer"), comp: r(".area-compcol .viewer"),
-        insp: r(".area-insp"), tl: r(".tl"), autolanes: r(".autolanes"),
+        program: r(".area-program .upviewer"), comp: r(".area-compcol .upviewer"),
+        insp: r(".area-insp"), tl: r(".uptl"), autolanes: r(".autolanes"),
         route: r(".rgraph"), dev: r(".area-dev"), varsEd: r(".area-vars"), outs: r(".area-outs"),
       };
     });

@@ -3,7 +3,7 @@
 // node with a stable id, optional time extent and parameters; relations
 // are typed edges; edit/comp/signal/value surfaces are projections.
 import {
-  VFPS, SEQ, CUT_916, TRACKS, CLIPS, COMPS, OUTER_COMP,
+  VFPS, AFPS, SEQ, CUT_916, TRACKS, CLIPS, COMPS, OUTER_COMP,
   OUTER_INST, BRAND, BINDINGS, INSTANCE_OVERRIDES, AUDIO_CHAIN, VIEWS,
   CHANNELS,
 } from "./fixture.mts";
@@ -353,6 +353,20 @@ export class ModelB {
   selection() { return this.shared.selection; }
   setZoom(viewId: string, z: number) { this.views.get(viewId)!.zoom = z; }
   zoom(viewId: string) { return this.views.get(viewId)!.zoom; }
+
+  /* ---------- audio timebase ---------- */
+
+  // Audio-bearing clips expose their span in samples at AFPS — the same
+  // contract model A keeps on the edit world. Audio-ness comes from the
+  // containment parent track's role; frame quantisation is not applied.
+  audioSpanSamples(clipId: string): { samples: number; fps: number } | null {
+    const n = this.nodes.get(clipId);
+    if (!n?.extent) return null;
+    const parentEdge = this.edges.find((e) => e.type === "containment" && e.to === clipId);
+    const track = parentEdge ? this.nodes.get(parentEdge.from) : undefined;
+    if (!track || !track.roles.includes("audio")) return null;
+    return { samples: Math.round((n.extent.dur / n.extent.fps) * AFPS), fps: AFPS };
+  }
 
   /* ---------- test/introspection helpers ---------- */
 

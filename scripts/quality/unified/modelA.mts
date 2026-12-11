@@ -5,7 +5,7 @@
 // rule. The point of this implementation is to make the bridge inventory
 // concrete: each rule below is a place where model B needs none.
 import {
-  VFPS, SEQ, CUT_916, TRACKS, CLIPS, COMPS, OUTER_COMP,
+  VFPS, AFPS, SEQ, CUT_916, TRACKS, CLIPS, COMPS, OUTER_COMP,
   OUTER_INST, BRAND, BINDINGS, INSTANCE_OVERRIDES, AUDIO_CHAIN, VIEWS,
   CHANNELS,
 } from "./fixture.mts";
@@ -294,6 +294,18 @@ export class ModelA {
   }
   channelValue(channelId: string): unknown {
     return this.comp.nodes.get(channelId)?.params.v;   // evaluation ignores link state
+  }
+
+  /* ---------- audio timebase ---------- */
+
+  // Audio clips keep a sample clock at AFPS — this is the surface the
+  // B-audio bridge rule must preserve. Frame quantisation must never be
+  // applied to the returned span. Returns null for non-audio clips.
+  audioSpanSamples(clipId: string): { samples: number; fps: number } | null {
+    const c = this.edit.clips.get(clipId);
+    if (!c) return null;
+    if (this.edit.tracks.get(c.track)?.kind !== "audio") return null;
+    return { samples: Math.round((c.seqDur / VFPS) * AFPS), fps: AFPS };
   }
 
   /* ---------- test/introspection helpers ---------- */

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Unified Production — editing surfaces (#458 / U03)</title>
 <link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/ui.css">
 <link rel="icon" href="data:,">
 <style>
 /* #458: real production surfaces for the SAME NOVA fixture.
@@ -22,7 +23,7 @@ body {
   overflow: hidden;
 }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.app { height: 100vh; display: grid; grid-template-rows: 48px minmax(0,1fr) 34px; }
+.upapp { height: 100vh; display: grid; grid-template-rows: 48px minmax(0,1fr) 34px; }
 
 /* ---------- topbar ---------- */
 .topbar {
@@ -39,22 +40,12 @@ body {
 }
 .scene-tabs a.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
 .spacer { flex: 1; }
-.mode-switch { display: flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
-.mode-switch span { padding: 3px 12px; font-size: var(--text-xs); color: var(--ink-secondary); cursor: pointer; user-select: none; }
-.mode-switch span.on { background: var(--accent-soft); color: var(--accent-line); }
 .tc {
   flex: none; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
   padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--bg-sunken); min-width: 148px; text-align: center;
 }
 .transport { display: flex; flex: none; gap: 2px; }
-.tbtn {
-  width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
-  background: transparent; border: none; color: var(--ink-secondary); border-radius: var(--radius-sm);
-  font-size: 13px; cursor: pointer;
-}
-.tbtn:hover { background: var(--bg-hover); color: var(--ink-primary); }
-.tbtn.play { color: var(--accent-line); }
 
 /* ---------- shared surface chrome ---------- */
 .surface { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
@@ -64,20 +55,20 @@ body {
   font-size: var(--text-2xs); font-weight: 600; letter-spacing: .05em;
   color: var(--ink-tertiary); text-transform: uppercase; background: var(--bg-panel);
 }
-.s-head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.s-head .up-meta { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 .s-head .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); text-transform: none; letter-spacing: 0; font-size: 10px; }
 .scroll { flex: 1; overflow-y: auto; min-height: 0; }
 
 /* viewer + program art (same language as unified-ops) */
-.viewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
-.viewer {
+.upviewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
+.upviewer {
   position: relative; width: 100%; aspect-ratio: 16/9;
   background: #05060a; border: 1px solid var(--line-strong); border-radius: var(--radius-md);
   overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5);
 }
 #scene { height: 100%; min-height: 0; }
 #scene > * { height: 100%; }
-.viewer { container-type: inline-size; }
+.upviewer { container-type: inline-size; }
 .vframe { position: absolute; inset: 0; }
 .vframe .plate { position: absolute; inset: 0;
   background: radial-gradient(120% 90% at 50% 30%, #1a2030 0%, #0a0d14 55%, #05060a 100%); }
@@ -152,55 +143,53 @@ body {
 .vempty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
   font-family:var(--font-mono); font-size:14px; color:var(--ink-disabled); }
 
-/* ---------- inspector / parameter rows (shared contract) ---------- */
-.prop { display: grid; grid-template-columns: 104px 18px minmax(0,1fr); align-items: center; gap: 4px; padding: 4px var(--space-3); min-height: 26px; }
-.prop .pl { font-size: var(--text-sm); color: var(--ink-secondary); }
-.prop .pk { width: 14px; height: 14px; border-radius: 3px; display:inline-flex; align-items:center; justify-content:center; font-size: 9px; color: var(--ink-tertiary); }
-.prop .pk.on { color: var(--accent-line); }
-.pval {
-  display: flex; align-items: center; justify-content: flex-end; gap: 4px;
-  background: var(--bg-sunken); border-radius: var(--radius-xs); height: 22px; padding: 0 8px;
-  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary);
-}
-.pval .u { color: var(--ink-tertiary); font-size: var(--text-2xs); }
-.pval.sel { outline: 1px solid var(--accent-line); }
-.pval.editable { cursor: text; }
-.pval.editable:hover { outline: 1px dashed var(--accent-line); }
-.pval input { width: 100%; border: none; outline: none; background: transparent;
-  color: var(--ink-primary); font-family: var(--font-mono); font-size: var(--text-sm); text-align: right; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.sec-title { padding: 10px var(--space-3) 4px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+/* ---------- inspector / parameter rows ----------
+   Parameter rows use the STRATA contract from css/ui.css:
+   .prop = p-stopwatch(keyframe affix) | p-label | p-value(pv-num/pv-text,
+   editable, keyed). Panels use .panel/.panel-head/.panel-body; commands
+   use .btn/.icon-btn/.seg. Scene chrome below stays mockup-local until
+   its contract is extracted into ui.css. */
+.sec-title { padding: 10px var(--panel-pad) 4px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
 .chip { font-size: var(--text-2xs); padding: 1px 7px; border-radius: var(--radius-xs);
   border: 1px solid var(--line-strong); color: var(--ink-tertiary); font-family: var(--font-mono); }
 .chip.kind-comp { color: var(--accent-line); border-color: var(--accent-line); }
-.obtn {
-  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid var(--line-strong); border-radius: var(--radius-xs);
-  background: transparent; color: var(--ink-tertiary); font-size: 12px; cursor: pointer;
-}
-.obtn:hover { color: var(--ink-primary); border-color: var(--ink-secondary); }
-.obtn.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
-.ovrbox { border: 1px solid rgba(220,120,120,.45); border-radius: var(--radius-sm); padding: 6px 8px; margin: 4px var(--space-3); font-size: var(--text-2xs); color: #e8a0a0; font-family: var(--font-mono); }
+.p-value input { width: 100%; border: none; outline: none; background: transparent;
+  color: var(--ink-primary); font-family: var(--font-mono); font-size: var(--text-2xs); text-align: right; }
+/* ui.css gates pv-vec / pv-read behind body.variant-current; the production
+   mockup uses the same contract ungated so vector pairs and read-only values
+   keep the standard well/affix structure. */
+.p-value.pv-vec { justify-content: stretch; padding: 0; }
+.p-value.pv-vec .pv-v { flex:1; min-width:0; display:flex; align-items:center;
+  justify-content:flex-end; gap:2px; padding:0 var(--space-1); overflow:hidden; }
+.p-value.pv-vec .pv-v + .pv-v { border-left:1px solid var(--line-hairline); }
+.p-value.pv-vec .pv-v:hover { background: var(--bg-hover); }
+.p-value.pv-vec .pv-vn, .p-value.pv-vec .pv-v .pv-e { overflow:hidden; white-space:nowrap; }
+.p-value.pv-read { background:transparent; border-color:transparent;
+  color:var(--ink-secondary); justify-content:flex-end; }
+.p-value.pv-read:hover { border-color:transparent; }
+.seg.full { display:flex; }
+.seg.full button { flex:1; }
+.ovrbox { border: 1px solid rgba(220,120,120,.45); border-radius: var(--radius-sm); padding: 6px 8px; margin: 4px 0; font-size: var(--text-2xs); color: #e8a0a0; font-family: var(--font-mono); }
 .ovrbox .okv { color: #e8c07a; }
 
 /* ---------- sequence timeline (edit surface, real editing chrome) ---------- */
-.tl { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-panel); border-top: 1px solid var(--line-hairline); }
-.tl-ruler { flex: none; display: flex; border-bottom: 1px solid var(--line-hairline); cursor: pointer; }
-.tl-corner { width: 148px; flex: none; border-right: 1px solid var(--line-hairline); }
-.tl-ruler .ticks { flex: 1; position: relative; height: 34px; }
+.uptl { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-panel); border-top: 1px solid var(--line-hairline); }
+.uptl-ruler { flex: none; display: flex; border-bottom: 1px solid var(--line-hairline); cursor: pointer; }
+.uptl-corner { width: 148px; flex: none; border-right: 1px solid var(--line-hairline); }
+.uptl-ruler .ticks { flex: 1; position: relative; height: 34px; }
 .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); padding: 3px 6px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); pointer-events: none; }
 .tick.major { border-left-color: var(--line-strong); color: var(--ink-secondary); }
 .tick.beat { border-left-color: rgba(134,170,255,.28); }
-.tl-body { flex: 1; display: flex; min-height: 0; }
-.tl-heads { width: 148px; flex: none; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; overflow: hidden; }
-.tl-head { display: flex; align-items: center; gap: 7px; flex: 1; min-height: 0; padding: 0 10px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-sm); color: var(--ink-secondary); }
-.tl-head .ic { width: 15px; height: 15px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 8px; color: var(--ink-tertiary); }
-.tl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tl-head .hctl { margin-left: auto; display: flex; gap: 3px; }
-.tl-head .hctl button { width: 16px; height: 16px; font-size: 9px; line-height: 1;
+.uptl-body { flex: 1; display: flex; min-height: 0; }
+.uptl-heads { width: 148px; flex: none; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; overflow: hidden; }
+.uptl-head { display: flex; align-items: center; gap: 7px; flex: 1; min-height: 0; padding: 0 10px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-sm); color: var(--ink-secondary); }
+.uptl-head .ic { width: 15px; height: 15px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 8px; color: var(--ink-tertiary); }
+.uptl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.uptl-head .hctl { margin-left: auto; display: flex; gap: 3px; }
+.uptl-head .hctl button { width: 16px; height: 16px; font-size: 9px; line-height: 1;
   background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 3px; color: var(--ink-tertiary); cursor: pointer; }
-.tl-rows { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; overflow: hidden; }
-.tl-lane { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid var(--line-hairline); }
+.uptl-rows { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; overflow: hidden; }
+.uptl-lane { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid var(--line-hairline); }
 .clip {
   position: absolute; top: 5px; bottom: 5px; border-radius: var(--radius-sm);
   background: var(--bg-raised); border: 1px solid var(--line-strong);
@@ -236,15 +225,14 @@ body {
 .clip .wave svg { width:100%; height:100%; display:block; }
 .laneempty { position:absolute; inset:0; display:flex; align-items:center; padding-left:12px;
   font-family:var(--font-mono); font-size:10px; color:var(--ink-disabled); }
-.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
-.playhead::before { content:""; position:absolute; top:0; left:-5px; border:5px solid transparent; border-top-color: var(--accent); }
-.tl-foot { flex: none; display:flex; align-items:center; gap:var(--space-3); padding: 5px var(--space-3);
+.upph { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
+.upph::before { content:""; position:absolute; top:0; left:-5px; border:5px solid transparent; border-top-color: var(--accent); }
+.uptl-foot { flex: none; display:flex; align-items:center; gap:var(--space-3); padding: 5px var(--space-3);
   border-top:1px solid var(--line-hairline); font-size:10px; color:var(--ink-tertiary); }
-.tl-foot .k { color: var(--ink-secondary); font-family:var(--font-mono); }
+.uptl-foot .k { color: var(--ink-secondary); font-family:var(--font-mono); }
 
 /* ---------- layer stack ---------- */
 .layerstack { flex: none; max-height: 190px; overflow-y: auto; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
-.comp-tools { border-top: 1px solid var(--line-hairline); }
 .lrow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); cursor: pointer; user-select: none; }
 .lrow:hover { background: var(--bg-hover); }
 .lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
@@ -256,20 +244,27 @@ body {
 .lrow .tag2.var { color: var(--accent-line); }
 .lrow .key { font-size: 10px; color: var(--accent-line); flex: none; }
 
-/* ---------- value/speed graph ---------- */
-.curvebox { flex: none; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
-.curvebox .cb-head { display:flex; align-items:center; gap:6px; padding:5px 12px;
+/* ---------- value/speed graph ----------
+   Plot coordinates live in the SVG (non-uniform stretch is acceptable for
+   the curve itself); key glyphs/hit regions are HTML elements sized in
+   physical px so resize never stretches markers or clips them at edges. */
+.curvebox { flex: none; height: clamp(140px, 12vh, 185px); border-top: 1px solid var(--line-hairline);
+  background: var(--bg-panel); display: flex; flex-direction: column; }
+.curvebox .cb-head { display:flex; align-items:center; gap:6px; padding:5px 12px; flex:none;
   font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase; }
-.curvebox .cb-head .seg { margin-left:auto; display:flex; border:1px solid var(--line-strong); border-radius:var(--radius-xs); overflow:hidden; }
-.curvebox .cb-head .seg span { padding:2px 8px; font-size:10px; color:var(--ink-secondary); cursor:pointer; font-family:var(--font-mono); }
-.curvebox .cb-head .seg span.on { background:var(--accent-soft); color:var(--accent-line); }
-.curvebox svg { display:block; width:100%; height:150px; }
-.ckt { stroke: var(--line-hairline); stroke-width: 1; }
-.ckgrid { stroke: var(--line-hairline); stroke-width: .5; opacity: .5; }
-.ckpath { fill: none; stroke: var(--accent-line); stroke-width: 1.6; }
-.ckdot { fill: var(--bg-panel); stroke: var(--accent-line); stroke-width: 1.6; cursor: grab; }
-.ckdot.sel { fill: var(--accent-line); }
-.cklbl { font-family: var(--font-mono); font-size: 9px; fill: var(--ink-disabled); }
+.curvebox .cb-head .cb-range { font-family:var(--font-mono); font-weight:400; color:var(--ink-disabled); text-transform:none; }
+.curvebox .cb-head .seg { margin-left:auto; display:flex; }
+.curvebox .cb-head .seg button { height:20px; padding:0 8px; font-size:10px; font-family:var(--font-mono); }
+.cb-plot { flex:1; position:relative; min-height:0; }
+.cb-plot svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.cpdots { position:absolute; inset:0; pointer-events:none; }
+.ckdot { position:absolute; width:11px; height:11px; margin:-5.5px 0 0 -5.5px; pointer-events:auto;
+  background:var(--bg-panel); border:1.5px solid var(--accent-line); transform:rotate(45deg);
+  border-radius:2px; cursor:grab; z-index:3; }
+.ckdot.sel { background:var(--accent-line); }
+.ckdot:hover { border-color:var(--ink-primary); }
+.ckgrid { stroke: var(--line-hairline); stroke-width: .5; opacity: .5; vector-effect:non-scaling-stroke; }
+.ckpath { fill: none; stroke: var(--accent-line); stroke-width: 1.6; vector-effect:non-scaling-stroke; }
 
 /* keyframe strip */
 .ktl { flex: none; height: 58px; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
@@ -318,8 +313,8 @@ body {
 .area-vars { grid-area: vars; border-right: 1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; background:var(--bg-panel); }
 .area-outs { grid-area: outs; display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:1px; background:var(--line-hairline); min-height:0; }
 .outcell { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--bg-app); }
-.outcell .viewer-wrap { flex:1; padding: var(--space-2); }
-.outcell .viewer { border-radius: var(--radius-sm); }
+.outcell .upviewer-wrap { flex:1; padding: var(--space-2); }
+.outcell .upviewer { border-radius: var(--radius-sm); }
 .outmeta { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px;
   border-top:1px solid var(--line-hairline); background:var(--bg-panel);
   font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); }
@@ -349,23 +344,53 @@ body {
 .autoruler { flex:none; display:flex; border-bottom:1px solid var(--line-hairline); cursor:pointer; height:30px; }
 .autoruler .ticks { flex:1; position:relative; height:100%; }
 .autoruler .spacer { width:170px; flex:none; border-right:1px solid var(--line-hairline); }
-.autolanes { flex:1; position:relative; overflow:hidden; }
-.aulane { position:absolute; left:0; right:0; border-bottom:1px solid var(--line-hairline); }
+/* automation lanes share the column height — safe now that key glyphs are
+   HTML overlays: the plot SVG may stretch freely without distorting markers.
+   The sequence overview strip below keeps a designed height. */
+.autolanes { flex:1; display:flex; flex-direction:column; min-height:0; position:relative; }
+.aulane { position:relative; flex:1 1 0; min-height:118px; border-bottom:1px solid var(--line-hairline); }
+.autolanes .ovzone { flex:none; height:190px; border-top:1px solid var(--line-hairline); }
 .aulane .alabel { position:absolute; left:0; top:0; bottom:0; width:170px; padding:6px 10px;
   font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary);
   border-right:1px solid var(--line-hairline); background:var(--bg-panel); z-index:4;
   display:flex; flex-direction:column; justify-content:center; gap:2px; }
 .aulane .alabel .alv { color:var(--ink-tertiary); font-size:9px; }
 .aulane svg.plot { position:absolute; left:170px; right:0; top:0; bottom:0; width:calc(100% - 170px); height:100%; cursor:crosshair; }
-.auzero { stroke: var(--line-strong); stroke-width:1; stroke-dasharray:3 3; }
+.auzero { position:absolute; left:170px; right:0; height:0; border-top:1px dashed var(--line-strong); opacity:.7; pointer-events:none; z-index:2; }
 .aupath { fill:none; stroke:var(--accent-line); stroke-width:1.5; vector-effect:non-scaling-stroke; }
-.audot { fill:var(--bg-panel); stroke:var(--accent-line); stroke-width:1.5; cursor:grab; }
-.audot.sel { fill:var(--accent-line); }
-.audot:hover { fill:var(--accent-line); }
-.augrid { stroke: var(--line-hairline); stroke-width:.5; opacity:.55; }
+.audot { position:absolute; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; z-index:5;
+  border-radius:50%; background:var(--bg-panel); border:1.5px solid var(--accent-line); cursor:grab; }
+.audot.sel { background:var(--accent-line); }
+.audot:hover { border-color:var(--ink-primary); }
+/* HTML key-glyph layer over the plot SVG — physical size, % position */
+.apdots { position:absolute; left:170px; right:0; top:0; bottom:0; pointer-events:none; }
+.apdots .audot { pointer-events:auto; }
+.augrid { stroke: var(--line-hairline); stroke-width:.5; opacity:.55; vector-effect:non-scaling-stroke; }
 .auplay { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); z-index:6; pointer-events:none; }
 .auplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
-.autofocus { position:absolute; left:170px; right:0; top:0; bottom:0; }
+
+/* shared sequence overview — mini lanes on the master clock, used under
+   the program viewer (edit) and below the automation lanes (mix) */
+.ovzone { flex:1; min-height:0; display:flex; flex-direction:column; position:relative;
+  border-top:1px solid var(--line-hairline); background:var(--bg-panel); }
+.seqov { flex:none; height:136px; display:flex; flex-direction:column; background:var(--bg-panel);
+  border-top:1px solid var(--line-hairline); }
+.seqov .seqov-head { flex:none; display:flex; align-items:center; padding:4px 10px;
+  font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase; }
+.ovzone .auc-row, .seqov .auc-row { flex:1; min-height:0; display:flex; align-items:center; gap:0;
+  border-bottom:1px solid var(--line-hairline); }
+.auc-name { width:170px; flex:none; padding:0 10px; font-family:var(--font-mono); font-size:10px;
+  color:var(--ink-tertiary); border-right:1px solid var(--line-hairline); overflow:hidden; white-space:nowrap; }
+.auc-track { flex:1; position:relative; height:100%; min-width:0; }
+.auc-clip { position:absolute; top:3px; bottom:3px; border-radius:3px; overflow:hidden;
+  background:var(--bg-raised); border:1px solid var(--line-strong);
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary);
+  display:flex; align-items:center; padding:0 6px; white-space:nowrap; cursor:pointer; }
+.auc-clip:hover { border-color:var(--ink-secondary); }
+.auc-clip.audio { background:#14201a; border-color:rgba(120,200,150,.3); }
+.auc-clip.ret { background:#101820; border-color:rgba(140,200,220,.3); }
+.auc-clip.nest { border-style:dashed; color:var(--accent-line); border-color:var(--accent-line); }
+.auc-clip .srcspan { margin-left:auto; flex:none; }
 
 /* ---------- mixer ---------- */
 .mixer { flex:none; border-top:1px solid var(--line-hairline); background:var(--bg-panel); }
@@ -389,14 +414,15 @@ body {
 .chan .meter i { position:absolute; left:0; right:0; bottom:0; height:70%; background:linear-gradient(180deg,#6fd08a,#e8c07a 70%,#e07070); }
 
 /* ---------- device editor ---------- */
-.eqwrap { padding: var(--space-3); }
+.eqwrap { padding: var(--space-3); position: relative; }
 .eqwrap svg { width:100%; height:170px; display:block; }
+.eqmarks { position:absolute; left:var(--space-3); right:var(--space-3); top:var(--space-3); height:170px; pointer-events:none; }
+.eqmk { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%;
+  background:var(--bg-panel); border:1.5px solid var(--accent-line); }
+.eqlbl { position:absolute; transform:translate(6px,-50%); font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap; }
 .eqbox { border:1px solid var(--line-hairline); border-radius:var(--radius-sm); background:var(--bg-app); }
 
 /* ---------- variables editor ---------- */
-.modebar2 { display:flex; gap:4px; padding:8px 12px; }
-.modebar2 .m { flex:1; text-align:center; font-size:var(--text-xs); padding:5px 0; border-radius:var(--radius-sm); border:1px solid var(--line-strong); color:var(--ink-secondary); cursor:pointer; }
-.modebar2 .m.on { background: var(--accent-soft); color: var(--accent-line); border-color: var(--accent-line); }
 .vrow { display:flex; align-items:center; gap:8px; padding:6px 12px; border-bottom:1px solid var(--line-hairline); }
 .vrow .vn { width:130px; flex:none; font-family:var(--font-mono); font-size:var(--text-xs); color:var(--ink-primary); }
 .vrow .vv { flex:1; min-width:0; display:flex; align-items:center; gap:6px; }
@@ -404,6 +430,9 @@ body {
   font-family:var(--font-mono); font-size:var(--text-sm); }
 .vrow .vv .sw { width:12px; height:12px; border-radius:2px; flex:none; border:1px solid var(--line-strong); }
 .vrow .vbind { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.vrow .vbind.edited { color: var(--accent-line); }
+.oupchip { font-family:var(--font-mono); font-size:9px; color:#e8a0a0; border:1px solid rgba(220,120,120,.45);
+  border-radius:3px; padding:0 5px; flex:none; }
 .bindrow { display:flex; align-items:center; gap:6px; padding:4px 12px; font-size:10px; color:var(--ink-tertiary); font-family:var(--font-mono); }
 .bindrow .arrow { color:var(--ink-disabled); }
 .bindrow .dst { color:var(--ink-secondary); }
@@ -419,11 +448,9 @@ body {
 .status .hint { margin-left: auto; color: var(--ink-disabled); }
 
 /* ---------- FHD recomposition (<=2200px): same composition, narrower
-   columns; comp editing chrome lives in the inspector so monitor columns
-   stay usable at 1080p ---------- */
+   columns; comp curve/key strip stay docked in the comp column at a
+   reduced height so monitor columns remain usable at 1080p ---------- */
 @media (max-width: 2200px) {
-  /* FHD: same side-by-side composition, narrower columns; comp chrome
-     lives in the inspector so the comp column stays monitor-only */
   .main-edit {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr) 340px;
     grid-template-rows: minmax(0,1fr) 300px;
@@ -431,6 +458,11 @@ body {
       "program compcol insp"
       "timeline timeline insp";
   }
+  .curvebox { height: 132px; }
+  .ktl { height: 48px; }
+  .seqov { height: 104px; }
+  .aulane { min-height: 104px; }
+  .autolanes .ovzone { height: 150px; }
   .main-mix {
     grid-template-columns: minmax(0,34fr) minmax(0,66fr);
     grid-template-rows: minmax(0,1.15fr) minmax(0,.85fr);
@@ -446,7 +478,7 @@ body {
 </style>
 </head>
 <body>
-<div class="app" style="--up-accent:#E8FF47">
+<div class="upapp" style="--up-accent:#E8FF47">
   <header class="topbar">
     <span class="projname">NOVA Launch Film <span class="dim">/ unified production surfaces</span></span>
     <nav class="scene-tabs">
@@ -455,11 +487,11 @@ body {
       <a href="?scene=vars" class="js-scene" data-scene="vars">vars · 変数/成果物</a>
     </nav>
     <span class="spacer"></span>
-    <div class="mode-switch" id="modeswitch"><span data-act="varmode" data-m="jp">JP</span><span data-act="varmode" data-m="en">EN</span></div>
+    <div class="seg" id="modeswitch" role="group" aria-label="variable mode"><button data-act="varmode" data-m="jp" class="active">JP</button><button data-act="varmode" data-m="en">EN</button></div>
     <div class="transport">
-      <button class="tbtn">⏮</button><button class="tbtn">⏪</button>
-      <button class="tbtn play" id="playbtn" data-act="play">▶</button>
-      <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
+      <button class="icon-btn" title="previous edit">⏮</button><button class="icon-btn" title="rewind">⏪</button>
+      <button class="icon-btn" id="playbtn" data-act="play" title="play">▶</button>
+      <button class="icon-btn" title="fast forward">⏩</button><button class="icon-btn" title="next edit">⏭</button>
     </div>
     <div class="tc num" id="toptc"></div>
   </header>
@@ -635,7 +667,6 @@ for (const [seqName, seq] of Object.entries(D.seqs))
   for (const lane of seq.lanes)
     for (const clip of lane.clips)
       if (clip.nest) INSTANCES.push({ seq:seqName, lane:lane.id, clip, inst:clip.inst, comp:clip.nest });
-const instById = (id) => INSTANCES.find((i) => i.inst === id);
 const overrideFor = (instId) => D.vars.overrides.find((o) => o.inst === instId);
 const allClips = () => { const out=[]; for (const [sn,s] of Object.entries(D.seqs)) for (const l of s.lanes) for (const c of l.clips) out.push({seq:sn,lane:l,clip:c}); return out; };
 const clipById = (id) => allClips().find((x) => x.clip.id === id);
@@ -649,16 +680,44 @@ const S = {
   sel: { kind:'layer', comp:'Hero_Title_12s', id:'rig' },
   trims: { 'hero-1': 0 },
   beat: false,
-  curveMode: 'value',            // value | speed graph
-  selKey: null,                  // {curve owner, index} for graph/automation key sel
-  selDev: 'eq',
+  curveMode: 'value',            // value | speed graph (edit-local view state)
+  selKey: null,                  // {curve owner, index} | {lane, index} key sel
+  selDev: 'eq',                  // mix-local device selection
   devEdits: {},                  // device param overrides: {devId:{paramId:value}}
   playing: false,
+  annotate: true,                // vars scene: clean preview vs edit overlay
+  localView: { edit:{curveMode:'value'}, mix:{selDev:'eq'}, vars:{} },
 };
 if (Q.get('mode') === 'en') S.varMode = 'en';
 if (Q.get('t')) S.t = Number(Q.get('t')) || S.t;
 if (Q.get('sel') === 'clip') S.sel = { kind:'clip', id:'n-hero' };
 if (Q.get('trim')) S.trims['hero-1'] = Number(Q.get('trim')) || 0;
+if (Q.get('scene') === 'mix') S.localView.mix.selDev = S.selDev;
+
+/* Scene switching is in-app: S (shared time/selection/edits) and D (store
+   mutations) are module state, so tab clicks re-render without reload and
+   nothing is re-initialised. ?scene= remains the deep-link / initial-state
+   form only — the URL is normalised on load so it never pretends to carry
+   live state. Context-local view state (curveMode in edit, selDev in mix)
+   is stashed per scene and restored independently on return. */
+const stashView = (sc) => { S.localView[sc].curveMode = S.curveMode; S.localView[sc].selDev = S.selDev; };
+const applyView = (sc) => {
+  S.curveMode = S.localView[sc].curveMode ?? 'value';
+  S.selDev = S.localView[sc].selDev ?? 'eq';
+};
+function switchScene(sc, push = true) {
+  if (sc === S.scene) return;
+  stashView(S.scene); S.scene = sc; applyView(sc);
+  if (push) history.pushState({ scene: sc }, '', '?scene=' + sc);
+  renderAll();
+}
+document.querySelectorAll('.js-scene').forEach((a) =>
+  a.addEventListener('click', (e) => { e.preventDefault(); switchScene(a.dataset.scene); }));
+window.addEventListener('popstate', (e) => {
+  const sc = (e.state && e.state.scene) || new URLSearchParams(location.search).get('scene') || 'edit';
+  if (sc !== S.scene) { stashView(S.scene); S.scene = sc; applyView(sc); renderAll(); }
+});
+history.replaceState({ scene: S.scene }, '', '?scene=' + S.scene);
 
 /* ---------- derived helpers ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -722,6 +781,10 @@ function compBoxes(compName, instId, selId) {
     return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
   }).join('');
 }
+/* annotate=false (vars "clean preview") hides edit overlays — layer boxes
+   and safe margins are production aids, not program content. */
+const annotateOn = () => S.annotate !== false;
+const vmarginsHTML = () => (annotateOn() ? '<div class="vmargins"></div>' : '');
 function heroArt(compName, instId, selId, localT) {
   const accent = accentFor(instId);
   const comp = D.comps[compName];
@@ -731,9 +794,9 @@ function heroArt(compName, instId, selId, localT) {
   // rig X is a comp-px param on a ~2000px design space → % offset from centre
   const rigDX = (rigX / 20 - 50).toFixed(2);
   const wipeLeft = (50 + wipeX / 3840 * 100).toFixed(2);
-  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
-    <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
-    ${compBoxes(compName, instId, selId)}
+  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML()}
+    ${annotateOn() ? '<div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>' : ''}
+    ${annotateOn() ? compBoxes(compName, instId, selId) : ''}
     <div style="position:absolute;inset:0;transform:translateX(${rigDX}%)">
       <div class="vtitle">${esc(valOf('product_name'))}</div>
       <div class="vtag">${esc(valOf('tagline'))}</div>
@@ -743,14 +806,14 @@ function heroArt(compName, instId, selId, localT) {
 }
 function lowerthirdArt(compName, instId, selId) {
   const accent = accentFor(instId);
-  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML()}
     <div class="vltband"><div class="ltacc" style="background:${accent}"></div>
     <div class="ltline1">${esc(valOf('product_name'))}</div>
     <div class="ltline2">${esc(valOf('tagline'))}</div></div>`;
 }
 function endcardArt(instId) {
   const accent = accentFor(instId);
-  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+  return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML()}
     <div class="vend"><div class="elogo" style="background:${accent}"></div>
     <div class="et">${esc(valOf('product_name'))}</div>
     <div class="es">${esc(valOf('tagline'))}</div>
@@ -785,6 +848,19 @@ function seqArt(seqName) {
   return `<div class="plate"></div><div class="scan"></div><div class="vempty">no video at local ${tcShort(local)}</div>`;
 }
 function thumbClass(art) { return `thumb ${art||'drone'}`; }
+/* mini sequence lanes on the master clock — shared by the program
+   overview strip (edit) and the automation context zone (mix) */
+function overviewRowsHTML(sn) {
+  const seq = D.seqs[sn];
+  return seq.lanes.filter((l) => l.clips.length).map((l) => {
+    const clips = l.clips.map((c) => {
+      const [a, b] = c.span;
+      return `<div class="auc-clip${l.audio ? ' audio' : ''}${l.ret ? ' ret' : ''}${c.nest ? ' nest' : ''}" style="left:${(a / seq.dur) * 100}%;width:${((b - a) / seq.dur) * 100}%">${esc(c.name)}${c.src ? `<span class="srcspan">src ${tcShort(c.src[0])}</span>` : ''}</div>`;
+    }).join('');
+    return `<div class="auc-row"><span class="auc-name">${esc(l.id)} · ${esc(l.name)}</span><div class="auc-track" data-ovseek="${sn}">${clips}</div></div>`;
+  }).join('');
+}
+const ovFrac = (sn) => { const sq = D.seqs[sn]; return Math.min(0.998, Math.max(0, (S.t - sq.in) / sq.dur)); };
 
 /* ---------- renderers ---------- */
 const $ = (s)=>document.querySelector(s);
@@ -804,7 +880,7 @@ function editHTML() {
     ticks+=`<div class="tick${major?' major':''}${S.beat?' beat':''}" style="left:${(s/seq.dur)*100}%;${edge}">${tcShort(s)}</div>`;
   }
   if (S.beat) for (let b=0;b<=seq.dur*2;b++){ const s=b*0.5; if(s%5!==0) ticks+=`<div class="tick beat" style="left:${(s/seq.dur)*100}%"></div>`; }
-  const heads = seq.lanes.map((l)=>`<div class="tl-head"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
+  const heads = seq.lanes.map((l)=>`<div class="uptl-head"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
     <span class="hctl"><button title="mute">M</button><button title="solo">S</button></span></div>`).join('');
   const rows = seq.lanes.map((lane,li)=>{
     const clips = lane.clips.map((c)=>{
@@ -821,7 +897,7 @@ function editHTML() {
       return `<div class="${cls}" data-clip="${c.id}" data-span="${a},${b}" style="left:${(a/seq.dur)*100}%;width:${((b-a)/seq.dur)*100}%">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}</div>`;
     }).join('');
     const empty = !lane.clips.length ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : '';
-    return `<div class="tl-lane">${clips}${empty}</div>`;
+    return `<div class="uptl-lane">${clips}${empty}</div>`;
   }).join('');
   const compName = 'Hero_Title_12s';
   const info = compLocalInfo(compName);
@@ -831,33 +907,41 @@ function editHTML() {
   return `<div class="main-edit">
     <section class="surface area-program">
       <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
-      <div class="viewer-wrap"><div class="viewer${tall?' tall':''}" style="aspect-ratio:${seq.w}/${seq.h}">
+      <div class="upviewer-wrap"><div class="upviewer${tall?' tall':''}" style="aspect-ratio:${seq.w}/${seq.h}">
         <div class="vframe" id="program-art">${seqArt('Master_90s')}</div>
         <div class="vstate"><span class="dot"></span>Master_90s · program out · <span data-live="selname">${esc(selName())}</span></div>
         <div class="vcomp">3840×2160 · 24fps · sequence</div>
         <div class="vtime num"><span data-live="lct:Master_90s">${tcOf(local)}</span> <span class="sub">frame <span data-live="lfr:Master_90s">${Math.round(local*D.fps)}/2160</span></span></div>
       </div></div>
+      <div class="seqov">
+        <div class="seqov-head">Sequence overview — Master_90s · click to seek</div>
+        <div class="ovzone">${overviewRowsHTML('Master_90s')}
+          <div class="upph" data-live="phov:Master_90s" style="left:calc(170px + (100% - 170px) * ${ovFrac('Master_90s').toFixed(4)})"></div>
+        </div>
+      </div>
     </section>
     <section class="surface area-compcol">
       <div class="s-head">Nest — Hero_Title_12s <span class="where">comp projection · <span data-live="cloc:${compName}">${tcOf(cl)}</span> local</span></div>
-      <div class="viewer-wrap"><div class="viewer" style="aspect-ratio:${comp.w}/${comp.h}">
+      <div class="upviewer-wrap"><div class="upviewer" style="aspect-ratio:${comp.w}/${comp.h}">
         <div class="vframe">${compArt(compName, cl)}</div>
         <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp · <span data-live="selname">${esc(selName())}</span></div>
         <div class="vcomp">3840×2160 · 24fps · via hero-1 @ Master</div>
         <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${compName}">${tcOf(cl)}</span></span></div>
       </div></div>
+      <div class="curvebox">${curvePanelHTML(compName)}</div>
+      ${keyStripHTML(compName)}
     </section>
     <aside class="surface area-insp">${inspectorHTML()}</aside>
     <section class="surface area-timeline">
-      <div class="tl">
-        <div class="tl-ruler" data-seek="Master_90s"><div class="tl-corner"></div><div class="ticks">${ticks}</div></div>
-        <div class="tl-body"><div class="tl-heads">${heads}</div>
-          <div class="tl-rows">
+      <div class="uptl">
+        <div class="uptl-ruler" data-seek="Master_90s"><div class="uptl-corner"></div><div class="ticks">${ticks}</div></div>
+        <div class="uptl-body"><div class="uptl-heads">${heads}</div>
+          <div class="uptl-rows">
             ${rows}
-            <div class="playhead" data-live="ph:Master_90s" style="left:${pct}%"></div>
+            <div class="upph" data-live="ph:Master_90s" style="left:${pct}%"></div>
           </div>
         </div>
-        <div class="tl-foot"><span>Master_90s · 90s · 24fps</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span>
+        <div class="uptl-foot"><span>Master_90s · 90s · 24fps</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span>
           <span>selection: <span data-live="selname">${esc(selName())}</span></span>
           <span style="margin-left:auto">click ruler/clip · drag curve/automation keys</span></div>
       </div>
@@ -865,7 +949,17 @@ function editHTML() {
   </div>`;
 }
 
-/* curve panel: value/speed graph for selected comp node (or default rig) */
+/* curve panel: value/speed graph for selected comp node (or default rig).
+   SVG carries grid+path only; key diamonds are HTML glyphs positioned by
+   plot fraction so physical size and hit region survive any resize. */
+const CURVE_W = 560, CURVE_H = 150, CURVE_PL = 34, CURVE_PR = 8, CURVE_PT = 10, CURVE_PB = 20;
+const curveX = (t, dur) => CURVE_PL + (t / dur) * (CURVE_W - CURVE_PL - CURVE_PR);
+const curveY = (v, cv) => CURVE_PT + (1 - (v - cv.vmin) / (cv.vmax - cv.vmin)) * (CURVE_H - CURVE_PT - CURVE_PB);
+const curveGeom = (cvKey, compName) => {
+  const comp = D.comps[compName];
+  const cv = comp.curves[cvKey];
+  return { comp, cv, dur: comp.dur };
+};
 function curvePanelHTML(compName) {
   const comp = D.comps[compName];
   let nodeId = null, curveKey = null;
@@ -874,15 +968,12 @@ function curvePanelHTML(compName) {
     if (n && n.curve) { nodeId=n.id; curveKey=n.curve; }
   }
   if (!curveKey) { const rig=comp.nodes.find(x=>x.curve==='rig'); if(rig){nodeId=rig.id;curveKey='rig';} }
-  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params on selection</div><div style="padding:12px;font-size:11px;color:var(--ink-disabled)">select a layer with a curve (TitleRig / wipe_bar)</div>`;
-  const cv = comp.curves[curveKey];
-  const W=560,H=150,PL=34,PR=8,PT=10,PB=20;
-  const dur=comp.dur;
-  const X=(t)=>PL+(t/dur)*(W-PL-PR);
-  const Y=(v)=>PT+(1-(v-cv.vmin)/(cv.vmax-cv.vmin))*(H-PT-PB);
+  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params on selection</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a curve (TitleRig / wipe_bar)</div>`;
+  const { cv, dur } = curveGeom(curveKey, compName);
+  const X=(t)=>curveX(t,dur), Y=(v)=>curveY(v,cv);
   let grid='';
-  for(let i=0;i<=4;i++){const y=PT+(i/4)*(H-PT-PB);grid+=`<line class="ckgrid" x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}"/>`;}
-  for(let t=0;t<=dur;t+=Math.ceil(dur/6)){grid+=`<line class="ckgrid" x1="${X(t)}" y1="${PT}" x2="${X(t)}" y2="${H-PB}"/><text class="cklbl" x="${X(t)+2}" y="${H-6}">${t}s</text>`;}
+  for(let i=0;i<=4;i++){const y=CURVE_PT+(i/4)*(CURVE_H-CURVE_PT-CURVE_PB);grid+=`<line class="ckgrid" x1="${CURVE_PL}" y1="${y}" x2="${CURVE_W-CURVE_PR}" y2="${y}"/>`;}
+  for(let t=0;t<=dur;t+=Math.ceil(dur/6)){grid+=`<line class="ckgrid" x1="${X(t)}" y1="${CURVE_PT}" x2="${X(t)}" y2="${CURVE_H-CURVE_PB}"/>`;}
   const pts=cv.keys.map(k=>`${X(k.t).toFixed(1)},${Y(k.v).toFixed(1)}`).join(' ');
   let path='';
   if (S.curveMode==='value') {
@@ -898,21 +989,32 @@ function curvePanelHTML(compName) {
     }
     path=`<path class="ckpath" d="${d}" fill="none"/>`;
   }
-  // dots only meaningful on the value graph
-  const dots=S.curveMode==='value'?cv.keys.map((k,i)=>`<circle class="ckdot${S.selKey&&S.selKey.curve===curveKey&&S.selKey.index===i?' sel':''}" data-curve="${curveKey}" data-ki="${i}" cx="${X(k.t)}" cy="${Y(k.v)}" r="4"/>`).join(''):'';
+  // HTML key diamonds — constant px size, clamped inside the plot area
+  const dots=S.curveMode==='value'?cv.keys.map((k,i)=>{
+    const fx=Math.min(1,Math.max(0,(X(k.t)/CURVE_W)));
+    const fy=Math.min(1,Math.max(0,(Y(k.v)/CURVE_H)));
+    return `<i class="ckdot${S.selKey&&S.selKey.curve===curveKey&&S.selKey.index===i?' sel':''}" data-curve="${curveKey}" data-ki="${i}" style="left:${(fx*100).toFixed(3)}%;top:${(fy*100).toFixed(3)}%"></i>`;
+  }).join(''):'';
   const nodeName = comp.nodes.find(n=>n.id===nodeId)?.name||curveKey;
   return `<div class="cb-head">${esc(nodeName)} · ${esc(cv.param)}
-    <span class="seg"><span data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'on':''}">value</span><span data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'on':''}">speed</span></span></div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      ${grid}${path}${dots}
-      <text class="cklbl" x="6" y="${PT+8}">${cv.vmin}</text><text class="cklbl" x="6" y="${H-PB}">${cv.vmax}</text>
-      <text class="cklbl" x="${W-PR-30}" y="${PT+8}">${cv.unit}${S.curveMode==='speed'?'/s':''}</text>
-    </svg>`;
+    <span class="cb-range num">${cv.vmin}–${cv.vmax} ${esc(cv.unit)}${S.curveMode==='speed'?'/s':''}</span>
+    <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
+    <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
+    <div class="cpdots">${dots}</div></div>`;
 }
 
-/* comp tools docked inside the inspector: layers + value graph + key strip.
-   The comp column stays monitor-only so it survives narrow viewports. */
-function compToolsHTML() {
+/* comp keyframe strip — docked under the curve as a work surface */
+function keyStripHTML(compName) {
+  const comp=D.comps[compName];
+  const info=compLocalInfo(compName); const cl=info?info.local:0;
+  const kTicks=[0,3,6,9].filter(t=>t<comp.dur).concat([comp.dur]).map(t=>`<div class="ktick" style="left:${(t/comp.dur)*100}%">${tcShort(t)}</div>`).join('');
+  const kDiamonds = comp.keys.map((k)=>`<div class="kdiamond" style="left:${(k.t/comp.dur)*100}%"><span class="kl">${esc(k.label)} ${tcOf(k.t).slice(3,8)}</span></div>`).join('');
+  const kPlay = info&&info.viaInst ? `<div class="kplay" data-live="phc:${compName}" style="left:${(cl/comp.dur)*100}%"></div>` : '';
+  return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;left:8px;top:38px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>`;
+}
+
+/* layer stack — stays in the inspector as the selection-adjacent list */
+function layerstackHTML() {
   const compName='Hero_Title_12s';
   const comp=D.comps[compName];
   const lrows = comp.nodes.slice().reverse().map((n)=>{
@@ -922,97 +1024,113 @@ function compToolsHTML() {
     const isSel = S.sel&&S.sel.kind==='layer'&&S.sel.comp===compName&&S.sel.id===n.id;
     return `<div class="lrow${isSel?' sel':''}" data-act="layer" data-comp="${esc(compName)}" data-node="${esc(n.id)}"><span class="sw2" style="background:${sw}"></span><span class="nm">${esc(n.name)}</span>${tags}</div>`;
   }).join('');
-  const info=compLocalInfo(compName); const cl=info?info.local:0;
-  const kTicks=[0,3,6,9].filter(t=>t<comp.dur).concat([comp.dur]).map(t=>`<div class="ktick" style="left:${(t/comp.dur)*100}%">${tcShort(t)}</div>`).join('');
-  const kDiamonds = comp.keys.map((k)=>`<div class="kdiamond" style="left:${(k.t/comp.dur)*100}%"><span class="kl">${esc(k.label)} ${tcOf(k.t).slice(3,8)}</span></div>`).join('');
-  const kPlay = info&&info.viaInst ? `<div class="kplay" data-live="phc:${compName}" style="left:${(cl/comp.dur)*100}%"></div>` : '';
-  return `<div class="comp-tools">
-    <div class="layerstack" style="max-height:none"><div class="s-head" style="padding:5px 12px">Layers — Hero_Title_12s · bottom→top</div>${lrows}</div>
-    <div class="curvebox">${curvePanelHTML(compName)}</div>
-    <div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;left:8px;top:38px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>
-  </div>`;
+  return `<div class="section"><div class="s-head"><span class="title">LAYERS — Hero_Title_12s</span><span class="spacer"></span><span class="chip kind-comp">bottom→top</span></div><div class="s-body" style="padding:0"><div class="layerstack" style="max-height:190px">${lrows}</div></div></div>`;
 }
 
-/* ===== inspector ===== */
+/* ===== inspector =====
+   Parameter rows follow the ui.css PropertyRow contract:
+   .prop = .p-stopwatch affix | .p-label | .p-value(pv-num/pv-vec/pv-text/
+   pv-color/pv-read, editable, keyed). Sections use .section/.s-head/.s-body. */
+const A = (on) => `<span class="p-stopwatch${on ? ' on' : ''}">${on ? '◆' : ''}</span>`;
+const PV = (inner, cls = '', attrs = '') =>
+  `<span class="p-value ${cls}"${attrs ? ` ${attrs}` : ''}>${inner}</span>`;
+const PROP = (label, inner, keyed = '') =>
+  `<div class="prop">${A(keyed)}<span class="p-label">${esc(label)}</span>${inner}</div>`;
+const pvNum = (v, unit = '', keyed = '', attrs = '') =>
+  PV(`<span>${v}</span>${unit ? `<span class="pv-unit">${unit}</span>` : ''}`,
+     `pv-num${keyed ? ' keyed' : ''}`, attrs);
+const pvVec = (x, y, unit = '', keyed = '', attrsX = '') =>
+  PV(`<span class="pv-v"${attrsX ? ` ${attrsX}` : ''}><span class="pv-vn">${x}</span></span>` +
+     `<span class="pv-v"><span class="pv-vn">${y}</span>${unit ? `<i class="pv-unit">${unit}</i>` : ''}</span>`,
+     `pv-num pv-vec${keyed ? ' keyed' : ''}`);
+const pvRead = (v) => PV(`<span>${v}</span>`, 'pv-read');
+const pvText = (v) => PV(`<span>${v}</span>`, 'pv-text');
+const SEC = (title, inner) =>
+  `<div class="section"><div class="s-head"><span class="title">${esc(title)}</span></div><div class="s-body">${inner}</div></div>`;
+const devProp = (p, devId, val) =>
+  PROP(p.label, PV(`<span>${esc(val)}</span>`, 'pv-num editable',
+    `data-act="devedit" data-dev="${devId}" data-param="${esc(p.id)}"`));
+
 function inspectorHTML() {
-  const s=S.sel;
-  let head='Inspector', chip='', body='';
-  if (s && s.kind==='layer') {
-    const comp=D.comps[s.comp]; const node=comp.nodes.find(n=>n.id===s.id);
-    if(!node) return '';
-    head=`Inspector — ${node.name}`;
-    chip=`<span class="right"><span class="chip kind-comp">${esc(s.comp)}</span></span>`;
+  const s = S.sel;
+  let title = 'Inspector', chip = '', body = '';
+  if (s && s.kind === 'layer') {
+    const comp = D.comps[s.comp]; const node = comp.nodes.find(n => n.id === s.id);
+    if (!node) return '';
+    title = `Inspector — ${node.name}`;
+    chip = `<span class="chip kind-comp">${esc(s.comp)}</span>`;
     const curve = node.curve ? D.comps[s.comp].curves[node.curve] : null;
-    if (node.type==='null') {
-      body=`<div class="sec-title">TRANSFORM · comp local</div>
-        <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval num">960</div><div class="pval num">540</div></div></div>
-        <div class="prop"><span class="pl">Position X</span><span class="pk on">◆</span><div class="pval num sel editable" data-act="numedit" data-what="rigx">${curve?curveAt(curve.keys,compLocalInfo(s.comp)?.local??0).toFixed(0):'1,004'}</div></div>
-        <div class="prop"><span class="pl">Position Y</span><span class="pk on">◆</span><div class="pval num">486</div></div>
-        <div class="prop"><span class="pl">Scale</span><span class="pk"></span><div class="pair"><div class="pval num">100%</div><div class="pval num">100%</div></div></div>
-        <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
-        <div class="prop"><span class="pl">Opacity</span><span class="pk on">◆</span><div class="pval num">100%</div></div>
-        <div class="sec-title">PARENTING / REFS</div>
-        <div class="prop"><span class="pl">Parent</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">comp root</div></div>
-        <div class="prop"><span class="pl">Children</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">text1 · text2</div></div>
-        ${curve?`<div class="sec-title">CURVE · ${esc(curve.param)}</div>
-        <div class="prop"><span class="pl">Keys</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${curve.keys.length} @ ${curve.keys.map(k=>tcOf(k.t).slice(3,8)).join(' ')}</div></div>`:''}`;
-    } else if (node.type==='text') {
+    const cl = compLocalInfo(s.comp)?.local ?? 0;
+    if (node.type === 'null') {
+      body = SEC('TRANSFORM · comp local',
+        PROP('Anchor Point', pvVec('960', '540')) +
+        PROP('Position', pvVec(curve ? curveAt(curve.keys, cl).toFixed(0) : '1,004', '486', '', true,
+          'data-act="numedit"')) +
+        PROP('Scale', pvVec('100', '100', '%')) +
+        PROP('Rotation', pvNum('0', '°')) +
+        PROP('Opacity', pvNum('100', '%', true))) +
+      SEC('PARENTING / REFS',
+        PROP('Parent', pvRead('comp root')) +
+        PROP('Children', pvRead('text1 · text2'))) +
+      (curve ? SEC(`CURVE · ${curve.param}`,
+        PROP('Keys', pvRead(`${curve.keys.length} @ ${curve.keys.map(k => tcOf(k.t).slice(3, 8)).join(' ')}`))) : '');
+    } else if (node.type === 'text') {
       const accent = accentFor(null);
-      body=`<div class="sec-title">TRANSFORM · parent=${esc(node.parent||'comp root')}</div>
-        <div class="prop"><span class="pl">Position</span><span class="pk"></span><div class="pair"><div class="pval num">+24</div><div class="pval num">+18</div></div></div>
-        <div class="prop"><span class="pl">Scale</span><span class="pk"></span><div class="pair"><div class="pval num">100%</div><div class="pval num">100%</div></div></div>
-        <div class="sec-title">TEXT · ${esc(node.name)}</div>
-        <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start;overflow:hidden;text-overflow:ellipsis">${esc(node.var?valOf(node.var):'—')}</div></div>
-        <div class="prop"><span class="pl">Font Size</span><span class="pk"></span><div class="pval num">120px</div></div>
-        <div class="prop"><span class="pl">Tracking</span><span class="pk"></span><div class="pval num">+40</div></div>
-        <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(accent)};border:1px solid var(--line-strong)"></span><span class="u">${node.var?'var:'+node.var:'literal'}</span></div></div>`;
-    } else if (node.type==='shape') {
+      body = SEC(`TRANSFORM · parent=${node.parent || 'comp root'}`,
+          PROP('Position', pvVec('+24', '+18')) +
+          PROP('Scale', pvVec('100', '100', '%'))) +
+        SEC(`TEXT · ${node.name}`,
+          PROP('Content', pvText(node.var ? valOf(node.var) : '—')) +
+          PROP('Font Size', pvNum('120', 'px')) +
+          PROP('Tracking', pvNum('+40')) +
+          PROP('Fill', PV(`<span class="pv-swatch" style="background:${esc(accent)}"></span><span class="pv-hex">${node.var ? 'var:' + esc(node.var) : 'literal'}</span>`, 'pv-color')));
+    } else if (node.type === 'shape') {
       const accent = accentFor(null);
-      body=`<div class="sec-title">SHAPE · ${esc(node.name)}</div>
-        <div class="prop"><span class="pl">Type</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(node.role||'shape')}</div></div>
-        ${node.var?`<div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(accent)};border:1px solid var(--line-strong)"></span><span class="u">var:${esc(node.var)}</span></div></div>`:''}
-        ${node.curve?`<div class="prop"><span class="pl">Position X</span><span class="pk on">◆</span><div class="pval num sel">animated</div></div>`:''}`;
+      body = SEC(`SHAPE · ${node.name}`,
+        PROP('Type', pvRead(node.role || 'shape')) +
+        (node.var ? PROP('Fill', PV(`<span class="pv-swatch" style="background:${esc(accent)}"></span><span class="pv-hex">var:${esc(node.var)}</span>`, 'pv-color')) : '') +
+        (node.curve ? PROP('Position X', pvRead('animated')) : ''));
     } else {
-      body=`<div class="prop"><span class="pl">Type</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(node.type)}</div></div>`;
+      body = SEC('NODE', PROP('Type', pvRead(node.type)));
     }
-  } else if (s && s.kind==='clip') {
-    const found=clipById(s.id); const c=found.clip, lane=found.lane;
-    const [a,b]=c.span;
-    const inst=c.inst?instById(c.inst):null;
-    const ovr=c.inst&&overrideFor(c.inst);
-    head=`Inspector — ${c.name}`;
-    chip=`<span class="right"><span class="chip">${esc(found.seq)} · ${esc(lane.name)}</span></span>`;
-    body=`<div class="sec-title">CLIP · ${esc(lane.name)} lane</div>
-      <div class="prop"><span class="pl">Span</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${tcShort(a)}–${tcShort(b)} @${esc(found.seq)}</div></div>
-      ${c.src?`<div class="prop"><span class="pl">Source</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a-c.src[0])}</div></div>`:''}
-      ${c.nest?`<div class="prop"><span class="pl">Nest</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(c.nest)} · ${D.comps[c.nest].dur}s comp</div></div>
-      <div class="prop"><span class="pl">Local ↔ seq</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">comp local = seq − ${tcShort(a)}${c.inst==='hero-1'?' + trim':''}</div></div>`:''}
-      ${c.nest&&c.inst==='hero-1'?`<div class="sec-title">NEST TRIM · instance hero-1</div>
-      <div class="prop"><span class="pl">Source trim</span><span class="pk on">◆</span><div class="pval" style="justify-content:flex-start;gap:6px"><button class="obtn" data-act="trim" data-d="-4" style="width:22px;height:22px;font-size:11px">−4f</button><span class="num" style="min-width:38px;text-align:center">${S.trims['hero-1']||0}f</span><button class="obtn" data-act="trim" data-d="4" style="width:22px;height:22px;font-size:11px">+4f</button></div></div>`:''}
-      ${c.audio?`<div class="sec-title">AUDIO</div>
-      <div class="prop"><span class="pl">Gain</span><span class="pk on">◆</span><div class="pval num sel">−6.0 dB</div></div>
-      <div class="prop"><span class="pl">Pan</span><span class="pk on">◆</span><div class="pval num">−10</div></div>
-      <div class="prop"><span class="pl">FX</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${(c.fx||[]).join(' · ')||'—'}${c.send?` · send→${c.send}`:''}</div></div>`:''}
-      ${ovr?`<div class="sec-title">INSTANCE OVERRIDE</div>
-      <div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div>`:''}`;
-  } else if (s && s.kind==='dev') {
-    const dv=D.sig.devices[s.id];
-    head=`Inspector — ${dv.name}`;
-    chip=`<span class="right"><span class="chip kind-comp">A1 insert</span></span>`;
-    body=`<div class="sec-title">DEVICE · ${esc(dv.name)}</div>`+
-      dv.params.map(p=>`<div class="prop"><span class="pl">${esc(p.label)}</span><span class="pk"></span><div class="pval num editable" data-act="devedit" data-dev="${s.id}" data-param="${p.id}">${esc((S.devEdits[s.id]&&S.devEdits[s.id][p.id])??p.val)}</div></div>`).join('');
+  } else if (s && s.kind === 'clip') {
+    const found = clipById(s.id); const c = found.clip, lane = found.lane;
+    const [a, b] = c.span;
+    const ovr = c.inst && overrideFor(c.inst);
+    title = `Inspector — ${c.name}`;
+    chip = `<span class="chip">${esc(found.seq)} · ${esc(lane.name)}</span>`;
+    body = SEC(`CLIP · ${esc(lane.name)} lane`,
+      PROP('Span', pvRead(`${tcShort(a)}–${tcShort(b)} @${found.seq}`)) +
+      (c.src ? PROP('Source', pvRead(`${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a - c.src[0])}`)) : '') +
+      (c.nest ? PROP('Nest', pvRead(`${c.nest} · ${D.comps[c.nest].dur}s comp`)) +
+        PROP('Local ↔ seq', pvRead(`comp local = seq − ${tcShort(a)}${c.inst === 'hero-1' ? ' + trim' : ''}`)) : '')) +
+      (c.audio ? SEC('AUDIO',
+        PROP('Gain', pvNum('−6.0', 'dB', true)) +
+        PROP('Pan', pvNum('−10', '', true)) +
+        PROP('FX', pvRead(`${(c.fx || []).join(' · ') || '—'}${c.send ? ` · send→${c.send}` : ''}`))) : '') +
+      (ovr ? `<div class="section"><div class="s-body"><div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div></div></div>` : '') +
+      (c.nest && c.inst === 'hero-1' ? SEC('NEST TRIM · instance hero-1',
+        PROP('Source trim', pvNum(`+${S.trims['hero-1'] || 0}`, 'f', true)) +
+        `<div style="display:flex;gap:6px;padding:2px 0 var(--space-2)"><button class="btn sm" data-act="trim" data-d="-4">−4 frames</button><button class="btn sm" data-act="trim" data-d="4">+4 frames</button></div>`) : '');
+  } else if (s && s.kind === 'dev') {
+    const dv = D.sig.devices[s.id];
+    title = `Inspector — ${dv.name}`;
+    chip = `<span class="chip kind-comp">A1 insert</span>`;
+    body = SEC(`DEVICE · ${esc(dv.name)}`, dv.params.map(p => devProp(p, s.id, (S.devEdits[s.id] && S.devEdits[s.id][p.id]) ?? p.val)).join(''));
   } else {
-    head=`Inspector — ${esc('Master_90s')}`;
-    body=`<div class="sec-title">SELECTION</div>
-      <div class="prop"><span class="pl">Shared sel</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(selName())}</div></div>
-      <div class="sec-title">PROJECT</div>
-      <div class="prop"><span class="pl">Clock</span><span class="pk"></span><div class="pval num" data-live="sct">${tcOf(S.t)}</div></div>
-      <div class="prop"><span class="pl">Var mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${S.varMode.toUpperCase()} · ${esc(D.vars.collection)}</div></div>
-      <div class="prop"><span class="pl">Nest trim</span><span class="pk"></span><div class="pval num">hero-1 +${S.trims['hero-1']||0}f</div></div>`;
+    title = `Inspector — ${esc('Master_90s')}`;
+    body = SEC('SELECTION', PROP('Shared sel', pvRead(selName()))) +
+      SEC('PROJECT',
+        PROP('Clock', pvNum(tcOf(S.t))) +
+        PROP('Var mode', pvRead(`${S.varMode.toUpperCase()} · ${esc(D.vars.collection)}`)) +
+        PROP('Nest trim', pvNum(`hero-1 +${S.trims['hero-1'] || 0}`, 'f')));
   }
-  return `<div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
-    <div class="s-head">${esc(head)} ${chip}</div>
-    <div class="scroll">${body}${compToolsHTML()}</div>
+  // the comp layer stack stays visible for every selection — it is the
+  // selection-adjacent object list, not part of the inspected object
+  body += layerstackHTML();
+  return `<div class="panel" style="flex:1;min-height:0">
+    <div class="panel-head"><span class="title">${esc(title)}</span><span class="spacer"></span>${chip}</div>
+    <div class="panel-body">${body}</div>
   </div>`;
 }
 
@@ -1038,26 +1156,30 @@ function mixHTML() {
   const rgraph = rnodes
     + sig.sends.map(r=>`<div class="rarrow" style="margin-left:14px"><span class="send">${esc(r[3]||'')}</span> → <b>${esc(r[4])}</b></div>`).join('')
     + `<div class="rarrow" style="margin-left:0">automation lanes below are bound to <b>A1 clip volume</b> · <b>A4 return volume</b> · <b>A1 pan</b> — same master clock as the edit timeline</div>`;
-  // automation lanes fill the column height — lane size follows the display,
-  // which is the point of a 4K automation surface (viewBox stretches)
-  const lanePct=(100/sig.automation.length).toFixed(3);
+  // automation lanes: fixed designed height, plot SVG stretches for the
+  // curve only; key markers are HTML glyphs at physical size over .apdots
   const lanes = sig.automation.map((lane,li)=>{
     const W=100,H=64;
     const X=(t)=>(t/90)*W;
     const Y=(v)=>6+(1-(v-lane.min)/(lane.max-lane.min))*(H-14);
     const pts=[...lane.keys].sort((a,b)=>a.t-b.t).map(k=>`${X(k.t).toFixed(2)},${Y(k.v).toFixed(2)}`).join(' ');
-    const dots=lane.keys.map((k,ki)=>`<circle class="audot${S.selKey&&S.selKey.lane===li&&S.selKey.index===ki?' sel':''}" data-lane="${li}" data-ki="${ki}" cx="${X(k.t)}" cy="${Y(k.v)}" r="1.6"/>`).join('');
+    // edge keys keep their glyph inside the plot — a 13px dot centred on
+    // t=0/90 would otherwise overflow the viewport by half its width
+    const dots=lane.keys.map((k,ki)=>{
+      const dotX=Math.min(99.5,Math.max(0.5,X(k.t)));
+      return `<i class="audot${S.selKey&&S.selKey.lane===li&&S.selKey.index===ki?' sel':''}" data-lane="${li}" data-ki="${ki}" style="left:${dotX.toFixed(3)}%;top:${(Y(k.v)/H*100).toFixed(3)}%"></i>`;
+    }).join('');
     let gl='';
     for(let t=0;t<=90;t+=10) gl+=`<line class="augrid" x1="${X(t)}" y1="0" x2="${X(t)}" y2="${H}"/>`;
-    gl+=`<line class="auzero" x1="0" y1="${Y(lane.zero)}" x2="${W}" y2="${Y(lane.zero)}"/>`;
+    gl+=`<line class="auzero" x1="0" y1="${Y(lane.zero)}" x2="${W}" y2="${Y(lane.zero)}" style="stroke:var(--line-strong);stroke-dasharray:4 3"/>`;
     const envAt = curveAt(lane.keys, seqLocal('Master_90s'));
-    return `<div class="aulane" style="top:${(li*100/sig.automation.length).toFixed(3)}%;height:${lanePct}%">
+    return `<div class="aulane">
       <div class="alabel">${esc(lane.label)}<span class="alv num">@playhead ${envAt.toFixed(1)}${esc(lane.unit)}</span></div>
-      <svg class="plot" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-lane-svg="${li}">${gl}<polyline class="aupath" points="${pts}"/>${dots}</svg>
+      <svg class="plot" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-lane-svg="${li}">${gl}<polyline class="aupath" points="${pts}"/></svg>
+      <div class="apdots">${dots}</div>
     </div>`;
   }).join('');
-  const laneCount=sig.automation.length;
-  const playFrac=seqLocal('Master_90s')/90;
+  const playFrac=Math.min(0.998,seqLocal('Master_90s')/90);
   const playLeft=`calc(170px + (100% - 170px) * ${playFrac.toFixed(4)})`;
   // device editor — param values honour S.devEdits overrides
   const dv=D.sig.devices[S.selDev]||D.sig.devices.eq;
@@ -1065,7 +1187,9 @@ function mixHTML() {
   const devHead = `<div class="s-head">Device — ${esc(dv.name)} <span class="where">A1 insert · shared params</span></div>`;
   let devBody='';
   if (S.selDev==='eq') {
-    // EQ curve: HP 80Hz, +2dB@120Hz, -1dB@8k on log axis 20-20k
+    // EQ curve: HP 80Hz, +2dB@120Hz, -1dB@8k on log axis 20-20k.
+    // SVG carries grid+path only; ticks, dB labels and param markers are
+    // HTML overlays so text/glyphs keep physical size under x-stretch.
     const W=360,H=150,PL=30,PR=8,PT=8,PB=18;
     const fmin=20,fmax=20000;
     const X=(f)=>PL+(Math.log10(f/fmin)/Math.log10(fmax/fmin))*(W-PL-PR);
@@ -1079,16 +1203,23 @@ function mixHTML() {
     };
     let path='';
     for(let i=0;i<=60;i++){const f=fmin*Math.pow(fmax/fmin,i/60);path+=(i?' L':'M')+X(f).toFixed(1)+','+Y(gain(f)).toFixed(1);}
-    const dots=[[80,'HP'],[120,'+2dB'],[8000,'−1dB']].map(([f,l])=>`<circle cx="${X(f)}" cy="${Y(gain(f))}" r="3" fill="var(--bg-panel)" stroke="var(--accent-line)" stroke-width="1.5"/><text class="cklbl" x="${X(f)+4}" y="${Y(gain(f))-4}">${l}</text>`).join('');
+    const fx=(f)=>((X(f)-PL)/(W-PL-PR)*100).toFixed(2);
+    const fy=(db)=>((Y(db)-PT)/(H-PT-PB)*100).toFixed(2);
+    const freqLbl=[50,100,200,500,1000,2000,5000,10000].map(f=>
+      `<span class="eqlbl" style="left:${fx(f)}%;top:95%;transform:translate(-50%,0)">${f>=1000?(f/1000)+'k':f}</span>`).join('');
+    const dbLbl=`<span class="eqlbl" style="left:1%;top:${fy(12)}%">+12dB</span><span class="eqlbl" style="left:1%;top:${fy(-12)}%">−12dB</span>`;
+    const marks=[[80,'HP'],[120,'+2dB'],[8000,'−1dB']].map(([f,l])=>{
+      const mx=fx(f), my=fy(gain(f));
+      return `<i class="eqmk" style="left:${mx}%;top:${my}%"></i><span class="eqlbl" style="left:${mx}%;top:${my}%">${l}</span>`;
+    }).join('');
     let grid='';
-    [50,100,200,500,1000,2000,5000,10000].forEach(f=>{grid+=`<line class="ckgrid" x1="${X(f)}" y1="${PT}" x2="${X(f)}" y2="${H-PB}"/><text class="cklbl" x="${X(f)-8}" y="${H-4}">${f>=1000?(f/1000)+'k':f}</text>`;});
-    grid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}"/>`;
-    devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      ${grid}<path class="ckpath" d="${path}"/>${dots}
-      <text class="cklbl" x="${PL}" y="${PT+8}">+12dB</text><text class="cklbl" x="${PL}" y="${H-PB}">−12dB</text></svg></div>
-      <div class="scroll" style="flex:1">${dv.params.map(p=>`<div class="prop"><span class="pl">${esc(p.label)}</span><span class="pk"></span><div class="pval num editable" data-act="devedit" data-dev="eq" data-param="${p.id}">${esc(devVal(p))}</div></div>`).join('')}</div>`;
+    [50,100,200,500,1000,2000,5000,10000].forEach(f=>{grid+=`<line class="ckgrid" x1="${X(f)}" y1="${PT}" x2="${X(f)}" y2="${H-PB}"/>`;});
+    grid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}" style="stroke:var(--line-strong);stroke-dasharray:4 3"/>`;
+    devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<path class="ckpath" d="${path}"/></svg>
+      <div class="eqmarks">${dbLbl}${freqLbl}${marks}</div></div>
+      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p))).join('')}</div></div>`;
   } else {
-    devBody=`<div class="scroll" style="flex:1">${dv.params.map(p=>`<div class="prop"><span class="pl">${esc(p.label)}</span><span class="pk"></span><div class="pval num editable" data-act="devedit" data-dev="${S.selDev}" data-param="${p.id}">${esc(devVal(p))}</div></div>`).join('')}</div>`;
+    devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}</div></div>`;
   }
   // mixer
   const chans=sig.channels.map(c=>`<div class="chan">
@@ -1108,9 +1239,12 @@ function mixHTML() {
       <div class="autoruler" data-seek="mix"><div class="spacer"></div><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=5){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick${s%10===0?' major':''}" style="left:${(s/90)*100}%;${edge}">${tcShort(s)}</div>`;}return t;})()}</div></div>
       <div class="autolanes">
         ${lanes}
+        <div class="ovzone">${overviewRowsHTML('Master_90s')}
+          <div class="upph" data-live="phov:Master_90s" style="left:calc(170px + (100% - 170px) * ${ovFrac('Master_90s').toFixed(4)})"></div>
+        </div>
         <div class="auplay" data-live="phm" style="left:${playLeft}"></div>
       </div>
-      <div class="tl-foot"><span>A1 music_full · 120BPM grid</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span><span style="margin-left:auto">click ruler to seek · drag ◆ keys</span></div>
+      <div class="uptl-foot"><span>A1 music_full · 120BPM grid</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span><span style="margin-left:auto">click ruler to seek · drag ◆ keys</span></div>
     </section>
     <section class="surface area-dev">
       ${devHead}
@@ -1140,7 +1274,7 @@ function varsHTML() {
     const tall=D.seqs[sn].h>D.seqs[sn].w;
     return `<div class="outcell">
       <div class="s-head" style="padding:5px 10px">${esc(sn)} <span class="where">${meta}</span></div>
-      <div class="viewer-wrap"><div class="viewer${tall?' tall':''}" style="aspect-ratio:${D.seqs[sn].w}/${D.seqs[sn].h}">
+      <div class="upviewer-wrap"><div class="upviewer${tall?' tall':''}" style="aspect-ratio:${D.seqs[sn].w}/${D.seqs[sn].h}">
         <div class="vframe">${seqArt(sn)}</div>
         <div class="vstate"><span class="dot"></span>${esc(sn)} · output</div>
         <div class="vcomp">${D.seqs[sn].w}×${D.seqs[sn].h}</div>
@@ -1152,7 +1286,7 @@ function varsHTML() {
   return `<div class="main-vars">
     <section class="surface area-vars">
       <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}</span></div>
-      <div class="modebar2"><span class="m${S.varMode==='jp'?' on':''}" data-act="varmode" data-m="jp">JP</span><span class="m${S.varMode==='en'?' on':''}" data-act="varmode" data-m="en">EN</span></div>
+      <span class="seg full" style="margin:8px 12px 0"><button data-act="varmode" data-m="jp" class="${S.varMode==='jp'?'active':''}">JP</button><button data-act="varmode" data-m="en" class="${S.varMode==='en'?'active':''}">EN</button></span>
       <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to 3 comps</div>${rows}
         <div class="sec-title" style="padding:10px 12px 4px">BINDINGS · definition scope</div>${binds}
         <div class="sec-title" style="padding:10px 12px 4px">INSTANCE OVERRIDES</div>${ovr}
@@ -1170,9 +1304,9 @@ function renderAll() {
   host.innerHTML = S.scene==='edit'?editHTML():S.scene==='mix'?mixHTML():varsHTML();
   host.className='';
   topbarTC();
-  document.querySelectorAll('.mode-switch').forEach(sw=>sw.querySelectorAll('span').forEach(sp=>sp.classList.toggle('on',sp.dataset.m===S.varMode)));
+  document.querySelectorAll('#modeswitch button').forEach(b=>b.classList.toggle('active',b.dataset.m===S.varMode));
   $('#playbtn').textContent=S.playing?'❚❚':'▶';
-  $('#playbtn').classList.toggle('play',S.playing);
+  $('#playbtn').classList.toggle('active',S.playing);
   $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trim hero-1 +${S.trims['hero-1']||0}f</span><span class="hint">one store — every surface is a projection</span>`;
   updateLive();
 }
@@ -1184,8 +1318,9 @@ function updateLive(){
     else if(kind==='lfr'){const inR=seqInRange(arg);el.textContent=inR?`frame ${Math.round(seqLocal(arg)*D.fps)}/${D.seqs[arg].dur*D.fps}`:'out of range';}
     else if(kind==='cloc'){const i=compLocalInfo(arg);el.textContent=i?tcOf(i.local):'——';}
     else if(kind==='ph'){if(seqInRange(arg))el.style.left=`${(seqLocal(arg)/D.seqs[arg].dur)*100}%`;}
+    else if(kind==='phov'){const sq=D.seqs[arg];const f=Math.min(0.998,Math.max(0,(S.t-sq.in)/sq.dur));el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
     else if(kind==='phc'){const i=compLocalInfo(arg);if(i&&i.viaInst)el.style.left=`${(i.local/D.comps[arg].dur)*100}%`;}
-    else if(kind==='phm'){const f=S.t/90;el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
+    else if(kind==='phm'){const f=Math.min(0.998,S.t/90);el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
     else if(kind==='selname'){el.textContent=selName();}
   });
 }
@@ -1224,6 +1359,8 @@ document.addEventListener('click',e=>{
   if(clip){S.sel={kind:'clip',id:clip.dataset.clip};renderAll();return;}
   const seek=e.target.closest('[data-seek]');
   if(seek){seekFromEvent(e,seek.dataset.seek);return;}
+  const ov=e.target.closest('.auc-track[data-ovseek]');
+  if(ov){seekFromEvent(e,ov.dataset.ovseek);return;}
   const actEl=e.target.closest('[data-act]');
   if(!actEl) return;
   const act=actEl.dataset.act;
@@ -1246,14 +1383,18 @@ document.addEventListener('change',e=>{
   const inp=e.target.closest('input[data-vkey]');
   if(inp){S.varEdits[S.varMode]=S.varEdits[S.varMode]||{};S.varEdits[S.varMode][inp.dataset.vkey]=inp.value;setTimeout(renderAll,0);}
 });
-/* automation key drag: pointerdown on .audot → move updates that key */
+/* automation key drag: pointerdown on .audot (HTML glyph over .apdots) →
+   move updates that key; the plot SVG is repainted in place */
 document.addEventListener('pointerdown',e=>{
   const dot=e.target.closest('.audot');
   if(!dot) return;
   e.preventDefault();
   const li=Number(dot.dataset.lane), ki=Number(dot.dataset.ki);
   const lane=D.sig.automation[li]; const key=lane.keys[ki];
-  const plot=dot.closest('svg.plot');
+  const laneEl=dot.closest('.aulane');
+  const plot=laneEl.querySelector('svg.plot');
+  const W=100,H=64;
+  const X=(t)=>(t/90)*W, Y=(v)=>6+(1-(v-lane.min)/(lane.max-lane.min))*(H-14);
   const move=(ev)=>{
     const r=plot.getBoundingClientRect();
     const fx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
@@ -1262,13 +1403,11 @@ document.addEventListener('pointerdown',e=>{
     // viewBox 100×64, plot Y = 6 + (1-frac)*(64-14)
     const y=fy*64;
     key.v=lane.min+(1-(y-6)/50)*(lane.max-lane.min);
-    // repaint just this lane (no full render — keeps the drag alive)
-    const W=100,H=64;
-    const X=(t)=>(t/90)*W, Y=(v)=>6+(1-(v-lane.min)/(lane.max-lane.min))*(H-14);
     const pts=[...lane.keys].sort((a,b)=>a.t-b.t).map(k=>`${X(k.t).toFixed(2)},${Y(k.v).toFixed(2)}`).join(' ');
     plot.querySelector('.aupath').setAttribute('points',pts);
-    dot.setAttribute('cx',X(key.t)); dot.setAttribute('cy',Y(key.v));
-    const alv=dot.closest('.aulane').querySelector('.alv');
+    dot.style.left=`${Math.min(99.5,Math.max(0.5,X(key.t))).toFixed(3)}%`;
+    dot.style.top=`${(Y(key.v)/H*100).toFixed(3)}%`;
+    const alv=laneEl.querySelector('.alv');
     alv.textContent=`@playhead ${curveAt(lane.keys,S.t).toFixed(1)}${lane.unit}`;
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);renderAll();};
@@ -1285,7 +1424,8 @@ document.addEventListener('click',e=>{
   ch.db=Math.round((-60+frac*66)*10)/10;
   renderAll();
 });
-/* curve dot drag (value graph) — repaints in place; full render on release */
+/* curve dot drag (value graph) — .ckdot is an HTML glyph over .cpdots;
+   repaints in place; full render on release */
 document.addEventListener('pointerdown',e=>{
   const dot=e.target.closest('.ckdot');
   if(!dot) return;
@@ -1293,30 +1433,29 @@ document.addEventListener('pointerdown',e=>{
   const comp=D.comps['Hero_Title_12s'];
   const cvKey=dot.dataset.curve, ki=Number(dot.dataset.ki);
   const cv=comp.curves[cvKey]; const key=cv.keys[ki];
-  const W=560,H=150,PL=34,PR=8,PT=10,PB=20,dur=comp.dur;
+  const box=dot.closest('.cb-plot');
+  const W=CURVE_W,H=CURVE_H,PL=CURVE_PL,PR=CURVE_PR,PT=CURVE_PT,PB=CURVE_PB,dur=comp.dur;
   const X=(t)=>PL+(t/dur)*(W-PL-PR);
   const Y=(v)=>PT+(1-(v-cv.vmin)/(cv.vmax-cv.vmin))*(H-PT-PB);
   const move=(ev)=>{
-    const svg=document.querySelector('.curvebox svg');
-    if(!svg) return;
-    const r=svg.getBoundingClientRect();
+    if(!box.isConnected) return;
+    const r=box.getBoundingClientRect();
     const fx=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
     const fy=Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));
-    const x=fx*560, y=fy*150;
+    const x=fx*W, y=fy*H;
     key.t=Math.min(dur,Math.max(0,(x-PL)/(W-PL-PR)*dur));
     key.v=cv.vmin+(1-(y-PT)/(H-PT-PB))*(cv.vmax-cv.vmin);
     const sorted=[...cv.keys].sort((a,b)=>a.t-b.t);
-    svg.querySelector('.ckpath').setAttribute('points',sorted.map(k=>`${X(k.t).toFixed(1)},${Y(k.v).toFixed(1)}`).join(' '));
+    box.querySelector('.ckpath').setAttribute('points',sorted.map(k=>`${X(k.t).toFixed(1)},${Y(k.v).toFixed(1)}`).join(' '));
     // keep each dot glued to its own key object via index in the unsorted array
     cv.keys.forEach((k,i)=>{
-      const d=svg.querySelector(`.ckdot[data-ki="${i}"]`);
-      if(d){d.setAttribute('cx',X(k.t));d.setAttribute('cy',Y(k.v));}
+      const d=box.querySelector(`.ckdot[data-ki="${i}"]`);
+      if(d){d.style.left=`${(X(k.t)/W*100).toFixed(3)}%`;d.style.top=`${(Y(k.v)/H*100).toFixed(3)}%`;}
     });
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);cv.keys.sort((a,b)=>a.t-b.t);renderAll();};
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);
 });
-/* scene tabs are plain links (?scene=) — init marks active */
 renderAll();
 </script>
 </body>

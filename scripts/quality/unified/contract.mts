@@ -5,8 +5,12 @@
 //
 // A check verdict is "pass" when the model satisfies the contract, "fail"
 // when it violates it, "unsupported" when the model has no mechanism for it.
-// Both outcomes are findings — this harness is a comparison instrument,
-// not a gate; it always exits 0 unless the harness itself errors.
+//
+// Harness vs gate: by default this is a COMPARISON instrument — it always
+// exits 0 and records findings for both candidate models. Set
+// UNIFIED_CONTRACT_GATE=1 to run it as a regression GATE: non-zero exit on
+// any failed verdict. Post-adoption (案B) the gate runs model B only; the
+// two-model comparison stays a harness for future model revisions.
 import { ModelA } from "./modelA.mts";
 import { ModelB } from "./modelB.mts";
 import {
@@ -56,12 +60,33 @@ function f1DoubleNest(m: M): Verdict {
 
 /* ================= F2: matte + reference integrity ================= */
 
+// matte reference lookup in each model's own representation:
+// A stores it on the target node's matte field; B stores a typed edge.
+const matteLink = (m: M, src: string, dst: string): boolean => {
+  if (m instanceof ModelB) {
+    return m.edges.some((e) => e.type === "matte" && e.from === src && e.to === dst);
+  }
+  const n = m.getNode(dst) as { matte?: { sourceId: string } } | undefined;
+  return n?.matte?.sourceId === src;
+};
+
 function f2CrossCompMatte(m: M): Verdict {
   // shape_wipe lives in Hero comp; lt_name lives in LowerThird comp.
-  // A cross-comp matte is a legitimate explicit reference.
+  // A cross-comp matte is a legitimate explicit reference — verify it is
+  // actually recorded in the model's representation and that validate()
+  // stays fully clean, not merely cycle-free.
   m.addMatte("lyr:shape_wipe", "lyr:lt_name");
-  const errs = m.validate().filter((e) => e.includes("cycle"));
-  return { ok: errs.length === 0, detail: errs[0] ?? "no cycle; cross-comp matte accepted" };
+  const recorded = matteLink(m, "lyr:shape_wipe", "lyr:lt_name");
+  const errs = m.validate();
+  const ok = recorded && errs.length === 0;
+  return { ok, detail: `recorded=${recorded} validate=${errs.length ? errs.join(";") : "clean"}` };
+}
+function f2MatteDanglingRejected(m: M): Verdict {
+  // negative: a matte whose source does not exist must be rejected by
+  // validate() — silently accepting dangling references is a violation
+  m.addMatte("lyr:ghost_source", "lyr:lt_name");
+  const errs = m.validate();
+  return { ok: errs.length > 0, detail: errs.length ? errs[0] : "validate() accepted a dangling matte source" };
 }
 function f2CycleDetected(m: M): Verdict {
   // Put an Outer instance inside Hero => Hero -> inst -> Outer -> hero-in-outer -> Hero
@@ -162,11 +187,20 @@ function f5ChannelEvalAcrossBoundary(m: M): Verdict {
 function f5SubframeAudio(m: M): Verdict {
   // transient at sample 25000 = 0.520833s sits BETWEEN frames 12 and 13.
   // Contract: audio time must stay in samples; frame quantisation loses it.
+  // The model must expose the clip's audio span in samples and the
+  // transient must land strictly inside it while its frame position
+  // stays fractional — exercising the model, not just fixture constants.
+  const span = m.audioSpanSamples("clip:music");
   const onSampleGrid = Math.abs(AUDIO_TRANSIENT.sec * AFPS - AUDIO_TRANSIENT.sample) < 1e-6;
-  const frameRounded = Math.round(AUDIO_TRANSIENT.sec * VFPS) / VFPS;
-  const preserves = onSampleGrid && Math.abs(AUDIO_TRANSIENT.sec - frameRounded) > 1e-9;
-  // both models keep audio on the edit/sample side — assert the invariant holds
-  return { ok: preserves, detail: `sec=${AUDIO_TRANSIENT.sec.toFixed(6)} frameRounded=${frameRounded.toFixed(6)} delta=${(AUDIO_TRANSIENT.sec - frameRounded).toFixed(6)}s` };
+  const seqFrame = AUDIO_TRANSIENT.sec * VFPS;
+  const subframe = Math.abs(seqFrame - Math.round(seqFrame)) > 1e-9;
+  const inside = !!span && span.fps === AFPS
+    && AUDIO_TRANSIENT.sample >= 0 && AUDIO_TRANSIENT.sample < span.samples;
+  const ok = onSampleGrid && subframe && inside;
+  return {
+    ok,
+    detail: `sample=${AUDIO_TRANSIENT.sample} span=${span ? `${span.samples}@${span.fps}` : "none"} seqFrame=${seqFrame.toFixed(4)} subframe=${subframe}`,
+  };
 }
 
 /* ================= F6: signal routing ================= */
@@ -228,6 +262,7 @@ const CHECKS: [string, (m: M) => Verdict][] = [
   ["F1b trim keeps parent mapping", f1TrimStable],
   ["F1c double-nest roundtrip", f1DoubleNest],
   ["F2a cross-comp matte", f2CrossCompMatte],
+  ["F2a2 dangling matte rejected", f2MatteDanglingRejected],
   ["F2b reference cycle detected", f2CycleDetected],
   ["F3a mode switch re-evaluates", f3ModeEval],
   ["F3b instance override wins", f3InstanceOverride],
@@ -278,6 +313,7 @@ for (const r of results) {
 }
 console.log(`metrics: ${JSON.stringify(metrics)}`);
 console.log(fails.length ? `${fails.length} check(s) failed — recorded as findings` : "all checks passed on both models");
+if (process.env.UNIFIED_CONTRACT_GATE === "1" && fails.length) process.exit(1);
 
 const out = { generated: new Date().toISOString(), metrics, results };
 await Bun.write(
