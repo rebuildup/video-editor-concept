@@ -1,6 +1,6 @@
 # 意味モデル・制作方法統合案の比較(D02)
 
-[Unified production spec](spec.md) の UP-01〜07 と [scenario.md](scenario.md) の fixture(F1〜F7)を使い、制作方法を横断する project の意味モデル候補を比較する。命名・最終 topology・track/layer model/API はここでは固定しない。採否は未確定 — D04 で一度案Bを採用したが、U05 レビューにより暫定へ差し戻し、F1〜F7 の契約検証を経て再決定する(SA-02)。
+[Unified production spec](spec.md) の UP-01〜07 と [scenario.md](scenario.md) の fixture(F1〜F7)を使い、制作方法を横断する project の意味モデル候補を比較する。命名・最終 topology・track/layer model/API はここでは固定しない。採否は #459 の F1〜F7 実行契約比較([meaning-contract.md](meaning-contract.md))で**案B を採用**と決定した(ADR-0010 決定1)。SA-05 owner acceptance は別途保留。
 
 ## 分解: モデルが決めなければならないこと
 
@@ -75,7 +75,7 @@ object を完全に均質化し、clip/layer/track の区別を view の並べ�
 
 これらを満たす**最小の契約**を ADR に記録してから採否を決める。対象/文脈/配置の分離(workspace 側の決定)はこの比較と独立に維持する。
 
-> **U05 レビュー対応**: ADR-0010 の案B採用記述は暫定へ修正した。意味モデルの確定・SA-05 受入は保留。
+> **U05 レビュー対応**: ADR-0010 の案B採用記述は暫定へ修正した。その後 #459 で F1〜F7 の実行契約比較を行い、案B を採用と再決定した — 結果と最小契約は [meaning-contract.md](meaning-contract.md)、決定記録は ADR-0010 決定1。
 
 ## 残る未決(D03/D04 へ)
 

@@ -1,0 +1,295 @@
+{
+  "generated": "2026-12-11T16:52:09.229Z",
+  "metrics": {
+    "worlds": {
+      "a": 2,
+      "b": 1
+    },
+    "bridgeRules": {
+      "a": 6,
+      "b": 0
+    },
+    "edgeTypesUsed": {
+      "a": "edit-track fields + comp-node fields + override map + collection (2 schemas)",
+      "b": [
+        "bind",
+        "containment",
+        "folder",
+        "instanceOf",
+        "parent",
+        "route",
+        "send"
+      ]
+    },
+    "validateSites": {
+      "a": 1,
+      "b": 1
+    }
+  },
+  "results": [
+    {
+      "id": "F1a nest baseline",
+      "a": {
+        "ok": true,
+        "detail": "seq 900 -> hero local 84 (want 84)"
+      },
+      "b": {
+        "ok": true,
+        "detail": "seq 900 -> hero local 84 (want 84)"
+      }
+    },
+    {
+      "id": "F1b trim keeps parent mapping",
+      "a": {
+        "ok": true,
+        "detail": "before=84 after=84 roundtrip=900"
+      },
+      "b": {
+        "ok": true,
+        "detail": "before=84 after=84 roundtrip=900"
+      }
+    },
+    {
+      "id": "F1c double-nest roundtrip",
+      "a": {
+        "ok": true,
+        "detail": "seq 1540 -> hero-in-outer local 100, roundtrip 1540"
+      },
+      "b": {
+        "ok": true,
+        "detail": "seq 1540 -> hero-in-outer local 100, roundtrip 1540"
+      }
+    },
+    {
+      "id": "F2a cross-comp matte",
+      "a": {
+        "ok": true,
+        "detail": "no cycle; cross-comp matte accepted"
+      },
+      "b": {
+        "ok": true,
+        "detail": "no cycle; cross-comp matte accepted"
+      }
+    },
+    {
+      "id": "F2b reference cycle detected",
+      "a": {
+        "ok": true,
+        "detail": "cross-world reference cycle reachable from inst:hero_in_outer"
+      },
+      "b": {
+        "ok": true,
+        "detail": "reference cycle reachable from seq:Master_90s"
+      }
+    },
+    {
+      "id": "F3a mode switch re-evaluates",
+      "a": {
+        "ok": true,
+        "detail": "JP=NOVA ONE EN=NOVA ONE Pro"
+      },
+      "b": {
+        "ok": true,
+        "detail": "JP=NOVA ONE EN=NOVA ONE Pro"
+      }
+    },
+    {
+      "id": "F3b instance override wins",
+      "a": {
+        "ok": true,
+        "detail": "lt2=#FFFFFF lt1=#E8FF47 (mode accent=#E8FF47)"
+      },
+      "b": {
+        "ok": true,
+        "detail": "lt2=#FFFFFF lt1=#E8FF47 (mode accent=#E8FF47)"
+      }
+    },
+    {
+      "id": "F3c unresolved binding -> invalid",
+      "a": {
+        "ok": true,
+        "detail": "p:broken_ref -> {\"invalid\":\"unresolved:p:broken_ref\"}"
+      },
+      "b": {
+        "ok": true,
+        "detail": "p:broken_ref -> {\"invalid\":\"unresolved:p:broken_ref\"}"
+      }
+    },
+    {
+      "id": "F3d full text param eval",
+      "a": {
+        "ok": true,
+        "detail": "{\"p:tagline\":\"音が、形になる。\",\"p:accent\":\"#E8FF47\"}"
+      },
+      "b": {
+        "ok": true,
+        "detail": "{\"p:tagline\":\"音が、形になる。\",\"p:accent\":\"#E8FF47\"}"
+      }
+    },
+    {
+      "id": "F4a parent edge",
+      "a": {
+        "ok": true,
+        "detail": "parentId=lyr:null_rig edge=undefined"
+      },
+      "b": {
+        "ok": true,
+        "detail": "parentId=undefined edge=true"
+      }
+    },
+    {
+      "id": "F4b group op",
+      "a": {
+        "ok": true,
+        "detail": "group node created"
+      },
+      "b": {
+        "ok": true,
+        "detail": "group node created"
+      }
+    },
+    {
+      "id": "F4c folder move keeps semantics",
+      "a": {
+        "ok": true,
+        "detail": "time 84->84 parent undefined->undefined"
+      },
+      "b": {
+        "ok": true,
+        "detail": "time 84->84 parent undefined->undefined"
+      }
+    },
+    {
+      "id": "F4d folder is not parent",
+      "a": {
+        "ok": true,
+        "detail": "comp parentId=undefined parentEdge=undefined"
+      },
+      "b": {
+        "ok": true,
+        "detail": "comp parentId=undefined parentEdge=false"
+      }
+    },
+    {
+      "id": "F4e nest preserves ids+selection",
+      "a": {
+        "ok": true,
+        "detail": "layer preserved=true selection=lyr:text_tagline"
+      },
+      "b": {
+        "ok": true,
+        "detail": "layer preserved=true selection=lyr:text_tagline"
+      }
+    },
+    {
+      "id": "F5a nested instance mapping",
+      "a": {
+        "ok": true,
+        "detail": "->100 roundtrip 1540"
+      },
+      "b": {
+        "ok": true,
+        "detail": "->100 roundtrip 1540"
+      }
+    },
+    {
+      "id": "F5b channel eval across boundary",
+      "a": {
+        "ok": true,
+        "detail": "localSec=4.1667 value=4.167 want~4.167"
+      },
+      "b": {
+        "ok": true,
+        "detail": "localSec=4.1667 value=4.167 want~4.167"
+      }
+    },
+    {
+      "id": "F5c subframe audio survives",
+      "a": {
+        "ok": true,
+        "detail": "sec=0.520833 frameRounded=0.541667 delta=-0.020833s"
+      },
+      "b": {
+        "ok": true,
+        "detail": "sec=0.520833 frameRounded=0.541667 delta=-0.020833s"
+      }
+    },
+    {
+      "id": "F6a signal path order",
+      "a": {
+        "ok": true,
+        "detail": "path=[\"clip:music\",\"fx:eq_3band\",\"fx:compressor\",\"tr:A4(send)\",\"fx:reverb\",\"master:out\"]"
+      },
+      "b": {
+        "ok": true,
+        "detail": "path=[\"clip:music\",\"fx:eq_3band\",\"fx:compressor\",\"tr:A4(send)\",\"fx:reverb\",\"master:out\"]"
+      }
+    },
+    {
+      "id": "F6b return automation eval",
+      "a": {
+        "ok": true,
+        "detail": "A4 vol @0.75s = -3 (want -3)"
+      },
+      "b": {
+        "ok": true,
+        "detail": "A4 vol @0.75s = -3 (want -3)"
+      }
+    },
+    {
+      "id": "F6c no clip automation leak",
+      "a": {
+        "ok": true,
+        "detail": "clip:music automation @0.75s = 0"
+      },
+      "b": {
+        "ok": true,
+        "detail": "clip:music automation @0.75s = 0"
+      }
+    },
+    {
+      "id": "F7a shared playhead",
+      "a": {
+        "ok": true,
+        "detail": "playhead=38.5"
+      },
+      "b": {
+        "ok": true,
+        "detail": "playhead=38.5"
+      }
+    },
+    {
+      "id": "F7b zoom stays view-local",
+      "a": {
+        "ok": true,
+        "detail": "timeline=2 comp=1"
+      },
+      "b": {
+        "ok": true,
+        "detail": "timeline=2 comp=1"
+      }
+    },
+    {
+      "id": "F7c selection resolves shared id",
+      "a": {
+        "ok": true,
+        "detail": "selection=inst:lt2 resolves=true"
+      },
+      "b": {
+        "ok": true,
+        "detail": "selection=inst:lt2 resolves=true"
+      }
+    },
+    {
+      "id": "B03b sync toggle != eval dependency",
+      "a": {
+        "ok": true,
+        "detail": "values 110/110/110 — link state must not feed evaluation"
+      },
+      "b": {
+        "ok": true,
+        "detail": "values 110/110/110 — link state must not feed evaluation"
+      }
+    }
+  ]
+}
