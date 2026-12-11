@@ -1,0 +1,117 @@
+{
+  "version": "1.0.0",
+  "id": "1161f873-4d09-4ba3-81b6-f56746a3b278",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "0bf1a0ec4da19e47935527e668c43149a4faa8f59fe649bf021c4184c4014feb",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "Image 1 (4K baseline): track headers are offset from their lanes. drone_intro lines up with the 'Graphics' header and the hero nest straddles the Graphics/Titles 2 boundary. In FHD (image 2), drone_intro is on Camera and the hero nest is on Graphics. Lane identity is unreliable at 4K. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "Image 1 versus image 2: the 4K UI appears to render at about 1x scale. Micro-labels are unreadably small, the lanes are tall and mostly empty, and the viewers are small relative to the screen. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "Images 4 and 5: the LowerThird_Brand comp viewer shows 'NOVA ONE' cropped behind a 'PINNED · OUT OF EXTENT' banner, but lower_text content is '音が、形になる。'. The selected layer shows no visible handle in image 5. Selection→preview mapping is not demonstrable. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "Image 7: the stated '-30f seq trim' shows tail -31f and badge t-31f, with Span 0:34–0:45. The operation and the evidence disagree. Fix needed for SA-05: yes.",
+        "severity": "minor"
+      },
+      {
+        "description": "Images 5–12: the curve panel shows TITLERIG POSITION X while the inspector shows the clip and the footer shows 'Hero_Title_12s · Graphics'. The strip label reads '0:03' while the readout says 0:02:17. Fix needed for SA-05: recommended.",
+        "severity": "minor"
+      },
+      {
+        "description": "Images 9–12: the curve drag and play steps do not show a visible result in the viewer, the inspector, or the transport state (no clear play/paused indicator). Inspector and clip names are truncated in most steps. Fix needed for SA-05: recommended for the curve drag and play steps; truncation is polish only.",
+        "severity": "minor"
+      }
+    ],
+    "summary": "The edit scene is coherent as one store across steps 3–12. Sequence versus comp-local time, nest trim, ruler seek, and the curve-key to keyframe-strip sync all read correctly. For example, the comp-local clock goes 4:12 → 4:20 after the +8f nest trim, and frame numbers match the shared time. Fixes are needed before SA-05 acceptance. (1) At 4K the track headers are about one lane off from the clips, and the lane mapping differs from FHD. (2) At 4K the UI looks unscaled, so micro-labels are tiny and the lanes are mostly empty. (3) The lower-third comp preview shows 'NOVA ONE' text behind a covering 'out of extent' banner. (4) The step described as '-30f seq trim' shows -31f. (5) The curve panel follows the TitleRig layer while the inspector shows the clip, with no explicit statement of that two-level selection. (6) The curve drag and play steps do not show a visible result in the viewer, the inspector, or the transport state. Comparison to real software: the layout is comparable in concept to the After Effects Graph Editor and Premiere nested sequences. The time-mapping readouts are clearer than theirs. It is worse than Resolve, Premiere and After Effects on density, graph size, and UI scaling at 4K.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "811a3153-ba53-4cde-82cc-744083b4c622",
+    "durationSeconds": 70.281686,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 54005,
+      "output_tokens": 8836,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 77169,
+      "total_tokens": 62841
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/1161f873-4d09-4ba3-81b6-f56746a3b278",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.89,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.22,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.44,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t89%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t22%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t44%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
