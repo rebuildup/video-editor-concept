@@ -32,11 +32,8 @@ const manifest: any = {
   base: BASE,
   env: { playwright: "1.66.0", browser: "chrome channel", platform: process.platform },
   viewports: [
-    // 4K captures rasterize at dsf 0.5 (1920x1080 PNG) so image reviewers get
-    // the same pixel budget as FHD — a native 3840px PNG is downsampled ~2.5x
-    // harder by vision models and makes correct ~2x type read as "half size"
-    { width: 3840, height: 2160, tag: "4k", dsf: 0.5 },
-    { width: 1920, height: 1080, tag: "fhd", dsf: 1 },
+    { width: 3840, height: 2160, tag: "4k" },
+    { width: 1920, height: 1080, tag: "fhd" },
   ],
   baseline: [],
   steps: [],
@@ -130,7 +127,7 @@ const record = async (page: any, step: string, action: string, before: any, afte
 /* ---------- baseline captures ---------- */
 for (const scene of ["edit", "mix", "vars"]) {
   for (const vp of manifest.viewports) {
-    const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dsf ?? 1 });
+    const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height },  });
     const errs: string[] = [];
     page.on("pageerror", (e) => errs.push(String(e)));
     page.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
@@ -140,14 +137,14 @@ for (const scene of ["edit", "mix", "vars"]) {
     const file = `baseline/baseline-${scene}-${vp.tag}.png`;
     await page.screenshot({ path: `${OUT}/${file}` });
     const overflow = state.layout.scrollW > state.layout.innerW + 1 || state.layout.scrollH > state.layout.innerH + 1;
-    manifest.baseline.push({ scene, viewport: `${vp.width}x${vp.height}`, deviceScaleFactor: vp.dsf ?? 1, file, overflow, jsErrors: errs, state });
+    manifest.baseline.push({ scene, viewport: `${vp.width}x${vp.height}`, file, overflow, jsErrors: errs, state });
     console.log(`baseline ${scene}/${vp.tag}: overflow=${overflow} viewers=${state.counts.viewers} clips=${state.counts.clips} props=${state.counts.props} errs=${errs.length}`);
     await page.close();
   }
 }
 
 /* ---------- scenario page at 4K ---------- */
-const page = await browser.newPage({ viewport: { width: 3840, height: 2160 }, deviceScaleFactor: 0.5 });
+const page = await browser.newPage({ viewport: { width: 3840, height: 2160 } });
 const loads: string[] = [];
 page.on("load", () => loads.push(page.url()));
 page.on("pageerror", (e) => manifest.jsErrors.push(String(e)));

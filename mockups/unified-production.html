@@ -153,7 +153,7 @@ body {
 /* glanceable pinned-state badge — the comp viewer clamps to an extent edge
    when the shared playhead is outside the instance span; without this the
    full-brightness frame reads as live program output */
-.vpinned { position:absolute; left:50%; top:var(--space-3); transform:translateX(-50%); z-index:3;
+.vpinned { position:absolute; left:50%; bottom:var(--space-3); transform:translateX(-50%); z-index:3;
   font-family:var(--font-mono); font-size:var(--text-2xs); letter-spacing:.04em;
   color:#e8c07a; background:rgba(30,24,8,.85); border:1px solid #e8c07a66;
   padding:4px 10px; border-radius:var(--radius-xs); }
@@ -754,16 +754,16 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   :root {
     /* ~1.8x the FHD ramp — at 3840px a 1.4x step still rendered controls at
        half the relative size of the 1080p composition */
-    --text-2xs: 22px; --text-2xs-lh: 28px;
-    --text-xs: 24px;  --text-xs-lh: 31px;
-    --text-sm: 26px;  --text-sm-lh: 34px;
-    --text-md: 29px;  --text-md-lh: 38px;
-    --text-lg: 34px;  --text-lg-lh: 45px;
+    --text-2xs: 26px; --text-2xs-lh: 33px;
+    --text-xs: 28px;  --text-xs-lh: 36px;
+    --text-sm: 31px;  --text-sm-lh: 40px;
+    --text-md: 34px;  --text-md-lh: 44px;
+    --text-lg: 40px;  --text-lg-lh: 52px;
   }
   /* mix at 4K: lanes get a designed height instead of stretching into
      sparse curves; the sequence overview absorbs the remaining height;
      routing nodes and channel strips keep physical sizes */
-  .main-mix .aulane { flex: none; height: 240px; }
+  .main-mix .aulane { flex: none; height: 280px; }
   .main-mix .autolanes .ovzone { flex: 1; height: auto; }
   /* at 4K the three-column mix leaves the device column ~80% void — stack
      signal over device on the left (same pattern as FHD) so automation
@@ -781,7 +781,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .main-mix .rnode { max-width: 720px; }
   .main-mix .chan { flex-basis: 190px; }
   .main-mix .mbus { flex-basis: 190px; }
-  .mbig { height: 80px; }
+  .mbig { height: 96px; }
   /* many scene rules use hardcoded px instead of the type tokens, so the
      token bump above alone left 4K chrome at ~6-8px. Scale those explicitly;
      the inspector also widens because its prop rows carry the edit context */
@@ -789,95 +789,95 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
     grid-template-columns: minmax(0,1fr) minmax(0,1fr) 600px;
     /* viewer row sized so a 16:9 program nearly fills its column width —
        the previous 1.5fr left large dead bands above/below the frame */
-    grid-template-rows: minmax(0,.92fr) minmax(0,1fr);
+    grid-template-rows: minmax(0,1.3fr) minmax(0,1fr);
   }
-  .uptl-ruler .ticks { height: 56px; }
+  .uptl-ruler .ticks { height: 62px; }
   .uptl-heads { width: 260px; justify-content: center; }
   .uptl-corner { width: 260px; }
-  .upapp { grid-template-rows: 80px minmax(0,1fr) 56px; }
-  .curvebox { height: 400px; }
-  .ktl { height: 128px; }
-  .ktl .kticks { height: 24px; }
-  .ktl .ktick { font-size: 18px; padding: 2px 6px; }
-  .ktl .kdiamond { top: 38px; width: 16px; height: 16px; left: -8px; }
-  .ktl .kkey .kl { top: 60px; font-size: 18px; }
-  .ktl .kcap { top: 96px; font-size: 18px; }
+  .upapp { grid-template-rows: 92px minmax(0,1fr) 64px; }
+  .curvebox { height: 430px; }
+  .ktl { height: 140px; }
+  .ktl .kticks { height: 26px; }
+  .ktl .ktick { font-size: 21px; padding: 2px 6px; }
+  .ktl .kdiamond { top: 44px; width: 18px; height: 18px; left: -9px; }
+  .ktl .kkey .kl { top: 66px; font-size: 21px; }
+  .ktl .kcap { top: 104px; font-size: 21px; }
   .ckdot { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
   .ckdot.sel { width: 23px; height: 23px; margin: -11.5px 0 0 -11.5px; }
-  .clip .thumb { height: 48px; }
-  .clip.nest .thumb { flex-basis: 52px; min-width: 52px; }
-  .clip.audio .wave { height: 32px; }
-  .laneempty { font-size: 18px; padding-left: 20px; }
+  .clip .thumb { height: 56px; }
+  .clip.nest .thumb { flex-basis: 60px; min-width: 60px; }
+  .clip.audio .wave { height: 38px; }
+  .laneempty { font-size: 21px; padding-left: 24px; }
   /* vars panel widens at 4K so binding/override rows stop truncating */
   .main-vars { grid-template-columns: minmax(440px,520px) minmax(0,1fr); }
-  .clip { font-size: 24px; }
-  .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 20px; }
-  .tick { font-size: 23px; }
+  .clip { font-size: 28px; }
+  .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 23px; }
+  .tick { font-size: 27px; }
   /* clip lanes flex into the track height (capped so they stay designed
      rather than stretching into sparse strips); heads mirror the same
      flex/min/max so header rows stay aligned with their lanes; vacant
      lanes stay short top and bottom, centred as a group */
-   .uptl-head { font-size: 25px; flex: 1 1 0%; min-height: 140px; max-height: 230px; height: auto; }
-  .uptl-head.vacant { flex: none; height: 88px; min-height: 0; max-height: none; }
+    .uptl-head { font-size: 29px; flex: 1 1 0%; min-height: 150px; max-height: 250px; height: auto; }
+  .uptl-head.vacant { flex: none; height: 96px; min-height: 0; max-height: none; }
   .uptl-head .ic { font-size: 18px; width: 24px; height: 24px; }
   .uptl-head .hctl button { width: 34px; height: 34px; font-size: 18px; }
   .uptl-lane { min-height: 64px; }
-  .uptl-lane:not(.vacant) { flex: 1 1 0%; min-height: 140px; max-height: 230px; }
-  .uptl-lane.vacant { flex: none; height: 88px; }
+  .uptl-lane:not(.vacant) { flex: 1 1 0%; min-height: 150px; max-height: 250px; }
+  .uptl-lane.vacant { flex: none; height: 96px; }
   .uptl-rows { justify-content: center; }
-  .uptl-foot { font-size: 20px; }
-  .vbox .tag { font-size: 25px; }
-  .vmatte .lbl { font-size: 26px; }
-  .vstate, .vcomp { font-size: 21px; }
-  .vtime { font-size: 28px; }
-  .vtime .sub { font-size: 21px; }
-  .vempty { font-size: 26px; }
-  .sec-title { font-size: 22px; }
-  .lrow { height: 48px; }
-  .lrow .tag2 { font-size: 19px; }
-  .curvebox .cb-head { font-size: 23px; }
-  .cb-head .cksel, .cb-head .cb-range { font-size: 19px; }
-  .cb-head .seg button { height: 38px; font-size: 19px; }
-  .cky { font-size: 17px; }
-  .ckread, .cknear, .slipread { font-size: 19px; }
+  .uptl-foot { font-size: 23px; }
+  .vbox .tag { font-size: 29px; }
+  .vmatte .lbl { font-size: 30px; }
+  .vstate, .vcomp { font-size: 24px; }
+  .vtime { font-size: 33px; }
+  .vtime .sub { font-size: 24px; }
+  .vempty { font-size: 30px; }
+  .sec-title { font-size: 26px; }
+  .lrow { height: 56px; }
+  .lrow .tag2 { font-size: 22px; }
+  .curvebox .cb-head { font-size: 27px; }
+  .cb-head .cksel, .cb-head .cb-range { font-size: 22px; }
+  .cb-head .seg button { height: 44px; font-size: 22px; }
+  .cky { font-size: 20px; }
+  .ckread, .cknear, .slipread { font-size: 22px; }
   .ktl .kplay::before { border-width: 6px; }
-  .status { font-size: 20px; }
-  .rnode .rn { font-size: 26px; }
-  .rnode .rs { font-size: 20px; }
+  .status { font-size: 23px; }
+  .rnode .rn { font-size: 30px; }
+  .rnode .rs { font-size: 23px; }
   .rlegend, .rarrow { font-size: 19px; }
-  .aulane .alabel { font-size: 21px; }
-  .aulane .alabel .alv, .aulane .alabel .alrng, .autoruler .spacer .rsp { font-size: 18px; }
-  .audot { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
-  .aunear { font-size: 19px; }
-  .chan .cn { font-size: 20px; }
-  .chan .cv { font-size: 20px; }
-  .chan .cnote { font-size: 17px; }
-  .chan .panrow .pl, .chan .panrow .pr { font-size: 17px; }
-  .chan .panrow .pv { font-size: 18px; width: 32px; }
-  .chan .mbtn, .chan .sbtn { width: 32px; height: 26px; font-size: 17px; }
-  .chan .amode { height: 26px; font-size: 17px; }
-  .chan .fader { width: 34px; }
-  .chan .meter { width: 22px; }
-  .mixer .mhead { font-size: 21px; }
-  .monrow .mlabel { font-size: 18px; }
-  .monrow .mval { font-size: 19px; }
-  .tbtn { height: 36px; font-size: 19px; }
-  .vtrans .icon-btn { font-size: 24px; width: 42px; height: 42px; }
-  .vtrans .vttc { font-size: 25px; }
-  .vtrans .vmark, .vtrans .vsub { font-size: 18px; }
-  .auc-name { font-size: 19px; }
-  .auc-clip { font-size: 18px; }
-  .eqlbl { font-size: 19px; }
-  .eqmk { width: 20px; height: 20px; }
-  .grm .gl { font-size: 18px; }
-  .grm .gv { font-size: 19px; }
-  .cmpwrap .gticks { font-size: 16px; }
-  .vbind { font-size: 19px; }
-  .vloc { font-size: 18px; }
-  .bindrow { font-size: 19px; }
-  .outmeta { font-size: 19px; }
-  .seeknote { font-size: 19px; }
-  .vpinned { font-size: 19px; padding: 8px 20px; top: 18px; }
+  .aulane .alabel { font-size: 24px; }
+  .aulane .alabel .alv, .aulane .alabel .alrng, .autoruler .spacer .rsp { font-size: 21px; }
+  .audot { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+  .aunear { font-size: 22px; }
+  .chan .cn { font-size: 23px; }
+  .chan .cv { font-size: 23px; }
+  .chan .cnote { font-size: 20px; }
+  .chan .panrow .pl, .chan .panrow .pr { font-size: 20px; }
+  .chan .panrow .pv { font-size: 21px; width: 38px; }
+  .chan .mbtn, .chan .sbtn { width: 38px; height: 30px; font-size: 20px; }
+  .chan .amode { height: 30px; font-size: 20px; }
+  .chan .fader { width: 40px; }
+  .chan .meter { width: 26px; }
+  .mixer .mhead { font-size: 24px; }
+  .monrow .mlabel { font-size: 21px; }
+  .monrow .mval { font-size: 22px; }
+  .tbtn { height: 42px; font-size: 22px; }
+  .vtrans .icon-btn { font-size: 28px; width: 50px; height: 50px; }
+  .vtrans .vttc { font-size: 29px; }
+  .vtrans .vmark, .vtrans .vsub { font-size: 21px; }
+  .auc-name { font-size: 22px; }
+  .auc-clip { font-size: 21px; }
+  .eqlbl { font-size: 22px; }
+  .eqmk { width: 24px; height: 24px; }
+  .grm .gl { font-size: 21px; }
+  .grm .gv { font-size: 22px; }
+  .cmpwrap .gticks { font-size: 19px; }
+  .vbind { font-size: 22px; }
+  .vloc { font-size: 21px; }
+  .bindrow { font-size: 22px; }
+  .outmeta { font-size: 22px; }
+  .seeknote { font-size: 22px; }
+  .vpinned { font-size: 22px; padding: 10px 24px; bottom: 20px; }
   /* inspector/layer-stack heads: taller row + ellipsised title so the
      context chip can't collide with or clip the title at 4K */
   .panel-head, .section > .s-head { height: 46px; }
@@ -885,8 +885,8 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
     font-size: var(--text-xs); min-width: 0; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; }
   .panel-head .chip, .section > .s-head .chip { flex: none; white-space: nowrap; }
-  .s-head { font-size: 23px; }
-  .where { font-size: 18px; }
+  .s-head { font-size: 27px; }
+  .where { font-size: 21px; }
 }
 </style>
 </head>
