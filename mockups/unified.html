@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Unified Production — NOVA Launch Film (D03 exploration)</title>
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+/* D03 実寸探索: unified production workspace @3840×2160。
+   meaning-model.md の投影案を一画面に置く — 同じ node が
+   project tree / viewer / inspector / variables / timeline /
+   routing の各投影に別の見え方で現れる。shared time=0:38:12、
+   selection=TitleRig position。 */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg-app); color: var(--ink-primary);
+  font-family: var(--font-sans); font-size: var(--text-md);
+  overflow: hidden;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.app {
+  height: 100vh; display: grid;
+  grid-template-rows: 46px 1fr 400px;
+  grid-template-columns: 336px minmax(0,1fr) 452px;
+  grid-template-areas:
+    "topbar topbar topbar"
+    "project stage side"
+    "timeline timeline side";
+}
+
+/* ---------- topbar: project + shared transport ---------- */
+.topbar {
+  grid-area: topbar; display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-4); background: var(--bg-panel);
+  border-bottom: 1px solid var(--line-hairline);
+}
+.topbar .proj { font-weight: 600; font-size: var(--text-md); }
+.topbar .proj .dim { color: var(--ink-tertiary); font-weight: 400; }
+.topbar .spacer { flex: 1; }
+.mode-switch { display: flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.mode-switch span { padding: 3px 12px; font-size: var(--text-xs); color: var(--ink-secondary); }
+.mode-switch span.on { background: var(--accent-soft); color: var(--accent-line); }
+.tc {
+  font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
+  padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--bg-sunken); min-width: 148px; text-align: center;
+}
+.transport { display: flex; gap: 2px; }
+.tbtn {
+  width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--ink-secondary); border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.tbtn:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tbtn.play { color: var(--accent-line); }
+
+/* ---------- shared bits ---------- */
+.panel { background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
+.p-head {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 8px var(--space-3); border-bottom: 1px solid var(--line-hairline);
+  font-size: var(--text-xs); font-weight: 600; letter-spacing: .04em;
+  color: var(--ink-secondary); text-transform: uppercase; flex: none;
+}
+.p-head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.chip {
+  font-size: var(--text-2xs); padding: 1px 7px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-strong); color: var(--ink-tertiary);
+  font-family: var(--font-mono); letter-spacing: .02em;
+}
+.chip.kind-comp { color: var(--accent-line); border-color: var(--accent-line); }
+.chip.kind-clip { color: #9fd8b4; border-color: rgba(120,200,150,.4); }
+.chip.kind-var { color: #e8c07a; border-color: rgba(220,170,90,.4); }
+.chip.kind-fx  { color: #d08ad0; border-color: rgba(200,140,200,.4); }
+
+/* ---------- project tree (left) ---------- */
+.project { grid-area: project; border-right: 1px solid var(--line-hairline); }
+.tree { flex: 1; overflow: hidden; padding: 4px 0; }
+.tnode { display: flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: var(--text-sm); color: var(--ink-secondary); white-space: nowrap; }
+.tnode .tw { width: 12px; color: var(--ink-tertiary); font-size: 9px; flex: none; }
+.tnode .nm { overflow: hidden; text-overflow: ellipsis; }
+.tnode.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.tnode.sel .nm { font-weight: 600; }
+.tnode .meta { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.tnode.dim { opacity: .55; }
+.tgroup { padding: 10px 10px 3px; font-size: var(--text-2xs); font-weight: 600; letter-spacing: .08em; color: var(--ink-tertiary); }
+
+/* ---------- stage: viewer (center top) ---------- */
+.stage { grid-area: stage; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.viewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-4); min-height: 0; }
+.viewer {
+  position: relative; width: 100%; max-width: 1560px; aspect-ratio: 16/9;
+  background: #05060a; border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+/* comp contents: Hero_Title_12s @ nest 0:34, frame 3840x2160 scaled */
+.vframe { position: absolute; inset: 0; }
+.vframe .plate {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 90% at 50% 30%, #1a2030 0%, #0a0d14 55%, #05060a 100%);
+}
+.vframe .scan { position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.012) 3px 4px); }
+.vtitle {
+  position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%);
+  font-size: 148px; font-weight: 800; letter-spacing: .01em; color: #f2f4f8;
+  text-shadow: 0 4px 30px rgba(0,0,0,.6); white-space: nowrap;
+}
+.vtitle .accent { color: var(--up-accent, #E8FF47); }
+.vtag {
+  position: absolute; left: 50%; top: 47%; transform: translateX(-50%);
+  font-size: 34px; font-weight: 500; color: #a8adb8; letter-spacing: .12em; white-space: nowrap;
+}
+.vbar {
+  position: absolute; left: 50%; top: 56%; transform: translateX(-50%);
+  width: 340px; height: 10px; background: var(--up-accent, #E8FF47); border-radius: 2px; opacity: .9;
+}
+/* matte source visualization: dashed outline = shape layer used as luma matte */
+.vmatte {
+  position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%);
+  width: 900px; height: 300px; border: 2px dashed rgba(216,140,200,.8); border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%;
+}
+.vmatte .lbl {
+  position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+  font-size: 15px; color: #d08ad0; font-family: var(--font-mono); white-space: nowrap;
+}
+/* TitleRig children bounding boxes (position property selected) */
+.vbox {
+  position: absolute; border: 1.5px solid var(--accent-line); border-radius: 4px;
+}
+.vbox .tag {
+  position: absolute; top: -20px; left: -1px; font-size: 12px; color: var(--accent-line);
+  font-family: var(--font-mono); background: var(--bg-panel); padding: 0 5px; white-space: nowrap;
+}
+.vbox.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(134,170,255,.35); }
+.vbox.dim { border-color: rgba(134,170,255,.35); }
+/* null parent indicator */
+.vnull {
+  position: absolute; left: 50%; top: 40%; width: 14px; height: 14px;
+  transform: translate(-50%,-50%); border: 2px solid #e8c07a; border-radius: 50%;
+}
+.vnull::after { content:""; position:absolute; inset:-7px; border:1px dashed rgba(232,192,122,.5); border-radius:50%; }
+.vnull .lbl { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:11px; color:#e8c07a; font-family:var(--font-mono); white-space:nowrap; }
+/* viewer chrome */
+.vstate {
+  position: absolute; left: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-tertiary);
+  display: flex; gap: var(--space-2); align-items: center;
+}
+.vstate .dot { width: 7px; height: 7px; border-radius: 50%; background: #6fd08a; }
+.vcomp {
+  position: absolute; right: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-secondary);
+  background: rgba(10,11,13,.7); padding: 3px 8px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline);
+}
+.vtime {
+  position: absolute; left: var(--space-3); bottom: var(--space-3);
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary);
+  background: rgba(10,11,13,.75); padding: 4px 10px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline);
+}
+.vtime .sub { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.vmargins { position:absolute; inset: 3.7%; border: 1px dashed rgba(255,255,255,.14); pointer-events:none; }
+
+/* ---------- side column: variables + inspector + routing ---------- */
+.side { grid-area: side; border-left: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; }
+.side .scroll { flex: 1; overflow: hidden; }
+
+/* variables panel */
+.var-row { display: flex; align-items: center; gap: var(--space-2); padding: 5px var(--space-3); font-size: var(--text-sm); }
+.var-row .vn { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-primary); width: 110px; flex: none; }
+.var-row .vv { color: var(--ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.var-row .vv .sw { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin-right:5px; border:1px solid var(--line-strong); }
+.modebar { display:flex; gap:4px; padding: 6px var(--space-3); }
+.modebar .m { flex:1; text-align:center; font-size:var(--text-xs); padding:4px 0; border-radius:var(--radius-sm); border:1px solid var(--line-strong); color:var(--ink-secondary); }
+.modebar .m.on { background: var(--accent-soft); color: var(--accent-line); border-color: var(--accent-line); }
+.bind-row { display:flex; align-items:center; gap:6px; padding: 4px var(--space-3); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.bind-row .arrow { color: var(--ink-disabled); }
+.bind-row .dst { color: var(--ink-secondary); font-family: var(--font-mono); }
+.bind-row .ovr { color:#e8c07a; }
+
+/* inspector */
+.prop { display: grid; grid-template-columns: 108px 22px minmax(0,1fr); align-items: center; gap: 4px; padding: 4px var(--space-3); min-height: 26px; }
+.prop .pl { font-size: var(--text-sm); color: var(--ink-secondary); }
+.prop .pk { width: 14px; height: 14px; border-radius: 3px; display:inline-flex; align-items:center; justify-content:center; font-size: 9px; color: var(--ink-tertiary); }
+.prop .pk.on { color: var(--accent-line); }
+.pval {
+  display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+  background: var(--bg-sunken); border-radius: var(--radius-xs); height: 22px; padding: 0 8px;
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary);
+}
+.pval .u { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.pval.sel { outline: 1px solid var(--accent-line); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pair .pval { justify-content: space-between; }
+.pair .pv-x::before { content:"X"; color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.pair .pv-y::before { content:"Y"; color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.sec-title { padding: 10px var(--space-3) 4px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+
+/* routing strip */
+.route { border-top: 1px solid var(--line-hairline); padding: 8px var(--space-3); flex: none; }
+.route .rrow { display: flex; align-items: center; gap: 8px; font-size: var(--text-2xs); color: var(--ink-secondary); padding: 3px 0; }
+.route .rrow .fx { font-family: var(--font-mono); color: #d08ad0; }
+.route .rrow .send { color: var(--ink-tertiary); }
+.route .rrow .dst { color: var(--accent-line); font-family: var(--font-mono); }
+.route .rhead { font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); padding-bottom: 4px; }
+
+/* ---------- timeline (bottom) ---------- */
+.timeline { grid-area: timeline; border-top: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); }
+.tl-ruler { flex: none; display: flex; border-bottom: 1px solid var(--line-hairline); }
+.tl-corner { width: 336px; flex: none; border-right: 1px solid var(--line-hairline); }
+.tl-ruler .ticks { flex: 1; position: relative; height: 40px; }
+.tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); padding: 3px 6px; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.tick.major { border-left-color: var(--line-strong); color: var(--ink-secondary); }
+.tick .bar { color: var(--ink-disabled); }
+.tl-body { flex: 1; display: flex; min-height: 0; }
+.tl-heads { width: 336px; flex: none; border-right: 1px solid var(--line-hairline); overflow: hidden; }
+.tl-head { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-sm); color: var(--ink-secondary); }
+.tl-head .ic { width: 16px; height: 16px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 9px; color: var(--ink-tertiary); }
+.tl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tl-rows { flex: 1; position: relative; overflow: hidden; }
+.tl-lane { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--line-hairline); }
+.clip {
+  position: absolute; top: 6px; bottom: 6px; border-radius: var(--radius-sm);
+  background: var(--bg-raised); border: 1px solid var(--line-strong);
+  display: flex; align-items: center; padding: 0 8px; gap: 6px;
+  font-size: var(--text-2xs); color: var(--ink-secondary); overflow: hidden; white-space: nowrap;
+}
+.clip .nm { overflow:hidden; text-overflow:ellipsis; }
+.clip.sel { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink-primary); }
+.clip.nest { border-style: dashed; }
+.clip.nest::after { content:"▸ comp"; font-family:var(--font-mono); font-size:9px; color:var(--accent-line); margin-left:auto; }
+.clip.audio { background: #14201a; border-color: rgba(120,200,150,.3); }
+.clip.audio .wave { flex:1; height:14px; opacity:.6;
+  background: repeating-linear-gradient(90deg, rgba(140,220,170,.5) 0 2px, transparent 2px 5px); }
+.clip .fxchip { font-family:var(--font-mono); font-size:9px; color:#d08ad0; border:1px solid rgba(200,140,200,.35); padding:0 4px; border-radius:3px; }
+.clip .send { font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); }
+/* automation lane on A1 */
+.automation { position:absolute; left:0; right:0; border-bottom:1px solid var(--line-hairline); }
+.automation svg { position:absolute; inset:0; width:100%; height:100%; }
+/* playhead: shared with viewer .vtime */
+.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
+.playhead::before { content:""; position:absolute; top:0; left:-5px; border:5px solid transparent; border-top-color: var(--accent); }
+.tl-foot { flex: none; display:flex; align-items:center; gap:var(--space-3); padding: 6px var(--space-3); border-top:1px solid var(--line-hairline); font-size:var(--text-2xs); color:var(--ink-tertiary); }
+.tl-foot .k { color: var(--ink-secondary); font-family:var(--font-mono); }
+
+/* selection link: same node across projections */
+.linknote { position:absolute; font-size:10px; color:var(--ink-disabled); font-family:var(--font-mono); }
+
+/* ================= ?ws= 作業面比較(UP-08/09 D03) =================
+   all   : 全投影を同時に並べる統合 canvas(既定)
+   focus : viewer を主役にし、project/side/timeline を再配置・縮退
+   split : sequence 文脈と comp 文脈を dock した 2 面 + 共有帯
+   3 案とも同じ project fixture・shared time 0:00:38:12・
+   selection=TitleRig position で比較する */
+
+/* ---------- ws=focus: 同一 DOM の再 grid ---------- */
+body.ws-focus .app {
+  grid-template-rows: 46px 1fr 180px;
+  grid-template-columns: minmax(0,1fr) 400px;
+  grid-template-areas:
+    "topbar topbar"
+    "stage side"
+    "timeline side";
+}
+body.ws-focus .project { display: none; }
+body.ws-focus .viewer { max-width: none; }
+body.ws-focus .tl-foot { display: none; }
+/* 開示経路: project tree は topbar の chip から開く想定を示す */
+.ws-focus-hint {
+  display: none; align-items: center; gap: 6px; margin-left: var(--space-2);
+  font-size: var(--text-2xs); color: var(--ink-tertiary);
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+  padding: 3px 10px; font-family: var(--font-mono);
+}
+body.ws-focus .ws-focus-hint { display: inline-flex; }
+
+/* ---------- ws=split: 2 文脈 dock ---------- */
+.app-split { display: none; }
+body.ws-split .app { display: none; }
+body.ws-split .app-split { display: grid; }
+.app-split {
+  height: 100vh;
+  grid-template-rows: 46px minmax(0,1fr) 96px;
+  grid-template-columns: minmax(0,1.12fr) minmax(0,1fr) 400px;
+  grid-template-areas:
+    "topbar topbar topbar"
+    "seq comp side"
+    "vars vars vars";
+}
+.ctx { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.ctx-seq { grid-area: seq; border-right: 1px solid var(--line-hairline); }
+.ctx-comp { grid-area: comp; border-right: 1px solid var(--line-hairline); }
+.ctx-tag {
+  flex: none; display: flex; align-items: center; gap: var(--space-2);
+  padding: 6px var(--space-3); font-size: var(--text-2xs); font-weight: 600;
+  letter-spacing: .06em; color: var(--ink-tertiary); text-transform: uppercase;
+  border-bottom: 1px solid var(--line-hairline); background: var(--bg-panel);
+}
+.ctx-tag .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); }
+/* split 内 viewer は ctx-tag を除いた残りを使う */
+.ctx .viewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
+.ctx .viewer { max-width: none; }
+/* seq 文脈の mini timeline */
+.minitl { flex: none; height: 148px; border-top: 1px solid var(--line-hairline); display: flex; flex-direction: column; background: var(--bg-panel); }
+.minitl .tl-ruler { height: 30px; }
+.minitl .tl-ruler .ticks { height: 30px; }
+.minitl .tick { font-size: 10px; padding: 2px 5px; }
+.minitl .tl-head { height: 34px; font-size: var(--text-2xs); padding: 0 8px; }
+.minitl .tl-heads { width: 150px; }
+.minitl .tl-corner { width: 150px; }
+.minitl .tl-lane { height: 34px; border-bottom: 1px solid var(--line-hairline); }
+.minitl .clip { top: 4px; bottom: 4px; font-size: 10px; padding: 0 6px; }
+/* comp 文脈の layer stack */
+.layerstack { flex: none; max-height: 208px; overflow: hidden; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.lrow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); }
+.lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
+.lrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.lrow .tag2 { margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--ink-tertiary); }
+.lrow .tag2.mat { color: #d08ad0; }
+.lrow .tag2.par { color: #e8c07a; }
+.lrow .tag2.var { color: var(--accent-line); }
+/* split side: inspector を comp 文脈へ、routing を seq 文脈の音声へ */
+.vars-strip { grid-area: vars; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-4); background: var(--bg-panel); border-top: 1px solid var(--line-hairline); overflow: hidden; }
+.vars-strip .vgrp { display: flex; align-items: center; gap: 8px; flex: none; }
+.vars-strip .vgrp .vh { font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.vars-strip .vvv { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); display:flex; align-items:center; gap:5px; }
+.vars-strip .vvv .sw { width:10px; height:10px; border-radius:2px; border:1px solid var(--line-strong); }
+.vars-strip .vsep { width: 1px; height: 22px; background: var(--line-hairline); flex: none; }
+.ctx-foot {
+  position: absolute; left: var(--space-3); bottom: var(--space-2);
+  font-size: 10px; font-family: var(--font-mono); color: var(--ink-disabled);
+  background: rgba(10,11,13,.7); padding: 2px 8px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); pointer-events: none;
+}
+</style>
+</head>
+<body>
+<div class="app" style="--up-accent:#E8FF47">
+
+  <!-- topbar -->
+  <header class="topbar">
+    <span class="proj">NOVA Launch Film <span class="dim">/ Master_90s · 3840×2160 · 24fps</span></span>
+    <span class="chip">UP-09 4K native</span>
+    <span class="ws-focus-hint">project ▸ tree (hidden in focus)</span>
+    <span class="spacer"></span>
+    <div class="mode-switch"><span class="on">JP</span><span>EN</span></div>
+    <div class="transport">
+      <button class="tbtn">⏮</button><button class="tbtn">⏪</button>
+      <button class="tbtn play">▶</button>
+      <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
+    </div>
+    <div class="tc num">0:00:38:12</div>
+  </header>
+
+  <!-- project tree -->
+  <aside class="panel project">
+    <div class="p-head">Project <span class="right"><span class="chip">4K24</span></span></div>
+    <div class="tree">
+      <div class="tgroup">SEQUENCES</div>
+      <div class="tnode sel"><span class="tw">▾</span><span class="nm">Master_90s</span><span class="meta">90.0s</span></div>
+      <div class="tnode" style="padding-left:26px"><span class="tw">·</span><span class="nm">Cutdown_15s_161</span><span class="meta">15s</span></div>
+      <div class="tnode" style="padding-left:26px"><span class="tw">·</span><span class="nm">Cutdown_15s_916</span><span class="meta">15s</span></div>
+      <div class="tnode" style="padding-left:26px"><span class="tw">·</span><span class="nm">Cutdown_15s_101</span><span class="meta">15s</span></div>
+      <div class="tgroup">COMPOSITIONS</div>
+      <div class="tnode" style="padding-left:14px"><span class="chip kind-comp" style="margin-left:6px">comp</span><span class="nm">Hero_Title_12s</span><span class="meta">12s</span></div>
+      <div class="tnode" style="padding-left:14px"><span class="chip kind-comp" style="margin-left:6px">comp</span><span class="nm">LowerThird_Brand</span><span class="meta">4s</span></div>
+      <div class="tnode" style="padding-left:14px"><span class="chip kind-comp" style="margin-left:6px">comp</span><span class="nm">EndCard_4s</span><span class="meta">4s</span></div>
+      <div class="tgroup">ASSETS</div>
+      <div class="tnode dim"><span class="tw">▸</span><span class="nm">cam/</span><span class="meta">6</span></div>
+      <div class="tnode dim"><span class="tw">▸</span><span class="nm">audio/</span><span class="meta">5</span></div>
+      <div class="tnode dim"><span class="tw">▸</span><span class="nm">design/</span><span class="meta">2</span></div>
+      <div class="tgroup">VARIABLES</div>
+      <div class="tnode"><span class="chip kind-var" style="margin-left:6px">var</span><span class="nm">Brand · JP mode</span><span class="meta">4</span></div>
+    </div>
+  </aside>
+
+  <!-- stage: comp projection -->
+  <main class="stage">
+    <div class="viewer-wrap">
+      <div class="viewer">
+        <div class="vframe">
+          <div class="plate"></div><div class="scan"></div>
+          <div class="vmargins"></div>
+          <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
+          <div class="vnull"><span class="lbl">TitleRig (parent)</span></div>
+          <div class="vbox" style="left:22%;top:30%;width:56%;height:18%"><span class="tag">text · product_name → var</span></div>
+          <div class="vbox sel" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
+          <div class="vbox dim" style="left:38%;top:56%;width:24%;height:4%"><span class="tag">shape · matte src</span></div>
+          <div class="vbox dim" style="left:41%;top:62%;width:18%;height:3%"><span class="tag">accent bar → var</span></div>
+          <div class="vtitle" style="font-size:120px;top:32%">NOVA <span class="accent">ONE</span></div>
+          <div class="vtag">音が、形になる。</div>
+          <div class="vbar"></div>
+        </div>
+        <div class="vstate"><span class="dot"></span>Hero_Title_12s · nest instance · local 0:04:12 / comp 12s</div>
+        <div class="vcomp">3840×2160 · 24fps · comp projection</div>
+        <div class="vtime num">0:00:38:12 <span class="sub">master ↔ nest ↔ comp local</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- side: variables + inspector + routing -->
+  <aside class="side">
+    <div class="panel" style="flex:1.1;min-height:0">
+      <div class="p-head">Variables — Brand <span class="right"><span class="chip kind-var">collection</span></span></div>
+      <div class="modebar"><span class="m on">JP</span><span class="m">EN</span><span class="chip" style="align-self:center">mode</span></div>
+      <div class="scroll">
+        <div class="var-row"><span class="vn">accent_color</span><span class="vv"><span class="sw" style="background:#E8FF47"></span>#E8FF47</span><span class="chip">color</span></div>
+        <div class="var-row"><span class="vn">product_name</span><span class="vv">NOVA ONE</span><span class="chip">string</span></div>
+        <div class="var-row"><span class="vn">tagline</span><span class="vv">音が、形になる。</span><span class="chip">string</span></div>
+        <div class="var-row"><span class="vn">endcard_dur</span><span class="vv num">4.0 s</span><span class="chip">number</span></div>
+        <div class="sec-title">BINDINGS →</div>
+        <div class="bind-row"><span class="vn" style="width:auto">product_name</span><span class="arrow">→</span><span class="dst">Hero_Title/text1</span></div>
+        <div class="bind-row"><span class="vn" style="width:auto">tagline</span><span class="arrow">→</span><span class="dst">Hero_Title/text2</span><span class="ovr">· ovr×1</span></div>
+        <div class="bind-row"><span class="vn" style="width:auto">accent_color</span><span class="arrow">→</span><span class="dst">bar, logo, endcard ×3</span></div>
+        <div class="bind-row"><span class="vn" style="width:auto">endcard_dur</span><span class="arrow">→</span><span class="dst">EndCard_4s/extent</span></div>
+      </div>
+    </div>
+    <div class="panel" style="flex:1.4;min-height:0">
+      <div class="p-head">Inspector — TitleRig <span class="right"><span class="chip kind-comp">nested</span></span></div>
+      <div class="scroll">
+        <div class="sec-title">TRANSFORM · parent=comp root</div>
+        <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval pv-x num">960</div><div class="pval pv-y num">540</div></div></div>
+        <div class="prop"><span class="pl">Position</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num sel">1,004</div><div class="pval pv-y num sel">486</div></div></div>
+        <div class="prop"><span class="pl">Scale</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num">100%</div><div class="pval pv-y num">100%</div></div></div>
+        <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+        <div class="prop"><span class="pl">Opacity</span><span class="pk on">◆</span><div class="pval num">100%</div></div>
+        <div class="sec-title">TEXT · product_name</div>
+        <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">NOVA ONE</div></div>
+        <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E8FF47;border:1px solid var(--line-strong)"></span><span class="u">var:accent</span></div></div>
+        <div class="sec-title">MATTE · out</div>
+        <div class="prop"><span class="pl">Matte Source</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">shape_luma · shared ✓</div></div>
+        <div class="prop"><span class="pl">Matte Mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">Alpha · Inverted ✗</div></div>
+      </div>
+    </div>
+    <div class="route">
+      <div class="rhead">SIGNAL — A1 music_full</div>
+      <div class="rrow"><span>A1 clip</span><span class="send">gain −6dB</span><span class="fx">→ EQ → Comp</span><span class="send">send ▸</span><span class="dst">A4 Reverb</span></div>
+      <div class="rrow"><span>A4 return</span><span class="fx">reverb 18%</span><span class="send">→ master</span><span class="dst">Out</span></div>
+      <div class="rrow"><span class="send" style="margin-left:auto">automation: volume @0:38:12 → −3.0dB</span></div>
+    </div>
+  </aside>
+
+  <!-- timeline: edit projection -->
+  <section class="timeline">
+    <div class="tl-ruler">
+      <div class="tl-corner"></div>
+      <div class="ticks">
+        <div class="tick" style="left:0%">0:00</div>
+        <div class="tick major" style="left:10%">0:09</div>
+        <div class="tick" style="left:20%">0:18</div>
+        <div class="tick major" style="left:30%">0:27 <span class="bar">bar 13</span></div>
+        <div class="tick" style="left:37.8%">0:34</div>
+        <div class="tick major" style="left:40%">0:36 <span class="bar">bar 17</span></div>
+        <div class="tick" style="left:50%">0:45</div>
+        <div class="tick major" style="left:60%">0:54 <span class="bar">bar 25</span></div>
+        <div class="tick" style="left:70%">1:03</div>
+        <div class="tick major" style="left:80%">1:12 <span class="bar">bar 33</span></div>
+        <div class="tick" style="left:90%">1:21</div>
+        <div class="tick major" style="left:100%;transform:translateX(-100%)">1:30 <span class="bar">bar 41</span></div>
+      </div>
+    </div>
+    <div class="tl-body">
+      <div class="tl-heads">
+        <div class="tl-head"><span class="ic">T</span><span class="nm">V2 Title text</span></div>
+        <div class="tl-head"><span class="ic">LT</span><span class="nm">V3 LowerThird</span></div>
+        <div class="tl-head"><span class="ic">ADJ</span><span class="nm">V4 Grade_Pass</span></div>
+        <div class="tl-head"><span class="ic">C</span><span class="nm">V1 Camera</span></div>
+        <div class="tl-head"><span class="ic">M</span><span class="nm">A1 Music + chain</span></div>
+        <div class="tl-head"><span class="ic">V</span><span class="nm">A2 VO</span></div>
+        <div class="tl-head"><span class="ic">R</span><span class="nm">A4 Return bus</span></div>
+      </div>
+      <div class="tl-rows">
+        <!-- ruler width = 100% minus heads handled by absolute %: lanes align to ticks area -->
+        <div class="tl-lane" style="top:0;height:56px">
+          <div class="clip" style="left:37.8%;width:13.3%"><span class="nm">Title text · var-bound</span></div>
+        </div>
+        <div class="tl-lane" style="top:56px;height:56px">
+          <div class="clip" style="left:10%;width:8%"><span class="nm">LowerThird_Brand</span></div>
+          <div class="clip" style="left:62%;width:8%"><span class="nm">LowerThird_Brand</span><span class="chip kind-var" style="margin-left:auto">ovr</span></div>
+        </div>
+        <div class="tl-lane" style="top:112px;height:56px">
+          <div class="clip" style="left:0%;width:100%"><span class="nm">Grade_Pass · adjustment</span></div>
+        </div>
+        <div class="tl-lane" style="top:168px;height:56px">
+          <div class="clip" style="left:0%;width:22%"><span class="nm">drone_intro</span></div>
+          <div class="clip nest sel" style="left:37.8%;width:13.3%"><span class="nm">Hero_Title_12s</span></div>
+          <div class="clip" style="left:55%;width:20%"><span class="nm">stage_reveal</span></div>
+          <div class="clip" style="left:80%;width:20%"><span class="nm">macro_detail</span></div>
+        </div>
+        <div class="tl-lane" style="top:224px;height:56px">
+          <div class="clip audio" style="left:0%;width:100%">
+            <span class="nm">music_full</span><span class="fxchip">EQ</span><span class="fxchip">Comp</span>
+            <span class="wave"></span><span class="send">send→A4</span>
+          </div>
+        </div>
+        <div class="tl-lane" style="top:280px;height:56px">
+          <div class="clip audio" style="left:12%;width:30%"><span class="nm">vo_ja</span><span class="wave" style="flex:1"></span></div>
+          <div class="clip audio" style="left:48%;width:30%"><span class="nm">vo_en</span><span class="wave" style="flex:1"></span></div>
+        </div>
+        <div class="tl-lane" style="top:336px;height:64px;background:var(--bg-sunken)">
+          <div class="automation">
+            <svg viewBox="0 0 1000 64" preserveAspectRatio="none">
+              <polyline points="0,40 380,40 420,20 700,20 760,44 1000,44" fill="none" stroke="#86aaff" stroke-width="1.5"/>
+              <circle cx="420" cy="20" r="3" fill="#86aaff"/>
+            </svg>
+          </div>
+        </div>
+        <!-- playhead at 42.2% ≈ 0:38:12 of 90s -->
+        <div class="playhead" style="left:42.22%"></div>
+      </div>
+    </div>
+    <div class="tl-foot">
+      <span>Master_90s · <span class="k">0:00:38:12</span> · frame 917/2160</span>
+      <span>·</span><span>ruler: frame + bar/beat(120BPM)併記</span>
+      <span>·</span><span>selection: Hero_Title_12s nest ↔ viewer ↔ inspector</span>
+      <span style="margin-left:auto">D03 probe · meaning-model 案B 投影 · ws=<span id="wsLabel">all</span></span>
+    </div>
+  </section>
+</div>
+
+<!-- ================= ws=split: sequence / comp 2 文脈 dock ================= -->
+<div class="app-split" style="--up-accent:#E8FF47">
+  <header class="topbar">
+    <span class="proj">NOVA Launch Film <span class="dim">/ split context · shared 0:00:38:12</span></span>
+    <span class="chip">UP-08 dock</span>
+    <span class="spacer"></span>
+    <div class="mode-switch"><span class="on">JP</span><span>EN</span></div>
+    <div class="transport">
+      <button class="tbtn">⏮</button><button class="tbtn">⏪</button>
+      <button class="tbtn play">▶</button>
+      <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
+    </div>
+    <div class="tc num">0:00:38:12</div>
+  </header>
+
+  <!-- 左: sequence 文脈 — Master composite viewer + mini timeline -->
+  <section class="ctx ctx-seq">
+    <div class="ctx-tag">Sequence — Master_90s <span class="where">edit projection · shared time</span></div>
+    <div class="viewer-wrap">
+      <div class="viewer">
+        <div class="vframe">
+          <div class="plate"></div><div class="scan"></div>
+          <div class="vmargins"></div>
+          <div class="vbox dim" style="left:37.8%;top:30%;width:13.3%;height:26%"><span class="tag">nest → Hero_Title_12s</span></div>
+          <div class="vbox dim" style="left:10%;top:62%;width:8%;height:12%"><span class="tag">LowerThird_Brand</span></div>
+          <div class="vbox dim" style="left:55%;top:34%;width:20%;height:30%"><span class="tag">stage_reveal</span></div>
+          <div class="vbox sel" style="left:37.8%;top:44%;width:13.3%;height:14%"><span class="tag">selected: nest instance</span></div>
+        </div>
+        <div class="vstate"><span class="dot"></span>Master_90s composite · nest instance selected</div>
+        <div class="vcomp">3840×2160 · 24fps · sequence projection</div>
+        <div class="vtime num">0:00:38:12 <span class="sub">seq local = master frame 917</span></div>
+      </div>
+    </div>
+    <div class="minitl">
+      <div class="tl-ruler">
+        <div class="tl-corner"></div>
+        <div class="ticks">
+          <div class="tick" style="left:0%">0:00</div>
+          <div class="tick major" style="left:30%">0:27</div>
+          <div class="tick" style="left:37.8%">0:34</div>
+          <div class="tick major" style="left:60%">0:54</div>
+          <div class="tick" style="left:90%">1:21</div>
+          <div class="tick major" style="left:100%;transform:translateX(-100%)">1:30</div>
+        </div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-heads">
+          <div class="tl-head"><span class="ic">C</span><span class="nm">V1 Camera</span></div>
+          <div class="tl-head"><span class="ic">T</span><span class="nm">V2 Title</span></div>
+          <div class="tl-head"><span class="ic">M</span><span class="nm">A1 Music</span></div>
+        </div>
+        <div class="tl-rows" style="position:relative">
+          <div class="tl-lane" style="top:0;height:34px">
+            <div class="clip" style="left:0%;width:22%"><span class="nm">drone_intro</span></div>
+            <div class="clip nest sel" style="left:37.8%;width:13.3%"><span class="nm">Hero_Title_12s</span></div>
+            <div class="clip" style="left:55%;width:20%"><span class="nm">stage_reveal</span></div>
+          </div>
+          <div class="tl-lane" style="top:34px;height:34px">
+            <div class="clip" style="left:37.8%;width:13.3%"><span class="nm">Title text · var</span></div>
+          </div>
+          <div class="tl-lane" style="top:68px;height:34px">
+            <div class="clip audio" style="left:0%;width:100%"><span class="nm">music_full</span><span class="fxchip">EQ</span><span class="fxchip">Comp</span><span class="wave"></span><span class="send">send→A4</span></div>
+          </div>
+          <div class="playhead" style="left:42.22%"></div>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-foot">seq zoom 100% · scroll local · playhead shared</div>
+  </section>
+
+  <!-- 右上: comp 文脈 — Hero_Title 内部 viewer + layer stack -->
+  <section class="ctx ctx-comp">
+    <div class="ctx-tag">Comp — Hero_Title_12s <span class="where">nest local 0:04:12 · comp 12s</span></div>
+    <div class="viewer-wrap">
+      <div class="viewer">
+        <div class="vframe">
+          <div class="plate"></div><div class="scan"></div>
+          <div class="vmargins"></div>
+          <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
+          <div class="vnull"><span class="lbl">TitleRig (parent)</span></div>
+          <div class="vbox" style="left:22%;top:30%;width:56%;height:18%"><span class="tag">text · product_name → var</span></div>
+          <div class="vbox sel" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
+          <div class="vbox dim" style="left:38%;top:56%;width:24%;height:4%"><span class="tag">shape · matte src</span></div>
+          <div class="vbox dim" style="left:41%;top:62%;width:18%;height:3%"><span class="tag">accent bar → var</span></div>
+          <div class="vtitle" style="font-size:120px;top:32%">NOVA <span class="accent">ONE</span></div>
+          <div class="vtag">音が、形になる。</div>
+          <div class="vbar"></div>
+        </div>
+        <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · TitleRig position selected</div>
+        <div class="vcomp">3840×2160 · 24fps · comp local 0:04:12</div>
+        <div class="vtime num">0:00:38:12 <span class="sub">master ↔ nest ↔ comp local</span></div>
+      </div>
+    </div>
+    <div class="layerstack">
+      <div class="p-head" style="padding:6px 12px">Layers — Hero_Title_12s</div>
+      <div class="lrow"><span class="sw2" style="background:#3a3f4a"></span><span class="nm">accent_bar</span><span class="tag2 var">→var</span></div>
+      <div class="lrow"><span class="sw2" style="background:#d08ad0"></span><span class="nm">shape_luma (matte src)</span><span class="tag2 mat">matte</span></div>
+      <div class="lrow sel"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">tagline · text2</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+      <div class="lrow"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">product_name · text1</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+      <div class="lrow"><span class="sw2" style="background:#e8c07a"></span><span class="nm">TitleRig</span><span class="tag2 par">parent null</span></div>
+      <div class="lrow"><span class="sw2" style="background:#2a3140"></span><span class="nm">bg_plate</span></div>
+    </div>
+    <div class="ctx-foot">comp zoom fit · layer scroll local · selection shared</div>
+  </section>
+
+  <!-- 右: inspector + routing(side の投影を comp 文脈へ) -->
+  <aside class="side" style="grid-area: side; border-left:1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; background:var(--bg-panel)">
+    <div class="panel" style="flex:1.2;min-height:0">
+      <div class="p-head">Inspector — TitleRig <span class="right"><span class="chip kind-comp">nested</span></span></div>
+      <div class="scroll">
+        <div class="sec-title">TRANSFORM · parent=comp root</div>
+        <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval pv-x num">960</div><div class="pval pv-y num">540</div></div></div>
+        <div class="prop"><span class="pl">Position</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num sel">1,004</div><div class="pval pv-y num sel">486</div></div></div>
+        <div class="prop"><span class="pl">Scale</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num">100%</div><div class="pval pv-y num">100%</div></div></div>
+        <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+        <div class="prop"><span class="pl">Opacity</span><span class="pk on">◆</span><div class="pval num">100%</div></div>
+        <div class="sec-title">TEXT · product_name</div>
+        <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">NOVA ONE</div></div>
+        <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E8FF47;border:1px solid var(--line-strong)"></span><span class="u">var:accent</span></div></div>
+        <div class="sec-title">MATTE · out</div>
+        <div class="prop"><span class="pl">Matte Source</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">shape_luma · shared ✓</div></div>
+        <div class="prop"><span class="pl">Matte Mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">Alpha · Inverted ✗</div></div>
+      </div>
+    </div>
+    <div class="route">
+      <div class="rhead">SIGNAL — A1 music_full</div>
+      <div class="rrow"><span>A1 clip</span><span class="send">gain −6dB</span><span class="fx">→ EQ → Comp</span><span class="send">send ▸</span><span class="dst">A4 Reverb</span></div>
+      <div class="rrow"><span>A4 return</span><span class="fx">reverb 18%</span><span class="send">→ master</span><span class="dst">Out</span></div>
+      <div class="rrow"><span class="send" style="margin-left:auto">automation: volume @0:38:12 → −3.0dB</span></div>
+    </div>
+  </aside>
+
+  <!-- 下: 共有 variables strip(両文脈から見える shared state) -->
+  <div class="vars-strip">
+    <div class="vgrp"><span class="vh">VARS · Brand/JPs</span>
+      <span class="vvv"><span class="sw" style="background:#E8FF47"></span>accent #E8FF47</span>
+      <span class="vvv">name NOVA ONE</span>
+      <span class="vvv">tagline 音が、形になる。</span>
+      <span class="vvv">endcard 4.0s</span>
+    </div>
+    <span class="vsep"></span>
+    <div class="vgrp"><span class="vh">BINDINGS</span>
+      <span class="vvv">name→text1 · tagline→text2<em style="color:#e8c07a"> ovr×1</em> · accent→×3 · dur→EndCard</span>
+    </div>
+    <span class="vsep"></span>
+    <div class="vgrp" style="margin-left:auto"><span class="vh">SHARED</span>
+      <span class="vvv">time 0:00:38:12 · sel TitleRig.position · mode JP</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ?ws=all|focus|split — 同一 fixture の作業面 variant を切替える。
+   既定は all。focus は同一 DOM の再 grid、split は別 DOM。 */
+const ws = ['all', 'focus', 'split'].includes(new URLSearchParams(location.search).get('ws'))
+  ? new URLSearchParams(location.search).get('ws') : 'all';
+document.body.classList.add('ws-' + ws);
+const lbl = document.getElementById('wsLabel');
+if (lbl) lbl.textContent = ws;
+</script>
+</body>
+</html>

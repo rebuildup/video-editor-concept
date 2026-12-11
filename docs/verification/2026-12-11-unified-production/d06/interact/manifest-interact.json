@@ -1,0 +1,182 @@
+{
+  "captured": "2026-12-11T13:14:38.059Z",
+  "artifact": "mockups/unified-ops.html",
+  "results": [
+    {
+      "name": "baseline: 2 docked panes + 1 float + 6 tabs",
+      "ok": true,
+      "detail": {
+        "dock": [
+          "seq:Master_90s",
+          "comp:Hero_Title_12s"
+        ],
+        "floats": [
+          "comp:EndCard_4s"
+        ],
+        "tabs": [
+          "seqMaster_90s×",
+          "compHero_Title_12s×",
+          "compEndCard_4s⧉×",
+          "valBrand◇×",
+          "sigA1◇×",
+          "seqCutdown_15s_916◇×"
+        ],
+        "selname": "rig (Hero_Title_12s)",
+        "insp": "Inspector — TitleRig Hero_Title_12s",
+        "sct": "0:00:38:12",
+        "lct": "0:00:38:12",
+        "cloc": "0:00:04:12",
+        "tagline": "音が、形になる。",
+        "vtitle": "NOVA ONE",
+        "ovrRows": 0,
+        "badgeClips": [
+          "lt-2·accent≠"
+        ],
+        "explorerNodes": 14
+      }
+    },
+    {
+      "name": "open: Cutdown_15s_161 docks as 3rd pane",
+      "ok": true,
+      "detail": [
+        "seq:Master_90s",
+        "comp:Hero_Title_12s",
+        "seq:Cutdown_15s_161"
+      ]
+    },
+    {
+      "name": "detach: pane becomes float window",
+      "ok": true,
+      "detail": {
+        "dock": [
+          "seq:Master_90s",
+          "comp:Hero_Title_12s"
+        ],
+        "floats": [
+          "comp:EndCard_4s",
+          "seq:Cutdown_15s_161"
+        ]
+      }
+    },
+    {
+      "name": "dock back: float returns to dock",
+      "ok": true,
+      "detail": [
+        "seq:Master_90s",
+        "comp:Hero_Title_12s",
+        "seq:Cutdown_15s_161"
+      ]
+    },
+    {
+      "name": "U02: lt-2 selected → inspector shows instance override",
+      "ok": true,
+      "detail": {
+        "sel": "LowerThird_Brand · lt-2",
+        "ovr": 1
+      }
+    },
+    {
+      "name": "U02 negative: lt-1 has NO override detail (different instance ≠ match)",
+      "ok": true,
+      "detail": {
+        "sel": "LowerThird_Brand · lt-1",
+        "insp": "Inspector — LowerThird_Brand Master_90s"
+      }
+    },
+    {
+      "name": "O5: mode EN propagates to comp viewer + detached EndCard",
+      "ok": true,
+      "detail": {
+        "tagline": "Sound, made visible.",
+        "vtitle": "NOVA ONE Pro",
+        "endcard": "Sound, made visible."
+      }
+    },
+    {
+      "name": "value edit: definition change propagates to comp viewer",
+      "ok": true,
+      "detail": {
+        "tagline": "SOUND//FORM EDITED"
+      }
+    },
+    {
+      "name": "selection: layerstack click → shared sel = text2",
+      "ok": true,
+      "detail": {
+        "sel": "text2 (Hero_Title_12s)",
+        "insp": "Inspector — tagline · text2 Hero_Title_12s"
+      }
+    },
+    {
+      "name": "expand/solo: only target pane remains visible",
+      "ok": true,
+      "detail": {
+        "visible": 1
+      }
+    },
+    {
+      "name": "close: tab × removes context (target stays in project)",
+      "ok": true,
+      "detail": {
+        "before": 7,
+        "after": 6
+      }
+    },
+    {
+      "name": "O6 trim: +4f advances comp local, master frame unchanged",
+      "ok": true,
+      "detail": {
+        "before": "0:00:04:12",
+        "after": "0:00:04:16"
+      }
+    },
+    {
+      "name": "shared time: play moved clock (paused for capture)",
+      "ok": true,
+      "detail": {
+        "sct": "0:00:39:02",
+        "lct": "0:00:39:02"
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "U01: cut916 viewer readable 9:16 (>=400px wide)",
+      "ok": true,
+      "detail": {
+        "w": 1053,
+        "h": 1872,
+        "asp": 0.563
+      }
+    },
+    {
+      "name": "U01: cut916 has real 15s timeline (4 clips, playhead, own timebase)",
+      "ok": true,
+      "detail": {
+        "viewer": {
+          "w": 1053,
+          "h": 1872,
+          "asp": 0.563
+        },
+        "clips": 4,
+        "lanes": 3,
+        "playhead": true,
+        "lct": "0:00:08:00",
+        "sct": "0:00:42:00",
+        "derived": "derived Master_90s · in 0:34–0:49 · 1080×1920"
+      }
+    },
+    {
+      "name": "navigate: search filters project objects",
+      "ok": true,
+      "detail": [
+        "Cutdown_15s_161",
+        "Cutdown_15s_916",
+        "Cutdown_15s_101"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "unified-production-d03-evidence/1",
+  "ticket": "451",
+  "phase": "D03 — 4K 実寸 mockup 探索(第一 probe)",
+  "date": "2026-12-11",
+  "branch": "451",
+  "artifact": "mockups/unified.html",
+  "scenario": "docs/concept/unified-production/scenario.md (NOVA Launch Film)",
+  "modelBasis": "docs/concept/unified-production/meaning-model.md 案B(暫定)",
+  "captures": {
+    "method": "playwright --channel chrome, wait-for-timeout 900, direct screenshot",
+    "viewports": {
+      "unified-4k.png": "3840×2160 CSS viewport, DPR 1 (UP-09 native 4K)",
+      "unified-qhd.png": "2560×1440 logical",
+      "unified-fhd.png": "1920×1080 logical (DPR2 4K physical 相当の縮小構成)"
+    }
+  },
+  "sharedState": {
+    "time": "0:00:38:12 — topbar .tc / viewer .vtime / timeline playhead / automation 評価点で一致",
+    "selection": "Hero_Title_12s nest instance — project tree / timeline clip(sel) / viewer nest 表示 / inspector TitleRig で同一対象",
+    "projections": "project tree(object) / viewer(comp projection) / inspector(layer property) / variables(binding edge) / timeline(edit projection) / routing(signal projection)"
+  },
+  "domCheck": {
+    "method": ".tmp 相当の playwright evaluate で scrollWidth>clientWidth と document overflow を 3 viewport で計測",
+    "result": "実害 overflow なし。vnull .lbl / playhead ::before は absolute overlay の意図的描画で clipping なし。documentElement.scrollHeight == viewport(全 viewport)"
+  },
+  "honestLimits": [
+    "単一候補の probe であり、UP-09 が要求する『同条件での複数案比較』は未実施",
+    "visual-review 未実施(claude CLI auth 期限切れ、#456 と同じ blocker)",
+    "viewer 内 comp 内容は模式図であり、実際の render 品質・文字組みの検証対象外",
+    "意味モデル案Bの UI 投影が『制作方法の切替として自然か』は所有者受入が必要"
+  ]
+}

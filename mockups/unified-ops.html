@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Unified Production — composed workspace (D05/D06 interactive probe)</title>
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+/* D05/D06: ADR-0010 composition model as ONE stateful workspace.
+   Everything visible is rendered from a single fixture + state store;
+   tabs/panes/floats/project-nav/side are arrangements of open contexts,
+   and real click handlers mutate shared state (U04 interaction probe). */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg-app); color: var(--ink-primary);
+  font-family: var(--font-sans); font-size: var(--text-md);
+  overflow: hidden;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ops { height: 100vh; display: grid; grid-template-rows: 48px 1fr 38px; }
+
+/* ---------- topbar ---------- */
+.topbar {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-3); background: var(--bg-panel);
+  border-bottom: 1px solid var(--line-hairline); min-width: 0;
+}
+.projbtn {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--bg-raised);
+  color: var(--ink-primary); font-size: var(--text-sm); cursor: pointer;
+}
+.projbtn .pm { color: var(--ink-tertiary); font-size: 11px; }
+.projname { flex: none; font-weight: 600; font-size: var(--text-md); white-space: nowrap; }
+.projname .dim { color: var(--ink-tertiary); font-weight: 400; }
+
+.tabs {
+  flex: 1; min-width: 0; display: flex; align-items: stretch;
+  overflow-x: auto; scrollbar-width: none;
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary);
+  border-right: 1px solid var(--line-hairline);
+  position: relative; white-space: nowrap; cursor: pointer; user-select: none;
+}
+.tab .tk { font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-xs); padding: 0 4px; }
+.tab.on { color: var(--ink-primary); background: var(--bg-sunken); }
+.tab.on::after {
+  content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px;
+  border-bottom: 2px solid var(--accent);
+}
+.tab .x { color: var(--ink-disabled); font-size: 11px; margin-left: 2px; }
+.tab .x:hover { color: var(--ink-primary); }
+.tab .pop { color: var(--ink-disabled); font-size: 10px; }
+.tab.detached .pop { color: var(--accent-line); }
+.tab.undocked .pop { color: var(--ink-tertiary); }
+.tab-more {
+  flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-secondary); font-size: 14px;
+}
+.tab-more[hidden] { display: none; }
+.mode-switch { display: flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.mode-switch span { padding: 3px 12px; font-size: var(--text-xs); color: var(--ink-secondary); cursor: pointer; user-select: none; }
+.mode-switch span.on { background: var(--accent-soft); color: var(--accent-line); }
+.tc {
+  flex: none; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
+  padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--bg-sunken); min-width: 148px; text-align: center;
+}
+.transport { display: flex; flex: none; gap: 2px; }
+.tbtn {
+  width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--ink-secondary); border-radius: var(--radius-sm);
+  font-size: 13px; cursor: pointer;
+}
+.tbtn:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.tbtn.play { color: var(--accent-line); }
+
+/* ---------- main ---------- */
+.main { display: grid; grid-template-columns: 288px minmax(0,1fr); min-height: 0; }
+body.navclosed .main { grid-template-columns: minmax(0,1fr); }
+body.navclosed .explorer { display: none; }
+.explorer { border-right: 1px solid var(--line-hairline); background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
+.ex-head { padding: 10px 12px 8px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.search {
+  margin: 0 10px 8px; display: flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 10px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--bg-sunken);
+  color: var(--ink-tertiary); font-size: var(--text-sm);
+}
+.search input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  color: var(--ink-primary); font-size: var(--text-sm); font-family: inherit;
+}
+.search input::placeholder { color: var(--ink-disabled); }
+.ex-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 8px; }
+.tgroup { padding: 10px 12px 3px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.tnode { display: flex; align-items: center; gap: 7px; padding: 4px 12px; font-size: var(--text-sm); color: var(--ink-secondary); white-space: nowrap; cursor: pointer; user-select: none; }
+.tnode:hover { background: var(--bg-hover); }
+.tnode .tw { width: 12px; color: var(--ink-tertiary); font-size: 9px; flex: none; }
+.tnode .nm { overflow: hidden; text-overflow: ellipsis; }
+.tnode.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.tnode.sel .nm { font-weight: 600; }
+.tnode .meta { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-tertiary); }
+.tnode.dim { opacity: .55; cursor: default; }
+.tnode .kind { font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); border: 1px solid var(--line-strong); border-radius: var(--radius-xs); padding: 0 4px; flex: none; }
+.tnode.opened { color: var(--accent-line); }
+.tnode.opened::after { content: "· open"; margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--accent-line); }
+.tnode.opened .meta { display: none; }
+.ex-foot { flex: none; padding: 8px 12px; border-top: 1px solid var(--line-hairline); font-size: var(--text-2xs); color: var(--ink-disabled); font-family: var(--font-mono); }
+
+/* ---------- canvas: dock panes + side + floats ---------- */
+.canvas { position: relative; display: grid; min-width: 0; min-height: 0;
+  grid-template-columns: repeat(var(--panes, 2), minmax(0,1fr)) 400px;
+  grid-template-rows: minmax(0,1fr);
+  background: var(--bg-app);
+}
+.canvas.solo .pane:not(.solo-on), .canvas.solo .side { display: none; }
+.canvas.solo .pane.solo-on { grid-column: 1 / -2; }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; border-right: 1px solid var(--line-hairline); }
+.pane.focused { box-shadow: inset 0 0 0 1px var(--accent-line); }
+.ptag {
+  flex: none; display: flex; align-items: center; gap: var(--space-2);
+  padding: 7px var(--space-3); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing: .06em; color: var(--ink-tertiary); text-transform: uppercase;
+  border-bottom: 1px solid var(--line-hairline); background: var(--bg-panel);
+}
+.ptag .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); text-transform: none; letter-spacing: 0; font-size: 10px; }
+.ptag .ops-btns { margin-left: auto; display: flex; gap: 4px; }
+.ptag .ops-btns + .where { margin-left: 8px; }
+.obtn {
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-xs);
+  background: transparent; color: var(--ink-tertiary); font-size: 12px; cursor: pointer;
+}
+.obtn:hover { color: var(--ink-primary); border-color: var(--ink-secondary); }
+.obtn.hot { color: var(--accent-line); border-color: var(--accent-line); }
+.obtn.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
+
+.viewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
+.viewer {
+  position: relative; width: 100%; aspect-ratio: 16/9;
+  background: #05060a; border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+.viewer.tall { width: auto; height: 100%; max-width: 100%; }
+.viewer { container-type: inline-size; }
+.vframe { position: absolute; inset: 0; }
+.vframe .plate { position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 30%, #1a2030 0%, #0a0d14 55%, #05060a 100%); }
+.vframe .scan { position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.012) 3px 4px); }
+.vframe .art-stage { position:absolute; inset:0;
+  background: radial-gradient(80% 60% at 50% 20%, rgba(255,214,140,.20), transparent 60%),
+             linear-gradient(180deg, #141821 0%, #0b0e15 70%); }
+.vframe .art-drone { position:absolute; inset:0;
+  background: radial-gradient(90% 70% at 50% 110%, rgba(90,140,255,.28), transparent 65%),
+             linear-gradient(180deg,#0a0f1e 0%, #05070d 100%); }
+.vframe .art-bts { position:absolute; inset:0;
+  background: linear-gradient(180deg,#10160f 0%, #1a2417 55%, #0d120c 100%); }
+.vframe .art-grade { position:absolute; inset:0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 119px, rgba(255,255,255,.05) 119px 120px),
+    repeating-linear-gradient(90deg, transparent 0 239px, rgba(255,255,255,.05) 239px 240px),
+    #0a0c10; }
+.vframe .art-grade .glbl { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  font-family:var(--font-mono); font-size:22px; color:var(--ink-tertiary); letter-spacing:.1em; }
+.vmatte { position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%);
+  width: min(800px, 52cqw); aspect-ratio: 800/270; border: 2px dashed rgba(216,140,200,.8); border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%; }
+.vmatte .lbl { position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+  font-size: 14px; color: #d08ad0; font-family: var(--font-mono); white-space: nowrap; }
+.vtitle { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%);
+  font-size: min(120px, 8cqw); font-weight: 800; letter-spacing: .01em; color: #f2f4f8;
+  text-shadow: 0 4px 30px rgba(0,0,0,.6); white-space: nowrap; }
+.vtitle .accent { color: var(--up-accent, #E8FF47); }
+.vtag { position: absolute; left: 50%; top: 47%; transform: translateX(-50%);
+  font-size: min(30px, 2.6cqw); font-weight: 500; color: #a8adb8; letter-spacing: .12em; white-space: nowrap; }
+.vbar { position: absolute; left: 50%; top: 56%; transform: translateX(-50%);
+  width: min(300px, 20cqw); height: min(9px, 0.8cqw); border-radius: 2px; opacity: .9; }
+.vltband { position: absolute; left: 0; right: 0; bottom: 16%; height: 17%;
+  background: linear-gradient(180deg, transparent, rgba(8,10,14,.92) 30%); }
+.vltband .ltline1 { position:absolute; left:8%; bottom:34%; font-size:min(44px,9cqw); font-weight:700; color:#f2f4f8; white-space:nowrap; }
+.vltband .ltline2 { position:absolute; left:8%; bottom:12%; font-size:min(26px,5cqw); font-weight:500; color:#a8adb8; letter-spacing:.08em; white-space:nowrap; }
+.vltband .ltacc { position:absolute; left:8%; bottom:56%; width:min(120px,24cqw); height:min(8px,1.6cqw); border-radius:2px; }
+.vend { position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px; }
+.vend .et { font-size: min(92px, 18cqw); font-weight: 800; color: #f2f4f8; letter-spacing: .01em; white-space: nowrap; }
+.vend .es { font-size: min(30px, 6cqw); font-weight: 500; color: #a8adb8; letter-spacing: .1em; white-space: nowrap; }
+.vend .ecta { margin-top: 14px; padding: 12px 34px; border: 2px solid var(--up-accent, #E8FF47);
+  border-radius: 6px; color: var(--up-accent, #E8FF47); font-size: min(24px, 4.6cqw); font-weight: 700; letter-spacing: .06em; }
+.vend .elogo { width: min(74px, 15cqw); height: min(74px, 15cqw); border-radius: 14px; background: var(--up-accent, #E8FF47); opacity: .9; }
+.vbox { position: absolute; border: 1.5px solid var(--accent-line); border-radius: 4px; }
+.vbox .tag { position: absolute; top: -20px; left: -1px; font-size: 12px; color: var(--accent-line);
+  font-family: var(--font-mono); background: var(--bg-panel); padding: 0 5px; white-space: nowrap; z-index: 2; }
+.vbox.dim { border-color: rgba(134,170,255,.35); }
+.vbox.dim .tag { color: var(--ink-tertiary); border: 1px solid var(--line-hairline); }
+.vstate { position: absolute; left: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-tertiary);
+  display: flex; gap: var(--space-2); align-items: center; }
+.vstate .dot { width: 7px; height: 7px; border-radius: 50%; background: #6fd08a; }
+.vcomp { position: absolute; right: var(--space-3); top: var(--space-3);
+  font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-secondary);
+  background: rgba(10,11,13,.7); padding: 3px 8px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); }
+.vtime { position: absolute; left: var(--space-3); bottom: var(--space-3);
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary);
+  background: rgba(10,11,13,.75); padding: 4px 10px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); }
+.vtime .sub { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.vmargins { position:absolute; inset: 3.7%; border: 1px dashed rgba(255,255,255,.14); pointer-events:none; }
+.vempty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-size:14px; color:var(--ink-disabled); }
+
+/* seq pane timeline */
+.minitl { flex: none; border-top: 1px solid var(--line-hairline); display: flex; flex-direction: column; background: var(--bg-panel); }
+.minitl .tl-ruler { flex: none; display: flex; border-bottom: 1px solid var(--line-hairline); height: 30px; }
+.minitl .tl-ruler .ticks { flex: 1; position: relative; height: 30px; }
+.minitl .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-hairline); padding: 2px 5px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+.minitl .tick.major { border-left-color: var(--line-strong); color: var(--ink-secondary); }
+.minitl .tick .bar { color: var(--ink-disabled); }
+.minitl .tl-body { flex: 1; display: flex; min-height: 0; }
+.minitl .tl-heads { width: 118px; flex: none; border-right: 1px solid var(--line-hairline); overflow: hidden; }
+.minitl .tl-head { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-xs); color: var(--ink-secondary); }
+.minitl .tl-head .ic { width: 14px; height: 14px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 8px; color: var(--ink-tertiary); }
+.minitl .tl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.minitl .tl-corner { width: 118px; flex: none; border-right: 1px solid var(--line-hairline); }
+.minitl .tl-rows { flex: 1; position: relative; overflow: hidden; }
+.minitl .tl-lane { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--line-hairline); height: 36px; }
+.minitl .clip { position: absolute; top: 4px; bottom: 4px; border-radius: var(--radius-sm);
+  background: var(--bg-raised); border: 1px solid var(--line-strong);
+  display: flex; align-items: center; padding: 0 6px; gap: 5px;
+  font-size: 11px; color: var(--ink-secondary); overflow: hidden; white-space: nowrap; cursor: pointer; }
+.minitl .clip:hover { border-color: var(--ink-secondary); }
+.minitl .clip .nm { overflow:hidden; text-overflow:ellipsis; }
+.minitl .clip.sel { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink-primary); }
+.minitl .clip.nest { border-style: dashed; }
+.minitl .clip.nest::after { content:"▸ comp"; font-family:var(--font-mono); font-size:10px; color:var(--accent-line); margin-left:auto; flex:none; }
+.minitl .clip.audio { background: #14201a; border-color: rgba(120,200,150,.3); }
+.minitl .clip.audio .wave { flex:1; height:12px; opacity:.6;
+  background: repeating-linear-gradient(90deg, rgba(140,220,170,.5) 0 2px, transparent 2px 5px); }
+.minitl .clip .fxchip { font-family:var(--font-mono); font-size:10px; color:#d08ad0; border:1px solid rgba(200,140,200,.35); padding:0 4px; border-radius:3px; flex:none; }
+.minitl .clip .send { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.minitl .clip .trimtag { font-family:var(--font-mono); font-size:10px; color:var(--accent-line); border:1px solid var(--accent-line); border-radius:3px; padding:0 4px; flex:none; }
+.minitl .clip .trimtag:empty { display:none; }
+.minitl .clip .ovrbadge { font-family:var(--font-mono); font-size:10px; color:#e8a0a0; border:1px solid rgba(220,120,120,.5); border-radius:3px; padding:0 4px; flex:none; }
+.minitl .clip .srcspan { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.minitl .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
+.minitl .playhead::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
+.minitl .beatgrid { position:absolute; inset:0; pointer-events:none; display:none; z-index:4; }
+.minitl .beatgrid.on { display:block; }
+.minitl .beatnote { position:absolute; right:8px; top:4px; font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); display:none; z-index:6; }
+.minitl .beatnote.on { display:block; }
+
+/* comp pane: layer stack + keyframe strip */
+.layerstack { flex: none; max-height: 168px; overflow-y: auto; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.lrow { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); cursor: pointer; user-select: none; }
+.lrow:hover { background: var(--bg-hover); }
+.lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
+.lrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.lrow .tag2 { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); }
+.lrow .tag2.mat { color: #d08ad0; }
+.lrow .tag2.par { color: #e8c07a; }
+.lrow .tag2.var { color: var(--accent-line); }
+.lrow .key { font-size: 9px; color: var(--accent-line); flex: none; }
+.ktl { flex: none; height: 52px; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
+.ktl .kticks { position:absolute; left:118px; right:0; top:0; bottom:22px; }
+.ktl .ktick { position:absolute; top:0; bottom:0; border-left:1px solid var(--line-hairline); font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); padding:1px 4px; }
+.ktl .kdiamond { position:absolute; top:16px; width:9px; height:9px; background:var(--accent-line);
+  transform:rotate(45deg); border-radius:1px; z-index:2; }
+.ktl .kdiamond .kl { position:absolute; top:-16px; left:50%; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap; }
+.ktl .kplay { position:absolute; top:0; bottom:22px; width:1px; background:var(--accent); z-index:3; }
+.ktl .kplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
+.ktl .klbl { position:absolute; left:8px; top:26px; font-size:10px; color:var(--ink-tertiary); font-family:var(--font-mono); }
+
+/* side: inspector */
+.side { grid-column: -2 / -1; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.panel { display: flex; flex-direction: column; min-height: 0; }
+.p-head { display: flex; align-items: center; gap: var(--space-2); padding: 8px var(--space-3);
+  border-bottom: 1px solid var(--line-hairline); font-size: var(--text-2xs); font-weight: 600;
+  letter-spacing:.04em; color: var(--ink-secondary); text-transform: uppercase; flex: none; }
+.p-head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.chip { font-size: var(--text-2xs); padding: 1px 7px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-strong); color: var(--ink-tertiary); font-family: var(--font-mono); }
+.chip.kind-comp { color: var(--accent-line); border-color: var(--accent-line); }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+.prop { display: grid; grid-template-columns: 96px 18px minmax(0,1fr); align-items: center; gap: 4px; padding: 4px var(--space-3); min-height: 26px; }
+.prop .pl { font-size: var(--text-sm); color: var(--ink-secondary); }
+.prop .pk { width: 14px; height: 14px; border-radius: 3px; display:inline-flex; align-items:center; justify-content:center; font-size: 9px; color: var(--ink-tertiary); }
+.prop .pk.on { color: var(--accent-line); }
+.pval { display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+  background: var(--bg-sunken); border-radius: var(--radius-xs); height: 22px; padding: 0 8px;
+  font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary); }
+.pval .u { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+.pval.sel { outline: 1px solid var(--accent-line); }
+.pval.editable { cursor: text; }
+.pval.editable:hover { outline: 1px dashed var(--accent-line); }
+.pval input { width: 100%; border: none; outline: none; background: transparent;
+  color: var(--ink-primary); font-family: var(--font-mono); font-size: var(--text-sm); text-align: right; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.sec-title { padding: 10px var(--space-3) 4px; font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.route { border-top: 1px solid var(--line-hairline); padding: 8px var(--space-3); flex: none; }
+.route .rrow { display: flex; align-items: center; gap: 8px; font-size: var(--text-2xs); color: var(--ink-secondary); padding: 3px 0; }
+.route .rrow .fx { font-family: var(--font-mono); color: #d08ad0; }
+.route .rrow .send { color: var(--ink-tertiary); }
+.route .rrow .dst { color: var(--accent-line); font-family: var(--font-mono); }
+.route .rhead { font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); padding-bottom: 4px; }
+.trimctl { display: flex; align-items: center; gap: 6px; }
+.trimctl .obtn { width: 22px; height: 22px; font-size: 11px; }
+.ovrbox { border: 1px solid rgba(220,120,120,.45); border-radius: var(--radius-sm); padding: 6px 8px; margin: 4px var(--space-3); font-size: var(--text-2xs); color: #e8a0a0; font-family: var(--font-mono); }
+.ovrbox .okv { color: #e8c07a; }
+
+/* signal / value projection panes reuse panel styles */
+.sigflow { display: flex; flex-direction: column; gap: 6px; padding: 10px var(--space-3); }
+.snode { border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--bg-raised); padding: 7px 10px; font-size: var(--text-sm);
+  font-weight: 600; color: var(--ink-primary); }
+.snode .sub { font-family: var(--font-mono); font-size: 10px; font-weight: 400; color: var(--ink-tertiary); margin-top: 2px; }
+.snode.fx { border-color: rgba(200,140,200,.4); }
+.snode.ret { border-color: rgba(140,200,220,.4); }
+.snode.out { border-color: var(--accent-line); }
+.snode.src { border-style: dashed; }
+.sarrow { padding-left: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+.autolane { margin: 4px var(--space-3) 8px; }
+.autolane .env { position: relative; height: 34px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs); background: var(--bg-sunken); overflow: hidden; }
+.autolane .env::before { content:""; position:absolute; left:0; right:0; top:55%;
+  border-top: 1px dashed var(--line-strong); }
+.autolane .env i { position:absolute; top:0; bottom:0; width:2px; background: var(--accent); }
+.autolane .envlbl { font-size: 10px; color: var(--ink-tertiary); padding-top: 4px; font-family: var(--font-mono); }
+.chanrow { display: flex; gap: 6px; padding: 8px 10px; align-items: stretch; }
+.chan { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.chan .cn { font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); }
+.chan .fader { width: 10px; flex: 1; max-height: 110px; min-height: 56px;
+  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 3px; position: relative; }
+.chan .fader i { position: absolute; left: 1px; right: 1px; bottom: 1px; height: 62%;
+  background: var(--accent-line); border-radius: 2px 2px 0 0; }
+.chan .cv { font-family: var(--font-mono); font-size: 10px; color: var(--ink-secondary); }
+
+/* floats: detached windows */
+.float-win {
+  position: absolute; right: var(--space-4); bottom: var(--space-4);
+  width: 540px; background: var(--bg-panel); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  display: flex; flex-direction: column; z-index: 10; overflow: hidden;
+}
+.float-win .fw-title {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-bottom: 1px solid var(--line-hairline);
+  background: var(--bg-raised); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing:.05em; color: var(--ink-secondary); text-transform: uppercase;
+}
+.float-win .fw-title .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); text-transform: none; font-size: 10px; letter-spacing: 0; }
+.float-win .fw-body { padding: var(--space-3); }
+.float-win .fw-viewer {
+  position: relative; width: 100%; aspect-ratio: 16/9;
+  background: #0a0d14; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  overflow: hidden; container-type: inline-size;
+}
+.float-win .fw-meta { display: flex; gap: var(--space-3); padding-top: 7px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+.float-win .fw-meta .ok { color: #6fd08a; }
+.fw-zoom { transform-origin: top left; }
+
+/* status */
+.status {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: 0 var(--space-4); border-top: 1px solid var(--line-hairline);
+  background: var(--bg-panel); font-size: var(--text-2xs); color: var(--ink-tertiary);
+  white-space: nowrap; overflow: hidden;
+}
+.status .k { color: var(--ink-secondary); font-family: var(--font-mono); }
+.status .hint { margin-left: auto; color: var(--ink-disabled); }
+</style>
+</head>
+<body>
+<div class="ops" style="--up-accent:#E8FF47">
+  <header class="topbar">
+    <button class="projbtn" data-act="nav"><span class="pm">≡</span> Project</button>
+    <span class="projname" data-fx="projname">NOVA Launch Film <span class="dim">/ composed workspace</span></span>
+    <nav class="tabs" id="tabs" aria-label="open contexts"></nav>
+    <button class="tab-more" id="tabmore" hidden aria-label="more contexts">⋯</button>
+    <span class="spacer" style="flex:1"></span>
+    <div class="mode-switch" id="modeswitch"><span data-m="jp">JP</span><span data-m="en">EN</span></div>
+    <div class="transport">
+      <button class="tbtn">⏮</button><button class="tbtn">⏪</button>
+      <button class="tbtn play" id="playbtn" data-act="play">▶</button>
+      <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
+    </div>
+    <div class="tc num" id="toptc"></div>
+  </header>
+  <div class="main">
+    <aside class="explorer">
+      <div class="ex-head">PROJECT — NOVA Launch Film</div>
+      <div class="search">⌕<input id="exsearch" type="text" placeholder="filter objects…" autocomplete="off"></div>
+      <div class="ex-scroll" id="explorer"></div>
+      <div class="ex-foot" id="exfoot"></div>
+    </aside>
+    <div class="canvas" id="canvas"></div>
+  </div>
+  <footer class="status" id="status"></footer>
+</div>
+<script>
+/* ================================================================
+   Single fixture + state store. Every surface is a projection of S.
+   U04: real click/input handlers mutate S and re-render; URL params
+   only provide the reproducible initial state.
+   ================================================================ */
+const Q = new URLSearchParams(location.search);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- fixture (canonical data; no hand-written display values) ---------- */
+const D = {
+  fps: 24,
+  project: 'NOVA Launch Film',
+  vars: {
+    collection: 'Brand',
+    modes: {
+      jp: { product_name:'NOVA ONE', tagline:'音が、形になる。', accent:'#E8FF47', cta_label:'詳しく見る' },
+      en: { product_name:'NOVA ONE Pro', tagline:'Sound, made visible.', accent:'#FF5A1F', cta_label:'Learn more' },
+    },
+    /* U02: stable instance IDs. lt-2 carries an instance-level override of
+       `accent`; lt-1 inherits the collection mode value. All surfaces
+       (clip badge, vars row, inspector) derive from this one entry. */
+    overrides: [ { inst:'lt-2', comp:'LowerThird_Brand', variable:'accent', value:'#FF5A1F' } ],
+    usedBy: {
+      Hero_Title_12s: 'text1 · text2 · accent_bar',
+      LowerThird_Brand: 'lower_text · accent',
+      EndCard_4s: 'end_text · tagline · cta',
+    },
+  },
+  seqs: {
+    'Master_90s': { dur:90, w:3840, h:2160, in:0, out:90, derived:null,
+      lanes: [
+        { id:'V1', name:'Camera', clips:[
+          {id:'c-drone', name:'drone_intro', span:[0,22], art:'drone'},
+          {id:'c-stage', name:'stage_reveal', span:[50,72], art:'stage'} ]},
+        { id:'V2', name:'Graphics', clips:[
+          {id:'n-hero', name:'Hero_Title_12s', span:[34,46], nest:'Hero_Title_12s', inst:'hero-1'},
+          {id:'n-lt1', name:'LowerThird_Brand', span:[50,54], nest:'LowerThird_Brand', inst:'lt-1'},
+          {id:'n-lt2', name:'LowerThird_Brand', span:[76,80], nest:'LowerThird_Brand', inst:'lt-2'} ]},
+        { id:'A1', name:'Music', audio:true, clips:[
+          {id:'a-mus', name:'music_full', span:[0,90], audio:true, fx:['EQ','Comp'], send:'A4'} ]},
+      ]},
+    'Cutdown_15s_916': { dur:15, w:1080, h:1920, in:34, out:49, derived:'Master_90s',
+      lanes: [
+        { id:'V1', name:'Camera', clips:[
+          {id:'n-hero-c', name:'Hero_Title_12s', span:[0,12], nest:'Hero_Title_12s', inst:'hero-cut'},
+          {id:'c-bts', name:'bts_handheld', span:[12,15], art:'bts'} ]},
+        { id:'V2', name:'Graphics', clips:[
+          {id:'n-lt-c', name:'LowerThird_Brand', span:[10,14], nest:'LowerThird_Brand', inst:'lt-cut'} ]},
+        { id:'A1', name:'Music', audio:true, clips:[
+          {id:'a-mus-c', name:'music_full', span:[0,15], audio:true, src:[34,49]} ]},
+      ]},
+    'Cutdown_15s_161': { dur:15, w:1920, h:1080, in:34, out:49, derived:'Master_90s',
+      lanes: [
+        { id:'V1', name:'Camera', clips:[
+          {id:'n-hero-c', name:'Hero_Title_12s', span:[0,12], nest:'Hero_Title_12s', inst:'hero-cut'},
+          {id:'c-stage', name:'stage_reveal', span:[12,15], art:'stage'} ]},
+        { id:'V2', name:'Graphics', clips:[
+          {id:'n-lt-c', name:'LowerThird_Brand', span:[10,14], nest:'LowerThird_Brand', inst:'lt-cut'} ]},
+        { id:'A1', name:'Music', audio:true, clips:[
+          {id:'a-mus-c', name:'music_full', span:[0,15], audio:true, src:[34,49]} ]},
+      ]},
+    'Cutdown_15s_101': { dur:15, w:1080, h:1080, in:34, out:49, derived:'Master_90s',
+      lanes: [
+        { id:'V1', name:'Camera', clips:[
+          {id:'n-hero-c', name:'Hero_Title_12s', span:[0,12], nest:'Hero_Title_12s', inst:'hero-cut'},
+          {id:'c-bts', name:'bts_handheld', span:[12,15], art:'bts'} ]},
+        { id:'V2', name:'Graphics', clips:[
+          {id:'n-lt-c', name:'LowerThird_Brand', span:[10,14], nest:'LowerThird_Brand', inst:'lt-cut'} ]},
+        { id:'A1', name:'Music', audio:true, clips:[
+          {id:'a-mus-c', name:'music_full', span:[0,15], audio:true, src:[34,49]} ]},
+      ]},
+  },
+  comps: {
+    'Hero_Title_12s': { dur:12, w:3840, h:2160, art:'hero',
+      keys: [ {t:2.0,label:'Position'},{t:8.0,label:'Opacity'} ],
+      nodes: [
+        {id:'accent_bar', name:'accent_bar', type:'shape', var:'accent', pos:{l:38,t:56,w:24,h:4}},
+        {id:'shape_luma', name:'shape_luma', type:'shape', role:'matte src', pos:{l:38,t:56,w:24,h:4}},
+        {id:'text2', name:'tagline · text2', type:'text', var:'tagline', parent:'TitleRig', pos:{l:30,t:44,w:40,h:10}},
+        {id:'text1', name:'product_name · text1', type:'text', var:'product_name', parent:'TitleRig', pos:{l:22,t:30,w:56,h:18}},
+        {id:'rig', name:'TitleRig', type:'null', pos:{l:37.8,t:44,w:13.3,h:14}},
+        {id:'bg', name:'bg_plate', type:'plate'},
+      ]},
+    'LowerThird_Brand': { dur:4, w:3840, h:2160, art:'lowerthird',
+      keys: [ {t:0.5,label:'Position'},{t:3.0,label:'Opacity'} ],
+      nodes: [
+        {id:'lt-ext', name:'lower_text', type:'text', var:'tagline', pos:{l:8,t:62,w:52,h:12}},
+        {id:'lt-acc', name:'accent_edge', type:'shape', var:'accent', pos:{l:8,t:56,w:6,h:22}},
+        {id:'lt-logo', name:'brand_mark', type:'shape', pos:{l:8,t:40,w:5,h:9}},
+      ]},
+    'EndCard_4s': { dur:4, w:3840, h:2160, art:'endcard',
+      keys: [],
+      nodes: [
+        {id:'ec-text', name:'end_text', type:'text', var:'tagline', pos:{l:30,t:38,w:40,h:12}},
+        {id:'ec-cta', name:'cta_label', type:'text', var:'cta_label', pos:{l:42,t:56,w:16,h:7}},
+        {id:'ec-logo', name:'brand_mark', type:'shape', pos:{l:47,t:20,w:6,h:11}},
+      ]},
+    'Grade_Pass': { dur:12, w:3840, h:2160, art:'grade', adjustment:true,
+      keys: [],
+      nodes: [ {id:'grade-null', name:'Grade_Null', type:'null'} ]},
+  },
+  sig: { 'A1': {
+    title:'A1 music_full',
+    chain:[
+      {cls:'src', name:'A1 clip', sub:'music_full · gain −6dB'},
+      {cls:'fx', name:'EQ', sub:'HP 80Hz · +2dB @120Hz'},
+      {cls:'fx', name:'Comp', sub:'2.5:1 · −12dB'},
+      {cls:'ret', name:'A4 Reverb', sub:'18% · decay 2.8s'},
+      {cls:'out', name:'Master Out', sub:'limiter −1dBTP'},
+    ],
+    sendRows:[
+      ['A1 clip','gain −6dB','→ EQ → Comp','send ▸','A4 Reverb'],
+      ['A4 return','reverb 18%','→ master','','Out'],
+    ],
+    auto:{ t:38.5, param:'volume', val:'−3.0dB', envPct:38.5/90*100 },
+    clips:[
+      {name:'drone_intro', span:'0:00–0:22', src:'src 0:00–0:22'},
+      {name:'Hero_Title_12s', span:'nest · no audio', src:''},
+      {name:'stage_reveal', span:'0:50–1:12', src:'src in 0:04'},
+      {name:'music_full', span:'0:00–1:30', src:'full'},
+    ],
+    mixer:[ {ch:'A1',db:'−6.0',h:62},{ch:'V1',db:'0.0',h:80},{ch:'A2',db:'−12',h:30},{ch:'V2',db:'−3.0',h:55},{ch:'A4',db:'ret',h:45},{ch:'MST',db:'lim',h:90} ],
+  }},
+  explorer: [
+    {group:'SEQUENCES', nodes:[
+      {name:'Master_90s', kind:'seq', meta:'90.0s', open:'seq:Master_90s', sel:'seq:Master_90s'},
+      {name:'Cutdown_15s_161', kind:'seq', meta:'15s · 16:9', open:'seq:Cutdown_15s_161', sel:'seq:Cutdown_15s_161', indent:1, derived:'Master_90s'},
+      {name:'Cutdown_15s_916', kind:'seq', meta:'15s · 9:16', open:'seq:Cutdown_15s_916', sel:'seq:Cutdown_15s_916', indent:1, derived:'Master_90s'},
+      {name:'Cutdown_15s_101', kind:'seq', meta:'15s · 1:1', open:'seq:Cutdown_15s_101', sel:'seq:Cutdown_15s_101', indent:1, derived:'Master_90s'},
+    ]},
+    {group:'COMPOSITIONS', nodes:[
+      {name:'Hero_Title_12s', kind:'cmp', meta:'12s', open:'comp:Hero_Title_12s', sel:'comp:Hero_Title_12s'},
+      {name:'LowerThird_Brand', kind:'cmp', meta:'4s', open:'comp:LowerThird_Brand', sel:'comp:LowerThird_Brand'},
+      {name:'EndCard_4s', kind:'cmp', meta:'4s', open:'comp:EndCard_4s', sel:'comp:EndCard_4s'},
+      {name:'Grade_Pass', kind:'cmp', meta:'adjustment', open:'comp:Grade_Pass', sel:'comp:Grade_Pass'},
+    ]},
+    {group:'SIGNALS', nodes:[
+      {name:'A1 chain', kind:'sig', meta:'music_full', open:'sig:A1', sel:'sig:A1'},
+    ]},
+    {group:'ASSETS', nodes:[
+      {name:'cam/', kind:'dir', meta:'6', dim:true},
+      {name:'audio/', kind:'dir', meta:'5', dim:true},
+      {name:'design/', kind:'dir', meta:'2', dim:true},
+      {name:'fonts/', kind:'dir', meta:'2', dim:true},
+    ]},
+    {group:'VARIABLES', nodes:[
+      {name:'Brand · JP/EN mode', kind:'var', meta:'4 vars', open:'val:Brand', sel:'val:Brand'},
+    ]},
+  ],
+};
+
+/* instance index: every nest clip is a stable instance reference */
+const INSTANCES = [];
+for (const [seqName, seq] of Object.entries(D.seqs))
+  for (const lane of seq.lanes)
+    for (const clip of lane.clips)
+      if (clip.nest) INSTANCES.push({ seq:seqName, lane:lane.id, clip, inst:clip.inst, comp:clip.nest });
+const instById = (id) => INSTANCES.find((i) => i.inst === id);
+const overrideFor = (instId) => D.vars.overrides.find((o) => o.inst === instId);
+
+/* ---------- state ---------- */
+const S = {
+  t: 38.5,                 // shared project clock, master seconds
+  varMode: 'jp',
+  varEdits: {},            // varEdits[mode][key] = user-edited value
+  trims: { 'hero-1': 0 },  // nest instance trim, frames
+  beat: false,
+  nav: true,
+  sel: { kind:'cnode', comp:'Hero_Title_12s', id:'rig' },
+  active: 'seq:Master_90s',
+  dock: ['seq:Master_90s','comp:Hero_Title_12s'],
+  floats: ['comp:EndCard_4s'],
+  floatLocal: { 'comp:EndCard_4s': { zoom: 1 } },
+  open: ['seq:Master_90s','comp:Hero_Title_12s','comp:EndCard_4s','val:Brand','sig:A1','seq:Cutdown_15s_916'],
+  solo: null,
+  playing: false,
+  search: '',
+};
+const MAX_DOCK = 4, MAX_FLOAT = 3;
+const undocked = () => S.open.filter((id) => !S.dock.includes(id) && !S.floats.includes(id));
+const ctxKind = (id) => id.split(':')[0];
+const ctxTarget = (id) => id.split(':').slice(1).join(':');
+const placed = (id) => S.dock.includes(id) ? 'dock' : S.floats.includes(id) ? 'float' : 'open';
+
+/* ---------- derived time helpers ---------- */
+const pad = (n) => String(n).padStart(2, '0');
+const tcOf = (sec) => {
+  const fps = D.fps, f = Math.round(sec * fps);
+  const ff = f % fps, s = Math.floor(f / fps);
+  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(ff)}`;
+};
+const tcShort = (sec) => { // m:ss for spans
+  const s = Math.round(sec);
+  return `${Math.floor(s / 60)}:${pad(s % 60)}`;
+};
+const seqLocal = (seqName) => S.t - D.seqs[seqName].in;
+const seqInRange = (seqName) => { const l = seqLocal(seqName); return l >= 0 && l < D.seqs[seqName].dur; };
+const transportSeq = () => {
+  const firstDocked = S.dock.find((id) => ctxKind(id) === 'seq');
+  return firstDocked ? ctxTarget(firstDocked) : 'Master_90s';
+};
+const valOf = (key) => (S.varEdits[S.varMode] && S.varEdits[S.varMode][key]) ?? D.vars.modes[S.varMode][key];
+const accentFor = (instId) => {
+  const o = instId && overrideFor(instId);
+  return o ? o.value : valOf('accent');
+};
+/* comp local seconds via the instance visible at shared time (transport seq first) */
+function compLocalInfo(compName) {
+  const cands = INSTANCES.filter((i) => i.comp === compName);
+  if (!cands.length) return null;
+  const order = [transportSeq(), ...S.dock.map(ctxTarget).filter((t) => D.seqs[t]), ...Object.keys(D.seqs)];
+  for (const seqName of order) {
+    const inst = cands.find((i) => i.seq === seqName);
+    if (!inst) continue;
+    const local = seqLocal(seqName);
+    if (local >= inst.clip.span[0] && local < inst.clip.span[1]) {
+      const off = inst.inst === 'hero-1' ? (S.trims['hero-1'] || 0) / D.fps : 0;
+      return { seq:seqName, inst:inst.inst, local: local - inst.clip.span[0] + off, viaInst:true };
+    }
+  }
+  return { seq:null, inst:null, local: S.t % D.comps[compName].dur, viaInst:false };
+}
+const selName = () => {
+  const s = S.sel;
+  if (!s) return 'none';
+  if (s.kind === 'cnode') return `${s.id} (${s.comp})`;
+  if (s.kind === 'sclip') { const i = INSTANCES.find((x) => x.clip.id === s.clip); return `${i ? i.clip.name : s.clip} · ${i ? i.inst : ''}`.trim(); }
+  return s.kind;
+};
+
+/* ---------- art generators (vframe inner HTML) ---------- */
+function heroArt(compName, instId, selNode) {
+  const accent = accentFor(instId);
+  const boxes = D.comps[compName].nodes.filter((n) => n.pos).map((n) => {
+    const p = n.pos, cls = selNode === n.id ? 'vbox sel' : 'vbox dim';
+    const tag = n.id === 'rig' ? 'TitleRig (parent)' : n.name;
+    return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%"><span class="tag">${esc(tag)}${selNode === n.id ? ' · selected' : ''}</span></div>`;
+  }).join('');
+  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+    <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
+    ${boxes}
+    <div class="vtitle" style="top:32%">${esc(valOf('product_name'))}</div>
+    <div class="vtag">${esc(valOf('tagline'))}</div>
+    <div class="vbar" style="background:${accent}"></div>`;
+}
+function lowerthirdArt(compName, instId) {
+  const accent = accentFor(instId);
+  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+    <div class="vltband"><div class="ltacc" style="background:${accent}"></div>
+    <div class="ltline1">${esc(valOf('product_name'))}</div>
+    <div class="ltline2">${esc(valOf('tagline'))}</div></div>`;
+}
+function endcardArt() {
+  const accent = valOf('accent');
+  return `<div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+    <div class="vend"><div class="elogo" style="background:${accent}"></div>
+    <div class="et">${esc(valOf('product_name'))}</div>
+    <div class="es">${esc(valOf('tagline'))}</div>
+    <div class="ecta" style="border-color:${accent};color:${accent}">${esc(valOf('cta_label'))}</div></div>`;
+}
+function gradeArt() {
+  return `<div class="art-grade"></div><div class="glbl">Grade_Pass · adjustment null</div>`;
+}
+function clipArt(kind) {
+  return `<div class="plate"></div><div class="scan"></div><div class="art-${kind}"></div>`;
+}
+const COMP_ART = { hero:heroArt, lowerthird:lowerthirdArt, endcard:endcardArt, grade:gradeArt };
+
+/* art for a seq at its local time: topmost video clip wins; nest → comp art */
+function seqArt(seqName) {
+  const seq = D.seqs[seqName], local = seqLocal(seqName);
+  if (local < 0 || local >= seq.dur) return `<div class="vempty">out of derived range</div>`;
+  const videoLanes = seq.lanes.filter((l) => !l.audio).slice().reverse(); // top lane first
+  for (const lane of videoLanes) {
+    const clip = lane.clips.find((c) => local >= c.span[0] && local < c.span[1]);
+    if (!clip) continue;
+    if (clip.nest) {
+      const comp = D.comps[clip.nest];
+      const cl = local - clip.span[0] + (clip.inst === 'hero-1' ? (S.trims['hero-1'] || 0) / D.fps : 0);
+      if (cl >= 0 && cl < comp.dur) {
+        const selNode = (S.sel && S.sel.kind === 'cnode' && S.sel.comp === clip.nest) ? S.sel.id : null;
+        return COMP_ART[comp.art](clip.nest, clip.inst, selNode);
+      }
+    }
+    return clipArt(clip.art || 'drone');
+  }
+  return `<div class="plate"></div><div class="scan"></div><div class="vempty">no video at local ${tcShort(local)}</div>`;
+}
+function compArt(compName) {
+  const comp = D.comps[compName];
+  const info = compLocalInfo(compName);
+  const instId = info && info.viaInst ? info.inst : null;
+  const selNode = (S.sel && S.sel.kind === 'cnode' && S.sel.comp === compName) ? S.sel.id : null;
+  return COMP_ART[comp.art](compName, instId, selNode);
+}
+
+/* ---------- pane renderers ---------- */
+function seqPaneHTML(id) {
+  const name = ctxTarget(id), seq = D.seqs[name];
+  const local = seqLocal(name), inR = seqInRange(name);
+  const tall = seq.h > seq.w;
+  const pctLocal = inR ? (local / seq.dur) * 100 : -1;
+  // ruler ticks: ~6 divisions
+  const step = seq.dur <= 16 ? 3 : seq.dur <= 50 ? 9 : 15;
+  let ticks = '';
+  for (let s = 0; s <= seq.dur; s += step) {
+    const major = s % (step * 2 === 30 ? 30 : step * 2) === 0 || s === seq.dur;
+    ticks += `<div class="tick${major ? ' major' : ''}" data-sec="${s}" style="left:${(s / seq.dur) * 100}%">${tcShort(s)}</div>`;
+  }
+  const heads = seq.lanes.map((l) =>
+    `<div class="tl-head"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span></div>`).join('');
+  const rows = seq.lanes.map((lane, li) => {
+    const clips = lane.clips.map((c) => {
+      const [a, b] = c.span;
+      const cls = ['clip', c.nest ? 'nest' : '', lane.audio ? 'audio' : '',
+        S.sel && S.sel.kind === 'sclip' && S.sel.clip === c.id ? 'sel' : ''].join(' ').trim();
+      const ovr = c.inst && overrideFor(c.inst);
+      const trim = c.inst === 'hero-1' && (S.trims['hero-1'] || 0) > 0 ? `<span class="trimtag" data-fx="trimtag">trim +${S.trims['hero-1']}f</span>` : '';
+      const inner = c.nest
+        ? `<span class="nm">${esc(c.name)}</span>${trim}`
+        : c.audio
+          ? `<span class="nm">${esc(c.name)}</span>${c.fx ? c.fx.map((f) => `<span class="fxchip">${f}</span>`).join('') : ''}${c.send ? `<span class="send">send→${c.send}</span>` : ''}<span class="wave"></span>`
+          : `<span class="nm">${esc(c.name)}</span>`;
+      return `<div class="${cls}" data-span="${a},${b}" data-clip="${c.id}" style="left:${(a / seq.dur) * 100}%;width:${((b - a) / seq.dur) * 100}%">${inner}${ovr ? `<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>` : ''}${c.src ? `<span class="srcspan">src ${tcShort(c.src[0])}–${tcShort(c.src[1])}</span>` : ''}</div>`;
+    }).join('');
+    return `<div class="tl-lane" style="top:${li * 36}px;height:36px">${clips}</div>`;
+  }).join('');
+  const beatStyle = S.beat ? `--beat-pct:${(0.5 / seq.dur) * 100}%;--bar-pct:${(2 / seq.dur) * 100}%;` : '';
+  const derived = seq.derived ? `derived ${seq.derived} · in ${tcShort(seq.in)}–${tcShort(seq.out)}` : 'sequence';
+  return `<section class="pane pane-seq${S.solo === id ? ' solo-on' : ''}${S.active === id ? ' focused' : ''}" data-pane="${id}">
+    <div class="ptag">Sequence — ${esc(name)}
+      <span class="ops-btns">
+        <button class="obtn${S.solo === id ? ' on' : ''}" data-act="psolo" data-ctx="${id}" title="expand/solo">⤢</button>
+        <button class="obtn" data-act="pdock" data-ctx="${id}" title="dock/undock">⇥</button>
+        <button class="obtn" data-act="pfloat" data-ctx="${id}" title="detach">⧉</button>
+        <button class="obtn" data-act="pclose" data-ctx="${id}" title="close context">×</button>
+        <button class="obtn${S.beat ? ' on' : ''}" data-act="beat" data-ctx="${id}" title="beat grid">♩</button>
+      </span>
+      <span class="where">edit projection · <span data-fx="frameref">${derived} · ${seq.w}×${seq.h}</span></span></div>
+    <div class="viewer-wrap"><div class="viewer${tall ? ' tall' : ''}" style="aspect-ratio:${seq.w}/${seq.h}">
+      <div class="vframe">${seqArt(name)}</div>
+      <div class="vstate"><span class="dot"></span>${esc(name)} · seq projection · <span data-fx="selstate">${selCtxText('seq', name)}</span></div>
+      <div class="vcomp">${seq.w}×${seq.h} · ${D.fps}fps · ${seq.derived ? 'cutdown seq' : 'sequence'} projection</div>
+      <div class="vtime num"><span data-live="lct:${name}">${inR ? tcOf(local) : '——:——:——:——'}</span>
+        <span class="sub" data-live="lfr:${name}">${inR ? `frame ${Math.round(local * D.fps)}/${seq.dur * D.fps}` : 'out of range'}</span></div>
+    </div></div>
+    <div class="minitl">
+      <div class="tl-ruler"><div class="tl-corner"></div><div class="ticks">${ticks}</div></div>
+      <div class="tl-body"><div class="tl-heads">${heads}</div>
+        <div class="tl-rows" style="position:relative;height:${seq.lanes.length * 36}px">
+          <div class="beatgrid${S.beat ? ' on' : ''}" data-fx="beatgrid" style="${beatStyle}"></div>
+          <div class="beatnote${S.beat ? ' on' : ''}" data-fx="beatnote">♩=120 · 4/4 · bar grid</div>
+          ${rows}
+          ${inR ? `<div class="playhead" data-fx="playhead" data-live="ph:${name}" style="left:${pctLocal}%"></div>` : ''}
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+function selCtxText(kind, target) {
+  const s = S.sel;
+  if (!s) return 'no selection';
+  if (kind === 'seq') return s.kind === 'sclip' && instSeqOf(s.clip) === target ? `${clipName(s.clip)} selected` : `${name} · shared sel: ${selName()}`;
+  if (kind === 'comp') return s.kind === 'cnode' && s.comp === target ? `${s.id} selected` : `${name} · shared sel: ${selName()}`;
+  return selName();
+}
+const instSeqOf = (clipId) => { const i = INSTANCES.find((x) => x.clip.id === clipId); return i ? i.seq : null; };
+const clipName = (clipId) => { for (const seq of Object.values(D.seqs)) for (const l of seq.lanes) for (const c of l.clips) if (c.id === clipId) return c.name; return clipId; };
+
+function compPaneHTML(id) {
+  const name = ctxTarget(id), comp = D.comps[name];
+  const info = compLocalInfo(name);
+  const cl = info ? info.local : 0;
+  const clTC = tcOf(cl), clFrame = `frame ${Math.round(cl * D.fps)}/${comp.dur * D.fps}`;
+  const where = info && info.viaInst
+    ? `via ${info.inst} @ ${info.seq} · comp local ${clTC}`
+    : `standalone preview · no instance @ shared time`;
+  const tall = comp.h > comp.w;
+  const rows = comp.nodes.slice().reverse().map((n) => {
+    const tags = [n.type === 'null' ? 'parent null' : n.parent ? `child of ${n.parent}` : '',
+      n.role || '', n.var ? `→${n.var}` : ''].filter(Boolean).map((t, i) =>
+      `<span class="tag2${i === 0 && n.parent ? ' par' : ''}${n.var ? ' var' : ''}${n.role ? ' mat' : ''}">${esc(t)}</span>`).join('');
+    const keyed = comp.keys.length && (n.id === 'rig' || n.type === 'text') ? '<span class="key">◆</span>' : '';
+    const sw = { rig:'#e8c07a', text1:'#f2f4f8', text2:'#f2f4f8', accent_bar:'#E8FF47', shape_luma:'#d08ad0', 'lt-ext':'#f2f4f8', 'lt-acc':'#E8FF47', 'lt-logo':'#3a3f4a', 'ec-text':'#f2f4f8', 'ec-cta':'#E8FF47', 'ec-logo':'#3a3f4a', 'grade-null':'#3a3f4a', bg:'#2a3140' }[n.id] || '#3a3f4a';
+    const isSel = S.sel && S.sel.kind === 'cnode' && S.sel.comp === name && S.sel.id === n.id;
+    return `<div class="lrow${isSel ? ' sel' : ''}" data-act="csel" data-comp="${esc(name)}" data-node="${esc(n.id)}"><span class="sw2" style="background:${sw}"></span><span class="nm">${esc(n.name)}</span>${keyed}${tags}</div>`;
+  }).join('');
+  const kDiamonds = comp.keys.map((k) =>
+    `<div class="kdiamond" style="left:${(k.t / comp.dur) * 100}%" data-live="none"><span class="kl">${esc(k.label)} ${tcOf(k.t).slice(3, 8)}</span></div>`).join('');
+  const kTicks = [0, 3, 6, 9].filter((t) => t < comp.dur).concat([comp.dur]).map((t) =>
+    `<div class="ktick" style="left:${(t / comp.dur) * 100}%">${tcShort(t)}</div>`).join('');
+  const kPlay = info && info.viaInst ? `<div class="kplay" data-live="phc:${name}" style="left:${(cl / comp.dur) * 100}%"></div>` : '';
+  return `<section class="pane pane-comp${S.solo === id ? ' solo-on' : ''}${S.active === id ? ' focused' : ''}" data-pane="${id}">
+    <div class="ptag">Comp — ${esc(name)}
+      <span class="ops-btns">
+        <button class="obtn${S.solo === id ? ' on' : ''}" data-act="psolo" data-ctx="${id}" title="expand/solo">⤢</button>
+        <button class="obtn" data-act="pdock" data-ctx="${id}" title="dock/undock">⇥</button>
+        <button class="obtn" data-act="pfloat" data-ctx="${id}" title="detach">⧉</button>
+        <button class="obtn" data-act="pclose" data-ctx="${id}" title="close context">×</button>
+      </span>
+      <span class="where">${info && info.viaInst ? `nest local ${clTC} · comp ${comp.dur}s` : 'comp projection'}</span></div>
+    <div class="viewer-wrap"><div class="viewer${tall ? ' tall' : ''}" style="aspect-ratio:${comp.w}/${comp.h}">
+      <div class="vframe">${compArt(name)}</div>
+      <div class="vstate"><span class="dot"></span>${esc(name)} · comp projection · <span data-fx="selstate">${selCtxText('comp', name)}</span></div>
+      <div class="vcomp">${comp.w}×${comp.h} · ${D.fps}fps · ${comp.adjustment ? 'adjustment' : 'comp'}</div>
+      <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${name}">${clTC}</span></span></div>
+    </div></div>
+    <div class="layerstack"><div class="p-head" style="padding:6px 12px">Layers — ${esc(name)}</div>${rows}</div>
+    <div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span class="klbl">keyframe strip · comp local ${comp.dur}s</span></div>
+  </section>`;
+}
+
+function valPaneHTML(id) {
+  const v = D.vars;
+  const modeName = S.varMode === 'jp' ? 'JP' : 'EN';
+  const rows = Object.keys(v.modes[S.varMode]).map((k) =>
+    `<div class="prop"><span class="pl">${esc(k)}</span><span class="pk"></span><div class="pval editable" data-act="varedit" data-key="${esc(k)}" title="click to edit value">${esc(valOf(k))}</div></div>`).join('');
+  const usedBy = Object.entries(v.usedBy).map(([c, u]) =>
+    `<div class="prop"><span class="pl">${esc(c)}</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(u)}</div></div>`).join('');
+  const ovrRows = v.overrides.map((o) => {
+    const inst = instById(o.inst);
+    const seqName = inst ? inst.seq : '?';
+    const spanTxt = inst ? `${tcShort(inst.clip.span[0])}–${tcShort(inst.clip.span[1])}` : '';
+    return `<div class="prop"><span class="pl">override</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">1 instance · ${esc(o.comp)} ${esc(o.inst)} @${esc(seqName)} ${spanTxt}</div></div>
+      <div class="ovrbox">${esc(o.inst)}.${esc(o.variable)} = <span class="okv">${esc(o.value)}</span> ≠ ${esc(v.modes[S.varMode][o.variable])} (${modeName} mode) — instance scope only</div>`;
+  }).join('');
+  return `<section class="pane pane-val${S.solo === id ? ' solo-on' : ''}${S.active === id ? ' focused' : ''}" data-pane="${id}">
+    <div class="ptag">Variables — ${esc(v.collection)}
+      <span class="ops-btns">
+        <button class="obtn${S.solo === id ? ' on' : ''}" data-act="psolo" data-ctx="${id}" title="expand/solo">⤢</button>
+        <button class="obtn" data-act="pdock" data-ctx="${id}" title="dock/undock">⇥</button>
+        <button class="obtn" data-act="pfloat" data-ctx="${id}" title="detach">⧉</button>
+        <button class="obtn" data-act="pclose" data-ctx="${id}" title="close context">×</button>
+      </span>
+      <span class="where">value projection · mode ${modeName}</span></div>
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="p-head">Collection · mode=<span data-fx="varmode">${modeName}</span> · propagates to ${Object.keys(v.usedBy).length} comps</div>
+      <div class="scroll"><div class="sec-title">VALUES · ${esc(v.collection)}</div>${rows}
+        <div class="sec-title">USED BY</div>${usedBy}
+        <div class="sec-title">INSTANCE OVERRIDES</div>${ovrRows}
+      </div>
+    </div>
+  </section>`;
+}
+
+function sigPaneHTML(id) {
+  const g = D.sig['A1'];
+  const chain = g.chain.map((n, i) =>
+    `<div class="snode ${n.cls}">${esc(n.name)}<div class="sub">${esc(n.sub)}</div></div>${i < g.chain.length - 1 ? '<div class="sarrow">→</div>' : ''}`).join('');
+  const sends = g.sendRows.map((r) =>
+    `<div class="rrow"><span>${esc(r[0])}</span><span class="send">${esc(r[1])}</span><span class="fx">${esc(r[2])}</span>${r[3] ? `<span class="send">${esc(r[3])}</span>` : ''}<span class="dst">${esc(r[4])}</span></div>`).join('');
+  const clips = g.clips.map((c) =>
+    `<div class="prop"><span class="pl">${esc(c.name)}</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(c.span)}${c.src ? ` · ${esc(c.src)}` : ''}</div></div>`).join('');
+  const chans = g.mixer.map((c) =>
+    `<div class="chan"><span class="cn">${esc(c.ch)}</span><div class="fader"><i style="height:${c.h}%"></i></div><span class="cv">${esc(c.db)}</span></div>`).join('');
+  return `<section class="pane pane-sig${S.solo === id ? ' solo-on' : ''}${S.active === id ? ' focused' : ''}" data-pane="${id}">
+    <div class="ptag">Signal — ${esc(g.title)}
+      <span class="ops-btns">
+        <button class="obtn${S.solo === id ? ' on' : ''}" data-act="psolo" data-ctx="${id}" title="expand/solo">⤢</button>
+        <button class="obtn" data-act="pdock" data-ctx="${id}" title="dock/undock">⇥</button>
+        <button class="obtn" data-act="pfloat" data-ctx="${id}" title="detach">⧉</button>
+        <button class="obtn" data-act="pclose" data-ctx="${id}" title="close context">×</button>
+      </span>
+      <span class="where">signal projection · shared time</span></div>
+    <div class="panel" style="flex:1;min-height:0">
+      <div class="scroll">
+        <div class="sigflow">${chain}</div>
+        <div class="route" style="border-top:none"><div class="rhead">ROUTING</div>${sends}</div>
+        <div class="sec-title">AUTOMATION · ${esc(g.auto.param)}</div>
+        <div class="autolane">
+          <div class="env"><i style="left:${g.auto.envPct}%"></i></div>
+          <div class="envlbl num">key @${tcOf(g.auto.t)} → ${esc(g.auto.val)}</div>
+        </div>
+        <div class="sec-title">CLIPS ON A1</div>${clips}
+      </div>
+      <div class="p-head" style="border-top:1px solid var(--line-hairline)">Mixer — buses</div>
+      <div class="chanrow">${chans}</div>
+    </div>
+  </section>`;
+}
+const PANE_RENDER = { seq:seqPaneHTML, comp:compPaneHTML, val:valPaneHTML, sig:sigPaneHTML };
+
+/* ---------- floats ---------- */
+function floatHTML(id, idx) {
+  const kind = ctxKind(id), name = ctxTarget(id);
+  const loc = S.floatLocal[id] || { zoom:1 };
+  let body = '';
+  if (kind === 'comp') {
+    const comp = D.comps[name], info = compLocalInfo(name);
+    body = `<div class="fw-viewer"><div class="fw-zoom" style="transform:scale(${loc.zoom})">${compArt(name)}</div></div>
+      <div class="fw-meta"><span>${comp.w}×${comp.h}</span><span>·</span><span>comp local ${info ? tcOf(info.local) : '——'}</span><span>·</span><span>var mode ${S.varMode.toUpperCase()}</span><span class="ok">· shared ✓</span></div>`;
+  } else if (kind === 'seq') {
+    const seq = D.seqs[name], local = seqLocal(name), inR = seqInRange(name);
+    body = `<div class="fw-viewer" style="aspect-ratio:${seq.w}/${seq.h}"><div class="fw-zoom" style="transform:scale(${loc.zoom})">${seqArt(name)}</div></div>
+      <div class="fw-meta"><span>${seq.w}×${seq.h}</span><span>·</span><span data-live="lct:${name}">${inR ? tcOf(local) : 'out of range'}</span><span class="ok">· shared ✓</span></div>`;
+  } else if (kind === 'val') {
+    const v = D.vars;
+    body = `<div style="max-height:180px;overflow:hidden">${Object.keys(v.modes[S.varMode]).map((k) =>
+      `<div class="prop"><span class="pl">${esc(k)}</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(valOf(k))}</div></div>`).join('')}</div>
+      <div class="fw-meta"><span>mode ${S.varMode.toUpperCase()}</span><span class="ok">· shared ✓</span></div>`;
+  } else {
+    const g = D.sig['A1'];
+    body = `<div class="sigflow" style="padding:6px 0">${g.chain.map((n) => `<div class="snode ${n.cls}" style="padding:5px 8px;font-size:var(--text-xs)">${esc(n.name)}<div class="sub">${esc(n.sub)}</div></div>`).join('')}</div>
+      <div class="fw-meta"><span>send → A4</span><span class="ok">· shared ✓</span></div>`;
+  }
+  return `<div class="float-win" data-float="${id}" style="right:${16 + idx * 26}px;bottom:${16 + idx * 26}px;z-index:${10 + idx}">
+    <div class="fw-title"><span class="tk ${kind === 'seq' ? 'seq' : kind === 'comp' ? 'cmp' : kind}">${kind}</span>${esc(name)}
+      <span class="where">detached · shared time/sel</span>
+      <button class="obtn" data-act="fzoom" data-ctx="${id}" title="zoom (view-local)">${loc.zoom === 1 ? '1:1' : 'fit'}</button>
+      <button class="obtn hot" data-act="fdock" data-ctx="${id}" title="dock back">⇤</button>
+      <button class="obtn" data-act="fclose" data-ctx="${id}" title="close">×</button></div>
+    <div class="fw-body">${body}</div></div>`;
+}
+
+/* ---------- explorer ---------- */
+function explorerHTML() {
+  const q = S.search.trim().toLowerCase();
+  return D.explorer.map((g) => {
+    const nodes = g.nodes.filter((n) => !q || n.name.toLowerCase().includes(q) || g.group.toLowerCase().includes(q));
+    if (!nodes.length) return '';
+    return `<div class="tgroup">${esc(g.group)}</div>` + nodes.map((n) => {
+      const isOpen = n.open && S.open.includes(n.open);
+      const isSel = n.sel === S.active || (S.sel && S.sel.kind === 'sclip' && false);
+      const cls = ['tnode', n.dim ? 'dim' : '', isOpen ? 'opened' : '', isSel ? 'sel' : ''].join(' ');
+      const pad = n.indent ? 'padding-left:26px' : '';
+      const act = n.open ? `data-act="node" data-ctx="${n.open}"` : (n.dim ? '' : `data-act="nodeselect" data-name="${esc(n.name)}"`);
+      return `<div class="${cls}" style="${pad}" ${act}><span class="tw">${n.indent ? '·' : '▾'}</span>${n.kind ? `<span class="kind">${n.kind === 'cmp' ? 'cmp' : n.kind === 'seq' ? 'seq' : n.kind === 'sig' ? 'sig' : n.kind === 'var' ? 'var' : ''}</span>` : ''}<span class="nm">${esc(n.name)}</span><span class="meta">${esc(n.meta || '')}</span></div>`;
+    }).join('');
+  }).join('');
+}
+
+/* ---------- inspector ---------- */
+function inspectorHTML() {
+  const s = S.sel;
+  let head = 'Inspector', chip = '', body = '';
+  if (s && s.kind === 'cnode') {
+    const comp = D.comps[s.comp], node = comp.nodes.find((n) => n.id === s.id);
+    if (!node) return '';
+    head = `Inspector — ${node.name}`;
+    chip = `<span class="right"><span class="chip kind-comp">${esc(s.comp)}</span></span>`;
+    if (node.type === 'null') {
+      body = `<div class="sec-title">TRANSFORM · comp local</div>
+        <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval num">960</div><div class="pval num">540</div></div></div>
+        <div class="prop"><span class="pl">Position</span><span class="pk on">◆</span><div class="pair"><div class="pval num sel">1,004</div><div class="pval num sel">486</div></div></div>
+        <div class="prop"><span class="pl">Scale</span><span class="pk on">◆</span><div class="pair"><div class="pval num">100%</div><div class="pval num">100%</div></div></div>
+        <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+        <div class="prop"><span class="pl">Opacity</span><span class="pk on">◆</span><div class="pval num">100%</div></div>
+        <div class="sec-title">PARENTING</div>
+        <div class="prop"><span class="pl">Parent</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">comp root</div></div>
+        <div class="prop"><span class="pl">Children</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">text1 · text2</div></div>`;
+    } else if (node.type === 'text') {
+      body = `<div class="sec-title">TRANSFORM · parent=${esc(node.parent || 'comp root')}</div>
+        <div class="prop"><span class="pl">Position</span><span class="pk"></span><div class="pair"><div class="pval num">+24</div><div class="pval num">+18</div></div></div>
+        <div class="prop"><span class="pl">Scale</span><span class="pk"></span><div class="pair"><div class="pval num">100%</div><div class="pval num">100%</div></div></div>
+        <div class="sec-title">TEXT · ${esc(node.name)}</div>
+        <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(valOf(node.var))}</div></div>
+        <div class="prop"><span class="pl">Font Size</span><span class="pk"></span><div class="pval num">120px</div></div>
+        <div class="prop"><span class="pl">Tracking</span><span class="pk"></span><div class="pval num">+40</div></div>
+        <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(valOf('accent'))};border:1px solid var(--line-strong)"></span><span class="u">var:${esc(node.var)}</span></div></div>`;
+    } else {
+      body = `<div class="sec-title">SHAPE · ${esc(node.name)}</div>
+        <div class="prop"><span class="pl">Type</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(node.role || 'shape')}</div></div>
+        ${node.var ? `<div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(valOf(node.var))};border:1px solid var(--line-strong)"></span><span class="u">var:${esc(node.var)}</span></div></div>` : ''}`;
+    }
+  } else if (s && s.kind === 'sclip') {
+    const inst = INSTANCES.find((i) => i.clip.id === s.clip);
+    const clip = inst ? inst.clip : null;
+    const lane = inst ? D.seqs[inst.seq].lanes.find((l) => l.clips.includes(clip)) : null;
+    const [a, b] = clip ? clip.span : [0, 0];
+    const ovr = inst && overrideFor(inst.inst);
+    head = `Inspector — ${clip ? clip.name : s.clip}`;
+    chip = `<span class="right"><span class="chip">${esc(inst ? inst.seq : '')}</span></span>`;
+    body = `<div class="sec-title">CLIP · ${esc(lane ? lane.name : '')} lane</div>
+      <div class="prop"><span class="pl">Instance</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(inst ? inst.inst : '—')}</div></div>
+      <div class="prop"><span class="pl">Span</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${tcShort(a)}–${tcShort(b)} @${esc(inst ? inst.seq : '')}</div></div>
+      ${clip && clip.nest ? `<div class="prop"><span class="pl">Nest</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(clip.nest)} · ${D.comps[clip.nest].dur}s comp</div></div>
+      <div class="prop"><span class="pl">Local ↔ seq</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">comp local = seq − ${tcShort(a)}</div></div>` : ''}
+      ${clip && clip.nest && clip.inst === 'hero-1' ? `<div class="sec-title">NEST TRIM</div>
+      <div class="prop"><span class="pl">Source trim</span><span class="pk on">◆</span><div class="pval trimctl"><button class="obtn" data-act="trim" data-d="-4">−4f</button><span class="num">${S.trims['hero-1'] || 0}f</span><button class="obtn" data-act="trim" data-d="4">+4f</button></div></div>` : ''}
+      ${ovr ? `<div class="sec-title">INSTANCE OVERRIDE</div>
+      <div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — applies to this instance only; definition unchanged</div>` : ''}`;
+  } else {
+    head = `Inspector — ${esc(S.active ? ctxTarget(S.active) : D.project)}`;
+    body = `<div class="sec-title">SELECTION</div>
+      <div class="prop"><span class="pl">Shared sel</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${esc(selName())}</div></div>
+      <div class="sec-title">PROJECT</div>
+      <div class="prop"><span class="pl">Clock</span><span class="pk"></span><div class="pval num" data-live="sct">${tcOf(S.t)}</div></div>
+      <div class="prop"><span class="pl">Mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">${S.varMode.toUpperCase()} · ${esc(D.vars.collection)}</div></div>`;
+  }
+  return `<div class="panel" style="flex:1.2;min-height:0">
+    <div class="p-head">${esc(head)} ${chip}</div>
+    <div class="scroll">${body}</div>
+  </div>`;
+}
+function sideHTML() {
+  const g = D.sig['A1'];
+  return `<aside class="side">
+    ${inspectorHTML()}
+    <div class="route">
+      <div class="rhead">SIGNAL — A1 music_full</div>
+      <div class="rrow"><span>A1 clip</span><span class="send">gain −6dB</span><span class="fx">→ EQ → Comp</span><span class="send">send ▸</span><span class="dst">A4 Reverb</span></div>
+      <div class="rrow"><span>A4 return</span><span class="fx">reverb 18%</span><span class="send">→ master</span><span class="dst">Out</span></div>
+      <div class="rrow"><span class="send" style="margin-left:auto">automation: volume @${tcOf(g.auto.t)} → ${esc(g.auto.val)}</span></div>
+    </div>
+  </aside>`;
+}
+
+/* ---------- tabs / status ---------- */
+function tabsHTML() {
+  return S.open.map((id) => {
+    const kind = ctxKind(id), name = ctxTarget(id);
+    const place = placed(id);
+    const cls = ['tab', S.active === id ? 'on' : '', place === 'float' ? 'detached' : place === 'open' ? 'undocked' : ''].join(' ');
+    const pop = place === 'float' ? '⧉' : place === 'open' ? '◇' : '';
+    return `<div class="${cls}" data-act="tab" data-ctx="${id}"><span class="tk ${kind}">${kind}</span>${esc(name)}${pop ? `<span class="pop">${pop}</span>` : ''}<span class="x" data-act="tabclose" data-ctx="${id}">×</span></div>`;
+  }).join('');
+}
+function statusHTML() {
+  const tseq = transportSeq();
+  return `<span><span data-fx="projname">${esc(D.project)}</span> · ${esc(tseq)} · <span class="k" data-live="lct:${tseq}">${seqInRange(tseq) ? tcOf(seqLocal(tseq)) : '——:——:——:——'}</span> · <span data-live="lfr:${tseq}">${seqInRange(tseq) ? `frame ${Math.round(seqLocal(tseq) * D.fps)}/${D.seqs[tseq].dur * D.fps}` : 'out of range'}</span></span>
+    <span>·</span><span>shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · selection: <span data-fx="selname">${esc(selName())}</span></span>
+    <span>·</span><span data-fx="panestat">contexts: ${S.open.length} open · panes: ${S.dock.length} docked + ${S.floats.length} detached</span>
+    <span class="hint">click objects to compose · drag-free probe</span>`;
+}
+
+/* ---------- render ---------- */
+const $ = (s) => document.querySelector(s);
+function renderAll() {
+  $('#tabs').innerHTML = tabsHTML();
+  $('#explorer').innerHTML = explorerHTML();
+  $('#exfoot').textContent = `${countObjects()} objects · ${D.explorer.length} groups`;
+  $('#canvas').style.setProperty('--panes', String(S.dock.length));
+  $('#canvas').classList.toggle('solo', !!S.solo);
+  $('#canvas').innerHTML = S.dock.map((id) => PANE_RENDER[ctxKind(id)](id)).join('') + sideHTML() + S.floats.map((id, i) => floatHTML(id, i)).join('');
+  $('#status').innerHTML = statusHTML();
+  $('#toptc').innerHTML = `<span data-live="sct">${tcOf(S.t)}</span>`;
+  document.querySelectorAll('.mode-switch').forEach((sw) =>
+    sw.querySelectorAll('span').forEach((sp) => sp.classList.toggle('on', sp.dataset.m === S.varMode)));
+  $('#playbtn').textContent = S.playing ? '❚❚' : '▶';
+  $('#playbtn').classList.toggle('play', S.playing);
+  document.body.classList.toggle('navclosed', !S.nav);
+  updateLive();
+  revealTabMore();
+}
+function countObjects() {
+  let n = 0;
+  for (const g of D.explorer) n += g.nodes.filter((x) => !x.dim).length;
+  return n;
+}
+const revealTabMore = () => {
+  const t = $('#tabs'), b = $('#tabmore');
+  b.hidden = !(t.scrollWidth > t.clientWidth + 1);
+};
+addEventListener('resize', revealTabMore);
+
+/* ---------- live time updates (shared clock) ---------- */
+function updateLive() {
+  document.querySelectorAll('[data-live]').forEach((el) => {
+    const [kind, arg] = el.dataset.live.split(':');
+    if (kind === 'lct') el.textContent = seqInRange(arg) ? tcOf(seqLocal(arg)) : '——:——:——:——';
+    else if (kind === 'lfr') el.textContent = seqInRange(arg) ? `frame ${Math.round(seqLocal(arg) * D.fps)}/${D.seqs[arg].dur * D.fps}` : 'out of range';
+    else if (kind === 'sct') el.textContent = tcOf(S.t);
+    else if (kind === 'cloc') { const i = compLocalInfo(arg); el.textContent = i ? tcOf(i.local) : '——'; }
+    else if (kind === 'ph') { if (seqInRange(arg)) el.style.left = `${(seqLocal(arg) / D.seqs[arg].dur) * 100}%`; }
+    else if (kind === 'phc') { const i = compLocalInfo(arg); if (i && i.viaInst) el.style.left = `${(i.local / D.comps[arg].dur) * 100}%`; }
+  });
+}
+let raf = null;
+function tick() {
+  if (!S.playing) return;
+  const tseq = transportSeq();
+  const seq = D.seqs[tseq];
+  // advance within the transport seq's derived master-domain range
+  const lo = seq.in, hi = seq.out;
+  S.t += 1 / 30;
+  if (S.t >= hi) S.t = lo;
+  if (S.t < lo) S.t = lo;
+  updateLive();
+  raf = requestAnimationFrame(tick);
+}
+
+/* ---------- actions ---------- */
+function openContext(id, place) {
+  if (!S.open.includes(id)) S.open.push(id);
+  if (place === 'dock' && !S.dock.includes(id) && !S.floats.includes(id)) {
+    if (S.dock.length < MAX_DOCK) S.dock.push(id);
+    else if (S.floats.length < MAX_FLOAT) { S.floats.push(id); if (!S.floatLocal[id]) S.floatLocal[id] = { zoom:1 }; }
+  } else if (place === 'float' && !S.dock.includes(id) && !S.floats.includes(id)) {
+    if (S.floats.length < MAX_FLOAT) { S.floats.push(id); if (!S.floatLocal[id]) S.floatLocal[id] = { zoom:1 }; }
+    else if (S.dock.length < MAX_DOCK) S.dock.push(id);
+  }
+  S.active = id;
+}
+function closeContext(id) {
+  S.open = S.open.filter((x) => x !== id);
+  S.dock = S.dock.filter((x) => x !== id);
+  S.floats = S.floats.filter((x) => x !== id);
+  delete S.floatLocal[id];
+  if (S.solo === id) S.solo = null;
+  if (S.active === id) S.active = S.open[0] || null;
+}
+function act(name, el) {
+  const ctx = el.dataset.ctx;
+  switch (name) {
+    case 'nav': S.nav = !S.nav; break;
+    case 'play': S.playing = !S.playing; if (S.playing) tick(); break;
+    case 'tab': {
+      S.active = ctx;
+      const place = placed(ctx);
+      if (place === 'open') { // undocked tab → dock it (or float if full)
+        if (S.dock.length < MAX_DOCK) S.dock.push(ctx);
+        else if (S.floats.length < MAX_FLOAT) { S.floats.push(ctx); S.floatLocal[ctx] = S.floatLocal[ctx] || { zoom:1 }; }
+      } else if (place === 'float') {
+        // raise: move to end
+        S.floats = S.floats.filter((x) => x !== ctx).concat(ctx);
+      }
+      break;
+    }
+    case 'tabclose': closeContext(ctx); break;
+    case 'node': openContext(ctx, placed(ctx) === 'open' ? 'dock' : placed(ctx)); S.search = ''; $('#exsearch').value = ''; break;
+    case 'nodeselect': S.active = ctx; break;
+    case 'psolo': S.solo = S.solo === ctx ? null : ctx; break;
+    case 'pdock': {
+      if (S.dock.includes(ctx)) { // collapse to tab-only
+        S.dock = S.dock.filter((x) => x !== ctx);
+        if (S.solo === ctx) S.solo = null;
+      } else if (!S.floats.includes(ctx)) {
+        if (S.dock.length < MAX_DOCK) S.dock.push(ctx);
+        else if (S.floats.length < MAX_FLOAT) { S.floats.push(ctx); S.floatLocal[ctx] = S.floatLocal[ctx] || { zoom:1 }; }
+      }
+      break;
+    }
+    case 'pfloat': {
+      if (S.dock.includes(ctx)) {
+        S.dock = S.dock.filter((x) => x !== ctx);
+        if (S.solo === ctx) S.solo = null;
+        if (S.floats.length < MAX_FLOAT) { S.floats.push(ctx); S.floatLocal[ctx] = S.floatLocal[ctx] || { zoom:1 }; }
+        else S.dock.push(ctx); // no float room → stay docked
+      } else if (S.floats.includes(ctx)) {
+        S.floats = S.floats.filter((x) => x !== ctx);
+        if (S.dock.length < MAX_DOCK) S.dock.push(ctx);
+      }
+      break;
+    }
+    case 'pclose': closeContext(ctx); break;
+    case 'fzoom': { const l = S.floatLocal[ctx] || (S.floatLocal[ctx] = { zoom:1 }); l.zoom = l.zoom === 1 ? 1.6 : 1; break; }
+    case 'fdock': {
+      S.floats = S.floats.filter((x) => x !== ctx);
+      if (S.dock.length < MAX_DOCK) S.dock.push(ctx);
+      break;
+    }
+    case 'fclose': closeContext(ctx); break;
+    case 'csel': S.sel = { kind:'cnode', comp: el.dataset.comp, id: el.dataset.node }; S.active = `comp:${el.dataset.comp}`; ensureOpen(`comp:${el.dataset.comp}`); break;
+    case 'sclip': S.sel = { kind:'sclip', clip: el.dataset.clip }; break;
+    case 'trim': {
+      const key = 'hero-1';
+      S.trims[key] = Math.max(0, (S.trims[key] || 0) + Number(el.dataset.d));
+      break;
+    }
+    case 'beat': S.beat = !S.beat; break;
+    case 'varedit': beginVarEdit(el); return;
+  }
+  renderAll();
+}
+function ensureOpen(id) { if (!S.open.includes(id)) { S.open.push(id); if (S.dock.length < MAX_DOCK) S.dock.push(id); } }
+
+function beginVarEdit(el) {
+  const key = el.dataset.key, cur = valOf(key);
+  const input = document.createElement('input');
+  input.value = cur; input.spellcheck = false;
+  el.textContent = ''; el.appendChild(input); input.focus(); input.select();
+  const commit = () => {
+    const v = input.value.trim();
+    if (v && v !== cur) {
+      S.varEdits[S.varMode] = S.varEdits[S.varMode] || {};
+      S.varEdits[S.varMode][key] = v;
+    }
+    renderAll();
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') renderAll(); e.stopPropagation(); });
+  input.addEventListener('blur', commit);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) {
+    // clip selection on timeline
+    const clip = e.target.closest('.clip[data-clip]');
+    if (clip) { S.sel = { kind:'sclip', clip: clip.dataset.clip }; renderAll(); }
+    return;
+  }
+  act(el.dataset.act, el);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'exsearch') { S.search = e.target.value; $('#explorer').innerHTML = explorerHTML(); }
+});
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('.mode-switch span');
+  if (m) { S.varMode = m.dataset.m; renderAll(); }
+});
+
+/* ---------- init from URL params (reproducible initial state only) ---------- */
+(function init() {
+  const isCut = Q.get('cut') === '916';
+  if (isCut) {
+    S.t = 42.0; // master 0:00:42 ↔ cut local 0:00:08 via derived in=34
+    S.dock = ['seq:Cutdown_15s_916'];
+    S.floats = [];
+    S.open = ['seq:Cutdown_15s_916','seq:Master_90s','comp:Hero_Title_12s','val:Brand','sig:A1','comp:EndCard_4s'];
+    S.active = 'seq:Cutdown_15s_916';
+    S.sel = { kind:'sclip', clip:'n-hero-c' };
+  }
+  if (Q.get('only') === 'seq') {
+    S.dock = S.dock.filter((id) => ctxKind(id) === 'seq').slice(0, 1);
+    S.floats = [];
+  }
+  if (Q.get('panes') === 'o11') {
+    S.dock = ['seq:Master_90s','comp:Hero_Title_12s','sig:A1','val:Brand'];
+    S.floats = ['comp:EndCard_4s'];
+    S.open = [...S.dock, ...S.floats, 'seq:Cutdown_15s_916'];
+    S.active = 'seq:Master_90s';
+  }
+  const vw = Q.get('view');
+  if (vw === 'vars' || vw === 'sig') {
+    const id = vw === 'vars' ? 'val:Brand' : 'sig:A1';
+    if (!S.dock.includes(id) && S.dock.length < MAX_DOCK) S.dock.push(id);
+    if (!S.open.includes(id)) S.open.push(id);
+  }
+  if (Q.get('mode') === 'en') S.varMode = 'en';
+  if (Q.get('trim')) S.trims['hero-1'] = Number(Q.get('trim')) || 0;
+  if (Q.get('beat')) S.beat = true;
+  if (Q.get('nav') === 'closed') S.nav = false;
+  if (Q.get('sel') === 'text2') S.sel = { kind:'cnode', comp:'Hero_Title_12s', id:'text2' };
+  if (Q.get('t')) S.t = Number(Q.get('t')) || S.t;
+  renderAll();
+})();
+</script>
+</body>
+</html>
