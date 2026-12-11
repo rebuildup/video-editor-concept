@@ -1,0 +1,217 @@
+{
+  "version": "1.0.0",
+  "id": "3bca1506-2b39-457c-8f3f-c4e8bffab52c",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "022ac6c25adadcc58bbfbf51fbc04c2447491f97492ec351efd40216fcce1047",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "comparisons": [
+      {
+        "assessment": "better",
+        "operation_or_layout": "Simultaneous clip-volume, track-volume, pan, and return-volume automation aligned over video/VO reference tracks",
+        "ours": "Five dedicated automation lanes (A1 clip vol, A1 track vol, A1 pan, A4 return vol, MST master) stacked directly above aligned V1/V2/A1/A2 reference clips on one shared sequence clock.",
+        "reference": "Adobe Premiere Pro (Timeline Audio Keyframes / Audio Track Mixer)",
+        "reference_behavior": "Premiere requires switching per-track keyframe dropdowns between Clip Volume, Track Volume, and Panner, making it difficult to view clip ducking, track trim, and reverb return automation simultaneously against VO and graphics cues."
+      },
+      {
+        "assessment": "different_by_design",
+        "operation_or_layout": "Signal routing graph paired with selected device inspector (EQ and Compressor)",
+        "ours": "Vertical node graph (SIGNAL) showing serial inserts and a dashed pre-fader send/return branch (A4 Reverb), paired with a dedicated DEVICE inspector panel.",
+        "reference": "Ableton Live (Device Chain & Send/Return Tracks)",
+        "reference_behavior": "Ableton uses a compact horizontal device chain at the bottom with sends controlled by rotary knobs on mixer strips; it uses screen space much more densely, whereas this mockup surfaces send/return topology explicitly as a graph (at the cost of severe vertical dead space at 4K and cramped wire overlap at FHD)."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Bottom mixer dock, master strip, and output metering",
+        "ours": "Compact bottom dock with A1/A2/V1/V2/A4 strips, a text-only MSTMST readout with no master fader, wrong directional copy ('master vol automation below'), and a lonely master meter bar stranded at the far-right viewport edge.",
+        "reference": "Pro Tools / Logic Pro (Mix Window & Channel Strips)",
+        "reference_behavior": "Pro Tools and Logic Pro group the Master Fader directly beside its high-resolution stereo meter, provide clear dB scales, omit non-audio video lanes from the audio mixer, and keep channel-insert dynamics pre-fader by default."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Integrated NLE mix workspace spatial allocation and dynamics inspector (4K and FHD)",
+        "ours": "At 4K, 80-85% of the right DEVICE column and ~60% of the bottom MIXER dock are empty void while the Compressor transfer curve is stretched to a flat ~8:1 box with no dB axes; at FHD, the stacked SIGNAL graph squashes nodes so cables cut through node cards.",
+        "reference": "DaVinci Resolve Fairlight (Mix Page + Dynamics Window)",
+        "reference_behavior": "Fairlight keeps a square, axis-labeled dynamics transfer curve with a scaled downward GR meter and balances timeline, mixer, and metering density cleanly across both FHD and 4K displays."
+      }
+    ],
+    "findings": [
+      {
+        "area": "4K Spatial Allocation & Visual Hierarchy",
+        "confidence": "high",
+        "expected": "Balanced multi-panel density at 4K with the master output meter grouped directly alongside the master level readout/fader and monitor controls.",
+        "fix_needed": true,
+        "id": "F-01",
+        "impact": "Weakens visual hierarchy at 4K and breaks eye-tracking between the master level (MSTMST 0.0) and the master output meter, which are separated by over half the screen width.",
+        "observation": "Across all 4K captures (00-baseline-mix-4k.png through 08-s2-mix-ruler-seek-hero.png), the right DEVICE column leaves ~80-85% of its height as empty black void below the 4 parameter rows, the left SIGNAL column leaves ~40% empty vertical space below Master Out, and the bottom MIXER dock leaves ~60% of its width empty while stranding a single vertical master meter bar at the far right edge ~2000px away from MSTMST.",
+        "recommendation": "At 4K, either adopt the FHD two-column left-stack pattern (SIGNAL over DEVICE) so AUTOMATION gets primary width without a dead right column, or constrain the DEVICE column and anchor the master meter directly beside the MST strip and monitor controls.",
+        "severity": "major"
+      },
+      {
+        "area": "FHD Layout & Signal Graph Legibility",
+        "confidence": "high",
+        "expected": "Clean, non-overlapping signal-flow routing at 1920x1080 where serial insert and pre-fader send/return paths are immediately legible without crossing through node cards.",
+        "fix_needed": true,
+        "id": "F-02",
+        "impact": "Obscures routing topology at standard FHD resolution, making it difficult to trace where the A4 Reverb pre-fader send taps the A1 chain.",
+        "observation": "In 01-baseline-mix-fhd.png, stacking SIGNAL above DEVICE compresses the SIGNAL pane vertically so tightly that the 5 nodes nearly touch, right-edge ports on A1 clip and EQ · 3-Band clip against the panel border, and routing cables pass directly behind/across the EQ · 3-Band and Compressor node bodies and text.",
+        "recommendation": "Increase SIGNAL vertical allocation or switch to a compact node/routing layout at FHD (e.g., tighter node height with dedicated side routing channels so cables never cross node text).",
+        "severity": "major"
+      },
+      {
+        "area": "Mixer Master Strip & Directional Copy",
+        "confidence": "high",
+        "expected": "Clean 'MST' header, an operable master fader (or explicit read-only styling) paired with its meter, and accurate spatial copy ('master vol automation above').",
+        "fix_needed": true,
+        "id": "F-03",
+        "impact": "Visible text rendering bug and contradictory spatial instruction undermine acceptance-evidence quality in every screenshot.",
+        "observation": "In all 9 screenshots (00-baseline-mix-4k.png through 08-s2-mix-ruler-seek-hero.png), the bottom MIXER dock renders a duplicated header 'MSTMST' with no space, displays only a bare '0.0' readout with no master fader control, and labels the output section 'limiter -1dBTP · master vol automation below' even though the automation panel is physically above the mixer dock.",
+        "recommendation": "Fix the duplicated 'MSTMST' label to 'MST', update 'below' to 'above', place the master meter immediately adjacent to the master readout, and add a master fader synced to the MST · master automation lane.",
+        "severity": "major"
+      },
+      {
+        "area": "Device Panel — Compressor Transfer Curve & GR Meter",
+        "confidence": "high",
+        "expected": "A near-square transfer curve with input/output dB axis labels and a clearly scaled GR meter (conventionally attenuating from 0 dB with dB tick marks).",
+        "fix_needed": true,
+        "id": "F-04",
+        "impact": "While threshold edits visibly shift the knee and update GR (-3.6dB to -7.2dB), engineers cannot read input/output dB quantitatively from the curve or judge GR headroom from the bar alone.",
+        "observation": "In 03-s2-mix-select-comp.png through 08-s2-mix-ruler-seek-hero.png, DEVICE — COMPRESSOR renders a transfer curve with no dB axis labels or grid ticks, a barely visible dashed 1:1 reference line, and an ultra-wide ~8:1 aspect ratio at 4K that leaves the left half blank and flattens the knee. The horizontal GR bar grows left-to-right with a green-to-red level-meter gradient and no dB scale.",
+        "recommendation": "Render the transfer curve in a near-square frame with dB axis markings (consistent with EQ · 3-Band's labeled axes) and give the GR meter dB tick marks with attenuation-oriented direction/coloring.",
+        "severity": "minor"
+      },
+      {
+        "area": "Live Automation Drag Tooltip Placement & Unit Consistency",
+        "confidence": "high",
+        "expected": "The pinned mid-drag value label stays inside the automation lane without occluding the time ruler, and delta readouts include units ('dB').",
+        "fix_needed": false,
+        "id": "F-05",
+        "impact": "Minor visual collision on the 0:30 ruler tick when dragging a keyframe to the upper dB ceiling (+6.0dB); range clamping itself works properly.",
+        "observation": "In 05-s2-mix-automation-drag-live.png, dragging key k3 to 6.0dB (within the declared -60~6dB range) places the pinned label 'k3 · t 31.3s · 6.0dB' above the key so it overlaps the '0:30' tick label on the time ruler. In the lane header, 'Δt=+8.3s Δv=+15.0' omits the 'dB' unit on Δv.",
+        "recommendation": "Flip the pinned tooltip below the keyframe when near the top edge of the lane, and append 'dB' to the Δv readout.",
+        "severity": "minor"
+      },
+      {
+        "area": "Reference Track Clip Label Truncation & Collision",
+        "confidence": "high",
+        "expected": "Clip names and source timecodes have explicit spacing and clean ellipsis truncation without colliding.",
+        "fix_needed": false,
+        "id": "F-06",
+        "impact": "Reduces legibility of video/VO cue names used as visual sync anchors for audio automation.",
+        "observation": "Across all screenshots, V1 · Camera's rightmost clip renders 'macro_productsrc 0:' with label and source timecode colliding and clipping at the right edge; V2 · Graphics clips truncate mid-word ('LowerThir', 'EndCard_4'); and at FHD (01-baseline-mix-fhd.png), A2 · VO renders 'vo_take3src 0:48' with zero gap.",
+        "recommendation": "Add flex gap and overflow ellipsis to clip labels, and hide 'src' metadata when a clip block is narrower than a minimum pixel threshold.",
+        "severity": "minor"
+      },
+      {
+        "area": "Signal-Flow Consistency (Pre-Fader Insert vs Post-Fader GR)",
+        "confidence": "medium",
+        "expected": "Channel insert Compressor GR should respond to pre-fader level (unaffected by track fader moves), or the track fader stage should be explicitly shown before the Compressor in the SIGNAL routing graph.",
+        "fix_needed": false,
+        "id": "F-07",
+        "impact": "Subtle audio-engineering meaning-model inconsistency between the displayed signal chain and live gain-reduction metering.",
+        "observation": "Between 06-s2-mix-automation-drag.png and 07-s2-mix-fader.png, pulling the A1 track fader down from -6.0 to -12.3 causes DEVICE — COMPRESSOR GR to drop from -7.2dB to -3.4dB, even though the SIGNAL graph shows A1 clip -> EQ -> Compressor -> Master Out with no fader node and labels A4 Reverb as 'send 35% pre-fader'.",
+        "recommendation": "Compute Compressor GR from pre-fader signal (clip gain + clip vol + EQ) rather than track vol, or add a Track Fader node to the SIGNAL graph to make post-fader order explicit.",
+        "severity": "minor"
+      },
+      {
+        "area": "Micro-Consistency & Mixer Strip Density",
+        "confidence": "high",
+        "expected": "Consistent keyframe glyph naming, persistent @playhead readout when a key is selected, and comfortable pan-control padding at FHD.",
+        "fix_needed": false,
+        "id": "F-08",
+        "impact": "Minor polish friction; after seeking to 0:00:40:00 in 08-s2-mix-ruler-seek-hero.png, the user cannot read the @playhead value of A1 clip vol because 'sel k3' replaced it.",
+        "observation": "The automation footer says 'drag ◆ keys' while rendered keys are circles (○); selecting key k3 in 06 through 08 replaces the '@playhead' readout in the A1 clip vol lane header; at FHD (01-baseline-mix-fhd.png), A1/A2 pan labels crowd the bottom strip border; and V1/V2 occupy two full mixer strip slots just to state 'video lane · no audio path'.",
+        "recommendation": "Match the footer glyph to ○, display both '@playhead' and 'sel k3' values in the lane header, add bottom padding to FHD mixer pan rows, and consider omitting or collapsing non-audio V1/V2 placeholders in the mixer dock.",
+        "severity": "note"
+      }
+    ],
+    "summary": "Core mix-scene interactions show strong action-to-result mapping and state continuity across the 9-image sequence: shared clock handoff from edit (0:00:16:03), routing-graph device selection (EQ -> Compressor), threshold editing (-12 dB -> -18 dB updating curve knee, GR meter, and signal node summary), live automation key dragging with pinned readout and range clamping (6.0dB inside -60~6dB), fader-to-automation write (-6.0 -> -12.3 writing a track-vol key at playhead), and ruler seek to 0:00:40:00 syncing A1/A4 faders to automation curves. However, four concrete defects need fixes for SA-05 acceptance evidence: severe 4K dead space in the DEVICE column (~80-85% empty) and MIXER dock with a detached far-right master meter; cramped FHD SIGNAL graph routing where cables cross through node cards; a duplicated 'MSTMST' label, missing master fader, and incorrect 'master vol automation below' copy in the mixer dock; and an unscaled, flattened Compressor transfer curve / unscaled GR meter.",
+    "unverified": [
+      "Time ruler visual consistency with the edit scene (only mix-scene screenshots were provided in this review batch).",
+      "Real-time audio playback, DSP audibility, and live meter ballistics (static screenshots only).",
+      "Interactive states at FHD (device selection, compressor view, live automation drag, fader move, and ruler seek were only captured at 4K).",
+      "Interactive behavior of M/S/write/fx/R strip buttons, monitor toggles (dim/mono/stereo), pan sliders, and JP/EN variant switching on audio tracks."
+    ],
+    "verdict": "pass_with_findings"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "b0802e54-2b68-4f48-a9bb-c198a6dffae3",
+    "durationSeconds": 132.536926,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 29020,
+      "output_tokens": 15099,
+      "thinking_tokens": 11075,
+      "cache_read_tokens": 51590,
+      "total_tokens": 44119
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/3bca1506-2b39-457c-8f3f-c4e8bffab52c",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.01,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.95,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t1%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t95%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}

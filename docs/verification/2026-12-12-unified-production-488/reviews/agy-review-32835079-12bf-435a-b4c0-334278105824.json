@@ -1,0 +1,215 @@
+{
+  "version": "1.0.0",
+  "id": "32835079-12bf-435a-b4c0-334278105824",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "a6f04902fcfff96b47e552b613335f01fcc0e5efcdb5f64753504c1ce2d0e8cd",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "comparisons": [
+      {
+        "assessment": "better",
+        "operation_or_layout": "Multi-deliverable localization preview and mode-scoped variable overrides (16:9 4K master + 9:16 vertical + 16:9 FHD cutdown on one shared clock)",
+        "ours": "Editing product_name or switching Brand mode (JP <-> EN) simultaneously updates all three deliverable outputs at the synchronized clock (0:00:40:00 / 0:00:06:00), preserves per-mode dirty state (JP dot + reset controls), and dynamically evaluates instance override diffs (lt-2 accent != #E8FF47 vs same as mode value).",
+        "reference": "After Effects Essential Graphics / Master Properties & Data-Driven Animation (JSON/CSV)",
+        "reference_behavior": "Requires switching between separate composition tabs or queueing renders to verify multiple aspect ratios; JSON/CSV localization lacks built-in UI mode switching with live instance-override diffing."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Binding inspection and multi-comp QA visibility for variables not active at the current playhead",
+        "ours": "At 0:00:40:00 all three outputs show Hero_Title_12s, so cta_label (EndCard_4s) and lt-2 (LowerThird_Brand) have no visible preview; edit Inspector also omits the accent binding badge on wipe_bar and exposes no expression/overflow rules.",
+        "reference": "After Effects Essential Graphics / Data-Driven Animation & Motion Graphics Templates (MOGRTs)",
+        "reference_behavior": "Essential Graphics panels let authors inspect exact linked properties per comp and scrub/preview the specific template comp being authored, with expression controls for text-box auto-scaling and overflow protection."
+      },
+      {
+        "assessment": "better",
+        "operation_or_layout": "Single-store cross-aspect propagation from a localization surface back into the main edit timeline and program monitor",
+        "ours": "Editing product_name in vars immediately propagates into the edit Program Monitor and Comp Viewer (06-s4-edit-roundtrip.png) without re-linking or manually updating separate cutdown sequences.",
+        "reference": "Premiere Pro / DaVinci Resolve Multi-Aspect Timelines & Captions/MOGRT Localization",
+        "reference_behavior": "16:9 and 9:16 cutdowns typically live in separate timelines where MOGRT/title text edits do not globally propagate across deliverables without external scripting or Dynamic Link round-trips."
+      },
+      {
+        "assessment": "different_by_design",
+        "operation_or_layout": "Typed variable modes (JP/EN) and instance override tracking inside a time-based video production environment",
+        "ours": "Adapts design-token variable modes and instance overrides directly onto a shared timeline clock so variable values project across time-mapped compositions and outputs, though the narrow 4K sidebar lacks the clear editable-cell affordances and spacious table layout of token editors.",
+        "reference": "Figma Variables & Modes (Design Token / Localization Systems)",
+        "reference_behavior": "Provides a wide, clearly editable spreadsheet-like variable table with explicit type/scope controls, but operates on static artboards rather than synchronized time-based compositions and audio/video timelines."
+      },
+      {
+        "assessment": "comparable",
+        "operation_or_layout": "Cross-surface state continuity across edit, mix, vars, and browser history navigation",
+        "ours": "Shared clock (0:00:40:00), global clip selection (Hero_Title_12s), trims (hero-1+8f, t-30f), variable edits (NOVA ONE Eval), and local view states (edit speed curve mode, mix Compressor selection, automation keyframe k3, fader/pan values) all survive full round-trips and history.back(), while plain reload cleanly resets to baseline.",
+        "reference": "Ableton Live / Pro NLE-DAW Multi-View Workspace (Arrangement / Session / Device / Mixer)",
+        "reference_behavior": "Switching between arrangement, mixer, and device views preserves transport time, selected track/device, automation focus, and parameter edits within a single live document store."
+      }
+    ],
+    "findings": [
+      {
+        "area": "vars / 4K layout & text truncation",
+        "confidence": "high",
+        "expected": "At 3840x2160, binding lists and instance override descriptions should display without truncation, using available horizontal width efficiently.",
+        "fix_needed": false,
+        "id": "F1",
+        "impact": "Reduces legibility of bound layer names and override scope labels on 4K displays—ironically performing worse on 4K than on FHD (01-baseline-vars-fhd.png), where 'wipe' fits without truncation.",
+        "observation": "In 00-baseline-vars-4k.png, 02-s3-vars-arrival.png, 03-s3-vars-edit-product-name.png, 04-s3-vars-mode-en.png, 05-s3-vars-mode-back-jp.png, and 09-s4-history-back-vars.png, the left VARIABLES — BRAND panel is narrow (~11% of 4K width) with ~75% empty vertical space below INSTANCE OVERRIDES, yet truncates 'Hero_Title_12s <- text1 · text2 · accent_bar · w...' and (in EN mode, 04) 'lt-2 · accent=#FF5A1F same as mode value · inst...'.",
+        "recommendation": "Widen the VARIABLES — BRAND panel slightly at 4K (or allow binding rows to wrap cleanly) so layer lists and override scopes never truncate with ellipses when viewport width is abundant.",
+        "severity": "minor"
+      },
+      {
+        "area": "vars / FHD footer wrapping",
+        "confidence": "high",
+        "expected": "All three output column footers should remain single-line and horizontally aligned across FHD and 4K.",
+        "fix_needed": false,
+        "id": "F2",
+        "impact": "Creates visual clutter and misaligned bottom metadata bars on 1920x1080 monitors.",
+        "observation": "In 01-baseline-vars-fhd.png, the bottom metadata footers under CUTDOWN_15S_916 and CUTDOWN_15S_161 wrap onto two cramped lines (splitting 'shared' and '✓' across lines), misaligning vertically with the single-line MASTER_90S footer.",
+        "recommendation": "Tighten footer token formatting or use compact badges on narrower columns so all three output footers stay aligned on one line at FHD.",
+        "severity": "minor"
+      },
+      {
+        "area": "meaning-model / vars vs edit layer binding consistency",
+        "confidence": "high",
+        "expected": "Layer names and binding badges should match consistently between vars BINDINGS and the edit Inspector.",
+        "fix_needed": false,
+        "id": "F3",
+        "impact": "Users tracing why the lower wipe bar changes color when switching JP -> EN see conflicting binding metadata between vars and edit.",
+        "observation": "In vars BINDINGS (00–05, 09), Hero_Title_12s lists 'text1 · text2 · accent_bar · wipe', and switching JP -> EN (04-s3-vars-mode-en.png) changes both yellow-green bars to #FF5A1F. However, in edit Inspector (06-s4-edit-roundtrip.png, 08-s4-history-back-edit.png, 10-s4-reload-negative.png), the layer is named 'wipe_bar' and only shows '↔curve' with no '→accent' binding indicator.",
+        "recommendation": "Use the same layer identifier ('wipe_bar') in vars BINDINGS and display both '→accent' and '↔curve' on wipe_bar in the edit Inspector.",
+        "severity": "minor"
+      },
+      {
+        "area": "vars / action-to-result visibility for off-playhead variables",
+        "confidence": "high",
+        "expected": "Editing any variable in the Brand panel should provide clear visual feedback or an immediate way to preview the affected comp without blind edits.",
+        "fix_needed": false,
+        "id": "F4",
+        "impact": "Localization QA for cta_label or lt-2 requires extra navigation steps; editing cta_label at 0:00:40:00 yields no visible change in the three output previews.",
+        "observation": "Across 00–05 and 09, all three output previews project Hero_Title_12s at the active shared time (0:00:38:12 or 0:00:40:00). Variables bound only to other comps (cta_label -> EndCard_4s) or instance overrides on other clips (lt-2 -> LowerThird_Brand) have no visible preview in the canvas.",
+        "recommendation": "Indicate visually which variables are active at the current playhead (e.g., an 'in view' indicator) or show a compact contextual preview when focusing a variable bound to an off-playhead comp.",
+        "severity": "minor"
+      },
+      {
+        "area": "vars & mix / 4K spatial allocation",
+        "confidence": "medium",
+        "expected": "Output previews should make balanced use of the 4K canvas without stranding 16:9 previews in large empty vertical margins.",
+        "fix_needed": false,
+        "id": "F5",
+        "impact": "CUTDOWN_15S_161 (1920x1080) is rendered relatively small at 4K despite massive unused dark space above and below both 16:9 cards.",
+        "observation": "In 00-baseline-vars-4k.png and 02–05/09, placing MASTER_90S (16:9), CUTDOWN_15S_916 (9:16), and CUTDOWN_15S_161 (16:9) in three equal-height side-by-side columns leaves large empty vertical voids above and below the two 16:9 outputs. Similarly, in 07-s4-mix-roundtrip.png, the bottom mixer strip occupies only ~30% of the 4K width and the right Compressor pane leaves ~85% empty vertical space.",
+        "recommendation": "Consider stacking the two 16:9 outputs vertically beside the tall 9:16 output (a 2-column asymmetric grid) so all three aspect ratios fill the viewport proportionally at both 4K and FHD.",
+        "severity": "minor"
+      },
+      {
+        "area": "cross-surface / typography & labeling defects",
+        "confidence": "high",
+        "expected": "Timecode labels, deliverable names, channel labels, and timeline clip headers should be cleanly spaced and semantically accurate.",
+        "fix_needed": false,
+        "id": "F6",
+        "impact": "Introduces minor visual polish issues and slight ambiguity when scanning deliverable aspect ratios or mixer master strip labels.",
+        "observation": "Four concrete text/label defects appear in the captures: (1) vars bottom ruler right edge prints 'shared0:00:38:12' / 'shared0:00:40:00' with a missing space (00–05, 09); (2) the 16:9 cutdown is named 'CUTDOWN_15S_161' / 'Cutdown_15s_161' despite being 1920x1080 16:9 (unlike 'Cutdown_15s_916' for 9:16) (00–05, 09); (3) mix bottom mixer prints 'MSTMST' as a duplicated master label (07-s4-mix-roundtrip.png); (4) mix V1 Camera lane collides clip name and source TC as 'macro_productsrc 0:1' (07-s4-mix-roundtrip.png).",
+        "recommendation": "Insert the missing space in 'shared 0:00:xx:xx', rename 'Cutdown_15s_161' to 'Cutdown_15s_169' (if intended as 16:9), deduplicate the 'MST' master label, and add ellipsis/gap padding between clip name and source timecode in mix V1.",
+        "severity": "minor"
+      },
+      {
+        "area": "vars / input affordance",
+        "confidence": "medium",
+        "expected": "Editable variable values should visually distinguish themselves as interactive fields at rest.",
+        "fix_needed": false,
+        "id": "F7",
+        "impact": "First-time users may perceive the VALUES list as a read-only summary until hovering or clicking.",
+        "observation": "In 00-baseline-vars-4k.png through 05-s3-vars-mode-back-jp.png, the editable value fields (product_name, tagline, accent, cta_label) have no visible input border, background contrast, or edit icon at rest.",
+        "recommendation": "Add a subtle input container border or hover/rest affordance on value cells so direct inline editing is immediately discoverable.",
+        "severity": "note"
+      }
+    ],
+    "summary": "SA-05 visual evidence passes with minor polish findings. Action-to-result mapping in vars is clear and immediate: editing product_name ('NOVA ONE' -> 'NOVA ONE Eval') updates all three deliverable outputs simultaneously and surfaces dirty-mode and reset indicators; switching Brand mode JP -> EN -> JP updates text, tagline, accent color, and instance-override diff semantics while preserving the JP edit. Cross-surface continuity across mix -> vars -> edit -> mix -> history.back(edit) -> history.back(vars) is fully intact for shared time (0:00:40:00), global clip selection (Hero_Title_12s), trims (hero-1+8f, t-30f), variable edits, and local view states (edit speed curve mode, mix Compressor device, automation keyframe k3, fader/pan state), while the plain ?scene= reload negative control cleanly resets all state to baseline defaults. No blockers or SA-05 acceptance-blocking fixes are required, though minor issues exist in 4K sidebar text truncation, FHD column footer wrapping, wipe_bar binding metadata consistency between vars and edit, 4K spatial balance for 16:9 vs 9:16 outputs, and small copy/labeling defects ('shared0:00:40:00', 'Cutdown_15s_161', 'MSTMST', 'macro_productsrc 0:1').",
+    "unverified": [
+      "Behavior of the 'locate' buttons in vars BINDINGS and INSTANCE OVERRIDES (whether they seek shared time or switch scene to LowerThird_Brand / EndCard_4s).",
+      "Behavior of the 'edit overlay off' toggle in the vars left panel.",
+      "Behavior of per-field reset and 'reset all' controls in vars.",
+      "Interactive editing of the accent color swatch and cta_label (and whether EndCard_4s updates when navigated to).",
+      "Text overflow, wrapping, and safe-area behavior when long localized strings are entered into product_name or tagline, especially in the narrow 9:16 Cutdown_15s_916 output.",
+      "Live playback synchronization across the three vars outputs and audio-visual sync between mix and vars."
+    ],
+    "verdict": "pass_with_findings"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "03e5d2df-1555-43ea-8b43-c55c2f5b2700",
+    "durationSeconds": 129.914719,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 25329,
+      "output_tokens": 15340,
+      "thinking_tokens": 11032,
+      "cache_read_tokens": 30857,
+      "total_tokens": 40669
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/32835079-12bf-435a-b4c0-334278105824",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.01,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.94,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t1%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t94%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
