@@ -1,74 +1,95 @@
 # STRATA v0.3.0 release-candidate 検証記録
 
-Issue #393(親)の T05–T08 を統合した freeze 候補の記録。#399/#400/#401 の各 ticket PR(#407/#408/#413)と T08 証跡 PR(#412)、および統合後の修正 #414/#415(PR #414/#416)を `release-0-3-0` へ依存順に merge した。
+v0.3.0 の freeze 候補の統合記録。T05–T08(#399–#402)と modular foundation 再構成(#418/#432、M01–M06 + B01–B06 + 再レビュー契約)を `release-0-3-0` へ依存順に統合した現行候補を対象とする。履歴としての各段階の証跡は `docs/verification/` 配下の各日付 directory に残る。
 
 ## 対象 SHA の区別
 
 | 区分 | 値 |
 | --- | --- |
-| freeze candidate | `release-0-3-0` @ `b4fa295c111746f43227cb6e70baa7bfb92a2496`(PR #416 の merge commit) |
-| T08 撮影 source | `159618344a46791be7dddd0ba666eb55d658630e`(branch `415` の fix head。merge 後の tree と mockup 内容は同一) |
+| freeze candidate | `release-0-3-0` @ `675605d`(PR #446 = B03b 是正の merge commit) |
+| 全画面証跡の撮影 source | 同上 `675605d` — `docs/verification/2026-12-11-v030-final/` の 25 case はこの tree から撮影 |
 | v0.2.0 baseline | tag `v0.2.0` @ `20ce6eb0fc0b2a2abd6ac5b714ce0cb395f86929` |
 | 統合状態 | ticket PR 全件 merge 済み。`release→main` は未実施(所有者承認待ち) |
 | visualAcceptance | **PENDING** — 所有者の実画像受入待ち |
 
-## 構成 ticket と証跡
+## 統合の流れ
 
-| ticket | issue | PR | 証跡 |
+| 段階 | issue | PR | 内容 |
 | --- | --- | --- | --- |
-| T05 canonical docs + 全 current surface 刷新 | #399 | #407 | `docs/verification/2026-12-05-v030-t05/`(manifest.json, r-measurements.json, webp 13 枚, R01-THEME.md) |
-| T06 検出契約差分 + 負例 | #400 | #408, #414 | `docs/verification/2026-12-06-v030-t06/`(COVERAGE.md, negative-results.json) |
-| T07 future concepts 引継ぎ | #401 | #413 | `docs/verification/2026-12-09-v030-t07/FC-LEDGER.md` |
-| T08 freeze proof・公開面 | #402 | #412, 本記録の PR | `docs/verification/2026-12-09-v030-t08/`(manifest.json, shots/ 25 枚, before/ 19 枚) |
-| freeze blocker 修正 | #415 | #416 | 同上(T05/T08 証跡を fix head で再生成) |
+| T05 canonical docs + 全 current surface 刷新 | #399 | #407 | theme/topology 実寸比較、R01-THEME、semantic slot 適用 |
+| T06 検出契約差分 + 負例 | #400 | #408, #414 | geometry-check ルール追加、負例 fixture |
+| T07 future concepts 引継ぎ | #401 | #413 | FC-01〜13 ledger |
+| T08 freeze proof 準備 | #402 | #412, #417 | 全画面 before/after、release notes、README media |
+| freeze blocker 修正 | #415 | #416 | R03d value clipping 修正 |
+| M01 audit/契約 | #420 | #426 | 責務・依存 audit、最小契約決定 |
+| M02 Param foundation | #421 | #427 | MF-01〜05 実装 |
+| M03 独立機能 | #422 | #428 | MF-06/07/09 module・editor・command |
+| M04 panel/theme | #423 | #429 | MF-08/10 shell/theme composition |
+| M05 consumer 移行・旧経路撤去 | #424 | #430 | 全 consumer を channel-id 評価へ移行 |
+| M06 統合・受入証跡 | #425 | #431 | 25 面 freeze、MF→proof 対応 |
+| B01 native typed ParamDef/Instance | #433 | #439 | 型付き def/inst 正本化 |
+| B02 strict schema + unified commit parser | #434 | #440 | 入力検証強化 |
+| B03 parameter row/editor 再設計 | #435 | #441 | `.pv-e` 単一 primitive、link slot |
+| B04 built-in 独立 module 化 | #436 | #442 | `mockups/features/` 独立 module |
+| B05 current 全 surface panel spec 移行 | #437 | #443 | compose() 経路統一 |
+| B06 統合証跡・公開面更新 | #438 | #444 | manifest、docs/media、release notes |
+| 再レビュー B04a/B05a/B05b/B03a | #432 | #445 | capability.transform、shell-layout、ADOPTED_IA、link slot |
+| 再レビュー B03b 同期意味契約 | #432 | #446 | link を編集連動と評価依存に分離 |
 
-## ゲート結果(candidate `b4fa295` 相当の tree で実測)
+## ゲート結果(candidate `675605d` で実測)
 
 | gate | 結果 | 証跡 |
 | --- | --- | --- |
 | `mise run check`(check:skills) | PASS | vendored-skills-contract |
 | `bun run check:geometry` | PASS | variant default / current / canvas / dockwin / signal 全 stage(composite/animate/finish/review/catalog 含む) |
-| negative fixtures | 15/15 PASS | `docs/verification/2026-12-06-v030-t06/negative-results.json` — 全 defect が期待 rule ID で reject。`val-clip` は anchor を保持したままの値欠けを `value-clip` が検出し `prop-anchor` が沈黙することを確認(両 rule 独立) |
-| T05 実測 | PASS | `r-measurements.json` — anchorSpreads 全て 0px、unitAuxConflicts=0、durRows/durEdge/projRows Range overflow=0、tcSync 同期確認 |
-| T08 画像 integrity | PASS | 25 shots 全て宣言 viewport と一致(PIL 寸法検証)、20 unique images / 5 parity alias pair |
+| foundation-contract | 61/61 PASS | MF-01〜05・B01〜B03b の契約試験(型・評価・commit・layout・link 意味) |
+| modules-contract | 34/34 PASS | MF-06〜09・B04 challenge(module+fixture のみで全投影) |
+| panels-contract | 41/41 PASS | MF-08〜10・B05a layout 6 面・B05b state-match 5 面 + catalog |
+| negative fixtures | 16/16 PASS | `shell-collapse` を含む全 defect が期待 rule ID で reject。`val-clip`/`prop-anchor` の rule 独立を確認 |
+| T08 画像 integrity | PASS | 25 cases = 25 shots、19 before images。`docs/verification/2026-12-11-v030-final/` |
 
-## SC 対応状況
+## MF / MS 対応状況
 
-| SC | 状態 | 根拠 |
+`docs/concept/modular-foundation/acceptance.md` の MF-01〜12・MS-01〜05 は B06(#438)の `B06-ACCEPTANCE.md` で ticket・証跡対応済み。主な対応:
+
+- MF-01〜05(型・評価・編集・layout・同期): foundation-contract で機械検証。B03b で link の意味契約(編集連動のみ、評価依存なし)を確定
+- MF-06〜07(独立 module・editor): builtins/features の独立 file + add-only challenge で実証
+- MF-08〜10(panel/shell/theme): compose() 経路へ全 current surface 移行、shell-layout 契約、theme 差替機構
+- MF-11〜12(旧経路撤去・検出): `GRAPH_PROPS`/`PARAM_KEY`/`propValueAt`/`pgVec`/`pvVec` 二経路等を撤去、catalog も同一 registry
+- MS-01〜05(統合基準): M06 で 25 面 freeze と差分記録
+
+## FR / SC / FC 対応状況
+
+| 区分 | 状態 | 根拠 |
 | --- | --- | --- |
-| SC-01 FR-01〜12 追跡・客観欠陥ゼロ | 機械検出・証跡は揃った。**FR-01/FR-09 は所有者未受入**(下記 owner review) | acceptance.md の M/V/S/O 区分に従い機械検出不能項目は V/S review へ委譲済み(COVERAGE.md) |
-| SC-02 新 theme/control family の全 current surface 適用 | 実装・検証済み。テーマ最終受入は PENDING | variant=current 全 surface + catalog、T05/T08 証跡 |
-| SC-03 整列崩れ/重なり/見切れゼロ + 負例拒否 | PASS | geometry-check 全 variant、15/15 負例、value-clip 含む |
-| SC-04 情報削減後の経路維持 | PASS(経路の存在を確認) | Item Info / pselect card / title tooltip で全文到達可能。pinfo metadata clipping と tlops 層名省略は既知の視覚制限として記録 |
-| SC-05 全画面実画像の所有者受入 | **PENDING** | T08 25 画像 + owner の b4fa295 中間レビュー(下記)。最終受入は未実施 |
+| FR-01〜12 機械検出項目 | 検出・証跡あり | `docs/concept/visual-control-redesign/acceptance.md` の M/V/S/O 区分。geometry-check + 負例 16 件 |
+| FR-01/FR-09 等の視覚判断項目 | 実装済み・**所有者未受入** | V/S/O review 項目。agent 側 pixel 評価は受入の代替にしない |
+| SC-01〜05 | 機械検出・証跡は揃った。**SC-05(所有者受入)は PENDING** | 下記 reviewer/owner 区分 |
+| FC-01〜13 | 全件 Deferred / design pending を維持 | `docs/verification/2026-12-09-v030-t07/FC-LEDGER.md`。今回の採用構造が将来設計を狭めないことを確認済み |
 
-## 所有者レビュー記録
+## Reviewer 記録と所有者受入の区別
 
-`b4fa295` candidate review(issue #402 comment、2026-12-09):
-
-- #415 accepted and closed。20 distinct image cases + inspector crop を検査
-- numeric-only anchors と値の完全表示の両立、Finish scope layout の current/canvas/dockwin 維持、PROJECT names/durations・ruler modes の保持を確認
-- 15/15 negative results を記録(test は独立再実行されていない)
-- reviewed primary surfaces に新規 blocking regression なし
-- **受入れなかった項目**: FR-01/FR-09、SC-05 — 視覚言語が v0.2.0 slate に近く、topology は固定 panel の canvas variant であり Figma 的 freeform ではない
-- 既知の視覚制限: pinfo detail metadata clipping、optional layer name truncation — 最終 owner 判断のため全文アクセス経路の確認を要求
-- 結論: candidate は owner 判断へ提示可能。README/release notes/final proof の整備を指示。main merge/publication なし
+- **独立 reviewer(agent/ChatGPT 系)の記録**: `b4fa295` candidate review(#402 comment、2026-12-09)は独立 reviewer による中間レビューであり、**所有者受入ではない**。その後 `476e9e3`/`a7098c0`/`675605d` の各再レビューも同様に reviewer コメントとして記録されている
+- reviewer が確認した事項: numeric-only anchor と値完全表示の両立、Finish scope layout の current/canvas/dockwin 維持、PROJECT names/durations・ruler modes の保持、B01〜B06・B04a/B05a/B05b/B03a/B03b の各是正
+- reviewer が受入れなかった/判断を残した事項: FR-01/FR-09 の視覚差異化、SC-05、テーマ最終採用、topology 最終採用
+- **所有者受入: 全て PENDING** — 実画像での最終視覚判断、theme/topology 採用、`release→main`、GitHub Release/tag は全て所有者の明示承認待ち
 
 ## 既知の制限・未検証
 
-- テーマは暫定無彩色 role 構成(`R01-THEME.md` の受入待ち)
-- topology は canvas 暫定採用、dockwin は `?variant=dockwin` に fallback 保持(ADR-0008 provisional)
-- `?pinfo=1` の詳細 metadata clipping、`tlops` layer 名の省略表示 — 全文は Item Info / pselect card / title 属性で到達可能だが、視覚品質としては未解消。最終 owner 判断事項
-- 視覚言語は v0.2.0 slate に近い評価 — FR-01/09 の完全な差異化は本候補では未達の可能性。所有者の方向判断が必要
-- 独立視覚レビューの agent 側実施は pixel 評価を acceptance の代替にしていない
+- animated axis への commit は `inst.value` を更新するが、評価は各 axis 自身の curve を優先する — mockup の宣言済み scope(B03b 受入記録に明記)。実編集 engine の keyframe 書込み同期は非対象
+- テーマは暫定無彩色 role 構成(`R01-THEME.md` の受入待ち)。paper theme は機構検証のみで採用案ではない
+- topology は canvas 暫定採用、dockwin は fallback 保持(ADR-0008 provisional)
+- `?pinfo=1` の詳細 metadata clipping、`tlops` layer 名の省略表示 — 全文は Item Info / pselect card / title 属性で到達可能だが視覚品質として未解消。最終 owner 判断事項
+- FC-01〜13 は全件 Deferred / design pending
 - `main` への統合・GitHub Release/tag 発行は全て未実施
 
 ## 公開面の更新
 
-- `docs/media/` 10 枚を現行モックアップ(variant=current)から再生成(`scripts/mockups/capture-readme.mts`)
-- README の掲載画像出典記述を v0.3.0 候補へ更新し、本記録へリンク
+- `docs/media/` 10 枚を現行モックアップ(variant=current)から再生成(`scripts/mockups/capture-readme.mts`)— B03b で graph channel 一覧・catalog timeline 投影が更新されたため 3 点を再撮影済み
+- README の掲載画像出典記述を v0.3.0 候補へ更新し、本記録へリンク。Modular foundation 正本と ADR-0009 を公開文書へ追加
 - `docs/verification/2026-12-09-v030/RELEASE-NOTES.md` を GitHub Release 本文の正本とする(発行は承認後)
+- `docs/verification/2026-12-11-v030-final/` — 現行候補 `675605d` の全画面証跡 25 case(同一 UI tree からの再撮影。T08 歴史証跡・増分証跡は歴史として保持)
 
 ## 境界
 
-freeze 宣言・テーマ/topology の最終採用・`release→main`・GitHub Release/tag は全て所有者の明示承認まで実施しない。本記録は候補提示のための最終 proof であり、受入の宣言ではない。
+freeze 宣言・テーマ/topology の最終採用・visualAcceptance・`release→main`・GitHub Release/tag は全て所有者の明示承認まで実施しない。本記録は候補提示のための最終 proof であり、受入の宣言ではない。

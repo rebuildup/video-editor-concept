@@ -67,6 +67,7 @@ STRATA の画面は一つのコンポジションと選択状態を共有し、�
 - [制作領域と機能定義](docs/concept/product-definition.md)
 - [情報設計](docs/concept/information-architecture.md)
 - [v0.3.0 Visual & Control Redesign 要求正本](docs/concept/visual-control-redesign/spec.md)
+- [Modular foundation 要求正本](docs/concept/modular-foundation/spec.md)
 
 ## Explore the concept
 
@@ -81,7 +82,7 @@ python3 -m http.server 8000
 - [操作デモ](docs/verification/2026-12-02-strata-final/operations.mp4)
 - [再生とモーションパス](docs/verification/2026-12-02-strata-final/playback-motion-path.mp4)
 
-掲載画像は v0.3.0 候補の現行モックアップ(採用面 `variant=current`)を同一条件(1600×900)で撮影した実レンダリングと、そこからの部分切り出し。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。バージョン対応は [ADR-0008](docs/adr/ADR-0008.md) と [v0.3.0 release-candidate 記録](docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md)、[リリースノート](docs/verification/2026-12-09-v030/RELEASE-NOTES.md) を参照。
+掲載画像は v0.3.0 候補の現行モックアップ(採用面 `variant=current`)を同一条件(1600×900)で撮影した実レンダリングと、そこからの部分切り出し。動画はそれ以前の操作デモ収録であり、最新画面の動作証明ではない。バージョン対応は [ADR-0008](docs/adr/ADR-0008.md)・[ADR-0009](docs/adr/ADR-0009.md) と [v0.3.0 release-candidate 記録](docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md)、[リリースノート](docs/verification/2026-12-09-v030/RELEASE-NOTES.md) を参照。
 
 ## Repository
 

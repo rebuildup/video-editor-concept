@@ -243,7 +243,7 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 | error | `--danger` の輪郭または文字 | エラー状態 |
 | warning | `--warning` の輪郭または文字 | 注意状態 |
 
-状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。v0.3.0 では control family ごとの必須 state は `control-system.md` §2 が正本であり、本表は共通語彙の参照に留める。
+状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。v0.3.0 では control family ごとの必須 state は `interaction-model.md` §2 が正本であり、本表は共通語彙の参照に留める。
 
 ### 1.10 採用方向(旧)— precision
 
@@ -517,11 +517,11 @@ Inspector の再設計では、基準候補の縦列構成に対し、関連す�
 
 ### 1.17 採用方向 — v0.3.0 visual & control redesign
 
-Issue #393 / PR #394 を正本とする v0.3.0 の採用契約。詳細な配置・制御・状態の正本は `docs/concept/visual-control-redesign/` の `spec.md`・`control-system.md`・`workspace-information.md`、決定経緯は `docs/adr/ADR-0008.md` を参照する。
+Issue #393 / PR #394 を正本とする v0.3.0 の採用契約。詳細な配置・制御・状態の正本は `docs/concept/visual-control-redesign/` の `spec.md`・`interaction-model.md`・`workspace-information.md`、parameter / workspace 基盤の要求正本は `docs/concept/modular-foundation/spec.md`、決定経緯は `docs/adr/ADR-0008.md`・`docs/adr/ADR-0009.md` を参照する。
 
 - **topology**: `canvas`(平面/canvas 型)を暫定採用する。`dockwin` は fallback として比較・隔離保持し、削除しない。
 - **theme**: hue family は採用しない。画面全体を特定色相に染めず、無彩色主体・機能色限定で再構成する。色は surface / ink / semantic / selection / focus / time / category の role で読み、色相そのものを契約にしない。
-- **control**: semantic slot・control family・state vocabulary は `control-system.md` が正本。旧来の固定 3 列・値 well・個別 state 実装を supersede する。
+- **control**: semantic slot・control family・state vocabulary は `interaction-model.md` が正本。旧来の固定 3 列・値 well・個別 state 実装を supersede する。
 - **information placement**: persistent / contextual / on-demand の分類と FR-05〜FR-10 の配置は `workspace-information.md` が正本。PROJECT 分類 rail の常設、footer/status の説明 parameter 常設、timecode の三重表示、layer 操作列の全常設を supersede する。
 - **supersede 対象**: §1.1 Label の分類 rail 既定、§1.9 の個別 state 表現、§3.5 PropertyRow の固定構造、§4.10 ProjectPanel/FootageItem の label rail、§4.2 Timeline の layer 操作列・timecode 配置、§5.3 StatusBar の常設 parameter、§5.4.3 の固定列前提。これらは本節と v0.3.0 正本が優先する。
 - **選択の輪郭**: 採用面では選択を「面 + 明度 + 文字」で示し、内側リング・inset ring・四辺に近い装飾枠を選択の既定表現にしない。輪郭は focus-visible・操作面・媒体・計測面の契約(§5.8)に限る。§1.16・§5.8 中の「面 + 輪郭」はこの区別で読む。
@@ -673,7 +673,7 @@ Effect Controls 内の 1 つのプロパティの行。label・value・stopwatch
 - value は性質別の typed value とし、配置は操作群の関係に応じて §5.4.3・§1.16 に従う
 - stopwatch はキーフラウを示す小さなアイコン
 - hover 時に `--bg-hover` を適用する
-- v0.3.0 では固定の label/value/stopwatch 3 列ではなく `control-system.md` の semantic slot を使う
+- v0.3.0 では固定の label/value/stopwatch 3 列ではなく `interaction-model.md` の semantic slot を使う
 
 ### 3.6 MenuBar
 
