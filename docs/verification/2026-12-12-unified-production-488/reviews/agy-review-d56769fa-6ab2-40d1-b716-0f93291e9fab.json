@@ -1,0 +1,213 @@
+{
+  "version": "1.0.0",
+  "id": "d56769fa-6ab2-40d1-b716-0f93291e9fab",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "0f608b7fe1e48988e57b35e879aba620ba2ca83533acaaa1ac915b63d7c2fed8",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "comparisons": [
+      {
+        "assessment": "better",
+        "operation_or_layout": "Simultaneous sequence program monitor + nested comp viewer with comp-local time mapping",
+        "ours": "Shows Master_90s Program output side-by-side with the selected nested Comp (Hero_Title_12s or LowerThird_Brand), explicit local-to-sequence time formula, out-of-extent pinning status, and per-instance override callouts in one unified workspace.",
+        "reference": "Premiere Pro + After Effects (Dynamic Link)",
+        "reference_behavior": "Requires round-tripping between two separate applications; inspecting a nested comp's layers or per-instance overrides loses immediate live context of the master sequence program output and timeline."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Value graph and speed graph keyframe editing",
+        "ours": "Provides live mid-drag numeric readout (timecode, value, deltas) and an accurate stepped first-derivative speed graph, but lacks bezier easing handles or interactive nodes on the speed plot and suffers from cramped, overlapping bottom axis/keyframe strip labels.",
+        "reference": "After Effects Graph Editor",
+        "reference_behavior": "Provides clean separated time rulers, direct bezier influence handles on both value and speed graphs for sculpting ease-in/ease-out, and unobscured cursor-adjacent tooltips."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Timeline track alignment, clip legibility, and trim controls",
+        "ours": "V Graphics clips sit misaligned relative to their track header (straddling toward V Titles 2), lt-1/lt-2 instance badges disappear at FHD, audio waveform is missing for the first ~50s of music_full, and inspector trim buttons only offer coarse ±4f nudges.",
+        "reference": "Premiere Pro / DaVinci Resolve Timeline",
+        "reference_behavior": "Track headers align strictly 1:1 with clip lanes, clip IDs/names remain legible across resolutions, continuous waveforms span the full clip duration, and trim controls support ±1f/±5f nudging and direct timecode entry."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Comp viewport on-canvas selection wireframes and overlays",
+        "ours": "At FHD (1920x1080), Hero_Title_12s annotation labels collide with and obscure NOVA ONE and the Japanese tagline; in LowerThird_Brand, the lower_text selection wireframe floats above the rendered text instead of enclosing it.",
+        "reference": "After Effects / DaVinci Resolve Fusion Viewer",
+        "reference_behavior": "Transform bounding boxes accurately enclose the rendered layer geometry at all resolutions, and on-canvas gizmos/labels scale cleanly without obscuring the artwork."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "4K spatial allocation and transport control placement",
+        "ours": "Leaves large empty dark voids above/below the Program Monitor (~35%) and below the Inspector (~55%) at 3840x2160 while keeping secondary labels tiny/low-contrast and isolating transport buttons in the far top-right corner.",
+        "reference": "DaVinci Resolve / Premiere Pro / Final Cut Pro",
+        "reference_behavior": "Anchors transport controls directly beneath the Program Monitor or timeline header for minimal pointer travel and scales viewer/inspector density to make productive use of 4K displays."
+      }
+    ],
+    "findings": [
+      {
+        "area": "Comp Viewer / FHD Responsive Layout",
+        "confidence": "high",
+        "expected": "Comp viewport overlays and labels should remain legible without obscuring the rendered title artwork at 1920x1080.",
+        "fix_needed": true,
+        "id": "F-01",
+        "impact": "At standard FHD resolution, the primary compositing preview is visually cluttered and the tagline is obscured, undermining live visual verification.",
+        "observation": "In 01-baseline-edit-fhd.png (1920x1080), COMP — HERO_TITLE_12S overlay labels and boxes ('TitleRig (parent) · selected', 'matte: shape_luma · shared', 'shape_luma · matte src') directly collide with and obscure the rendered 'NOVA ONE' text and '音が、形になる。' tagline; the top-left HUD pill also truncates ('Hero_Title_12s · comp · TitleRig (Hero_…').",
+        "recommendation": "Scale or offset comp-viewer annotation labels outside the artwork bounds at FHD, or provide a compact/toggleable overlay style so text never collides with rendered layers.",
+        "severity": "major"
+      },
+      {
+        "area": "Comp Viewer / Selection Wireframe Alignment",
+        "confidence": "high",
+        "expected": "The highlighted selection bounding box for 'lower_text' should tightly enclose the rendered lower-third text in the comp viewer.",
+        "fix_needed": true,
+        "id": "F-02",
+        "impact": "Breaks spatial action-to-result correspondence; the selected layer outline highlights empty canvas above the text it represents.",
+        "observation": "In 03-s1-edit-select-lowerthird.png and 04-s1-edit-select-lower-text.png, the wireframe boxes in COMP — LOWERTHIRD_BRAND—especially the glowing 'lower_text · selected' box in image 04—float vertically above the rendered 'NOVA ONE' / '音が、形になる。' text rather than aligning with it.",
+        "recommendation": "Compute comp-viewer wireframe coordinates from the exact rendered layer bounds of brand_mark, accent_edge, and lower_text.",
+        "severity": "major"
+      },
+      {
+        "area": "Timeline / Track Alignment & FHD Clip Identity",
+        "confidence": "high",
+        "expected": "Clips on the Graphics lane should sit strictly within the V Graphics row aligned with its header, and instance identifiers (lt-1, lt-2) should remain distinguishable at FHD.",
+        "fix_needed": true,
+        "id": "F-03",
+        "impact": "Weakens track-to-clip visual grouping across all views and prevents editors at FHD from distinguishing lt-1 from lt-2 on the timeline without clicking each clip.",
+        "observation": "Across all 12 images (00-baseline-edit-4k.png through 11-s1-edit-play-clock.png), clips in the V Graphics lane (hero-1, lt-1, lt-2, ec-1) sit vertically below the V Graphics header label and straddle toward V Titles 2 (which is compressed to a thin 'empty lane' strip). Additionally, at FHD (01-baseline-edit-fhd.png), the 'lt-1' and 'lt-2' badges disappear and both clips truncate to identical 'LowerT…' labels.",
+        "recommendation": "Lock track header row heights 1:1 with clip lane row heights so clips align cleanly inside their track, and preserve compact instance ID badges (lt-1, lt-2) at FHD when clip titles truncate.",
+        "severity": "major"
+      },
+      {
+        "area": "Curve Editor / Axis & Keyframe Strip Layout",
+        "confidence": "high",
+        "expected": "The curve plot x-axis and the comp-local keyframe strip should be cleanly separated with zero text overlap or border clipping.",
+        "fix_needed": true,
+        "id": "F-04",
+        "impact": "Reduces keyframe time legibility and makes the curve editor bottom edge look cramped and clipped at both 4K and FHD.",
+        "observation": "In 00-baseline-edit-4k.png, 01-baseline-edit-fhd.png, and 02–11, the curve editor's x-axis time labels (0:00–0:12) sit directly on top of the keyframe strip diamonds and duplicate time labels, clipping 'keyframe strip · comp local 12s' against the bottom border; at FHD (01-baseline-edit-fhd.png), the rightmost '0:12' label is also clipped at the right edge.",
+        "recommendation": "Consolidate the redundant time labels into a single shared axis or add vertical spacing between the plot and keyframe strip, plus horizontal right padding so '0:12' is never clipped.",
+        "severity": "minor"
+      },
+      {
+        "area": "4K Spatial Allocation & Transport Ergonomics",
+        "confidence": "high",
+        "expected": "4K viewport space should prioritize viewer legibility and keep transport controls close to the Program Monitor or Timeline.",
+        "fix_needed": false,
+        "id": "F-05",
+        "impact": "Increases pointer travel for routine playback control and leaves substantial unused space while secondary metadata remains tiny and dim on 4K displays.",
+        "observation": "In 00-baseline-edit-4k.png and 02–11 (3840x2160), ~35% of the Program Monitor column (above/below the 16:9 frame) and ~55% of the Inspector column (below the layer list) are empty dark space, secondary headers (e.g., comp projection metadata and speed graph range '−13.3–32.9 px/s' in 10-s1-edit-speed-graph.png) are very small and low-contrast, and transport controls are tucked into the far top-right corner away from both viewers and timeline.",
+        "recommendation": "Improve 4K UI scaling/contrast for secondary metadata and colocate transport controls beneath the Program Monitor or on the Timeline header.",
+        "severity": "minor"
+      },
+      {
+        "area": "Inspector, Speed Graph & Status Bar Precision/Continuity",
+        "confidence": "high",
+        "expected": "Trim spans should report frame-accurate timecode, layer selection should preserve owning-clip context on the timeline, speed graph should signal easing affordances, and footer status should not duplicate itself.",
+        "fix_needed": false,
+        "id": "F-06",
+        "impact": "Introduces minor precision ambiguity (e.g., 0:46 minus 30f at 24fps is 0:44:18, not 0:45) and mild visual redundancy.",
+        "observation": "(1) In 06-s1-edit-trim-edge.png, Inspector 'Seq trim' shows 'tail -30f' while 'Span' rounds to whole seconds ('0:34–0:45'); (2) in 04-s1-edit-select-lower-text.png, selecting 'lower_text' clears the timeline selection highlight on lt-2 and truncates the Inspector Content field ('音が、形になる。 v…'); (3) in 03-s1-edit-select-lowerthird.png, the 'accent_edge' swatch stays yellow-green despite the active lt-2 orange override (#FF5A1F); (4) in 10-s1-edit-speed-graph.png, the speed graph renders stepped velocities accurately but shows no easing/bezier handles; (5) two bottom status bars repeat the same shared timecode and selection state across all images.",
+        "recommendation": "Use frame-accurate timecode in Inspector Span, keep a subtle secondary outline on the owning timeline clip during inner-layer selection, merge the duplicate footer bars, and add easing handle affordances to the speed graph.",
+        "severity": "minor"
+      },
+      {
+        "area": "Timeline Clip Visuals",
+        "confidence": "medium",
+        "expected": "Audio waveforms should span the full clip length and video clip thumbnails should be cleanly anchored.",
+        "fix_needed": false,
+        "id": "F-07",
+        "impact": "Makes visual audio-cue alignment before 0:50 harder to read at a glance.",
+        "observation": "Across 00–11, the 'music_full' audio clip only displays a waveform after the '[EQ] [Comp] send→A4' badges (~0:50 onward), leaving 0:00–0:44 blank, and 'drone_intro'/'stage_reveal' show a small off-center thumbnail floating inside a mostly empty clip box.",
+        "recommendation": "Render the audio waveform across the entire music_full span behind/below effect badges and left-align or tile video clip thumbnails.",
+        "severity": "note"
+      }
+    ],
+    "summary": "Across all 12 rendered images, the unified editing surface demonstrates strong state continuity and clear action-to-result mapping across selection (lt-2 clip and lower_text layer), source trim (+8f), edge tail trim (-30f), ruler seek (0:00:15:03), live mid-drag curve readout (t 0:00:02:17, 1034.4 px, deltas), post-drag curve persistence, accurate stepped speed-graph derivation, and play/pause clock advance (0:00:16:03). Shared sequence time, frame count, and comp-local time math stay coherent across Program, Comp, Curve, Timeline, and Status surfaces, and the side-by-side Program + pinned Comp model is a clear workflow advantage over separate NLE/compositor apps. However, three major visual/layout defects need fixing for clean SA-05 acceptance evidence: (1) severe overlay-to-text collisions in COMP — HERO_TITLE_12S at FHD (1920x1080), (2) vertically misaligned selection wireframes in COMP — LOWERTHIRD_BRAND (lower_text box floats above the rendered text), and (3) timeline track-header vertical misalignment on V Graphics / V Titles 2 along with vanished lt-1/lt-2 instance badges at FHD, plus minor curve-axis/keyframe-strip crowding and 4K spatial/contrast polish issues.",
+    "unverified": [
+      "Compliance against external design and meaning-contract documents (environment-evaluation.md, workspace-editing.md, spec.md, meaning-contract.md, scenario.md, pro-editor-baseline.md, existing-nle-analysis.md), which were not present in the isolated review workspace.",
+      "Interactive behaviors not observable in static frames: hover states, undo/redo, keyboard shortcuts (J/K/L, frame stepping), drag hit-target ergonomics, and audio playback/metering.",
+      "Visual motion interpolation during the +8f source trim (05-s1-edit-trim-hero.png) because the TitleRig Position X curve is nearly flat between 0:02 and 0:08, yielding no obvious pixel delta between 0:04:12 and 0:04:20.",
+      "Other workspace modes ('mix · 処理/automation', 'vars · 変数/成果物') and 'EN' language variant, which were not part of this edit-scene image set."
+    ],
+    "verdict": "pass_with_findings"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "97b78455-37d5-4a31-b026-84b784d471c3",
+    "durationSeconds": 153.553885,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 21680,
+      "output_tokens": 17365,
+      "thinking_tokens": 13023,
+      "cache_read_tokens": 85536,
+      "total_tokens": 39045
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/d56769fa-6ab2-40d1-b716-0f93291e9fab",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.01,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.96,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t1%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t96%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
