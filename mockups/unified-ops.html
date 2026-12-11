@@ -337,6 +337,35 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
   border-top: 1px dashed var(--line-strong); }
 .autolane .env i { position:absolute; top:0; bottom:0; width:2px; background: var(--accent); }
 .autolane .envlbl { font-size: 10px; color: var(--ink-tertiary); padding-top: 4px; }
+/* ?panes=o11: O11 の複数投影同時編集を 1 画面に収める密度検証状態。
+   canvas の子を全て隠し、o11 が全幅を使う。内容は簡略投影であり
+   各 pane の完全な編集面ではない(密度の検証が目的)。 */
+.o11 { display: none; }
+body.paneo11 .canvas > :not(.o11) { display: none; }
+body.paneo11 .o11 {
+  display: grid; grid-column: 1 / -1;
+  grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) 400px;
+  gap: 1px; background: var(--line-hairline); min-height: 0;
+}
+.o11-col { background: var(--bg-app); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.o11-cell { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; border-top: 1px solid var(--line-hairline); }
+.o11-col > .o11-cell:first-child { border-top: none; }
+.o11-cell.g15 { flex: 1.5; } .o11-cell.g1 { flex: 1; }
+.o11-view { position: relative; flex: 1; min-height: 0; margin: var(--space-2);
+  background: #05060a; border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; }
+body.paneo11 .o11 .minitl { height: auto; flex: 1; border-top: none; }
+body.paneo11 .o11 .tl-head { height: 50%; }
+.chanrow { display: flex; gap: 6px; padding: 8px 10px; align-items: stretch; flex: 1; }
+.chan { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.chan .cn { font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); }
+.chan .fader { width: 10px; flex: 1; max-height: 110px; min-height: 56px;
+  background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 3px; position: relative; }
+.chan .fader i { position: absolute; left: 1px; right: 1px; bottom: 1px; height: 62%;
+  background: var(--accent-line); border-radius: 2px 2px 0 0; }
+.chan .cv { font-family: var(--font-mono); font-size: 10px; color: var(--ink-secondary); }
+.o11 .sigflow { padding: 8px 10px; gap: 4px; }
+.o11 .snode { padding: 5px 8px; }
+
 </style>
 </head>
 <body>
@@ -573,6 +602,104 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
         </div>
       </aside>
 
+
+      <!-- ?panes=o11: O11 の 5 投影同時編集の密度検証。簡略投影であり完全な編集面ではない -->
+      <div class="o11">
+        <div class="o11-col">
+          <div class="o11-cell g15">
+            <div class="ptag">Viewer — Master_90s <span class="where">master composite · shared time</span></div>
+            <div class="o11-view"><div class="vframe"><div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+              <div class="vtitle" style="font-size:88px;top:36%">NOVA <span class="accent">ONE</span></div>
+              <div class="vstate"><span class="dot"></span>Master_90s · nest instance ctx</div>
+              <div class="vtime num"><span data-fx="tc"></span></div></div></div>
+          </div>
+          <div class="o11-cell g1">
+            <div class="ptag">Timeline — Master_90s</div>
+            <div class="minitl">
+              <div class="tl-ruler"><div class="tl-corner"></div><div class="ticks">
+                <div class="tick" data-sec="0">0:00</div><div class="tick major" data-sec="27">0:27</div>
+                <div class="tick" data-sec="34">0:34</div><div class="tick major" data-sec="54">0:54</div>
+                <div class="tick" data-sec="81">1:21</div><div class="tick major" data-sec="90">1:30</div>
+              </div></div>
+              <div class="tl-body"><div class="tl-heads">
+                <div class="tl-head"><span class="ic">V</span><span class="nm">V1 Camera</span></div>
+                <div class="tl-head"><span class="ic">A</span><span class="nm">A1 Music</span></div>
+              </div><div class="tl-rows" style="position:relative"><div class="beatgrid" data-fx="beatgrid"></div>
+                <div class="tl-lane" style="top:0;height:50%">
+                  <div class="clip" data-span="0,22"><span class="nm">drone_intro</span></div>
+                  <div class="clip nest sel" data-span="34,46"><span class="nm">Hero_Title_12s</span></div>
+                  <div class="clip" data-span="50,72"><span class="nm">stage_reveal</span></div>
+                </div>
+                <div class="tl-lane" style="top:50%;height:50%">
+                  <div class="clip audio" data-span="0,90"><span class="nm">music_full</span><span class="wave"></span></div>
+                </div>
+                <div class="playhead" data-fx="playhead"></div>
+              </div></div>
+            </div>
+          </div>
+          <div class="o11-cell g1">
+            <div class="ptag">Mixer — buses <span class="where">A1→EQ→Comp→A4</span></div>
+            <div class="chanrow">
+              <div class="chan"><span class="cn">A1</span><div class="fader"><i></i></div><span class="cv">−6.0</span></div>
+              <div class="chan"><span class="cn">V1</span><div class="fader"><i style="height:80%"></i></div><span class="cv">0.0</span></div>
+              <div class="chan"><span class="cn">A2</span><div class="fader"><i style="height:30%"></i></div><span class="cv">−12</span></div>
+              <div class="chan"><span class="cn">V2</span><div class="fader"><i style="height:55%"></i></div><span class="cv">−3.0</span></div>
+              <div class="chan"><span class="cn">A4</span><div class="fader"><i style="height:45%"></i></div><span class="cv">ret</span></div>
+              <div class="chan"><span class="cn">MST</span><div class="fader"><i style="height:90%"></i></div><span class="cv">lim</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="o11-col">
+          <div class="o11-cell g15">
+            <div class="ptag">Viewer — Hero_Title_12s <span class="where">comp local <span data-fx="clocal"></span></span></div>
+            <div class="o11-view"><div class="vframe"><div class="plate"></div><div class="scan"></div><div class="vmargins"></div>
+              <div class="vmatte"><span class="lbl">matte: shape_luma</span></div>
+              <div class="vnull sel" data-selbox="rig"><span class="lbl">TitleRig · selected</span></div>
+              <div class="vbox" data-selbox="text2" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
+              <div class="vtitle" style="font-size:76px;top:34%">NOVA <span class="accent">ONE</span></div>
+              <div class="vtag" data-i18n="tagline">音が、形になる。</div>
+              <div class="vstate"><span class="dot"></span>comp projection · <span data-fx="selstate"></span></div>
+              <div class="vtime num"><span data-fx="tc"></span></div></div></div>
+          </div>
+          <div class="o11-cell g1">
+            <div class="ptag">Signal — A1 chain</div>
+            <div class="sigflow">
+              <div class="snode src">A1<div class="sub">clip · gain −6dB</div></div>
+              <div class="sarrow">→</div>
+              <div class="snode fx">EQ<div class="sub">HP80 · +2dB</div></div>
+              <div class="sarrow">→</div>
+              <div class="snode fx">Comp<div class="sub">2.5:1</div></div>
+              <div class="sarrow">⇢</div>
+              <div class="snode ret">A4<div class="sub">reverb 18%</div></div>
+              <div class="sarrow">→</div>
+              <div class="snode out">Out<div class="sub">limiter</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="o11-col">
+          <div class="o11-cell g15">
+            <div class="ptag">Inspector — <span data-fx="selname"></span></div>
+            <div style="overflow:hidden">
+              <div class="sec-title">TRANSFORM · comp local</div>
+              <div class="prop"><span class="pl">Position</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num sel">1,004</div><div class="pval pv-y num sel">486</div></div></div>
+              <div class="prop"><span class="pl">Scale</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num">100%</div><div class="pval pv-y num">100%</div></div></div>
+              <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+              <div class="sec-title">BINDINGS</div>
+              <div class="prop"><span class="pl">product_name</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">→ Brand var</div></div>
+              <div class="prop"><span class="pl">tagline</span><span class="pk"></span><div class="pval" style="justify-content:flex-start" data-i18n="tagline">音が、形になる。</div></div>
+            </div>
+          </div>
+          <div class="o11-cell g1">
+            <div class="ptag">Variables — Brand <span class="where">mode JP→EN</span></div>
+            <div style="overflow:hidden">
+              <div class="prop"><span class="pl">product_name</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">NOVA ONE</div></div>
+              <div class="prop"><span class="pl">tagline</span><span class="pk"></span><div class="pval" style="justify-content:flex-start" data-i18n="tagline">音が、形になる。</div></div>
+              <div class="prop"><span class="pl">accent</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E8FF47;border:1px solid var(--line-strong)"></span>#E8FF47</div></div>
+              <div class="prop"><span class="pl">cta_label</span><span class="pk"></span><div class="pval" style="justify-content:flex-start" data-i18n="cta">詳しく見る</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
       <!-- detached window: EndCard_4s を独立化(共有 time/selection は維持) -->
       <div class="float-win">
         <div class="fw-title">EndCard_4s · comp <span class="where">detached · shared time/sel</span><span class="obtn hot" title="dock back">⇤</span><span class="obtn" title="close">×</span></div>
@@ -673,6 +800,7 @@ revealTabMore();
 addEventListener('resize', revealTabMore);
 if (params.get('nav') === 'closed') document.body.classList.add('navclosed');
 if (params.get('only') === 'seq') document.body.classList.add('onlyseq');
+if (params.get('panes') === 'o11') document.body.classList.add('paneo11');
 const v = params.get('view');
 if (v === 'vars' || v === 'sig') {
   document.querySelector('.side').dataset.view = v;
@@ -680,10 +808,10 @@ if (v === 'vars' || v === 'sig') {
 // ?sel=text2: shared selection を TitleRig から子 text2 へ移す前後状態。
 // viewer 強調・layer stack・inspector・status が同じ対象を指すことを示す。
 if (params.get('sel') === 'text2') {
-  document.querySelector('[data-selbox="rig"]').classList.remove('sel');
-  document.querySelector('[data-selbox="text2"]').classList.add('sel');
-  document.querySelector('[data-sellrow="rig"]').classList.remove('sel');
-  document.querySelector('[data-sellrow="text2"]').classList.add('sel');
+  document.querySelectorAll('[data-selbox="rig"]').forEach((el) => el.classList.remove('sel'));
+  document.querySelectorAll('[data-selbox="text2"]').forEach((el) => el.classList.add('sel'));
+  document.querySelectorAll('[data-sellrow="rig"]').forEach((el) => el.classList.remove('sel'));
+  document.querySelectorAll('[data-sellrow="text2"]').forEach((el) => el.classList.add('sel'));
   if (!v) {
     document.querySelector('.pv-insp').style.display = 'none';
     document.querySelector('.pv-insp-text2').hidden = false;
