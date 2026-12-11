@@ -1,0 +1,235 @@
+{
+  "version": "1.0.0",
+  "id": "67aa9f77-d266-436f-a95b-81df82390f20",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "d690ed39ee577498e9ac79f7d7bf4d7fdd1983811508e2629d117b8633959783",
+  "classification": "quota-exhausted",
+  "verified": false,
+  "verdict": {
+    "verdict": "request-changes",
+    "summary": "The unified edit workspace demonstrates strong core state synchronization (shared vs. comp-local time math, non-destructive nest source/sequence trims, per-instance overrides, and live curve-key drag feedback) in a coherent single-window layout. However, several concrete visual, state-continuity, and FHD spatial defects need attention for SA-05 acceptance evidence: an orphan '0:04' timestamp persists in the keyframe strip across out-of-extent states, FHD layout cramps/wraps inspector rows and truncates short timeline clips to single letters, selecting a comp layer drops the parent nest clip highlight on the timeline, the pinned out-of-extent comp state lacks a clear viewport-level indicator, and the empty curve editor permanently compresses the Comp viewer.",
+    "dimensions": {
+      "action_result_mapping": "Strong for clip selection, nest trim (+8f / -30f), ruler seek, live curve-key dragging (drop guide + delta HUD), value/speed graph toggle, and play clock advance. Weakened by lack of canvas feedback during curve drag (because playhead is parked out-of-extent at 0:00:15:03) and absence of bezier/velocity handles in the speed graph.",
+      "visual_hierarchy": "Clear top-level split between Program, Comp+Curve, Inspector, and full-width Timeline. However, permanently docking the Curve Editor beneath the Comp viewer shrinks the Comp canvas relative to Program (especially at FHD) even when a comp has no keyed parameters, and the timeline transport toolbar stops at the left column boundary, creating a jagged seam under the curve editor.",
+      "spatial_allocation_4k_and_fhd": "At 4K (3840x2160), UI typography and metadata headers are overly small/low-contrast and the Inspector leaves ~50% empty vertical space while empty timeline lanes occupy full track height. At FHD (1920x1080), overall legibility improves, but the Inspector wraps/truncates layer rows and hits the bottom border with zero padding, the curve editor 0:12 tick crowds the right edge, and timeline clips truncate to single letters ('lt-1 L...', 'ec-1 E...').",
+      "state_continuity": "Timecode and frame math are exact across all surfaces (0:00:38:12 -> 924/2160, +8f trim -> 0:00:04:20 local, 0:00:15:03 -> 363/2160, 0:00:16:03 -> 387/2160). Continuity breaks in three places: (1) selecting child layer lower_text clears the lt-2 clip highlight on the timeline, (2) an unexplained '0:04' label remains in the keyframe strip at comp-local 0:00:00:00, and (3) step 7 (s1-edit-ruler-seek.png) silently introduces a -30f tail trim not present in step 6.",
+      "meaning_model_consistency": "Shared vs. comp-local time, nest instances (hero-1, lt-1, lt-2, ec-1), per-instance accent overrides, and source vs. sequence trims are clearly represented. The 'BOTTOM-TOP' badge on the layer stack contradicts the top-down foreground-to-background ordering where bg_plate sits at the bottom. Additionally, step 5 is described in the spec as selecting 'text1', whereas the rendered evidence selects 'lower_text' inside LowerThird_Brand."
+    },
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "category": "state_continuity",
+        "title": "Orphan '0:04' timestamp persists in keyframe strip with no keyframe or playhead",
+        "reproduction": "Images 7–11 (06-s1-edit-ruler-seek.png through 10-s1-edit-play-clock.png), keyframe strip beneath the Hero_Title_12s curve editor.",
+        "observation": "After seeking the shared playhead to 0:00:15:03 (clamping comp-local time to 0:00:00:00), the keyframe strip still displays a '0:04' label between the 0:02/0:03 and 0:08 diamonds, with neither a keyframe diamond nor a playhead line at 0:04. Even after dragging k2 to 0:03 and switching to the speed graph, '0:04' remains stranded.",
+        "impact": "Misleads editors into thinking there is either a playhead or a hidden keyframe at 0:04 in comp-local time, undermining trust in the curve/keyframe strip synchronization.",
+        "fix_needed_for_sa05": true,
+        "recommendation": "Remove the stale '0:04' label or bind the comp-local playhead tick/label dynamically so it updates to 0:00 (or hides cleanly with an out-of-extent marker) when comp-local time changes."
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "category": "spatial_allocation",
+        "title": "FHD layout cramps Inspector layer rows, hits bottom overflow edge, and truncates clip names to single letters",
+        "reproduction": "Image 2 (01-baseline-edit-fhd.png), right Inspector ('LAYERS — HERO_TITLE_12S'), Curve Editor right/bottom edges, and Timeline V Graphics lane.",
+        "observation": "At 1920x1080: (a) 'product_name · te...' truncates while 'child of TitleRig' wraps onto two lines, creating uneven row heights; (b) 'bg_plate' sits flush on the bottom border of the Inspector with zero breathing room; (c) the curve editor '0:12' label crowds the right edge and 'keyframe strip · comp local 12s' collides visually with '0:00' and the timeline ruler directly below; (d) short timeline clips truncate to 'lt-1 L...', 'lt-2 L...', and 'ec-1 E...'.",
+        "impact": "Makes the FHD workspace feel fragile and makes nested graphics clips unidentifiable on the timeline without clicking each one.",
+        "fix_needed_for_sa05": true,
+        "recommendation": "Give Inspector layer rows a compact single-line hierarchy (e.g., indented child rows with an icon instead of 'child of TitleRig' text), add bottom scroll/padding, add right margin to the curve axis, and provide timeline horizontal zoom or compact clip label formatting."
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "category": "state_continuity",
+        "title": "Selecting a comp child layer clears the parent nest instance highlight on the timeline",
+        "reproduction": "Image 4 (03-s1-edit-select-lowerthird.png) -> Image 5 (04-s1-edit-select-lower-text.png), V Graphics lane clip 'lt-2'.",
+        "observation": "In image 4, selecting LowerThird_Brand highlights 'lt-2' on the timeline with a blue outline. In image 5, clicking child layer 'lower_text' removes the highlight from 'lt-2' completely, leaving no timeline-level indicator of which LowerThird_Brand instance (lt-1 vs. lt-2) is being inspected.",
+        "impact": "Breaks spatial continuity between the sequence timeline and the comp editor; when two instances of the same comp exist (lt-1 and lt-2), the editor loses immediate confirmation of which instance's context/overrides are active.",
+        "fix_needed_for_sa05": true,
+        "recommendation": "Retain a secondary/ancestor highlight style (e.g., muted blue border or active-comp badge) on the owning nest clip ('lt-2') whenever one of its internal comp layers is selected."
+      },
+      {
+        "id": "F-04",
+        "severity": "major",
+        "category": "visual_hierarchy",
+        "title": "Pinned out-of-extent comp state has no clear viewport-level visual indicator",
+        "reproduction": "Images 4, 5, 7–11 (03-s1-edit-select-lowerthird.png, 04-s1-edit-select-lower-text.png, 06-s1-edit-ruler-seek.png through 10-s1-edit-play-clock.png), Comp viewer.",
+        "observation": "When the shared playhead is outside the selected nest clip's span (e.g., 0:00:38:12 for lt-2 at 1:16–1:20, or 0:00:15:03 for hero-1 at 0:34–0:45), the Comp viewer renders a full-brightness clamped frame at 0:00:00:00 local. Only tiny, low-contrast header text ('before instance extent · pinned · out of extent') signals that the comp is not active at the current playhead.",
+        "impact": "An editor glancing at Program vs. Comp can easily misread the Comp viewer as live at the current sequence frame, or wonder why edits in the Comp viewer do not appear in the Program viewer.",
+        "fix_needed_for_sa05": true,
+        "recommendation": "Add a clear, glanceable viewport badge/pill (e.g., amber 'PINNED · OUT OF EXTENT (clamped 0:00)' chip near the bottom-left timecode pill) and optionally a subtle frame border tint when viewing a comp outside its active sequence span."
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "category": "meaning_model_consistency",
+        "title": "Layer stack 'BOTTOM-TOP' badge conflicts with top-down layer ordering",
+        "reproduction": "Images 1–11 (e.g., 00-baseline-edit-4k.png, 03-s1-edit-select-lowerthird.png), Inspector 'LAYERS — HERO_TITLE_12S' and 'LAYERS — LOWERTHIRD_BRAND' header badge.",
+        "observation": "The layer list places 'bg_plate' at the bottom and foreground/rig layers ('TitleRig', 'accent_bar', 'product_name') at the top, yet the section header badge reads 'BOTTOM-TOP'.",
+        "impact": "Creates semantic ambiguity: editors reading top-to-bottom expect top = foreground and bottom = background, so 'BOTTOM-TOP' can be misread as an inverted list order rather than compositing render direction.",
+        "fix_needed_for_sa05": false,
+        "recommendation": "Change the badge to 'TOP-DOWN' / 'FG→BG' or 'RENDER: BOTTOM↑' with an upward arrow so compositing direction and list order are unambiguous."
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "category": "visual_hierarchy",
+        "title": "Empty Curve Editor permanently occupies vertical space and compresses the Comp viewer",
+        "reproduction": "Images 4–5 (03-s1-edit-select-lowerthird.png, 04-s1-edit-select-lower-text.png), middle column below Comp viewer.",
+        "observation": "When LowerThird_Brand (which has no keyed parameters) is selected, the curve panel displays a large empty dark box ('VALUE GRAPH — NO KEYED PARAMS · select a layer with a keyed curve') at full height, keeping the Comp viewer compressed.",
+        "impact": "Wastes prime viewport area on an empty state instead of giving it to the Comp canvas.",
+        "fix_needed_for_sa05": false,
+        "recommendation": "Allow collapsing the Curve Editor (or auto-collapsing to a slim header bar when no keyed parameters exist) so the Comp viewer can expand to match the Program viewer's visual weight."
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "category": "spatial_allocation",
+        "title": "4K UI typography/metadata contrast is very low and Inspector/Timeline leave large unused voids",
+        "reproduction": "Images 1, 3–11 (e.g., 00-baseline-edit-4k.png, 06-s1-edit-ruler-seek.png), 3840x2160 captures.",
+        "observation": "At 4K, UI text does not scale up proportionally: panel subheaders ('comp projection · ...'), curve readouts ('k2 t=0:00:02:17 v=1034.4px'), and empty lane labels are tiny and low-contrast. Simultaneously, ~50% of the Inspector column below the layer stack is empty black space, and empty lanes ('V Titles 2', 'A Reverb Return') consume the same full vertical height as active lanes.",
+        "impact": "Reduces scannability on high-DPI/4K monitors and leaves awkward visual imbalance between dense micro-text and large dark voids.",
+        "fix_needed_for_sa05": false,
+        "recommendation": "Increase base UI scale/contrast at 4K (or use responsive DPI scaling) and allow compact heights for empty lanes."
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "category": "action_result_mapping",
+        "title": "Speed graph lacks bezier/velocity handles and y-axis scale ticks",
+        "reproduction": "Images 10–11 (09-s1-edit-speed-graph.png, 10-s1-edit-play-clock.png), Curve Editor in 'speed' mode.",
+        "observation": "Switching to 'speed' plots a flat stair-step velocity graph (reflecting linear interpolation) with only a '0 px/s' line and header min/max ('-13.3–32.9 px/s'). Neither the Value Graph nor the Speed Graph shows tangent/influence handles or easing controls.",
+        "impact": "Limits the Speed Graph to passive inspection rather than the velocity-shaping workflow motion editors expect from a speed graph.",
+        "fix_needed_for_sa05": false,
+        "recommendation": "Expose bezier/ease handles (or an interpolation mode indicator/toggle) when a keyframe is selected so the Speed Graph supports actionable easing edits."
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "category": "state_continuity",
+        "title": "Evidence sequence step labels diverge slightly from captured state in steps 5 and 7",
+        "reproduction": "Image 5 (04-s1-edit-select-lower-text.png) and Image 7 (06-s1-edit-ruler-seek.png).",
+        "observation": "Step 5 is described in the review prompt as 'after selecting comp layer text1', but the screenshot and filename capture selecting 'lower_text' in LowerThird_Brand. Step 7 is described as 'after ruler seek', but compared to step 6 (05-s1-edit-trim-hero.png) it also introduces a -30f sequence tail trim ('t-30f', 'Span 0:34–0:45', 'Seq trim head +0f · tail -30f') that was not shown in step 6.",
+        "impact": "Slightly muddies the 1-to-1 action->result audit trail for SA-05 acceptance evidence.",
+        "fix_needed_for_sa05": true,
+        "recommendation": "Align step descriptions with captured actions (clarify 'lower_text' vs. 'text1', and either document the tail-trim step explicitly or capture it before the ruler seek)."
+      },
+      {
+        "id": "F-10",
+        "severity": "minor",
+        "category": "visual_hierarchy",
+        "title": "Timeline transport bar aligns only under Program viewer and Inspector text content truncates variable tag",
+        "reproduction": "Images 1–11 (timeline toolbar above 0:00–0:35) and Image 5 (04-s1-edit-select-lower-text.png, Inspector 'TEXT · LOWER_TEXT' Content field).",
+        "observation": "The timeline edit-point toolbar ('0:00:38:12 edit points: clip boundaries ... program out · 3840x2160') terminates at the left edge of the Curve Editor rather than spanning the timeline header cleanly. In image 5, the text Content input shows '音が、形になる。 v…', truncating the bound-variable indicator.",
+        "impact": "Creates an awkward structural seam above the timeline ruler and hides the variable binding indicator on text properties.",
+        "fix_needed_for_sa05": false,
+        "recommendation": "Span the timeline header bar cleanly across the full timeline width (below the upper 3-column split) and place the variable-binding pill outside/beside the text input."
+      }
+    ],
+    "comparisons": [
+      {
+        "software_class": "Adobe Premiere Pro + After Effects (Dynamic Link)",
+        "operation_or_layout": "Editing a nested motion-graphics comp alongside the master sequence with per-instance overrides and source trim",
+        "assessment": "better",
+        "details": "Viewing Program (Master_90s) and Comp (Hero_Title_12s / LowerThird_Brand) simultaneously with explicit shared vs. comp-local time math, non-destructive per-instance source trim (+8f), and inline per-instance override callouts (lt-2.accent) eliminates the slow Premiere<->AE Dynamic Link round-trip and makes instance vs. definition semantics far clearer."
+      },
+      {
+        "software_class": "Adobe After Effects (Graph Editor + Layer Timeline)",
+        "operation_or_layout": "Value/Speed curve editing and comp layer timing",
+        "assessment": "worse",
+        "details": "While the live mid-drag drop guide and delta HUD (08-s1-edit-curve-key-drag-live.png) are clean, After Effects provides collapsible Graph Editor switching, bezier/velocity handles in both Value and Speed graphs, and per-layer in/out bars. Here, the curve panel is permanently open even when empty, lacks easing handles, and only shows a single-property keyframe strip."
+      },
+      {
+        "software_class": "DaVinci Resolve (Edit Page + Inspector + Fusion/Keyframe Curves)",
+        "operation_or_layout": "Unified single-window workspace tabs (edit/mix/vars), timeline clip editing, and right-hand Inspector",
+        "assessment": "comparable",
+        "details": "The top-level scene switchers ('edit', 'mix', 'vars') and contextual right-hand Inspector closely parallel Resolve's Edit/Fairlight/Deliver architecture. However, Resolve's timeline provides richer track/clip affordances (horizontal zoom, tool palette, track height controls, video thumbnails, readable clip names at FHD) that are missing or cramped here."
+      },
+      {
+        "software_class": "Final Cut Pro (Compound Clips & Timeline Context)",
+        "operation_or_layout": "Drilling into a nested clip while maintaining sequence context",
+        "assessment": "different-by-design",
+        "details": "Unlike FCP's full-timeline replacement when stepping into a Compound Clip, this design keeps the master sequence timeline visible while inspecting comp layers in the upper-middle/right panels. This is advantageous for cross-context awareness, provided the parent nest clip retains a visible ancestor highlight on the timeline when a child layer is selected (currently lost in 04-s1-edit-select-lower-text.png)."
+      }
+    ],
+    "unverified": [
+      "Conformance to exact written requirements in the allowed context docs (docs/concept/unified-production/*.md and docs/research/*.md), because those files are not present in the read-only review sandbox.",
+      "Live visual canvas update in the Comp and Program viewers during curve-key dragging (images 8–9 drag k2 while the shared playhead is parked out-of-extent at 0:00:15:03, clamping comp-local time to 0:00:00:00).",
+      "Interactive responsiveness, frame-rate smoothness, and audio/video playback sync during real-time transport (only a 1-second static clock delta from 0:00:15:03 to 0:00:16:03 is visible in image 11).",
+      "Scrolling, resizing, or horizontal timeline zoom behavior at FHD and 4K (not exercised in the static captures).",
+      "Behavior of the 'mix · 処理/automation' and 'vars · 変数/成果物' scenes, EN locale switch, and actual multi-layer curve switching (e.g., selecting wipe_bar's curve vs. TitleRig's curve)."
+    ]
+  },
+  "agy": {
+    "status": "ERROR",
+    "conversationId": "f82d8c01-54c7-41e9-97fe-3a0f7dab78e6",
+    "durationSeconds": 156.664838,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 27549,
+      "output_tokens": 18802,
+      "thinking_tokens": 12869,
+      "cache_read_tokens": 53445,
+      "total_tokens": 46351
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/67aa9f77-d266-436f-a95b-81df82390f20",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\tdisabled\t\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "agy exited 3: warning: Invalid \"unsandboxed\" permission rules found; they are ignored and grant nothing:\n  ~/.gemini/antigravity-cli/settings.json:\n    • unsandboxed(*)\n\nFix: replace \"unsandboxed\" with \"command\" (e.g. command(git status)), or remove the rule. Edit the file directly or use /permissions.\nerror: Ind",
+    "agy reported quota exhaustion"
+  ]
+}
