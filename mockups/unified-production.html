@@ -60,9 +60,10 @@ body {
 .scroll { flex: 1; overflow-y: auto; min-height: 0; }
 
 /* viewer + program art (same language as unified-ops) */
-.upviewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
+.upviewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0;
+  container-type: size; }
 .upviewer {
-  position: relative; width: 100%; aspect-ratio: 16/9;
+  position: relative; width: min(100%, calc(100cqh * var(--ar, 1.7778))); aspect-ratio: var(--ar, 16/9);
   background: #05060a; border: 1px solid var(--line-strong); border-radius: var(--radius-md);
   overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5);
 }
@@ -226,6 +227,10 @@ body {
 .clip .ovrbadge { font-family:var(--font-mono); font-size:10px; color:#e8a0a0; border:1px solid rgba(220,120,120,.5); border-radius:3px; padding:0 4px; flex:none; }
 .clip .trimtag { font-family:var(--font-mono); font-size:10px; color:var(--accent-line); border:1px solid var(--accent-line); border-radius:3px; padding:0 4px; flex:none; }
 .clip .trimtag:empty { display:none; }
+.clip[data-slip] { cursor: grab; }
+.slipread { position:fixed; z-index:99; pointer-events:none; background:var(--bg-panel);
+  border:1px solid var(--accent-line); border-radius:var(--radius-xs); padding:2px 8px;
+  font-family:var(--font-mono); font-size:10px; color:var(--accent-line); }
 .clip .thumb { flex:1; height: 26px; border-radius: 3px; margin: 0 2px; opacity:.85; min-width: 30px;
   background-size: cover; background-position: center; }
 .thumb.drone { background:
@@ -270,6 +275,7 @@ body {
 .curvebox .cb-head { display:flex; align-items:center; gap:6px; padding:5px 12px; flex:none;
   font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase; }
 .curvebox .cb-head .cb-range { font-family:var(--font-mono); font-weight:400; color:var(--ink-disabled); text-transform:none; }
+.curvebox .cb-head .cksel { font-family:var(--font-mono); font-weight:400; color:var(--accent-line); text-transform:none; font-size:9px; }
 .curvebox .cb-head .seg { margin-left:auto; display:flex; }
 .curvebox .cb-head .seg button { height:20px; padding:0 8px; font-size:10px; font-family:var(--font-mono); }
 .cb-plot { flex:1; position:relative; min-height:0; }
@@ -304,11 +310,12 @@ body {
 .ktl .kplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
 
 /* ---------- scene grids ---------- */
-/* edit: program + comp column + inspector, full-width timeline bottom */
+/* edit: program + comp column + inspector, timeline gets ~40% of the height —
+   the timeline is the primary edit surface, not a strip under the viewers */
 .main-edit {
   display: grid; min-height: 0;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr) 460px;
-  grid-template-rows: minmax(0,1fr) 410px;
+  grid-template-rows: minmax(0,1.5fr) minmax(0,1fr);
   grid-template-areas:
     "program compcol insp"
     "timeline timeline insp";
@@ -417,15 +424,12 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .auplay { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); z-index:6; pointer-events:none; }
 .auplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
 
-/* shared sequence overview — mini lanes on the master clock, used under
-   the program viewer (edit) and below the automation lanes (mix) */
+/* shared sequence overview — mini lanes on the master clock, used below the
+   automation lanes (mix); the edit scene dropped its duplicate strip because
+   the full timeline already carries clips + playhead */
 .ovzone { flex:1; min-height:0; display:flex; flex-direction:column; position:relative;
   border-top:1px solid var(--line-hairline); background:var(--bg-panel); }
-.seqov { flex:none; height:96px; display:flex; flex-direction:column; background:var(--bg-panel);
-  border-top:1px solid var(--line-hairline); }
-.seqov .seqov-head { flex:none; display:flex; align-items:center; padding:4px 10px;
-  font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase; }
-.ovzone .auc-row, .seqov .auc-row { flex:1; min-height:0; display:flex; align-items:center; gap:0;
+.ovzone .auc-row { flex:1; min-height:0; display:flex; align-items:center; gap:0;
   border-bottom:1px solid var(--line-hairline); }
 .auc-name { width:170px; flex:none; padding:0 10px; font-family:var(--font-mono); font-size:10px;
   color:var(--ink-tertiary); border-right:1px solid var(--line-hairline); overflow:hidden; white-space:nowrap; }
@@ -507,14 +511,13 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 @media (max-width: 2200px) {
   .main-edit {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr) 360px;
-    grid-template-rows: minmax(0,1fr) 290px;
+    grid-template-rows: minmax(0,1.5fr) minmax(0,1fr);
     grid-template-areas:
       "program compcol insp"
       "timeline timeline insp";
   }
   .curvebox { height: 168px; }
   .ktl { height: 52px; }
-  .seqov { height: 76px; }
   .aulane { min-height: 104px; }
   .autolanes .ovzone { height: 150px; }
   .main-mix {
@@ -528,6 +531,19 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .area-route { border-right: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); }
   .area-dev { border-top: none; }
   .main-vars { grid-template-columns: 320px minmax(0,1fr); }
+}
+
+/* ---------- 4K density ----------
+   At >=2560px the same layout is kept but the type scale steps up so controls
+   stay at a readable physical size instead of rendering the FHD UI at 1x. */
+@media (min-width: 2560px) {
+  :root {
+    --text-2xs: 12px; --text-2xs-lh: 16px;
+    --text-xs: 14px;  --text-xs-lh: 19px;
+    --text-sm: 15px;  --text-sm-lh: 21px;
+    --text-md: 16px;  --text-md-lh: 23px;
+    --text-lg: 20px;  --text-lg-lh: 28px;
+  }
 }
 </style>
 </head>
@@ -812,7 +828,7 @@ function compLocalInfo(compName, prefClip) {
   }
   if (inst) {
     const local = seqLocal(inst.seq);
-    const off = inst.inst === 'hero-1' ? (S.trims['hero-1'] || 0) / D.fps : 0;
+    const off = inst.inst && S.trims[inst.inst] ? S.trims[inst.inst] / D.fps : 0;
     const raw = local - inst.clip.span[0] + off;
     const cl = Math.min(dur, Math.max(0, raw));
     return { seq: inst.seq, inst: inst.inst, local: cl, raw, state: raw < 0 ? 'before' : raw >= dur ? 'after' : 'live', viaInst: true };
@@ -842,7 +858,7 @@ const compStateNote = (info) => info.state === 'live' ? '' : info.state === 'unb
   ? 'no instance @ shared time · pinned' : `${info.state} instance extent · pinned`;
 const compViaText = (info) => info.viaInst
   ? `${info.state === 'live' ? '' : 'out of extent · '}via ${info.inst} @ ${info.seq}`
-  : 'no instance @ shared time';
+  : 'definition · no instance @ shared time';
 const selName = () => {
   const s = S.sel;
   if (!s) return 'none';
@@ -936,7 +952,7 @@ function seqArt(seqName, annotate = false) {
     if (!clip) continue;
     if (clip.nest) {
       const comp = D.comps[clip.nest];
-      const off = clip.inst==='hero-1' ? (S.trims['hero-1']||0)/D.fps : 0;
+      const off = clip.inst && S.trims[clip.inst] ? S.trims[clip.inst]/D.fps : 0;
       const cl = local - clip.span[0] + off;
       if (cl>=0 && cl<comp.dur) return compArt(clip.nest, cl, clip.inst, annotate);
     }
@@ -985,13 +1001,13 @@ function editHTML() {
       const cls=['clip',c.nest?'nest':'',lane.audio?'audio':'',lane.ret?'ret':'',
         S.sel&&S.sel.kind==='clip'&&S.sel.id===c.id?'sel':''].join(' ').trim();
       const ovr = c.inst && overrideFor(c.inst);
-      const trim = c.inst==='hero-1' && (S.trims['hero-1']||0)>0 ? `<span class="trimtag">trim +${S.trims['hero-1']}f</span>` : '';
+      const trim = c.inst && (S.trims[c.inst]||0)>0 ? `<span class="trimtag">trim +${S.trims[c.inst]}f</span>` : '';
       const inner = c.nest
         ? `<span class="instbadge">${esc(c.inst)}</span><span class="nm">${esc(c.name)}</span>${trim}<span class="thumb" style="background:${D.comps[c.nest].art==='hero'?'linear-gradient(135deg,#1a2030,#0a0d14)':'#222'}"></span>`
         : lane.audio
           ? `<span class="nm">${esc(c.name)}</span>${c.fx?c.fx.map(f=>`<span class="fxchip">${f}</span>`).join(''):''}${c.send?`<span class="send">send→${c.send}</span>`:''}<span class="wave">${waveSvg(c.wave||1)}</span>`
           : `<span class="nm">${esc(c.name)}</span><span class="thumb ${c.art}"></span><span class="srcspan">src ${tcShort(c.src?c.src[0]:a)}–${tcShort(c.src?c.src[1]:b)}</span>`;
-      return `<div class="${cls}" data-clip="${c.id}" data-span="${a},${b}" title="${esc(c.name)}${c.inst ? ' · ' + esc(c.inst) : ''} · ${tcShort(a)}–${tcShort(b)}" style="left:${(a/seq.dur)*100}%;width:calc(${((b-a)/seq.dur)*100}% - 1px)">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}</div>`;
+      return `<div class="${cls}" data-clip="${c.id}" data-slip="${c.nest?c.inst:''}" data-span="${a},${b}" title="${esc(c.name)}${c.inst ? ' · ' + esc(c.inst) : ''} · ${tcShort(a)}–${tcShort(b)}${c.nest?' · drag to slip source trim':''}" style="left:${(a/seq.dur)*100}%;width:calc(${((b-a)/seq.dur)*100}% - 1px)">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}</div>`;
     }).join('');
     const vacant = !lane.clips.length;
     return `<div class="uptl-lane${vacant ? ' vacant' : ''}">${clips}${vacant ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : ''}</div>`;
@@ -1007,22 +1023,16 @@ function editHTML() {
   return `<div class="main-edit">
     <section class="surface area-program">
       <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
-      <div class="upviewer-wrap"><div class="upviewer${tall?' tall':''}" style="aspect-ratio:${seq.w}/${seq.h}">
+      <div class="upviewer-wrap"><div class="upviewer" style="--ar:${seq.w}/${seq.h}">
         <div class="vframe" id="program-art">${seqArt('Master_90s')}</div>
         <div class="vstate"><span class="dot"></span>Master_90s · program out · <span data-live="selname">${esc(selName())}</span></div>
         <div class="vcomp">3840×2160 · 24fps · sequence</div>
         <div class="vtime num"><span data-live="lct:Master_90s">${tcOf(local)}</span> <span class="sub">frame <span data-live="lfr:Master_90s">${Math.round(local*D.fps)}/2160</span></span></div>
       </div></div>
-      <div class="seqov">
-        <div class="seqov-head">Sequence overview — Master_90s · click to seek</div>
-        <div class="ovzone">${overviewRowsHTML('Master_90s')}
-          <div class="upph" data-live="phov:Master_90s" style="left:calc(170px + (100% - 170px) * ${ovFrac('Master_90s').toFixed(4)})"></div>
-        </div>
-      </div>
     </section>
     <section class="surface area-compcol">
       <div class="s-head">Comp — ${esc(compName)} <span class="where" data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span></div>
-      <div class="upviewer-wrap"><div class="upviewer" style="aspect-ratio:${comp.w}/${comp.h}">
+      <div class="upviewer-wrap"><div class="upviewer" style="--ar:${comp.w}/${comp.h}">
         <div class="vframe">${compArt(compName, cl, compInstId, true)}</div>
         <div class="vstate"><span class="dot"></span><span data-live="compname">${esc(compName)}</span> · comp · <span data-live="selname">${esc(selName())}</span></div>
         <div class="vcomp num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · ${compViaText(info)}</div>
@@ -1091,7 +1101,7 @@ function curvePanelHTML(compName) {
     if (n && n.curve) { nodeId=n.id; curveKey=n.curve; }
   }
   if (!curveKey) { const rig=comp.nodes.find(x=>x.curve==='rig'); if(rig){nodeId=rig.id;curveKey='rig';} }
-  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params on selection</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a curve (TitleRig / wipe_bar)</div>`;
+  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params · ${esc(compName)}</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a curve (TitleRig / wipe_bar)</div>`;
   const { cv, dur } = curveGeom(curveKey, compName);
   const X=(t)=>curveX(t,dur);
   const spd = S.curveMode==='speed' ? speedStats(cv) : null;
@@ -1130,6 +1140,11 @@ function curvePanelHTML(compName) {
     return `<i class="ckdot spd" style="left:${(fx*100).toFixed(3)}%;top:${(fy*100).toFixed(3)}%"></i>`;
   }).join(''):'';
   const nodeName = comp.nodes.find(n=>n.id===nodeId)?.name||curveKey;
+  // source label: is this curve tied to the current selection, or is it the
+  // comp default fallback? Keeps the panel target explicit instead of a
+  // fixed 'TITLERIG' that looks detached from what is selected.
+  const fromSel = !!(S.sel && S.sel.kind==='layer' && S.sel.comp===compName && S.sel.id===nodeId);
+  const selKeyInfo = S.selKey && S.selKey.curve===curveKey ? cv.keys[S.selKey.index] : null;
   const rangeTxt = S.curveMode==='value'
     ? `${cv.vmin}–${cv.vmax} ${esc(cv.unit)}`
     : `${fmtNum(spd.a)}–${fmtNum(spd.b)} ${esc(cv.unit)}/s`;
@@ -1137,6 +1152,7 @@ function curvePanelHTML(compName) {
   const ph = info && info.state==='live' ? `<div class="ckph" style="left:${(curveFX(info.local,dur)*100).toFixed(3)}%"></div>` : '';
   return `<div class="cb-head">${esc(nodeName)} · ${esc(cv.param)}
     <span class="cb-range num">${rangeTxt}</span>
+    <span class="cksel num" title="${fromSel?'curve follows layer selection':'comp default curve — select a layer to retarget'}">${fromSel?'sel':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcOf(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
     <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     <div class="cpdots">${dots}</div>${ph}<div class="ckread"></div></div>`;
@@ -1255,15 +1271,15 @@ function inspectorHTML() {
       PROP('Span', pvRead(`${tcShort(a)}–${tcShort(b)} @${found.seq}`)) +
       (c.src ? PROP('Source', pvRead(`${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a - c.src[0])}`)) : '') +
       (c.nest ? PROP('Nest', pvRead(`${c.nest} · ${D.comps[c.nest].dur}s comp`)) +
-        PROP('Local ↔ seq', pvRead(`comp local = seq − ${tcShort(a)}${c.inst === 'hero-1' ? ' + trim' : ''}`)) : '')) +
+        PROP('Local ↔ seq', pvRead(`comp local = seq − ${tcShort(a)}${c.inst && S.trims[c.inst] ? ' + trim' : ''}`)) : '')) +
       (c.audio ? SEC('AUDIO',
         PROP('Gain', pvNum('−6.0', 'dB', true)) +
         PROP('Pan', pvNum('−10', '', true)) +
         PROP('FX', pvRead(`${(c.fx || []).join(' · ') || '—'}${c.send ? ` · send→${c.send}` : ''}`))) : '') +
       (ovr ? `<div class="section"><div class="s-body"><div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div></div></div>` : '') +
-      (c.nest && c.inst === 'hero-1' ? SEC('NEST TRIM · instance hero-1',
-        PROP('Source trim', pvNum(`+${S.trims['hero-1'] || 0}`, 'f', true)) +
-        `<div style="display:flex;gap:6px;padding:2px 0 var(--space-2)"><button class="btn sm" data-act="trim" data-d="-4">−4 frames</button><button class="btn sm" data-act="trim" data-d="4">+4 frames</button></div>`) : '');
+      (c.nest && c.inst ? SEC(`NEST TRIM · instance ${c.inst}`,
+        PROP('Source trim', pvNum(`+${S.trims[c.inst] || 0}`, 'f', true)) +
+        `<div style="display:flex;gap:6px;padding:2px 0 var(--space-2)"><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="-4">−4 frames</button><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="4">+4 frames</button></div>`) : '');
   } else if (s && s.kind === 'dev') {
     const dv = D.sig.devices[s.id];
     title = `Inspector — ${dv.name}`;
@@ -1275,7 +1291,7 @@ function inspectorHTML() {
       SEC('PROJECT',
         PROP('Clock', pvNum(tcOf(S.t))) +
         PROP('Var mode', pvRead(`${S.varMode.toUpperCase()} · ${esc(D.vars.collection)}`)) +
-        PROP('Nest trim', pvNum(`hero-1 +${S.trims['hero-1'] || 0}`, 'f')));
+        PROP('Nest trim', pvNum(Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k} +${v}f`).join(' · ')||'none', '')));
   }
   // the edit target comp's layer stack stays visible for every selection —
   // it is the selection-adjacent object list, not part of the inspected object
@@ -1475,7 +1491,7 @@ function varsHTML() {
     const tall=D.seqs[sn].h>D.seqs[sn].w;
     return `<div class="outcell">
       <div class="s-head" style="padding:5px 10px">${esc(sn)} <span class="where">${meta}</span></div>
-      <div class="upviewer-wrap"><div class="upviewer${tall?' tall':''}" style="aspect-ratio:${D.seqs[sn].w}/${D.seqs[sn].h}">
+      <div class="upviewer-wrap"><div class="upviewer" style="--ar:${D.seqs[sn].w}/${D.seqs[sn].h}">
         <div class="vframe" data-vseq="${sn}">${seqArt(sn, S.annotate)}</div>
         <div class="vstate"><span class="dot"></span>${esc(sn)} · output</div>
         <div class="vcomp">${D.seqs[sn].w}×${D.seqs[sn].h}</div>
@@ -1542,7 +1558,7 @@ function renderAll() {
   document.querySelectorAll('#modeswitch button').forEach(b=>b.classList.toggle('active',b.dataset.m===S.varMode));
   $('#playbtn').textContent=S.playing?'❚❚':'▶';
   $('#playbtn').classList.toggle('active',S.playing);
-  $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trim hero-1 +${S.trims['hero-1']||0}f</span><span class="hint">one store — every surface is a projection</span>`;
+  $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trims ${Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k}+${v}f`).join(' ')||'none'}</span><span class="hint">one store — every surface is a projection</span>`;
   lastCompTarget = S.scene==='edit' ? editCompTarget().compName : null;
   updateLive();
   if (S.scene==='mix') layoutRWires();
@@ -1576,7 +1592,7 @@ function tick(){
     if(tgtNow!==lastCompTarget){lastCompTarget=tgtNow;renderAll();return;}
   }
   // refresh program art when the frame under the playhead changes clip/comp-local phase
-  const key=`${Math.floor(S.t*2)}|${S.trims['hero-1']}|${S.varMode}|${S.varEdits?JSON.stringify(S.varEdits):''}`;
+  const key=`${Math.floor(S.t*2)}|${JSON.stringify(S.trims)}|${S.varMode}|${S.varEdits?JSON.stringify(S.varEdits):''}`;
   if(key!==lastArtKey){lastArtKey=key;const pa=$('#program-art');if(pa)pa.innerHTML=seqArt('Master_90s');
     document.querySelectorAll('.vframe[data-vseq]').forEach(el=>{el.innerHTML=seqArt(el.dataset.vseq,S.annotate);});}
   updateLive();
@@ -1615,7 +1631,7 @@ document.addEventListener('click',e=>{
   switch(act){
     case 'play': S.playing=!S.playing; if(S.playing){lastArtKey='';tick();} renderAll(); break;
     case 'layer': S.sel={kind:'layer',comp:actEl.dataset.comp,id:actEl.dataset.node}; renderAll(); break;
-    case 'trim': { const d=Number(actEl.dataset.d); S.trims['hero-1']=Math.max(0,(S.trims['hero-1']||0)+d); renderAll(); break; }
+    case 'trim': { const d=Number(actEl.dataset.d); const inst=actEl.dataset.inst||'hero-1'; S.trims[inst]=Math.max(0,(S.trims[inst]||0)+d); renderAll(); break; }
     case 'varmode': S.varMode=actEl.dataset.m; renderAll(); break;
     case 'varreset': if(S.varEdits[S.varMode]){delete S.varEdits[S.varMode][actEl.dataset.vkey];renderAll();} break;
     case 'varresetall': S.varEdits[S.varMode]={}; renderAll(); break;
@@ -1683,6 +1699,36 @@ document.addEventListener('click',e=>{
   const frac=Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height));
   chanLevelWrite(f.dataset.fader, Math.round((-60+frac*66)*10)/10);
   renderAll();
+});
+/* nest clip slip: horizontal drag on a nest clip adjusts that instance's
+   source trim (S.trims[inst]) — the on-clip equivalent of the inspector's
+   ±4f buttons, with a live frame-delta readout; commit on release */
+document.addEventListener('pointerdown',e=>{
+  const clip=e.target.closest('.clip[data-slip]');
+  if(!clip||!clip.dataset.slip) return;
+  if(e.target.closest('button,input,a,.p-value')) return;
+  e.preventDefault();
+  const inst=clip.dataset.slip;
+  const [a,b]=clip.dataset.span.split(',').map(Number);
+  const span=b-a, r=clip.getBoundingClientRect();
+  const base=S.trims[inst]||0, x0=e.clientX;
+  const read=document.createElement('div');
+  read.className='slipread';
+  read.textContent=`${inst} slip 0f → trim +${base}f`;
+  document.body.appendChild(read);
+  let moved=false;
+  const move=(ev)=>{
+    const dx=ev.clientX-x0;
+    if(Math.abs(dx)>4) moved=true;
+    if(!moved) return;
+    const dF=Math.round(dx/r.width*span*D.fps);
+    S.trims[inst]=Math.max(0,base+dF);
+    read.textContent=`${inst} slip ${dF>=0?'+':''}${dF}f → trim +${S.trims[inst]}f`;
+    read.style.left=`${ev.clientX+14}px`; read.style.top=`${ev.clientY-10}px`;
+  };
+  const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);read.remove();if(moved)renderAll();};
+  document.addEventListener('pointermove',move);
+  document.addEventListener('pointerup',up);
 });
 /* curve dot drag (value graph) — .ckdot is an HTML glyph over .cpdots;
    repaints in place and mirrors t/v into the plot readout, a drag playhead,
