@@ -1,0 +1,129 @@
+{
+  "version": "1.0.0",
+  "id": "a0ff809c-646e-4481-9b1d-4b822ed9f426",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "9750a413ea5c3ef3dfc1b21d20a29d6ac52a2d5bf331ecf8e4559f025e971208",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "4K shots (00 and all interact shots): the timeline has about 90px of empty space above the Camera lane and spare height below the lanes. Lane and clip sizes match FHD, and the viewer headers, graph axis labels and inspector hints are about 6–8px and unreadable. A fix is needed for SA-05: top-align the lanes and scale the type or UI.",
+        "severity": "major"
+      },
+      {
+        "description": "03 and 04: the playhead (38:12) is outside LowerThird_Brand (1:16–1:20). The comp viewer shows 'PINNED · OUT OF EXTENT · clamped' and the graph is empty. The comp view shows overlapping text and a grey placeholder square, which reads as a render bug. The program viewer still shows Hero. The selection → result mapping is weak evidence. A fix is needed: capture the selection with the playhead inside the clip, or add a jump-to-clip affordance.",
+        "severity": "major"
+      },
+      {
+        "description": "05: the +8f nest trim shows almost no visible result. The clip width and span stay unchanged, and the only changes are a small 'trim +8f' chip, the inspector value and the status bar text. The program viewer is identical. A fix is recommended: add a source-offset indicator or a before/after annotation.",
+        "severity": "major"
+      },
+      {
+        "description": "06: the edge-handle tail trim shortens the clip, and the inspector shows head +0f, tail −31f and span 0:34–0:45. The right-edge label 't-31f' is cramped and truncates the clip name to 'Hero_Titl…'. The span change 0:46 → 0:45 is about 24f, not 31f, so the arithmetic is unclear. Fix the labels and clarify the numbers.",
+        "severity": "minor"
+      },
+      {
+        "description": "08 and 09: the live curve-drag readout and the keyframe strip sync well, with a 'k2 · 0:03 · 1026.3px' tooltip and Δt/Δv. The readout 't 0:00:02:17' versus the '0:03' label is slightly inconsistent. The inspector shows no updated key value. A hollow diamond at 0:04 in the strip is unexplained.",
+        "severity": "minor"
+      },
+      {
+        "description": "10: the speed graph is a step function with tiny, uneven axis labels (29.5, 8.3, 0, −12.9) and no unit legend. It is unclear whether keys can be edited in speed mode.",
+        "severity": "minor"
+      },
+      {
+        "description": "11: time advances to 0:41:00 and every surface follows, but the playing state is shown only by a faint tint on the header play icon. The program transport buttons are tiny.",
+        "severity": "minor"
+      },
+      {
+        "description": "Timeline density: lt-1, lt-2 and ec-1 render as 'L…' and 'E…', and 'Reverb Ret…' and 'macro_pr…' are truncated. The empty Titles 2 and Reverb Return lanes take up height.",
+        "severity": "minor"
+      },
+      {
+        "description": "Hierarchy and state continuity are good. The viewers, curve and timeline are clearly arranged, and the inspector, layers list, status bar and breadcrumb all follow the selection (TitleRig → LowerThird_Brand → lower_text → Hero clip). The inspector in 04 shows 'TEXT · LOWER_TEXT' and 'PARENT=COMP ROOT'.",
+        "severity": "info"
+      }
+    ],
+    "summary": "The shared-store model is coherent across the 12 images. Shared time 0:00:38:12 persists, and selection flows to the inspector, comp viewer, layers list and status bars. Comp-local time is shown separately from sequence time. The primary work area is clear at FHD. At 4K the UI is not scaled, so text is tiny and the timeline wastes space, with an empty band above the Camera lane and spare height below the lanes. Some action→result mappings are weak. Selecting the lower-third with the playhead outside its extent gives an out-of-extent warning and an empty graph. The +8f nest trim barely changes anything visible on the clip or in the program viewer. The speed graph axes are cramped. Transport 'playing' state is barely indicated. Several fixes are needed for SA-05 acceptance evidence. I did not open the allowed docs, so spec conformance was judged from the images alone.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "37339d77-0b24-47e8-af61-3af95b439e30",
+    "durationSeconds": 63.439376,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 52210,
+      "output_tokens": 7263,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 135563,
+      "total_tokens": 59473
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/a0ff809c-646e-4481-9b1d-4b822ed9f426",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.89,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.18,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.35,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t89%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t18%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t35%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}

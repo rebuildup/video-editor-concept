@@ -813,17 +813,16 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .clip { font-size: 20px; }
   .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 17px; }
   .tick { font-size: 19px; }
-  /* heads must mirror the lane heights exactly (128px clip lanes / 72px
-     vacant) or the header column drifts off its clips — flex:1 equal
-     distribution was the offset bug */
-  .uptl-head { font-size: 21px; flex: none; height: 128px; }
-  .uptl-head.vacant { height: 72px; }
+  /* clip lanes flex into the track height (capped so they stay designed
+     rather than stretching into sparse strips); heads mirror the same
+     flex/min/max so header rows stay aligned with their lanes; vacant
+     lanes stay short top and bottom, centred as a group */
+  .uptl-head { font-size: 21px; flex: 1 1 0%; min-height: 120px; max-height: 200px; height: auto; }
+  .uptl-head.vacant { flex: none; height: 72px; min-height: 0; max-height: none; }
   .uptl-head .ic { font-size: 15px; width: 20px; height: 20px; }
   .uptl-head .hctl button { width: 28px; height: 28px; font-size: 15px; }
   .uptl-lane { min-height: 64px; }
-  /* clip-bearing lanes get a designed height; vacant lanes stay short so
-     empty Tracks 2 / Reverb Return don't read as half the timeline */
-  .uptl-lane:not(.vacant) { flex: none; height: 128px; }
+  .uptl-lane:not(.vacant) { flex: 1 1 0%; min-height: 120px; max-height: 200px; }
   .uptl-lane.vacant { flex: none; height: 72px; }
   .uptl-rows { justify-content: center; }
   .uptl-foot { font-size: 17px; }
@@ -1531,7 +1530,10 @@ function curvePanelHTML(compName) {
     if (n && n.curve) { nodeId=n.id; curveKey=n.curve; }
   }
   if (!curveKey) { const rig=comp.nodes.find(x=>x.curve==='rig'); if(rig){nodeId=rig.id;curveKey='rig';} }
-  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params · ${esc(compName)}</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a keyed curve</div>`;
+  if (!curveKey || !comp.curves[curveKey]) {
+    const pin = compLocalInfo(compName)?.state === 'pinned' ? ' · playhead outside extent — clamped' : '';
+    return `<div class="cb-head">Value graph — no keyed params · ${esc(compName)}</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a keyed curve${pin}</div>`;
+  }
   const { cv, dur } = curveGeom(curveKey, compName);
   const X=(t)=>curveX(t,dur);
   const spd = S.curveMode==='speed' ? speedStats(cv) : null;
@@ -1738,6 +1740,7 @@ function inspectorHTML() {
       (ovr ? `<div class="section"><div class="s-body"><div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div></div></div>` : '') +
       (c.nest && c.inst ? SEC(`NEST TRIM · instance ${c.inst}`,
         PROP('Source trim', pvNum(`+${S.trims[c.inst] || 0}`, 'f', true)) +
+        PROP('Comp local', pvRead(`${tcOf(compLocalInfo(c.nest)?.local ?? 0)} @ shared ${tcOf(S.t)}`)) +
         `<div style="display:flex;gap:6px;padding:2px 0 var(--space-2)"><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="-4">−4 frames</button><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="4">+4 frames</button></div>`) : '');
   } else if (s && s.kind === 'dev') {
     const dv = D.sig.devices[s.id];
