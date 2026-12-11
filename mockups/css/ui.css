@@ -1745,6 +1745,31 @@ html[data-variant="current"] .pg-rows > .pu > .prop { padding: 0; }
 /* ppair の先頭 cell は .pu の padding が既に間隔を担うため、
    さらに cell padding を足すと label が通常行より内側へずれる */
 html[data-variant="current"] .pg-rows > .pu > .prop.ppair > .ppc:first-child { padding-left: 0; }
+/* BL-03 数値契約: 同心角は R_outer = R_inner + inset を実寸で満たす。
+   .pu→.p-value の垂直 inset は 面 padding(--space-1) と prop 行内の
+   編集面上下 gap((prop min-height 22 − value 18)/2 = 2px)の合計 6px。
+   内側半径を R_outer − inset に calc で結び、variant ごとの
+   radius-md 差(current=10 / dockwin=8)にも追従させる。
+   .pv-v(軸セル)も同じ契約で一段内側に連結する */
+html[data-variant="current"] .pg-rows > .pu .p-value {
+  border-radius: calc(var(--radius-md) - var(--space-1) - 2px);
+}
+/* dense は prop min-height 18 で行内 gap が 0 になり、inset は
+   面 padding の 4px のみ。半径も一段大きい面に合わせる */
+html[data-variant="current"] .pg-rows.lm-dense > .pu .p-value {
+  border-radius: calc(var(--radius-md) - var(--space-1));
+}
+/* .pv-v(軸セル)は .p-value 内で上下 1px inset。半径は親の面半径
+   から 1px を引いた値に揃え、full/dense どちらでも
+   R_parent = R_cell + inset を満たす(dense で radius-xs 固定の
+   ままだと 6 = 3 + 1 が崩れる)。.pu の外では p-value 自体が
+   radius-xs・inset 0 なので従来値のまま */
+html[data-variant="current"] .pg-rows > .pu .p-value.pv-vec .pv-v {
+  border-radius: calc(var(--radius-md) - var(--space-1) - 3px);
+}
+html[data-variant="current"] .pg-rows.lm-dense > .pu .p-value.pv-vec .pv-v {
+  border-radius: calc(var(--radius-md) - var(--space-1) - 1px);
+}
 html[data-variant="current"] .pg-rows .prop {
   display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
   grid-auto-flow: row dense;
