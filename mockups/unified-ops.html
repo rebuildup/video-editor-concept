@@ -171,6 +171,8 @@ body.navclosed .explorer { display: none; }
 .vnull { position: absolute; left: 50%; top: 40%; width: 14px; height: 14px;
   transform: translate(-50%,-50%); border: 2px solid #e8c07a; border-radius: 50%; }
 .vnull::after { content:""; position:absolute; inset:-7px; border:1px dashed rgba(232,192,122,.5); border-radius:50%; }
+.vnull.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(134,170,255,.35); }
+.vnull.sel::after { border-color: rgba(134,170,255,.6); }
 .vnull .lbl { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:11px; color:#e8c07a; font-family:var(--font-mono); white-space:nowrap; }
 .vbox { position: absolute; border: 1.5px solid var(--accent-line); border-radius: 4px; }
 .vbox .tag { position: absolute; top: -20px; left: -1px; font-size: 12px; color: var(--accent-line);
@@ -455,9 +457,9 @@ body.navclosed .explorer { display: none; }
               <div class="plate"></div><div class="scan"></div>
               <div class="vmargins"></div>
               <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
-              <div class="vnull"><span class="lbl">TitleRig (parent)</span></div>
+              <div class="vnull sel"><span class="lbl">TitleRig (parent) · selected</span></div>
               <div class="vbox" style="left:22%;top:30%;width:56%;height:18%"><span class="tag">text · product_name → var</span></div>
-              <div class="vbox sel" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
+              <div class="vbox" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
               <div class="vbox dim" style="left:38%;top:56%;width:24%;height:4%"><span class="tag">shape · matte src</span></div>
               <div class="vbox dim" style="left:41%;top:62%;width:18%;height:3%"><span class="tag">accent bar → var</span></div>
               <div class="vtitle" style="font-size:104px;top:32%">NOVA <span class="accent">ONE</span></div>
@@ -473,9 +475,9 @@ body.navclosed .explorer { display: none; }
           <div class="p-head" style="padding:6px 12px">Layers — Hero_Title_12s</div>
           <div class="lrow"><span class="sw2" style="background:#3a3f4a"></span><span class="nm">accent_bar</span><span class="tag2 var">→var</span></div>
           <div class="lrow"><span class="sw2" style="background:#d08ad0"></span><span class="nm">shape_luma (matte src)</span><span class="tag2 mat">matte</span></div>
-          <div class="lrow sel"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">tagline · text2</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+          <div class="lrow"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">tagline · text2</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
           <div class="lrow"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">product_name · text1</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
-          <div class="lrow"><span class="sw2" style="background:#e8c07a"></span><span class="nm">TitleRig</span><span class="tag2 par">parent null</span></div>
+          <div class="lrow sel"><span class="sw2" style="background:#e8c07a"></span><span class="nm">TitleRig</span><span class="tag2 par">parent null</span></div>
           <div class="lrow"><span class="sw2" style="background:#2a3140"></span><span class="nm">bg_plate</span></div>
         </div>
       </section>
