@@ -63,6 +63,12 @@ body {
 .tab .x:hover { color: var(--ink-primary); }
 .tab .pop { color: var(--ink-disabled); font-size: 10px; }
 .tab.detached .pop { color: var(--accent-line); }
+.tab-more {
+  flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-secondary); font-size: 14px;
+}
+.tab-more[hidden] { display: none; }
 
 .topbar .spacer { flex: none; }
 .mode-switch { display: flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
@@ -342,6 +348,7 @@ body {
       <div class="tab"><span class="tk cmp">cmp</span>LowerThird_Brand<span class="x">×</span></div>
       <div class="tab"><span class="tk seq">seq</span>Cutdown_15s_916<span class="x">×</span></div>
     </nav>
+    <button class="tab-more" data-fx="tabmore" hidden aria-label="more contexts">⋯</button>
     <span class="spacer"></span>
     <div class="mode-switch"><span class="on">JP</span><span>EN</span></div>
     <div class="transport">
@@ -630,6 +637,14 @@ document.querySelectorAll('.mode-switch').forEach((sw) => {
     sp.classList.toggle('on', (i === 1) === (mode === 'en'));
   });
 });
+// 文脈タブが収まらない時だけ overflow affordance を出す(縮退の最小形)。
+const revealTabMore = () => {
+  const t = document.querySelector('.tabs');
+  const b = document.querySelector('[data-fx="tabmore"]');
+  b.hidden = !(t.scrollWidth > t.clientWidth + 1);
+};
+revealTabMore();
+addEventListener('resize', revealTabMore);
 const v = params.get('view');
 if (v === 'vars' || v === 'sig') {
   document.querySelector('.side').dataset.view = v;

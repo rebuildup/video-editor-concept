@@ -40,6 +40,7 @@
 
 - ~~value/signal 投影の pane 形態~~ → `unified-ops.html?view=vars|sig` で最小形を実装し、4K/1080p で capture 済み。値編集・node 編集の操作性は静的 mockup の範囲外
 - **pane 数の上限と縮退**: O11 は 5 投影同時を要求する。3 dock + 1 detach で足りるか、スクロール/タブ化が必要かは実寸で未検証
+- ~~文脈タブの overflow~~ → `unified-ops.html` で tab が収まらない時(1080p 実測 scrollW 1146 > clientW)に `⋯` affordance を表示する縮退を実装。menu の中身(overflow tab の一覧・選択)は未設計のまま
 - **graph/mixer 投影の有無**: UP-10 の FC 対応表に従い、Graph(signal flow)と Mixer(channel)は独立 module として後続 spec へ送るのが妥当か。`?view=sig` の node chain は mixer ではなく signal routing の最小表現であり、FC-07 以降の本実装ではない
 - **書き出し面**: O12 の出力バリエーション(mode×解像度×対象)を示す UI は本構成モデルの範囲外。別 surface として設計が必要
 - **owner 受入(SA-05)**: 価値と視覚方向の受入は所有者判断。visual-review は claude CLI 認証切れで UNVERIFIED のまま
