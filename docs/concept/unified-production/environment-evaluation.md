@@ -58,3 +58,7 @@
 ## 成果物の置き場
 
 評価証跡は `docs/verification/2026-12-12-unified-production-eval/` に置き、操作記録・manifest・rendered artifact・独立評価原文・finding 一覧を同じ directory で参照できるようにする。評価の結論は本書へ追記せず、検証記録と Issue / PR の判断材料として分離する。
+
+## 是正と再評価(#473)
+
+本評価で major と判定された項目は #466〜#472 として Issue 化し、[environment-remediation.md](records/environment-remediation.md) で契約層別の整理・依存順・受入条件を固定した。是正統合後は本書の手順で新規の独立評価を実施し、証跡は新しい `docs/verification/` directory へ保存する。
