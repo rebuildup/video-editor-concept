@@ -21,6 +21,8 @@ sequence/track/clip の編集世界と comp/layer の合成世界を別 model �
 - **欠点**: nest がまさに断絶点になる。clip↔layer の変換で time stretch/remap・audio・選択・ID の意味が落ちる(Premiere→AE で実証済みの失敗)。F1(nest 時間)・F5(時間系)・O6(trim の往復)で負例を量産する。変数・matte・routing を両世界に重複定義することになり、UP-05/07 の「同じ project で扱う」要求を構造的に満たせない。
 - **判定**: UP-01 の「別モードに移ると複製・再入力・書出が必須」を解消できない。却下候補。
 
+> **D02-01 レビュー対応**: 「案Aをわざと断絶させた比較対象にしない」という指摘を受け、案Aを共有 identity/参照を持つ二世界として再検討した。その場合でも clip/track→layer/comp の双方向写像規則・nest 境界での time/選択/parameter 保存の証明が必要になり、F1/F5 の負例は構造の断絶ではなく変換規則の複雑さとして残る。つまり案B が優位なのは「写像規則を一つの graph 上の containment edge に集約できる」点であり、案A非断絶版の利点(編集/合成で見え方が違う)は案Bの view 投影で回収する判断を維持する。
+
 ### 案B: 単一 object graph + capability 役割 + view 投影
 
 project 内の全ての制作対象を一つの graph の node とし、種類は class ではなく **役割(capability の組)** で区別する。view は graph の投影であり、データ変換を伴わない。
