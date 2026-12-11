@@ -1,0 +1,186 @@
+{
+  "version": "1.0.0",
+  "id": "d312f9e3-1866-4a06-9f13-65aaa95fe35c",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "a6f04902fcfff96b47e552b613335f01fcc0e5efcdb5f64753504c1ce2d0e8cd",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "comparisons": [
+      {
+        "assessment": "better",
+        "operation_or_layout": "Multi-deliverable brand localization and live aspect-ratio preview (16:9 4K, 9:16 vertical, 16:9 FHD) with definition vs. instance override tracking",
+        "ours": "Dedicated vars projection surface with JP/EN mode switch, live 3-output simultaneous preview locked to the shared clock, explicit binding-scope list, and dynamic instance-override status (lt-2 comparing #FF5A1F against active mode accent).",
+        "reference": "Adobe After Effects (Essential Graphics / Master Properties + JSON/CSV data-driven expressions)",
+        "reference_behavior": "Requires manually opening multiple Comp Viewers for aspect ratios and wiring expressions or Essential Properties per comp; no native first-class locale mode toggle with automatic instance-override diffing."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Variable/mode table editing and cross-locale comparison",
+        "ours": "Single-mode vertical list in a narrow left rail; comparing JP and EN strings/colors requires toggling modes, and value rows lack visible input-field chrome at rest.",
+        "reference": "Figma Variables & Modes / localization token tables",
+        "reference_behavior": "Displays modes side-by-side in a multi-column matrix for simultaneous copy-length and color comparison, with clear editable cell affordances."
+      },
+      {
+        "assessment": "comparable",
+        "operation_or_layout": "Cross-workspace state continuity across edit, audio mix, and output/deliverable views",
+        "ours": "Single shared store preserves playhead (0:00:39:23), selection (Hero_Title_12s · Graphics), nest trims (+8f / -30f), curve mode (speed), compressor/automation selection (k3), faders/pan, and variable edits across tab switches and history.back(), while resetting cleanly on plain ?scene= reload.",
+        "reference": "DaVinci Resolve (Edit / Fusion / Fairlight pages) & Adobe Premiere Pro (Workspaces / Essential Graphics)",
+        "reference_behavior": "Resolve similarly preserves timeline playhead and clip state across Edit and Fairlight pages, though without a unified live multi-aspect variable-mode matrix; Premiere Pro requires MOGRT/Master Graphic workflows to propagate text/style edits across sequences."
+      },
+      {
+        "assessment": "different_by_design",
+        "operation_or_layout": "Parameter binding visibility and cross-surface mapping",
+        "ours": "Declarative definition-scope bindings (Comp ← layers) and instance-scope overrides in vars, paired with read-only binding tags (→product_name, →tagline, →accent) in the edit Inspector layer stack and separate device/automation routing in mix.",
+        "reference": "Ableton Live (Macro / MIDI / OSC Parameter Mapping)",
+        "reference_behavior": "Exposes real-time min/max range mapping and highlights bound controls directly inside device chains, optimized for continuous performance control rather than declarative video-comp text/style inheritance."
+      }
+    ],
+    "findings": [
+      {
+        "area": "FHD layout / responsive typography (vars scene)",
+        "confidence": "high",
+        "expected": "All binding target names remain legible without truncation at 1920x1080, and each output column footer aligns cleanly on a single line.",
+        "fix_needed": false,
+        "id": "F1",
+        "impact": "Reduces scannability of binding targets and per-output sync indicators on standard FHD monitors.",
+        "observation": "In 01-baseline-vars-fhd.png, the BINDINGS list truncates 'wipe_bar' to 'wipe_b…', and the bottom metadata bars under CUTDOWN_15S_916 and CUTDOWN_15S_161 wrap into ragged 2-line stacks that split 'shared ✓' across two lines.",
+        "recommendation": "Allow binding rows to wrap cleanly or slightly widen the left rail at FHD, and compact the cutdown footer metadata so 'shared ✓' stays on one line with nowrap.",
+        "severity": "minor"
+      },
+      {
+        "area": "Spatial allocation / visual hierarchy (vars scene at 4K and FHD)",
+        "confidence": "high",
+        "expected": "Viewport space should prioritize the primary master output and variable controls without leaving large empty vertical voids around 16:9 previews and below the variable rail.",
+        "fix_needed": false,
+        "id": "F2",
+        "impact": "At 4K, the variable rail is narrow (~13.5% width) while leaving ~70% empty space below INSTANCE OVERRIDES, and the 16:9 previews sit relatively small inside tall dark columns.",
+        "observation": "Across 00-baseline-vars-4k.png, 01-baseline-vars-fhd.png, and 02–05/09, arranging MASTER_90S (16:9), CUTDOWN_15S_916 (9:16), and CUTDOWN_15S_161 (16:9) in three full-height side-by-side columns leaves ~55–65% empty vertical canvas above and below both 16:9 frames, while the left panel has a large empty void at the bottom.",
+        "recommendation": "Consider a 2-row right-hand grid (e.g., MASTER_90S large on left/top with the two 15s cutdowns paired efficiently) or adaptive sizing so 16:9 outputs use available vertical space better without inflating chrome.",
+        "severity": "minor"
+      },
+      {
+        "area": "Action affordance & reset-scope clarity (vars panel)",
+        "confidence": "high",
+        "expected": "Editable variable values should look interactive at rest, and reset control labels should clearly match their scope (active mode vs. all modes).",
+        "fix_needed": false,
+        "id": "F3",
+        "impact": "Operators may not immediately recognize variable values as editable inputs, and switching from JP to EN makes the scope of 'reset all' ambiguous.",
+        "observation": "In 00-baseline-vars-4k.png and 01-baseline-vars-fhd.png, variable value rows have no input border or edit affordance at rest. After editing product_name in JP (03-s3-vars-edit-product-name.png), 'reset all' appears alongside 'JP •'; when switching to EN (04-s3-vars-mode-en.png), 'JP •' stays visible to show JP is still modified, but 'reset all' disappears.",
+        "recommendation": "Add subtle input-field styling on variable values and rename the mode-scoped button to 'reset JP' / 'reset mode' (or keep 'reset all' visible whenever any mode has overrides).",
+        "severity": "minor"
+      },
+      {
+        "area": "Naming & microcopy consistency (vars scene)",
+        "confidence": "high",
+        "expected": "Output deliverable names should match their declared aspect ratios and scrubber labels should have proper spacing.",
+        "fix_needed": false,
+        "id": "F4",
+        "impact": "Minor visual/copy inconsistency that slightly detracts from production polish.",
+        "observation": "In all vars screenshots (00–05, 09), the third output is labeled 'CUTDOWN_15S_161' / 'Cutdown_15s_161' despite its metadata reading '1920×1080 · 16:9' (unlike 'CUTDOWN_15S_916' for 9:16). In the bottom-right scrubber bar, 'shared0:00:38:12' / 'shared0:00:39:23' is missing a space between 'shared' and the timecode.",
+        "recommendation": "Rename 'CUTDOWN_15S_161' to 'CUTDOWN_15S_169' (if 16:9 is intended) and add a space in 'shared 0:00:39:23'.",
+        "severity": "minor"
+      },
+      {
+        "area": "Cross-surface override visibility & unpreviewed bindings",
+        "confidence": "medium",
+        "expected": "Editors should be able to tell when a bound variable is overridden when viewing the comp in edit, and understand which bindings are currently off-screen at the shared playhead.",
+        "fix_needed": false,
+        "id": "F5",
+        "impact": "Editing cta_label or verifying the lt-2 instance override produces no visual change at the 0:00:39:23 playhead without scrubbing/locating, and the edit Inspector layer list does not flag that →product_name is currently overridden in JP mode.",
+        "observation": "In 00–05 and 09, all three outputs display Hero_Title_12s at 0:00:38:12 / 0:00:39:23, so EndCard_4s (cta_label) and LowerThird_Brand (lt-2 override) are not visually rendered. In 06-s4-edit-roundtrip.png and 08-s4-history-back-edit.png, the edit Inspector shows '→product_name' with no dirty/override indicator even though 'NOVA ONE Eval' is active.",
+        "recommendation": "Add a subtle dirty-dot indicator on overridden variable tags (e.g., '→product_name •') in the edit Inspector and optionally dim or annotate off-playhead bindings in vars.",
+        "severity": "note"
+      }
+    ],
+    "summary": "Visual review of all 11 screenshots confirms strong unified-environment behavior across vars, edit, and mix. Variable editing (product_name → 'NOVA ONE Eval') and Brand mode switching (JP → EN → JP) show immediate, unambiguous action→result updates across all three output projections (Master_90s, Cutdown_15s_916, Cutdown_15s_161) while preserving mode-scoped edits and dynamically updating instance-override diff status (lt-2). Round-trip continuity across vars → edit → mix → history.back(edit) → history.back(vars) is intact with zero visible state loss: shared time (0:00:39:23), mathematically consistent comp local time (0:00:06:07 with +8f trim) and cutdown local time (0:00:05:23), selection (Hero_Title_12s · Graphics), nest trims (+8f / -30f), edit curve mode (speed), mix device/fader/automation state (Compressor -18dB/2.5:1, k3 @ 28.5s, A1 -10.3dB L10, A4 -4.0dB), and edited variable values all persist, while the plain ?scene= reload negative control cleanly resets to defaults. Remaining findings are minor/note polish items (FHD truncation/footer wrapping, vertical dead space in 3-column vars layout, weak editable-field affordance and 'reset all' scope naming, and minor copy typos) that do not block SA-05 acceptance evidence.",
+    "unverified": [
+      "Interactive behavior of the 'locate' buttons in BINDINGS and INSTANCE OVERRIDES (whether they navigate to the target comp/time in edit).",
+      "Visual effect and interaction of the 'edit overlay off' toggle in the vars left panel.",
+      "Live editing of tagline, accent color picker, and cta_label (only product_name was edited in the captured sequence).",
+      "Rendered visual verification of LowerThird_Brand (lt-2 instance override remaining #FF5A1F in JP mode) and EndCard_4s (cta_label), as all captures remain at 0:00:38:12 or 0:00:39:23 where Hero_Title_12s is active.",
+      "Click behavior of the per-row reset (↺) button and 'reset all' button (including whether 'reset all' clears only the active mode or all modes).",
+      "Audio playback, interactive scrubbing latency, and history.forward() behavior."
+    ],
+    "verdict": "pass_with_findings"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "a9e22205-ff57-4cbc-8e0a-a0bfe883c7fb",
+    "durationSeconds": 118.905032,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 25291,
+      "output_tokens": 15126,
+      "thinking_tokens": 11570,
+      "cache_read_tokens": 30794,
+      "total_tokens": 40417
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/d312f9e3-1866-4a06-9f13-65aaa95fe35c",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.91,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t91%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}

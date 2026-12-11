@@ -1,0 +1,203 @@
+{
+  "version": "1.0.0",
+  "id": "247fdce5-85a9-4f74-8b33-3bcc3482a6e3",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "022ac6c25adadcc58bbfbf51fbc04c2447491f97492ec351efd40216fcce1047",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "comparisons": [
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Mixer console strip geometry, fader throw, and master metering",
+        "ours": "Bottom horizontal mixer bar allocates ~45px vertical fader throw, squeezes A1/A2 pan labels until they collide at FHD, devotes two full strip slots to non-audio V1/V2 placeholders, omits any fader or peak/LUFS meter on MST, and leaves ~40% (FHD) to ~70% (4K) of the bar empty.",
+        "reference": "Pro Tools / DaVinci Resolve Fairlight / Logic Pro",
+        "reference_behavior": "Dedicated mixer strips give long vertical fader throw (150–300px+), unobstructed pan controls, full stereo/LUFS metering on every channel and Master bus, and hide non-audio video tracks from the audio mixer."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Compressor transfer curve and gain-reduction metering",
+        "ours": "Transfer curve is a low-contrast uncalibrated blue line with no dB grid, axes, or 1:1 unity reference; GR meter is a ~1300px-wide bar filling left-to-right with green→yellow→red output-level coloring and no dB scale.",
+        "reference": "Ableton Live Glue/Compressor / Logic Pro Compressor / Resolve Fairlight Dynamics",
+        "reference_behavior": "Transfer plot displays labeled input/output dB axes, gridlines, 1:1 unity diagonal, knee curvature, and live signal ball; GR meter deflects right-to-left (or top-to-bottom) from 0 dB with calibrated dB markings distinct from peak output meters."
+      },
+      {
+        "assessment": "different_by_design",
+        "operation_or_layout": "Signal routing graph paired with inline device editor",
+        "ours": "Top-left node graph shows serial inserts (A1 clip → EQ → Compressor → Master Out) and pre-fader send/return (A4 Reverb) in one view, with clicking a node switching the bottom-left DEVICE editor.",
+        "reference": "Ableton Live Device Chain / Pro Tools Insert & Send Slots / Resolve Fairlight Mixer",
+        "reference_behavior": "Ableton shows a horizontal left-to-right device chain with inline controls; Pro Tools and Fairlight use vertical insert/send rack slots on channel strips and open floating plugin windows. Showing serial + parallel send/return routing as an explicit graph is a clear conceptual win when routed cleanly, though current diagonal wire crossings behind nodes and 4K dead space weaken execution."
+      },
+      {
+        "assessment": "comparable",
+        "operation_or_layout": "Direct automation key dragging and fader-write-at-playhead",
+        "ours": "Dragging an automation key pins a live value pill (k3 · t 28.5s · 6.0dB) next to the cursor, clamps to the declared -60~6dB range, shows Δt/Δv in the lane header, and moving the A1 fader writes a track-vol automation key at the playhead while subsequent ruler seeks drive the faders along the curve.",
+        "reference": "Pro Tools / Logic Pro / Premiere Pro Audio Automation",
+        "reference_behavior": "Direct breakpoint dragging shows an inline time/dB tooltip clamped to lane bounds, and touch/write fader moves record automation points at the playhead that drive faders during playback/scrubbing."
+      },
+      {
+        "assessment": "worse",
+        "operation_or_layout": "Automation lane vertical dB scaling and audio waveform reference",
+        "ours": "Volume automation lanes use a linear -60~6dB scale that squashes the -12 dB to +6 dB mixing zone into the top ~27% of lane height, and A1/A2 clips in the lower timeline render as flat green boxes without waveforms.",
+        "reference": "Pro Tools / Logic Pro / DaVinci Resolve Fairlight / Premiere Pro",
+        "reference_behavior": "Volume automation lanes use a logarithmic/fader-taper scale giving high vertical resolution around 0 dB (typically -18 dB to +6 dB occupies >50% of lane height), and audio clips display waveforms so mixers can align ducking and volume rides directly to dialogue/music transients."
+      }
+    ],
+    "findings": [
+      {
+        "area": "FHD Layout & Control Clipping",
+        "confidence": "high",
+        "expected": "All 4 EQ parameters (including High · 8kHz) must remain visible or cleanly scrollable at 1920x1080, and pan controls/readouts must not collide across channel strip boundaries.",
+        "fix_needed": true,
+        "id": "MIX-01",
+        "impact": "Core device editing is broken at FHD (cannot see or adjust the High band) and mixer pan controls are visually corrupted/unreadable at standard 1080p production resolution. Needed for SA-05 acceptance evidence.",
+        "observation": "In 01-baseline-mix-fhd.png (1920x1080), the DEVICE — EQ · 3-BAND pane clips the 4th parameter row ('High · 8kHz: -1.0 dB') completely off the bottom with no scrollbar. In the same FHD frame, the MIXER A1 pan readout ('L10') collides with the strip border and A2's 'L' pan label ('L10L'), and right-side ports of SIGNAL nodes graze/clip the right pane edge.",
+        "recommendation": "Reduce vertical height of the EQ plot or make the device parameter region scrollable/responsive at FHD; widen audio channel strips (reclaiming space from empty mixer bar right side and V1/V2 placeholders) so pan sliders and readouts have clear margins; add horizontal padding in the SIGNAL graph viewport.",
+        "severity": "major"
+      },
+      {
+        "area": "Compressor Dynamics Visualization",
+        "confidence": "high",
+        "expected": "Compressor transfer curve should include labeled dB axes, gridlines, and a 1:1 unity reference line so threshold and ratio changes are legible; GR meter should deflect right-to-left (or top-to-bottom) from 0 dB with calibrated dB ticks and distinct gain-reduction styling.",
+        "fix_needed": true,
+        "id": "MIX-02",
+        "impact": "Audio engineers cannot accurately judge compression knee, ratio slope, or gain-reduction scale; the left-to-right green-yellow-red bar miscommunicates gain reduction as an output level meter. Needed for SA-05 acceptance evidence.",
+        "observation": "In 03-s2-mix-select-comp.png and 04-s2-mix-device-edit.png, DEVICE — COMPRESSOR renders the transfer curve as a faint, uncalibrated floating blue polyline with no axes, grid, or 1:1 diagonal, and renders the GR meter as a full-width (~1300px) bar filling left-to-right with green→yellow→red output-meter colors and no dB scale markings (only '-3.6dB' / '-7.2dB' text at the far right).",
+        "recommendation": "Add a calibrated square/compact transfer-curve graph with input/output dB grid and 1:1 unity line, and pair it with a compact right-to-left (or vertical top-down) amber/red GR meter with 0/-3/-6/-12/-24 dB ticks.",
+        "severity": "major"
+      },
+      {
+        "area": "Spatial Allocation & Mixer Ergonomics (4K and FHD)",
+        "confidence": "high",
+        "expected": "Primary work areas should use available viewport area proportionally without massive empty voids while giving mixer faders usable throw and providing Master bus fader and stereo/LUFS metering.",
+        "fix_needed": true,
+        "id": "MIX-03",
+        "impact": "At 4K, over half of the left column and ~70% of the bottom mixer bar are empty dark void, yet the faders users actively drag are ~45px tall and Master output lacks basic level/loudness metering. V1/V2 dead strips waste mixer space without adding function. Needed for SA-05 acceptance evidence.",
+        "observation": "In 00-baseline-mix-4k.png (and 02–08), SIGNAL nodes occupy only ~40% of pane width (~60% blank right void), DEVICE parameters leave >50% blank space below, and the bottom MIXER bar packs A1/A2/V1/V2/A4/MST into ~30% of the width (~70% blank right void) with tiny ~45px faders, two full strips occupied by 'video lane · no audio path' (V1/V2), and an MST section showing only static text '0.0' with no fader or meter.",
+        "recommendation": "Remove V1/V2 non-audio strips from the audio mixer (or collapse them to a compact indicator), increase mixer fader height and strip spacing, add a Master fader and stereo peak/LUFS meter, and rebalance SIGNAL/DEVICE widths and heights (especially at 4K) so controls scale cleanly without dead voids.",
+        "severity": "major"
+      },
+      {
+        "area": "Meaning-Model & State Continuity (Clip Gain vs Clip Vol)",
+        "confidence": "high",
+        "expected": "A1 clip gain in the SIGNAL graph should either dynamically track the live playhead value of 'A1 music_full · clip vol' or clearly distinguish static clip gain trim from time-varying clip volume automation. Also, selecting a key should not hide the lane's live @playhead value.",
+        "fix_needed": true,
+        "id": "MIX-04",
+        "impact": "Contradictory dB values between SIGNAL ('clip gain -6dB') and AUTOMATION ('@playhead -9.0dB' in 00, ~0dB in 08) undermine the 'one store — every surface is a projection' contract and make it unclear which gain value is actually feeding the EQ/Compressor chain. Needed for SA-05 acceptance evidence.",
+        "observation": "In 00-baseline-mix-4k.png (0:00:38:12), A1 music_full · clip vol reads '@playhead -9.0dB', and in 08-s2-mix-ruler-seek-hero.png (0:00:39:23), the clip vol curve sits near 0dB after dragging k3 to 6.0dB, yet the 'A1 clip' node in SIGNAL always displays 'music_full · clip gain -6dB'. Additionally, once key k3 is selected in 06/07/08, the lane header replaces '@playhead ...' with 'sel k3 · t 28.5s · 6.0dB', hiding the current playhead dB value after seeking in 08.",
+        "recommendation": "Bind the SIGNAL 'A1 clip' node readout to the live playhead clip-vol value (or explicitly label a separate static trim vs automated clip vol), and keep the '@playhead' dB readout visible alongside selected-key info in automation lane headers.",
+        "severity": "major"
+      },
+      {
+        "area": "Automation Scale & Timeline Waveform Context",
+        "confidence": "high",
+        "expected": "Volume automation lanes should provide finer vertical resolution near 0 dB (fader-taper/logarithmic curve) and audio clips in the lower timeline should render waveforms to guide mix automation placement.",
+        "fix_needed": false,
+        "id": "MIX-05",
+        "impact": "Linear -60~6dB scaling compresses the -12 to +6 dB mixing range into the top ~27% of each lane, reducing drag precision and leaving ~70% of each lane empty; missing waveforms on A1/A2 prevent aligning music ducking to VO speech transients.",
+        "observation": "Across 00–08, all four volume automation lanes (A1 clip vol, A1 track vol, A4 return vol, MST master) cluster near the top edge of their '-60~6dB' lanes with ~70% empty space below, and A1 · Music ('music_full') and A2 · VO ('vo_take3') clips in the reference timeline render as flat dark-green rectangles with no waveform.",
+        "recommendation": "Use a non-linear/fader-taper vertical dB scale (with horizontal reference lines at +6, 0, -6, -12, -24, -60 dB) and render waveforms inside A1/A2 audio clips.",
+        "severity": "minor"
+      },
+      {
+        "area": "Signal Routing Graph Readability & Track Switching Affordance",
+        "confidence": "medium",
+        "expected": "Signal cables should route cleanly without crossing behind unrelated node bodies, and the user should have an obvious affordance to switch the SIGNAL/DEVICE focus from A1 to A2 or Master.",
+        "fix_needed": false,
+        "id": "MIX-06",
+        "impact": "Diagonal cables crossing behind node boxes (especially in FHD 01) obscure the serial vs pre-fader send path, and it is unclear from the UI how to inspect/edit A2 VO's signal chain or automation.",
+        "observation": "Across 00–08 (most visibly in 01-baseline-mix-fhd.png), output ports on the right edge of each node connect diagonally back to left-edge input ports of the next node behind the cards, and the dashed pre-fader send line passes behind EQ and Compressor. Meanwhile, A2 has a mixer strip ('-12.0') with a 'write' toggle, but no obvious selector in SIGNAL or lane in AUTOMATION for A2.",
+        "recommendation": "Use top-to-bottom ports (matching the vertical stack layout) or orthogonal bezier routing outside node bounds, and make clicking any mixer strip (A1/A2/A4/MST) visibly highlight and switch the SIGNAL/DEVICE target.",
+        "severity": "minor"
+      }
+    ],
+    "summary": "The Mix scene demonstrates solid cross-surface action→result continuity at 4K: shared-clock handoff from Edit (0:00:16:03), node-to-device selection (Compressor), threshold editing updating both the signal node and GR meter (-3.6dB → -7.2dB), live mid-drag automation tooltips pinned to the key and clamped to the declared -60~6dB range, fader-to-automation key writing at playhead (-12.3dB), and ruler seek (0:00:39:23) driving interpolated faders (-10.3dB / -4.0dB) and dynamic GR (-9.6dB). However, four major issues require fixes for SA-05 acceptance: (1) FHD (1920x1080) clips the 4th EQ parameter completely off-screen and causes A1/A2 mixer pan labels to collide; (2) the Compressor transfer curve lacks axes/grid/unity reference and the GR meter fills left-to-right like an output level meter; (3) spatial allocation leaves 60–70% dead void in Signal, Device, and Mixer at 4K while cramping faders to ~45px and omitting a Master fader/meter; and (4) the A1 clip node's static 'clip gain -6dB' contradicts live clip-vol automation values, while selecting a key hides the lane's @playhead readout.",
+    "unverified": [
+      "Actual audio playback, real-time meter ballistics, and whether moving A2 or Master controls works interactively (only A1 fader, A1 clip vol key, Compressor threshold, and ruler seek were exercised).",
+      "Time ruler alignment and exact parameter/trim consistency against the Edit scene (no Edit scene screenshots were included in this review batch).",
+      "Whether the DEVICE pane at FHD supports mouse-wheel scrolling when 'High · 8kHz' is clipped off-screen.",
+      "Whether clicking A2 or MST in the mixer switches the SIGNAL graph and DEVICE panel away from A1 MUSIC_FULL.",
+      "Exact interaction behavior of monitor buttons (dim/mono/stereo), M/S/write toggles, and pan sliders."
+    ],
+    "verdict": "pass_with_findings"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "54323531-e155-4e42-9e56-4c8d0affc1a7",
+    "durationSeconds": 106.076853,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 14462,
+      "output_tokens": 12531,
+      "thinking_tokens": 8250,
+      "cache_read_tokens": 37390,
+      "total_tokens": 26993
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/247fdce5-85a9-4f74-8b33-3bcc3482a6e3",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.92,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t92%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
