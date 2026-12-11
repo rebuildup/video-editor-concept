@@ -20,7 +20,7 @@
 
 ## 読み方
 
-- `evidenced` は「mockup 上で fixture 導出または click probe での操作として扱った」意味であり、製品実装の完了を意味しない。U04 対応後の mockup は単一 fixture store から全 surface を再描画し、実 click が共有 state を変更する(証跡: `d06/interact/`、probe は `.tmp/d06-interact.mts`)
+- `evidenced` は「mockup 上で fixture 導出または click probe での操作として扱った」意味であり、製品実装の完了を意味しない。U04 対応後の mockup は単一 fixture store から全 surface を再描画し、実 click が共有 state を変更する(証跡: `d06/interact/`、probe は `scripts/mockups/unified/d06/matrix/interact.mts`)
 - `partial` は構造上の受け皿(意味モデル・投影・配置例)があるが、FC が要求する操作例・状態例が未網羅
 - `deferred` は UP-10 の「未決を維持」に該当し、後続の独立 spec/ticket で扱う。AI(FC-09)・3D(FC-10/11)・graph(FC-12)・minimap(FC-05)が主な deferred 群
 - 意味モデル自体は U05 により暫定へ差し戻されており、台帳の「meaning-model で〜」の記述は採用済み契約ではなく有力候補の整理として読むこと
