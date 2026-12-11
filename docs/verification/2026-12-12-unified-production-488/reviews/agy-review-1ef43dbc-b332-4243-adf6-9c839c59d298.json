@@ -1,0 +1,120 @@
+{
+  "version": "1.0.0",
+  "id": "1ef43dbc-b332-4243-adf6-9c839c59d298",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "0bf1a0ec4da19e47935527e668c43149a4faa8f59fe649bf021c4184c4014feb",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "Inspector header collision. Repro: images 03–11 at 4K, after selecting a clip or layer. The 'Master_90s · Graphics' chip wraps and clips against the inspector title. In 03 and 04 the 'LAYERS — LOWERTHIRD_BRAND' header wraps and is truncated. In 04 it overlaps the Fill row of the TEXT section. Impact: selection context is visibly broken and a field is occluded. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "4K does not scale the UI. Repro: 00 vs 01. Text is about 14–16 px on a 3840 px canvas, and the inspector is a narrow column with micro-text. Half the timeline is empty lanes (Titles 2, Reverb Return). Impact: the readable-density claim fails at 4K. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "The same state renders differently at FHD and 4K. Repro: 00 vs 01. At 4K the lt-1, lt-2 and ec-1 clips are solid with 'L…' / 'E…' labels. At FHD they are dashed boxes with only ids, and macro_product is untruncated. The dashed style is unexplained, so the baseline evidence is inconsistent. Fix needed for SA-05: yes.",
+        "severity": "major"
+      },
+      {
+        "description": "Clip-label crowding after the tail trim. Repro: 06–11. The Hero clip shows 'Hero_Titl… trim +8f t−31f' with the badge itself truncated. The status bar shows a garbled 'span≯ 1'. Fix needed for SA-05: yes for the status text, no for the chip crowding.",
+        "severity": "minor"
+      },
+      {
+        "description": "The 'Local ↔ seq' inspector row is truncated ('comp local = seq − 0:3…'). Repro: 05–11. This hides the mapping that explains comp-local vs sequence time. Ripple/snap state and a live trim delta readout are not visible. Fix needed for SA-05: yes for the truncation, no for the rest.",
+        "severity": "minor"
+      },
+      {
+        "description": "The out-of-extent pinned badge overlaps bleed-through title text in the comp viewer, and the empty value graph is nearly blank. Repro: 03 and 04. The state is correct for the model but looks like a glitch. Fix needed for SA-05: no.",
+        "severity": "minor"
+      },
+      {
+        "description": "Curve drag evidence. Repro: 08 vs 09. The key tooltip and the top-right readout are separate and tiny. The strip tick says '0:03' for a key at 0:02:17 (rounding mismatch). Fix needed for SA-05: label rounding yes, the rest no.",
+        "severity": "minor"
+      },
+      {
+        "description": "Transport evidence. Repro: 07 vs 11. The clock advances 40:00→41:00 and everything stays in sync, but there is no visible play/pause state (▶ remains). The timecode is repeated six or more times. Fix needed for SA-05: add a visible play/pause state.",
+        "severity": "minor"
+      },
+      {
+        "description": "Speed graph (10) is correct: the steps match the key slopes. Its y-axis ticks are tiny and unevenly spaced. The comp viewer and curve graph have similar weight, and there is no tool palette, snap toggle or zoom control. Fix needed for SA-05: no.",
+        "severity": "info"
+      }
+    ],
+    "summary": "The edit scene reads as one coherent environment. Shared time, selection, comp-local time and nest/sequence trim stay consistent across all 12 images. For example, comp-local is 04:12 at shared 38:12, 04:20 after the +8f nest trim, 06:08 at 40:00 and 07:08 at 41:00. The program monitor is clearly the primary surface. The speed graph correctly shows steps for linear segments. Three things block clean SA-05 evidence. (1) The inspector header and section headers overlap and clip once a clip or layer is selected (images 03–11, 4K). (2) The 4K layout does not scale the UI: text is tiny, and the timeline and inspector leave a lot of empty space (images 00 vs 01). (3) Action→result cues are weak or ambiguous in places. The lt-1/lt-2/ec-1 clips render dashed at FHD but solid at 4K, and the play/pause state is not visible. The trim badge 't−31f' is truncated and the status bar shows a garbled 'span≯ 1'. The curve-drag key label shows '0:03' for a key at 0:02:17. The 'Local ↔ seq' mapping line is truncated in the inspector. I judged from the images only, and the 4K images were reviewed downscaled to about 2000 px wide.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "15f3f2ea-34e1-4a44-ae33-ff6d06e98052",
+    "durationSeconds": 85.440177,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 55734,
+      "output_tokens": 10987,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 77174,
+      "total_tokens": 66721
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/1ef43dbc-b332-4243-adf6-9c839c59d298",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.27,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.53,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\tdisabled\t\nClaude and GPT models\tWeekly Limit Remaining\t27%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t53%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
