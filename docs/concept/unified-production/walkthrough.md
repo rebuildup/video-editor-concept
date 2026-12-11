@@ -18,7 +18,7 @@
 | O6 nest trim | seq pane(親時刻)と comp pane(nest 内時刻)を**同時に見続ける**必要がある → expand beside が必須条件。`?trim=4` で comp local が `0:04:12→0:04:16` に進み nest clip に `trim +4f` badge、master frame は `924/2160` 不変(F1 の時間変換を表示として再現) | expand beside 維持 | 2 pane 構成の存在理由そのもの。`?trim=4` capture で前後状態を確認 |
 | O7 instance override | LowerThird を nest した 2 箇所を seq timeline で選び分け、inspector で差分表示 | open(seq)+inspector | seq pane + side inspector が該当 |
 | O8 audio routing | `A1 chain signal` を tab で開き routing/automation を確認。`?view=sig` で信号投影(node chain + automation lane)の最小形を実装済み | open(signal) | tabs の `A1 chain` + `?view=sig` が該当 |
-| O9 拍グリッド | seq pane の timeline に拍表示を重ねる。別 pane 不要 | pane 内表現 | minitl の tick 拡張で対応可能(未実装) |
+| O9 拍グリッド | seq pane の timeline に拍表示を重ねる。別 pane 不要。`?beat=1` で 120BPM・4/4 の beat/bar グリッドを A1 lane 上に表示(beat 0.5s=0.556%、bar 2s=2.222% を tempo fixture から導出) | pane 内表現 | minitl の beatgrid overlay が該当。`?beat=1` capture で確認 |
 | O10 cutdown 派生 | **navigate が必須**: explorer で Master_90s → in/out 指定 → Cutdown_15s_916 を open。縦長 deliverable は aspect の違う viewer が欲しい → comp/seq viewer の aspect は対象依存 | navigate + open | explorer の SEQUENCES 群 + tabs の `Cutdown_15s_916` が該当 |
 | O11 4K 同時編集 | Viewer+Timeline+Graph+Mixer+Variables の同時表示要求。構成モデルでは「同時に見たい投影を tab+pane で並べる」が答え。Graph/Mixer は**未実装の投影種別**として tabs に追加される想定 | expand beside ×N + detach | 現 mockup は 3 dock + 1 float で上限感を検証済み。pane 数が増えた時の縮退は未決 |
 | O12 書き出し | mode 切替は topbar、出力は project 単位の操作。workspace 構成への影響なし | mode switch + 出力 dialog(未実装) | mode-switch JP/EN が該当 |
@@ -33,7 +33,7 @@
 ## D03-02/03 指摘への対応状況
 
 - **D03-03(時刻・frame・位置の手書き不一致)**: `unified-ops.html` では共有 fixture `FX = { seconds: 38.5, fps: 24, duration: 90 }` を正本とし、timecode・frame 番号・playhead 位置・ruler tick・clip の left/width を `data-sec`/`data-span`/`data-fx` 属性から JS で導出する。実測で `0:00:38:12` / `frame 924/2160` / playhead `42.78%` / Hero_Title span `37.78–51.11%` が全て fixture と一致することを確認した。**`unified.html`(D03 artifact)は手書き値のまま残る** — 比較記録として保存するため改変せず、採用方向の mockup である unified-ops.html 側で是正した
-- **D03-02(手書き markup ≠ 共有 state の実証)**: 部分的に対応。時刻・frame・clip 位置は fixture 導出になり、`?mode=en` で変数 mode の JP→EN 伝播(tagline/cta が comp viewer・vars 投影・EndCard detached window の 4 surface で同時に切替わる)、`?trim=4` で nest trim の comp local 変化(`0:04:12→0:04:16`、master frame 不変)を前後状態として capture した。ただし選択状態の操作的遷移と、これらの値が実際の編集操作でどう更新されるかの実行証明は依然として静的 mockup の限界内。walkthrough の対応表は「必要な構成」と fixture 導出の表示一致に留める
+- **D03-02(手書き markup ≠ 共有 state の実証)**: 部分的に対応。時刻・frame・clip 位置は fixture 導出になり、`?mode=en` で変数 mode の JP→EN 伝播(tagline/cta が comp viewer・vars 投影・EndCard detached window の 4 surface で同時に切替わる)、`?trim=4` で nest trim の comp local 変化(`0:04:12→0:04:16`、master frame 不変)、`?beat=1` で拍/小節グリッドの表示を前後状態として capture した。ただし選択状態の操作的遷移と、これらの値が実際の編集操作でどう更新されるかの実行証明は依然として静的 mockup の限界内。walkthrough の対応表は「必要な構成」と fixture 導出の表示一致に留める
 - **D03-04(説明的 chrome の再発)**: status bar の操作凡例・explorer の注釈文・kind chip の色付き枠を撤去し、kind chip は neutral 表現に変更した。`.vcomp` の解像度/fps 表示と `.where` の投影情報は製品 UI の状態表示として残す
 
 ## 残る未決・次の検証
@@ -48,5 +48,5 @@
 
 - `mockups/unified-ops.html` — 合成状態の mockup(文脈タブ 7・pane 3・detached 1・navigator 展開)。`?view=vars|sig` で side 投影を切替
 - `docs/verification/2026-12-11-unified-production/d05/` — 既定構成の 4K/1440p/1080p capture + manifest(overflow 無し)
-- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)、`manifest-trim.json` + `ops-trim4*`/`ops-trim4-en*`(O6 nest trim の comp local 変化)
+- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)、`manifest-trim.json` + `ops-trim4*`/`ops-trim4-en*`(O6 nest trim の comp local 変化)、`manifest-beat.json` + `ops-beat*`/`ops-beat-trim4-en*`(O9 拍グリッド、他状態との合成も確認)
 - D03 証跡 `docs/verification/2026-12-11-unified-production/d03/` — 3 配置例の比較画像(配置例として保持)

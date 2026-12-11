@@ -216,6 +216,10 @@ body {
 .minitl .clip .trimtag:empty { display:none; }
 .minitl .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
 .minitl .playhead::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
+.minitl .beatgrid { position:absolute; inset:0; pointer-events:none; display:none; z-index:4; }
+.minitl .beatgrid.on { display:block; }
+.minitl .beatnote { position:absolute; right:8px; top:4px; font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); display:none; z-index:6; }
+.minitl .beatnote.on { display:block; }
 
 /* comp pane layer stack */
 .layerstack { flex: none; max-height: 180px; overflow: hidden; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
@@ -414,6 +418,8 @@ body {
               <div class="tl-head"><span class="ic">M</span><span class="nm">A1 Music</span></div>
             </div>
             <div class="tl-rows" style="position:relative">
+              <div class="beatgrid" data-fx="beatgrid"></div>
+              <div class="beatnote" data-fx="beatnote">♩=120 · 4/4 · bar grid</div>
               <div class="tl-lane" style="top:0;height:36px">
                 <div class="clip" data-span="0,22"><span class="nm">drone_intro</span></div>
                 <div class="clip nest sel" data-span="34,46"><span class="nm">Hero_Title_12s</span><span class="trimtag" data-fx="trimtag"></span></div>
@@ -566,6 +572,7 @@ const FX = { seconds: 38.5, fps: 24, duration: 90, trimFrames: Number(params.get
 const totalFrames = FX.duration * FX.fps;
 const frame = Math.round(FX.seconds * FX.fps);
 const nestStart = 34; // Hero_Title_12s nest の sequence 開始秒
+const tempo = { bpm: 120, beatsPerBar: 4 }; // O9: 120BPM・4/4 の拍グリッド
 const clFrames = Math.round((FX.seconds - nestStart) * FX.fps) + FX.trimFrames;
 const pad = (n) => String(n).padStart(2, '0');
 const tc = `${Math.floor(FX.seconds / 3600)}:${pad(Math.floor((FX.seconds % 3600) / 60))}:${pad(Math.floor(FX.seconds % 60))}:${pad(Math.round((FX.seconds % 1) * FX.fps))}`;
@@ -578,6 +585,18 @@ const fmt = {
   frameref: () => `seq local = master frame ${frame}`,
   clocal: () => clocal,
   trimtag: () => (FX.trimFrames > 0 ? `trim +${FX.trimFrames}f` : ''),
+  beatgrid: (el) => {
+    if (!params.get('beat')) return;
+    const beatPct = (60 / tempo.bpm) / FX.duration * 100;
+    const barPct = (60 / tempo.bpm * tempo.beatsPerBar) / FX.duration * 100;
+    el.style.setProperty('--beat-pct', `${beatPct}%`);
+    el.style.setProperty('--bar-pct', `${barPct}%`);
+    el.style.backgroundImage =
+      'repeating-linear-gradient(90deg, rgba(140,180,255,.10) 0 1px, transparent 1px var(--beat-pct)),' +
+      'repeating-linear-gradient(90deg, rgba(160,200,255,.28) 0 1px, transparent 1px var(--bar-pct))';
+    el.classList.add('on');
+    document.querySelector('[data-fx="beatnote"]').classList.add('on');
+  },
   playhead: (el) => { el.style.left = `${pct(FX.seconds)}%`; },
 };
 document.querySelectorAll('[data-fx]').forEach((el) => {
