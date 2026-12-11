@@ -248,6 +248,94 @@ body {
 
 /* selection link: same node across projections */
 .linknote { position:absolute; font-size:10px; color:var(--ink-disabled); font-family:var(--font-mono); }
+
+/* ================= ?ws= 作業面比較(UP-08/09 D03) =================
+   all   : 全投影を同時に並べる統合 canvas(既定)
+   focus : viewer を主役にし、project/side/timeline を再配置・縮退
+   split : sequence 文脈と comp 文脈を dock した 2 面 + 共有帯
+   3 案とも同じ project fixture・shared time 0:00:38:12・
+   selection=TitleRig position で比較する */
+
+/* ---------- ws=focus: 同一 DOM の再 grid ---------- */
+body.ws-focus .app {
+  grid-template-rows: 46px 1fr 180px;
+  grid-template-columns: minmax(0,1fr) 400px;
+  grid-template-areas:
+    "topbar topbar"
+    "stage side"
+    "timeline side";
+}
+body.ws-focus .project { display: none; }
+body.ws-focus .viewer { max-width: none; }
+body.ws-focus .tl-foot { display: none; }
+/* 開示経路: project tree は topbar の chip から開く想定を示す */
+.ws-focus-hint {
+  display: none; align-items: center; gap: 6px; margin-left: var(--space-2);
+  font-size: var(--text-2xs); color: var(--ink-tertiary);
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+  padding: 3px 10px; font-family: var(--font-mono);
+}
+body.ws-focus .ws-focus-hint { display: inline-flex; }
+
+/* ---------- ws=split: 2 文脈 dock ---------- */
+.app-split { display: none; }
+body.ws-split .app { display: none; }
+body.ws-split .app-split { display: grid; }
+.app-split {
+  height: 100vh;
+  grid-template-rows: 46px minmax(0,1fr) 96px;
+  grid-template-columns: minmax(0,1.12fr) minmax(0,1fr) 400px;
+  grid-template-areas:
+    "topbar topbar topbar"
+    "seq comp side"
+    "vars vars vars";
+}
+.ctx { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.ctx-seq { grid-area: seq; border-right: 1px solid var(--line-hairline); }
+.ctx-comp { grid-area: comp; border-right: 1px solid var(--line-hairline); }
+.ctx-tag {
+  flex: none; display: flex; align-items: center; gap: var(--space-2);
+  padding: 6px var(--space-3); font-size: var(--text-2xs); font-weight: 600;
+  letter-spacing: .06em; color: var(--ink-tertiary); text-transform: uppercase;
+  border-bottom: 1px solid var(--line-hairline); background: var(--bg-panel);
+}
+.ctx-tag .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); }
+/* split 内 viewer は ctx-tag を除いた残りを使う */
+.ctx .viewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0; }
+.ctx .viewer { max-width: none; }
+/* seq 文脈の mini timeline */
+.minitl { flex: none; height: 148px; border-top: 1px solid var(--line-hairline); display: flex; flex-direction: column; background: var(--bg-panel); }
+.minitl .tl-ruler { height: 30px; }
+.minitl .tl-ruler .ticks { height: 30px; }
+.minitl .tick { font-size: 10px; padding: 2px 5px; }
+.minitl .tl-head { height: 34px; font-size: var(--text-2xs); padding: 0 8px; }
+.minitl .tl-heads { width: 150px; }
+.minitl .tl-corner { width: 150px; }
+.minitl .tl-lane { height: 34px; border-bottom: 1px solid var(--line-hairline); }
+.minitl .clip { top: 4px; bottom: 4px; font-size: 10px; padding: 0 6px; }
+/* comp 文脈の layer stack */
+.layerstack { flex: none; max-height: 208px; overflow: hidden; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
+.lrow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); }
+.lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
+.lrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow.sel { background: var(--bg-selected); color: var(--ink-primary); }
+.lrow .tag2 { margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--ink-tertiary); }
+.lrow .tag2.mat { color: #d08ad0; }
+.lrow .tag2.par { color: #e8c07a; }
+.lrow .tag2.var { color: var(--accent-line); }
+/* split side: inspector を comp 文脈へ、routing を seq 文脈の音声へ */
+.vars-strip { grid-area: vars; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-4); background: var(--bg-panel); border-top: 1px solid var(--line-hairline); overflow: hidden; }
+.vars-strip .vgrp { display: flex; align-items: center; gap: 8px; flex: none; }
+.vars-strip .vgrp .vh { font-size: var(--text-2xs); font-weight: 600; letter-spacing:.08em; color: var(--ink-tertiary); }
+.vars-strip .vvv { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-secondary); display:flex; align-items:center; gap:5px; }
+.vars-strip .vvv .sw { width:10px; height:10px; border-radius:2px; border:1px solid var(--line-strong); }
+.vars-strip .vsep { width: 1px; height: 22px; background: var(--line-hairline); flex: none; }
+.ctx-foot {
+  position: absolute; left: var(--space-3); bottom: var(--space-2);
+  font-size: 10px; font-family: var(--font-mono); color: var(--ink-disabled);
+  background: rgba(10,11,13,.7); padding: 2px 8px; border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hairline); pointer-events: none;
+}
 </style>
 </head>
 <body>
@@ -257,6 +345,7 @@ body {
   <header class="topbar">
     <span class="proj">NOVA Launch Film <span class="dim">/ Master_90s · 3840×2160 · 24fps</span></span>
     <span class="chip">UP-09 4K native</span>
+    <span class="ws-focus-hint">project ▸ tree (hidden in focus)</span>
     <span class="spacer"></span>
     <div class="mode-switch"><span class="on">JP</span><span>EN</span></div>
     <div class="transport">
@@ -428,9 +517,170 @@ body {
       <span>Master_90s · <span class="k">0:00:38:12</span> · frame 917/2160</span>
       <span>·</span><span>ruler: frame + bar/beat(120BPM)併記</span>
       <span>·</span><span>selection: Hero_Title_12s nest ↔ viewer ↔ inspector</span>
-      <span style="margin-left:auto">D03 probe · meaning-model 案B 投影</span>
+      <span style="margin-left:auto">D03 probe · meaning-model 案B 投影 · ws=<span id="wsLabel">all</span></span>
     </div>
   </section>
 </div>
+
+<!-- ================= ws=split: sequence / comp 2 文脈 dock ================= -->
+<div class="app-split" style="--up-accent:#E8FF47">
+  <header class="topbar">
+    <span class="proj">NOVA Launch Film <span class="dim">/ split context · shared 0:00:38:12</span></span>
+    <span class="chip">UP-08 dock</span>
+    <span class="spacer"></span>
+    <div class="mode-switch"><span class="on">JP</span><span>EN</span></div>
+    <div class="transport">
+      <button class="tbtn">⏮</button><button class="tbtn">⏪</button>
+      <button class="tbtn play">▶</button>
+      <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
+    </div>
+    <div class="tc num">0:00:38:12</div>
+  </header>
+
+  <!-- 左: sequence 文脈 — Master composite viewer + mini timeline -->
+  <section class="ctx ctx-seq">
+    <div class="ctx-tag">Sequence — Master_90s <span class="where">edit projection · shared time</span></div>
+    <div class="viewer-wrap">
+      <div class="viewer">
+        <div class="vframe">
+          <div class="plate"></div><div class="scan"></div>
+          <div class="vmargins"></div>
+          <div class="vbox dim" style="left:37.8%;top:30%;width:13.3%;height:26%"><span class="tag">nest → Hero_Title_12s</span></div>
+          <div class="vbox dim" style="left:10%;top:62%;width:8%;height:12%"><span class="tag">LowerThird_Brand</span></div>
+          <div class="vbox dim" style="left:55%;top:34%;width:20%;height:30%"><span class="tag">stage_reveal</span></div>
+          <div class="vbox sel" style="left:37.8%;top:44%;width:13.3%;height:14%"><span class="tag">selected: nest instance</span></div>
+        </div>
+        <div class="vstate"><span class="dot"></span>Master_90s composite · nest instance selected</div>
+        <div class="vcomp">3840×2160 · 24fps · sequence projection</div>
+        <div class="vtime num">0:00:38:12 <span class="sub">seq local = master frame 917</span></div>
+      </div>
+    </div>
+    <div class="minitl">
+      <div class="tl-ruler">
+        <div class="tl-corner"></div>
+        <div class="ticks">
+          <div class="tick" style="left:0%">0:00</div>
+          <div class="tick major" style="left:30%">0:27</div>
+          <div class="tick" style="left:37.8%">0:34</div>
+          <div class="tick major" style="left:60%">0:54</div>
+          <div class="tick" style="left:90%">1:21</div>
+          <div class="tick major" style="left:100%;transform:translateX(-100%)">1:30</div>
+        </div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-heads">
+          <div class="tl-head"><span class="ic">C</span><span class="nm">V1 Camera</span></div>
+          <div class="tl-head"><span class="ic">T</span><span class="nm">V2 Title</span></div>
+          <div class="tl-head"><span class="ic">M</span><span class="nm">A1 Music</span></div>
+        </div>
+        <div class="tl-rows" style="position:relative">
+          <div class="tl-lane" style="top:0;height:34px">
+            <div class="clip" style="left:0%;width:22%"><span class="nm">drone_intro</span></div>
+            <div class="clip nest sel" style="left:37.8%;width:13.3%"><span class="nm">Hero_Title_12s</span></div>
+            <div class="clip" style="left:55%;width:20%"><span class="nm">stage_reveal</span></div>
+          </div>
+          <div class="tl-lane" style="top:34px;height:34px">
+            <div class="clip" style="left:37.8%;width:13.3%"><span class="nm">Title text · var</span></div>
+          </div>
+          <div class="tl-lane" style="top:68px;height:34px">
+            <div class="clip audio" style="left:0%;width:100%"><span class="nm">music_full</span><span class="fxchip">EQ</span><span class="fxchip">Comp</span><span class="wave"></span><span class="send">send→A4</span></div>
+          </div>
+          <div class="playhead" style="left:42.22%"></div>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-foot">seq zoom 100% · scroll local · playhead shared</div>
+  </section>
+
+  <!-- 右上: comp 文脈 — Hero_Title 内部 viewer + layer stack -->
+  <section class="ctx ctx-comp">
+    <div class="ctx-tag">Comp — Hero_Title_12s <span class="where">nest local 0:04:12 · comp 12s</span></div>
+    <div class="viewer-wrap">
+      <div class="viewer">
+        <div class="vframe">
+          <div class="plate"></div><div class="scan"></div>
+          <div class="vmargins"></div>
+          <div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>
+          <div class="vnull"><span class="lbl">TitleRig (parent)</span></div>
+          <div class="vbox" style="left:22%;top:30%;width:56%;height:18%"><span class="tag">text · product_name → var</span></div>
+          <div class="vbox sel" style="left:30%;top:44%;width:40%;height:10%"><span class="tag">text · tagline → var</span></div>
+          <div class="vbox dim" style="left:38%;top:56%;width:24%;height:4%"><span class="tag">shape · matte src</span></div>
+          <div class="vbox dim" style="left:41%;top:62%;width:18%;height:3%"><span class="tag">accent bar → var</span></div>
+          <div class="vtitle" style="font-size:120px;top:32%">NOVA <span class="accent">ONE</span></div>
+          <div class="vtag">音が、形になる。</div>
+          <div class="vbar"></div>
+        </div>
+        <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · TitleRig position selected</div>
+        <div class="vcomp">3840×2160 · 24fps · comp local 0:04:12</div>
+        <div class="vtime num">0:00:38:12 <span class="sub">master ↔ nest ↔ comp local</span></div>
+      </div>
+    </div>
+    <div class="layerstack">
+      <div class="p-head" style="padding:6px 12px">Layers — Hero_Title_12s</div>
+      <div class="lrow"><span class="sw2" style="background:#3a3f4a"></span><span class="nm">accent_bar</span><span class="tag2 var">→var</span></div>
+      <div class="lrow"><span class="sw2" style="background:#d08ad0"></span><span class="nm">shape_luma (matte src)</span><span class="tag2 mat">matte</span></div>
+      <div class="lrow sel"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">tagline · text2</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+      <div class="lrow"><span class="sw2" style="background:#f2f4f8"></span><span class="nm">product_name · text1</span><span class="tag2 par">child</span><span class="tag2 var">→var</span></div>
+      <div class="lrow"><span class="sw2" style="background:#e8c07a"></span><span class="nm">TitleRig</span><span class="tag2 par">parent null</span></div>
+      <div class="lrow"><span class="sw2" style="background:#2a3140"></span><span class="nm">bg_plate</span></div>
+    </div>
+    <div class="ctx-foot">comp zoom fit · layer scroll local · selection shared</div>
+  </section>
+
+  <!-- 右: inspector + routing(side の投影を comp 文脈へ) -->
+  <aside class="side" style="grid-area: side; border-left:1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; background:var(--bg-panel)">
+    <div class="panel" style="flex:1.2;min-height:0">
+      <div class="p-head">Inspector — TitleRig <span class="right"><span class="chip kind-comp">nested</span></span></div>
+      <div class="scroll">
+        <div class="sec-title">TRANSFORM · parent=comp root</div>
+        <div class="prop"><span class="pl">Anchor Point</span><span class="pk">◇</span><div class="pair"><div class="pval pv-x num">960</div><div class="pval pv-y num">540</div></div></div>
+        <div class="prop"><span class="pl">Position</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num sel">1,004</div><div class="pval pv-y num sel">486</div></div></div>
+        <div class="prop"><span class="pl">Scale</span><span class="pk on">◆</span><div class="pair"><div class="pval pv-x num">100%</div><div class="pval pv-y num">100%</div></div></div>
+        <div class="prop"><span class="pl">Rotation</span><span class="pk"></span><div class="pval num">0°</div></div>
+        <div class="prop"><span class="pl">Opacity</span><span class="pk on">◆</span><div class="pval num">100%</div></div>
+        <div class="sec-title">TEXT · product_name</div>
+        <div class="prop"><span class="pl">Content</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">NOVA ONE</div></div>
+        <div class="prop"><span class="pl">Fill</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E8FF47;border:1px solid var(--line-strong)"></span><span class="u">var:accent</span></div></div>
+        <div class="sec-title">MATTE · out</div>
+        <div class="prop"><span class="pl">Matte Source</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">shape_luma · shared ✓</div></div>
+        <div class="prop"><span class="pl">Matte Mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">Alpha · Inverted ✗</div></div>
+      </div>
+    </div>
+    <div class="route">
+      <div class="rhead">SIGNAL — A1 music_full</div>
+      <div class="rrow"><span>A1 clip</span><span class="send">gain −6dB</span><span class="fx">→ EQ → Comp</span><span class="send">send ▸</span><span class="dst">A4 Reverb</span></div>
+      <div class="rrow"><span>A4 return</span><span class="fx">reverb 18%</span><span class="send">→ master</span><span class="dst">Out</span></div>
+      <div class="rrow"><span class="send" style="margin-left:auto">automation: volume @0:38:12 → −3.0dB</span></div>
+    </div>
+  </aside>
+
+  <!-- 下: 共有 variables strip(両文脈から見える shared state) -->
+  <div class="vars-strip">
+    <div class="vgrp"><span class="vh">VARS · Brand/JPs</span>
+      <span class="vvv"><span class="sw" style="background:#E8FF47"></span>accent #E8FF47</span>
+      <span class="vvv">name NOVA ONE</span>
+      <span class="vvv">tagline 音が、形になる。</span>
+      <span class="vvv">endcard 4.0s</span>
+    </div>
+    <span class="vsep"></span>
+    <div class="vgrp"><span class="vh">BINDINGS</span>
+      <span class="vvv">name→text1 · tagline→text2<em style="color:#e8c07a"> ovr×1</em> · accent→×3 · dur→EndCard</span>
+    </div>
+    <span class="vsep"></span>
+    <div class="vgrp" style="margin-left:auto"><span class="vh">SHARED</span>
+      <span class="vvv">time 0:00:38:12 · sel TitleRig.position · mode JP</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ?ws=all|focus|split — 同一 fixture の作業面 variant を切替える。
+   既定は all。focus は同一 DOM の再 grid、split は別 DOM。 */
+const ws = ['all', 'focus', 'split'].includes(new URLSearchParams(location.search).get('ws'))
+  ? new URLSearchParams(location.search).get('ws') : 'all';
+document.body.classList.add('ws-' + ws);
+const lbl = document.getElementById('wsLabel');
+if (lbl) lbl.textContent = ws;
+</script>
 </body>
 </html>

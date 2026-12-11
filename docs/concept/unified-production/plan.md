@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | D01 | 制作シナリオ・代表データ・既存プロ製品の参照調査 | `scenario.md`(代表作品の編集→合成→音/処理→再利用→出力の一連操作)、`research.md`(Affinity / AE / Premiere / Ableton / Figma variables の観察記録) |
 | D02 | 意味モデル・制作方法統合案の比較と ADR | `meaning-model.md`(clip/track/layer/comp/asset の関係案)、`docs/adr/` への採否記録 |
-| D03 | 4K 実寸 mockup 探索と証跡 | `mockups/` の実寸案、`docs/verification/` の capture |
+| D03 | 4K 実寸 mockup 探索と証跡 | `mockups/unified.html?ws=` の実寸案、`workspace-comparison.md`(同条件比較)、`docs/verification/` の capture |
 | D04 | 採用範囲の正本化 | spec 追補・独立 specs/tickets・ADR |
 | D05 | 採用範囲の mockup 実装と局所証跡 | mockup 変更 + verification |
 | D06 | 統合シナリオ・全画面・所有者受入 | 統合証跡・受入記録 |
