@@ -62,7 +62,7 @@ const snapshot = () => `(() => {
     progVstate: txt('.area-program .vstate'),
     compVstate: txt('.area-compcol .vstate'),
     progVcomp: txt('.area-program .vcomp'),
-    compVcomp: txt('.area-compcol .vcomp'),
+    compVcomp: txt('.area-compcol .vcomp') || txt('.area-compcol .s-head [data-live="compvia:Hero_Title_12s"], .area-compcol .s-head [data-live^="compvia:"]'),
     selClipSpan: document.querySelector('.clip.sel')?.dataset.span || null,
     clocHero: txt('[data-live="cloc:Hero_Title_12s"]'),
     vtitle: txt('.area-compcol .vtitle') || txt('.outcell .vtitle'),

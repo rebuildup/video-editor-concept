@@ -109,7 +109,7 @@ body {
 .vend .elogo { width: min(74px, 15cqw); height: min(74px, 15cqw); border-radius: 14px; background: var(--up-accent, #E8FF47); opacity: .9; }
 .vmatte { position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%);
   width: min(800px, 52cqw); aspect-ratio: 800/270; border: 2px dashed rgba(216,140,200,.8); border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%; }
-.vmatte .lbl { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+.vmatte .lbl { position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
   font-size: 14px; color: #d08ad0; font-family: var(--font-mono); white-space: nowrap; }
 .vtitle { position: absolute; left: 50%; top: 32%; transform: translate(-50%,-50%);
   font-size: min(120px, 8cqw); font-weight: 800; letter-spacing: .01em; color: #f2f4f8;
@@ -177,6 +177,10 @@ body {
 .p-value.pv-read { background:transparent; border-color:transparent;
   color:var(--ink-secondary); justify-content:flex-end; }
 .p-value.pv-read:hover { border-color:transparent; }
+/* text values carry an inline var badge — let it wrap instead of clipping
+   the binding off the right edge of the value well */
+.p-value.pv-text { flex-wrap: wrap; justify-content: flex-end; row-gap: 1px; }
+.p-value.pv-text .pv-unit { flex: none; }
 .seg.full { display:flex; }
 .seg.full button { flex:1; }
 .ovrbox { border: 1px solid rgba(220,120,120,.45); border-radius: var(--radius-sm); padding: 6px 8px; margin: 4px 0; font-size: var(--text-2xs); color: #e8a0a0; font-family: var(--font-mono); }
@@ -191,7 +195,7 @@ body {
 .tick.major { border-left-color: var(--line-strong); color: var(--ink-secondary); }
 .tick.beat { border-left-color: rgba(134,170,255,.28); }
 .uptl-body { flex: 1; display: flex; min-height: 0; }
-.uptl-heads { width: 148px; flex: none; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; overflow: hidden; }
+.uptl-heads { width: 190px; flex: none; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; overflow: hidden; }
 .uptl-head { display: flex; align-items: center; gap: 7px; flex: 1; min-height: 0; padding: 0 10px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-sm); color: var(--ink-secondary); }
 .uptl-head .ic { width: 15px; height: 15px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 8px; color: var(--ink-tertiary); }
 .uptl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -210,6 +214,9 @@ body {
 .clip:hover { border-color: var(--ink-secondary); }
 .clip .nm { overflow:hidden; text-overflow:ellipsis; flex: 1 1 auto; min-width: 5ch; }
 .clip.sel { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink-primary); }
+/* layer selection inside a nest keeps a secondary outline on the owning
+   clip so the drill-down context stays visible on the timeline */
+.clip.open { outline: 1px solid var(--accent-line); outline-offset: -1px; }
 .clip.nest { border-style: dashed; }
 .clip .instbadge { font-family:var(--font-mono); font-size:9px; color:var(--accent-line);
   border:1px solid var(--accent-line); border-radius:3px; padding:0 3px; flex:none; letter-spacing:.02em; }
@@ -223,6 +230,12 @@ body {
 .clip { container-type: inline-size; }
 @container (max-width: 190px) {
   .clip .srcspan, .clip .send { display: none; }
+}
+@container (max-width: 150px) {
+  .clip .ovrbadge, .clip .trimtag, .clip .fxchip { display: none; }
+}
+@container (max-width: 105px) {
+  .clip .instbadge { display: none; }
 }
 @container (max-width: 150px) {
   .clip .fxchip { display: none; }
@@ -625,7 +638,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
       "timeline timeline timeline";
   }
   .curvebox { height: 168px; }
-  .ktl { height: 52px; }
+  .ktl { height: 58px; }
   .aulane { min-height: 104px; }
   .autolanes .ovzone { height: 150px; }
   .main-mix {
@@ -664,6 +677,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      token bump above alone left 4K chrome at ~6-8px. Scale those explicitly;
      the inspector also widens because its prop rows carry the edit context */
   .main-edit { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 540px; }
+  .uptl-heads { width: 215px; }
   .clip { font-size: 14px; }
   .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 12px; }
   .tick { font-size: 13px; }
@@ -1075,14 +1089,33 @@ function waveSvg(seed, w=300, h=16) {
 }
 
 /* ---------- art generators ---------- */
-function compBoxes(compName, instId, selId) {
+function compBoxes(compName, instId, selId, localT) {
+  const comp = D.comps[compName];
+  const t = localT ?? 0;
+  /* wireframe bounds track the same evaluated curve state as the rendered
+     art — otherwise curve-driven bars drift inside their static boxes and
+     the comp viewer stops matching the program projection */
+  const rigX = comp.curves.rig ? curveAt(comp.curves.rig.keys, t) : 1004;
+  const wipeX = comp.curves.wipe ? curveAt(comp.curves.wipe.keys, t) : 0;
+  const rigDX = rigX / 20 - 50;                    // same mapping as heroArt rigwrap
+  const wipeCX = 50 + wipeX / 3840 * 100;          // same mapping as .vwipe left
+  // node.pos is the layout-space bound; curve-driven nodes get their live rect
+  const LIVE = {
+    wipe:       { l: wipeCX - 13, t: 61.5, w: 26, h: 2.6 },
+    accent_bar: { l: 40, t: 53.4, w: 20, h: 1.8 },
+    shape_luma: { l: 40, t: 53.4, w: 20, h: 1.8 },
+  };
+  const FALLBACK = { l: 20, t: 30, w: 60, h: 40 };  // posless node selected
   // --tl staggers tag lanes so overlapping layer bounds don't stack labels
   // on top of each other (and on the vtitle/vtag artwork below)
-  return D.comps[compName].nodes.filter((n)=>n.pos).map((n,i)=>{
-    const p=n.pos, isSel = selId===n.id;
+  return comp.nodes.filter((n)=>n.pos || selId===n.id).map((n,i)=>{
+    const isSel = selId===n.id;
     const cls = (isSel?'vbox sel':'vbox dim') + (n.role ? ' hasrole' : '');
     const tag = n.id==='rig'?'TitleRig (parent)':n.name;
-    return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%;--tl:${i%3}"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
+    const live = LIVE[n.id];
+    const p = live ? { ...n.pos, ...live } : (n.pos ? { ...n.pos } : { ...FALLBACK });
+    if (n.curve === 'rig' || n.parent === 'TitleRig') p.l += rigDX;
+    return `<div class="${cls}" style="left:${p.l.toFixed(2)}%;top:${p.t.toFixed(2)}%;width:${p.w}%;height:${p.h}%;--tl:${i%3}"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
   }).join('');
 }
 /* annotate=false (program output / vars "clean preview") hides edit overlays —
@@ -1100,7 +1133,7 @@ function heroArt(compName, instId, selId, localT, annotate) {
   const wipeLeft = (50 + wipeX / 3840 * 100).toFixed(2);
   return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML(annotate)}
     ${annotate ? '<div class="vmatte"><span class="lbl">matte: shape_luma · shared</span></div>' : ''}
-    ${annotate ? compBoxes(compName, instId, selId) : ''}
+    ${annotate ? compBoxes(compName, instId, selId, localT) : ''}
     <div data-rigwrap style="position:absolute;inset:0;transform:translateX(${rigDX}%)">
       <div class="vtitle">${esc(valOf('product_name'))}</div>
       <div class="vtag">${esc(valOf('tagline'))}</div>
@@ -1108,22 +1141,27 @@ function heroArt(compName, instId, selId, localT, annotate) {
     <div class="vbar" style="background:${accent}"></div>
     <div class="vwipe" style="left:${wipeLeft}%;background:${accent}"></div>`;
 }
-function lowerthirdArt(compName, instId, selId, _localT, annotate) {
+function lowerthirdArt(compName, instId, selId, localT, annotate) {
   const accent = accentFor(instId);
   return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML(annotate)}
+    ${annotate ? compBoxes(compName, instId, selId, localT) : ''}
     <div class="vltband"><div class="ltacc" style="background:${accent}"></div>
     <div class="ltline1">${esc(valOf('product_name'))}</div>
     <div class="ltline2">${esc(valOf('tagline'))}</div></div>`;
 }
-function endcardArt(_compName, instId, _selId, _localT, annotate) {
+function endcardArt(compName, instId, selId, localT, annotate) {
   const accent = accentFor(instId);
   return `<div class="plate"></div><div class="scan"></div>${vmarginsHTML(annotate)}
+    ${annotate ? compBoxes(compName, instId, selId, localT) : ''}
     <div class="vend"><div class="elogo" style="background:${accent}"></div>
     <div class="et">${esc(valOf('product_name'))}</div>
     <div class="es">${esc(valOf('tagline'))}</div>
     <div class="ecta" style="border-color:${accent};color:${accent}">${esc(valOf('cta_label'))}</div></div>`;
 }
-function gradeArt() { return `<div class="art-grade"></div><div class="glbl">Grade_Pass · adjustment null</div>`; }
+function gradeArt(compName, instId, selId, localT, annotate) {
+  return `<div class="art-grade"></div><div class="glbl">Grade_Pass · adjustment null</div>` +
+    (annotate ? compBoxes(compName, instId, selId, localT) : '');
+}
 function clipArt(kind) { return `<div class="plate"></div><div class="scan"></div><div class="art-${kind}"></div>`; }
 const COMP_ART = { hero:heroArt, lowerthird:lowerthirdArt, endcard:endcardArt, grade:gradeArt };
 function compArt(compName, localT, instIdArg, annotate = false) {
@@ -1190,7 +1228,8 @@ function editHTML() {
     const clips = lane.clips.map((c)=>{
       const [a,b]=clipSpan(c);
       const cls=['clip',c.nest?'nest':'',lane.audio?'audio':'',lane.ret?'ret':'',
-        S.sel&&S.sel.kind==='clip'&&S.sel.id===c.id?'sel':''].join(' ').trim();
+        S.sel&&S.sel.kind==='clip'&&S.sel.id===c.id?'sel':'',
+        S.sel&&S.sel.kind==='layer'&&c.nest&&S.clipMem[c.nest]===c?'open':''].join(' ').trim();
       const ovr = c.inst && overrideFor(c.inst);
       const trim = c.inst && (S.trims[c.inst]||0)>0 ? `<span class="trimtag">trim +${S.trims[c.inst]}f</span>` : '';
       const sp=S.spans[c.id];
@@ -1226,11 +1265,10 @@ function editHTML() {
       </div></div>
     </section>
     <section class="surface area-compcol">
-      <div class="s-head">Comp — ${esc(compName)} <span class="where" data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span></div>
+      <div class="s-head">Comp — ${esc(compName)} <span class="where"><span data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span> · <span class="num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · ${compViaText(info)}</span></span></div>
       <div class="upviewer-wrap"><div class="upviewer" style="--ar:${comp.w}/${comp.h}">
         <div class="vframe">${compArt(compName, cl, compInstId, true)}</div>
         <div class="vstate"><span class="dot"></span><span data-live="compname">${esc(compName)}</span> · comp · <span data-live="selname">${esc(selName())}</span></div>
-        <div class="vcomp num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · ${compViaText(info)}</div>
         <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${compName}">${tcOf(cl)}</span></span></div>
       </div></div>
       <div class="curvebox">${curvePanelHTML(compName)}</div>
