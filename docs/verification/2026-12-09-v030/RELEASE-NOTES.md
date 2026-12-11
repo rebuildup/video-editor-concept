@@ -1,6 +1,6 @@
-# STRATA v0.3.0 — Visual & Control Redesign
+# STRATA v0.3.0 — Modular Foundation & Control Redesign
 
-v0.2.0 の公開面を土台に、全画面の視覚・制御・情報配置を再設計したリリース候補。**動作する編集ソフトウェアではなく、画面はすべて静的モックアップです。**
+v0.2.0 の公開面を土台に、標準契約・独立機能基盤、パラメータ操作と情報配置を改善したリリース。視覚言語・制作空間の抜本的刷新は次期開発へ引き継ぐ。**動作する編集ソフトウェアではなく、画面はすべて静的モックアップです。**
 
 ## 主な変更
 
@@ -45,13 +45,14 @@ bun run check:geometry                      # 全 variant・全 stage の構造�
 bun scripts/quality/geometry-negative.mts   # 16 負例が期待 rule ID で reject
 ```
 
-## 既知の制限(所有者判断待ち)
+## 既知の制限・今後の開発
 
-- **テーマは暫定** — 無彩色 role 構成は暫定採用。`R01-THEME.md` の候補比較に対する所有者受入が freeze の前提
+- **テーマは暫定** — 無彩色 role 構成は暫定採用。`R01-THEME.md` の候補比較に対する恒久採用は未決
 - **topology は暫定** — canvas を暫定採用、dockwin は fallback 保持。視覚言語は v0.2.0 の slate に近いとの評価があり、FR-01/FR-09・SC-05 は所有者未受入
-- **視覚的な既知制限** — `?pinfo=1` の詳細 metadata に clipping、optional(`tlops`)layer 名の省略表示。全文は Item Info / pselect card / title tooltip で到達可能であることを確認済みだが、最終判断は所有者の実画像レビューに委ねる
-- **visualAcceptance: PENDING** — T08 全 25 画像の所有者受入が未実施。agent 側の pixel 評価で代替していない
+- **視覚的な既知制限** — `?pinfo=1` の詳細 metadata に clipping、optional(`tlops`)layer 名の省略表示。全文は Item Info / pselect card / title tooltip で到達可能であることを確認済みだが、次期改善対象として保持する
+- **公開範囲** — 今回の基盤・操作改善版の公開は所有者承認済み。全視覚要求の達成とはみなさず、未達部分は [#451](https://github.com/rebuildup/video-editor-concept/issues/451)、Folder Tabs は [#409](https://github.com/rebuildup/video-editor-concept/issues/409) に継続。FC-01〜13 は未決のまま保持。
+- **アニメーション編集** — animated axis の commit は instance 値を更新するが評価では既存 curve を優先する。実編集 engine は対象外。
 
 ## バージョン対応
 
-この候補は release line `release-0-3-0` の B06(#438)merge commit と、その後の再レビュー契約(B04a/B05a/B05b/B03a/B03b)是正 merge を指す。公開契約の正本は `docs/adr/ADR-0008.md`・`docs/adr/ADR-0009.md`、基盤の要求正本は `docs/concept/modular-foundation/spec.md`、品質契約は `docs/concept/design-system.md` §5.8 系および `docs/concept/visual-control-redesign/acceptance.md`、検証記録は `docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md`、`docs/verification/2026-12-11-v030-rereview/`、`docs/verification/2026-12-11-v030-b03b/`、`docs/verification/2026-12-11-v030-final/` を参照。`main` への統合と GitHub Release/tag の発行は所有者の明示承認まで行わない。
+この候補は release line `release-0-3-0` の B06(#438)merge commit と、その後の再レビュー契約(B04a/B05a/B05b/B03a/B03b)是正 merge を指す。公開契約の正本は `docs/adr/ADR-0008.md`・`docs/adr/ADR-0009.md`、基盤の要求正本は `docs/concept/modular-foundation/spec.md`、品質契約は `docs/concept/design-system.md` §5.8 系および `docs/concept/visual-control-redesign/acceptance.md`、検証記録は `docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md`、`docs/verification/2026-12-11-v030-rereview/`、`docs/verification/2026-12-11-v030-b03b/`、`docs/verification/2026-12-11-v030-final/` を参照。2026-12-11 に所有者が今回の公開を承認した。公開実績は #402 に記録する。

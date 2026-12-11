@@ -6,11 +6,11 @@ v0.3.0 の freeze 候補の統合記録。T05–T08(#399–#402)と modular foun
 
 | 区分 | 値 |
 | --- | --- |
-| freeze candidate | `release-0-3-0` @ `dfdda51`(PR #448 merge。UI tree は `675605d` = PR #446 B03b 是正と同一 — #447/#448 は docs/証跡のみ) |
+| freeze candidate | 検証済み基準 `f769136` (#450 merge)。公開範囲記録のみの変更を含む release PR HEAD を正式候補とする |
 | 全画面証跡の撮影 source | UI tree `675605d` — `docs/verification/2026-12-11-v030-final/` の 25 case はこの tree から撮影(docs のみの差分を含む head で再撮影した 4 件を含む) |
 | v0.2.0 baseline | tag `v0.2.0` @ `20ce6eb0fc0b2a2abd6ac5b714ce0cb395f86929` |
-| 統合状態 | ticket PR 全件 merge 済み。`release→main` は未実施(所有者承認待ち) |
-| visualAcceptance | **PENDING** — 所有者の実画像受入待ち |
+| 統合状態 | ticket PR 全件 merge 済み。`release→main` は未実施(2026-12-11 公開承認取得済み) |
+| visualAcceptance | **DEFERRED** — 今回の公開範囲承認済み。未受入視覚要求は #451 に継続 |
 
 ## 統合の流れ
 
@@ -73,7 +73,7 @@ v0.3.0 の freeze 候補の統合記録。T05–T08(#399–#402)と modular foun
 - **独立 reviewer(agent/ChatGPT 系)の記録**: `b4fa295` candidate review(#402 comment、2026-12-09)は独立 reviewer による中間レビューであり、**所有者受入ではない**。その後 `476e9e3`/`a7098c0`/`675605d` の各再レビューも同様に reviewer コメントとして記録されている
 - reviewer が確認した事項: numeric-only anchor と値完全表示の両立、Finish scope layout の current/canvas/dockwin 維持、PROJECT names/durations・ruler modes の保持、B01〜B06・B04a/B05a/B05b/B03a/B03b の各是正
 - reviewer が受入れなかった/判断を残した事項: FR-01/FR-09 の視覚差異化、SC-05、テーマ最終採用、topology 最終採用
-- **所有者受入: 全て PENDING** — 実画像での最終視覚判断、theme/topology 採用、`release→main`、GitHub Release/tag は全て所有者の明示承認待ち
+- **公開範囲承認: 取得済み**。全画像の最終視覚判断・恒久 theme/topology 採用は未受入。
 
 ## 既知の制限・未検証
 
@@ -91,6 +91,6 @@ v0.3.0 の freeze 候補の統合記録。T05–T08(#399–#402)と modular foun
 - `docs/verification/2026-12-09-v030/RELEASE-NOTES.md` を GitHub Release 本文の正本とする(発行は承認後)
 - `docs/verification/2026-12-11-v030-final/` — 現行候補 `675605d` の全画面証跡 25 case(同一 UI tree からの再撮影。T08 歴史証跡・増分証跡は歴史として保持)
 
-## 境界
+## 公開範囲の決定（2026-12-11）
 
-freeze 宣言・テーマ/topology の最終採用・visualAcceptance・`release→main`・GitHub Release/tag は全て所有者の明示承認まで実施しない。本記録は候補提示のための最終 proof であり、受入の宣言ではない。
+所有者指示「なら一旦収束させてリリースして」により v0.3.0 の freeze・main 統合・タグ/Release 発行を承認。名称は Modular Foundation & Control Redesign。現 UI は今回の公開範囲に限り採用する。全視覚要求の達成や恒久 theme/topology の採用ではない。独立レビューと所有者の全画像受入を区別し、未達要求は [#451](https://github.com/rebuildup/video-editor-concept/issues/451) へ継続する。元の FR/SC/MF/MS/FC 契約を保存し、#409 は独立 backlog とする。公開操作の実績は #402 に記録する。
