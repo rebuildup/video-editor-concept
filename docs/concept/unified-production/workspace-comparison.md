@@ -41,13 +41,9 @@
 3. **文字寸法の再校正が必要**。9〜10px の副情報(役割 tag・ctx-foot・minitl)は 4K native でも小さい。役割語彙を保ったまま情報階層を一段上げる設計が D05 の課題
 4. **時間・選択の shared 範囲は 3 案で一貫して表現できた**(F7 の正例)。view-local 状態(zoom/scroll)は `ctx-foot` の注記どおり分離可能
 
-## D04 へ残す未決
+## D04 決定(2026-12-11)
 
-- 既定 topology: 「split 既定 + all/focus を開示」で進めるか、project 選択後の文脈数を可変にするか
-- project/asset/comp の一覧・切替を split 構成でどう置くか(共有帯 or 専用 dock)
-- 役割 tag の文字階層(9px → 何 px・どの階層に吸収するか)
-- `all` を残すか: 検証・overview 用途の第二 workspace として価値があるか、focus で代替できるか
-- mini timeline の情報量下限(何 lane まで縮退できるか)
+所有者の判断により、**固定 mode としての topology 採用は行わない**。制作対象・編集文脈・パネル配置を分離し、「対象を開く/隣に展開/独立させる/閉じる」の操作から作業空間を構成する方向が採用された([ADR-0010](../../adr/ADR-0010.md))。3 案は配置例として保持する。project navigation は開いている対象の切替と分離し、全作業空間から到達可能な共通面とする。既定構成は NOVA の操作列から D05 で決定する。上記「D04 へ残す未決」のうち topology と project 導線はこの決定で解消し、文字階層・mini timeline・`all` の扱いは構成操作の設計へ引き継ぐ。
 
 ## 検証状況
 
