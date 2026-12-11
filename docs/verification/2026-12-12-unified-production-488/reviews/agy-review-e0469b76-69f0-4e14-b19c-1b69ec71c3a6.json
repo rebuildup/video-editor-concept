@@ -1,0 +1,121 @@
+{
+  "version": "1.0.0",
+  "id": "e0469b76-69f0-4e14-b19c-1b69ec71c3a6",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "9750a413ea5c3ef3dfc1b21d20a29d6ac52a2d5bf331ecf8e4559f025e971208",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "Images 1 vs 2: UI type does not scale at 4K, so labels, axes and badges are about half the size of the FHD frame. Fix needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "Images 4 and 5: LowerThird selected while the playhead is out of extent leaves the value graph nearly empty. The 'PINNED · OUT OF EXTENT · clamped' chip covers the comp breadcrumb. Fix needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "Images 4 and 5: the comp viewer shows 'NOVA ONE' colliding with the tagline text, plus a placeholder square. The selected lower_text layer has only a faint highlight. Fix needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "Images 9 and 10: the curve drag is traceable (k2 moves to 0:03, 1026.3px; the strip syncs), but the readout is tiny and far from the key. The inspector shows the Hero clip, not TitleRig, so the value change cannot be checked. The curve has no bezier handles, and the 'live' frame looks the same as the committed one. Fix recommended for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Images 6 and 7: trim feedback is clear (+8f, t−31f, span 0:34–0:45), but span shows seconds only, the clip name truncates, and there is no trim preview. Fix not required for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Image 12: the clock advances, but the left transport button still shows play instead of pause, and the transport and timecode are duplicated. Fix not required for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Timeline and baseline: the inspector has dead space under the layer list, empty lanes take full height, lower-third clips read 'L…', and there is no zoom bar, snap indicator, tool palette or filmstrip. The two bottom status bars duplicate each other. Fix not required for SA-05.",
+        "severity": "minor"
+      }
+    ],
+    "summary": "The edit scene reads as one environment. Program and comp viewers sit at the top, the inspector is on the right, and the timeline runs along the bottom. Shared time, selection and inspector context stay coherent across all 12 images. The clocks agree (38:12 is frame 924, 40:00 is 960, 41:00 is 984). Comp-local time follows the nest trim: 04:12 becomes 04:20 after +8f. Selecting, trimming, seeking and dragging a curve key each show a legible result. The documented model shows through: comp-local vs shared time, pinned/out-of-extent clamping, and TitleRig parenting. SA-05 evidence is weak in four areas. (1) The 4K frame has tiny micro-text; the 4K image displays at about 2000 px wide, so this is inferred from its size relative to the FHD frame. (2) Dead space: the blank value graph for LowerThird_Brand, and the empty tail of the inspector. (3) A text collision in the LowerThird comp viewer, with 'NOVA ONE' overlapping the tagline, and only a faint selection highlight on lower_text. (4) Ambiguous operation feedback: the curve-drag readout is tiny, the inspector does not follow the dragged curve (it shows the Hero clip, not TitleRig), and the transport button still shows play during the play/pause step. Edge-trim span shows seconds only, and the clip name truncates. Compared with Premiere/FCP/AE/Resolve class tools, the nest-time mapping is clearer, but the trim, curve (no bezier handles) and layer affordances are weaker.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "0ad5ec35-10ab-488e-a24e-b5349585a39a",
+    "durationSeconds": 84.69241,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 55823,
+      "output_tokens": 10634,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 77237,
+      "total_tokens": 66457
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/e0469b76-69f0-4e14-b19c-1b69ec71c3a6",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.89,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.13,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.25,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t89%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t13%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t25%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
