@@ -127,13 +127,20 @@ body {
   font-family: var(--font-mono); background: var(--bg-panel); padding: 0 5px; white-space: nowrap; z-index: 2; }
 .vbox.dim { border-color: rgba(134,170,255,.35); }
 .vbox.dim .tag { color: var(--ink-tertiary); border: 1px solid var(--line-hairline); }
+/* layer-bound labels only where they carry information: the selected box,
+   boxes with a semantic role (e.g. matte src), and hover — unselected plain
+   boxes stay clean so tags can't stack on each other or on the artwork */
+.vbox.dim .tag { display: none; }
+.vbox.dim:hover .tag, .vbox.hasrole .tag { display: block; }
 .vstate { position: absolute; left: var(--space-3); top: var(--space-3);
+  max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-tertiary);
   display: flex; gap: var(--space-2); align-items: center;
   background: rgba(10,11,13,.7); padding: 3px 8px; border-radius: var(--radius-xs);
   border: 1px solid var(--line-hairline); }
 .vstate .dot { width: 7px; height: 7px; border-radius: 50%; background: #6fd08a; }
 .vcomp { position: absolute; right: var(--space-3); top: var(--space-3);
+  max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: var(--text-2xs); font-family: var(--font-mono); color: var(--ink-secondary);
   background: rgba(10,11,13,.7); padding: 3px 8px; border-radius: var(--radius-xs);
   border: 1px solid var(--line-hairline); }
@@ -315,12 +322,15 @@ body {
 .ktl .kkey .kl { position:absolute; left:0; top:33px; transform:translateX(-50%);
   font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); white-space:nowrap;
   max-width:90px; overflow:hidden; text-overflow:ellipsis; }
+.ktl .kcap { position:absolute; left:8px; top:46px; font-size:10px; color:var(--ink-tertiary); font-family:var(--font-mono); }
 .ckph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.55; pointer-events:none; z-index:2; }
 .ckdrag { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.8; pointer-events:none; z-index:2; }
 .ckread { position:absolute; top:6px; right:8px; font-family:var(--font-mono); font-size:10px;
   color:var(--ink-primary); background:var(--bg-panel); border:1px solid var(--line-hairline);
   padding:2px 6px; pointer-events:none; z-index:4; white-space:nowrap; }
 .ckdot.spd { pointer-events:none; border-style:dashed; opacity:.8; }
+.ckzr { position:absolute; left:4px; transform:translateY(-50%); pointer-events:none; z-index:2;
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); }
 .ktl .kplay { position:absolute; top:0; bottom:20px; width:1px; background:var(--accent); z-index:3; }
 .ktl .kplay::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
 
@@ -331,9 +341,11 @@ body {
   display: grid; min-height: 0;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr) 460px;
   grid-template-rows: minmax(0,1.5fr) minmax(0,1fr);
+  /* timeline spans the full bottom width — confining it to two columns left
+     a dead void under the inspector and cut clip labels at ~86% width */
   grid-template-areas:
     "program compcol insp"
-    "timeline timeline insp";
+    "timeline timeline timeline";
 }
 .area-program { grid-area: program; border-right: 1px solid var(--line-hairline); }
 .area-compcol { grid-area: compcol; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; }
@@ -610,7 +622,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
     grid-template-rows: minmax(0,1.5fr) minmax(0,1fr);
     grid-template-areas:
       "program compcol insp"
-      "timeline timeline insp";
+      "timeline timeline timeline";
   }
   .curvebox { height: 168px; }
   .ktl { height: 52px; }
@@ -921,6 +933,7 @@ const S = {
   varMode: 'jp',
   varEdits: {},
   sel: { kind:'layer', comp:'Hero_Title_12s', id:'rig' },
+  clipMem: {},                     // compName → last explicitly selected nest clip
   trims: { 'hero-1': 0 },
   spans: {},                      // clipId → [in,out] seq-trim override (head/tail drag)
   beat: false,
@@ -1012,6 +1025,10 @@ const prefClipForComp = (compName) => {
     const f = clipById(s.id);
     if (f && f.clip.nest === compName) return f.clip;
   }
+  /* layer selection inside a nest keeps the instance context the user came
+     from — otherwise drilling into a comp child silently drops the lt-2/hero-1
+     pin and the viewer falls back to "no instance @ shared time" */
+  if (s && s.kind === 'layer') return S.clipMem[compName] || null;
   return null;
 };
 function editCompTarget() {
@@ -1020,7 +1037,8 @@ function editCompTarget() {
     const f = clipById(s.id);
     if (f && f.clip.nest) return { compName: f.clip.nest, inst: f.clip };
   }
-  if (s && s.kind === 'layer' && D.comps[s.comp]) return { compName: s.comp, inst: null };
+  if (s && s.kind === 'layer' && D.comps[s.comp])
+    return { compName: s.comp, inst: S.clipMem[s.comp] || null };
   const local = seqLocal('Master_90s');
   const act = INSTANCES.find((i) => i.seq === 'Master_90s' && local >= clipSpan(i.clip)[0] && local < clipSpan(i.clip)[1]);
   return { compName: act ? act.comp : 'Hero_Title_12s', inst: null };
@@ -1033,7 +1051,7 @@ const compViaText = (info) => info.viaInst
 const selName = () => {
   const s = S.sel;
   if (!s) return 'none';
-  if (s.kind === 'layer') return `${s.id} (${s.comp})`;
+  if (s.kind === 'layer') { const n = D.comps[s.comp] && D.comps[s.comp].nodes.find(x => x.id === s.id); return `${n ? n.name : s.id} (${s.comp})`; }
   if (s.kind === 'clip') { const c = clipById(s.id); return c ? `${c.clip.name} · ${c.lane.name}` : s.id; }
   if (s.kind === 'dev') return D.sig.devices[s.id] ? D.sig.devices[s.id].name : s.id;
   return s.kind;
@@ -1062,7 +1080,7 @@ function compBoxes(compName, instId, selId) {
   // on top of each other (and on the vtitle/vtag artwork below)
   return D.comps[compName].nodes.filter((n)=>n.pos).map((n,i)=>{
     const p=n.pos, isSel = selId===n.id;
-    const cls = isSel?'vbox sel':'vbox dim';
+    const cls = (isSel?'vbox sel':'vbox dim') + (n.role ? ' hasrole' : '');
     const tag = n.id==='rig'?'TitleRig (parent)':n.name;
     return `<div class="${cls}" style="left:${p.l}%;top:${p.t}%;width:${p.w}%;height:${p.h}%;--tl:${i%3}"><span class="tag">${esc(tag)}${isSel?' · selected':''}</span></div>`;
   }).join('');
@@ -1175,7 +1193,9 @@ function editHTML() {
         S.sel&&S.sel.kind==='clip'&&S.sel.id===c.id?'sel':''].join(' ').trim();
       const ovr = c.inst && overrideFor(c.inst);
       const trim = c.inst && (S.trims[c.inst]||0)>0 ? `<span class="trimtag">trim +${S.trims[c.inst]}f</span>` : '';
-      const seqTrim = S.spans[c.id] ? `<span class="trimtag" style="border-color:var(--ink-secondary);color:var(--ink-secondary)">seq ✂</span>` : '';
+      const sp=S.spans[c.id];
+      const hf=sp?Math.round((a-c.span[0])*D.fps):0, tf=sp?Math.round((c.span[1]-b)*D.fps):0;
+      const seqTrim = sp ? `<span class="trimtag" style="border-color:var(--ink-secondary);color:var(--ink-secondary)">${hf?`h+${hf}f `:''}${tf?`t−${tf}f`:''}</span>` : '';
       const trimH = lane.ret ? '' : `<i class="trimh l" data-trim="head" data-clip="${c.id}"></i><i class="trimh r" data-trim="tail" data-clip="${c.id}"></i>`;
       const inner = c.nest
         ? `<span class="instbadge">${esc(c.inst)}</span><span class="nm">${esc(c.name)}</span>${trim}<span class="thumb" style="background:${D.comps[c.nest].art==='hero'?'linear-gradient(135deg,#1a2030,#0a0d14)':'#222'}"></span>`
@@ -1200,7 +1220,7 @@ function editHTML() {
       <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
       <div class="upviewer-wrap"><div class="upviewer" style="--ar:${seq.w}/${seq.h}">
         <div class="vframe" id="program-art">${seqArt('Master_90s')}</div>
-        <div class="vstate"><span class="dot"></span>Master_90s · program out · <span data-live="selname">${esc(selName())}</span></div>
+        <div class="vstate"><span class="dot"></span>Master_90s · program out · <span data-live="progclip">${esc(outClipInfo('Master_90s'))}</span></div>
         <div class="vcomp">3840×2160 · 24fps · sequence</div>
         <div class="vtime num"><span data-live="lct:Master_90s">${tcOf(local)}</span> <span class="sub">frame <span data-live="lfr:Master_90s">${Math.round(local*D.fps)}/2160</span></span></div>
       </div></div>
@@ -1276,7 +1296,7 @@ function curvePanelHTML(compName) {
     if (n && n.curve) { nodeId=n.id; curveKey=n.curve; }
   }
   if (!curveKey) { const rig=comp.nodes.find(x=>x.curve==='rig'); if(rig){nodeId=rig.id;curveKey='rig';} }
-  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params · ${esc(compName)}</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a curve (TitleRig / wipe_bar)</div>`;
+  if (!curveKey || !comp.curves[curveKey]) return `<div class="cb-head">Value graph — no keyed params · ${esc(compName)}</div><div class="cb-plot" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-disabled)">select a layer with a keyed curve</div>`;
   const { cv, dur } = curveGeom(curveKey, compName);
   const X=(t)=>curveX(t,dur);
   const spd = S.curveMode==='speed' ? speedStats(cv) : null;
@@ -1333,11 +1353,13 @@ function curvePanelHTML(compName) {
     const fy=Math.min(90,Math.max(12,(Y(k.v)/CURVE_H)*100));
     return `<div class="cknear" style="left:${fx.toFixed(2)}%;top:${fy.toFixed(2)}%">k${S.selKey.index+1} · ${tcOf(k.t)} · ${fmtNum(k.v)}${esc(cv.unit)}</div>`;
   })() : '';
-  return `<div class="cb-head">${esc(nodeName)} · ${esc(cv.param)}
+  const headTxt = cv.param.startsWith(nodeName) ? esc(cv.param) : `${esc(nodeName)} · ${esc(cv.param)}`;
+  return `<div class="cb-head">${headTxt}
     <span class="cb-range num">${rangeTxt}</span>
     <span class="cksel num" title="${fromSel?'curve follows layer selection':'comp default curve — select a layer to retarget'}">${fromSel?'sel':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcOf(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
     <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
+    ${spd && spd.a < 0 && spd.b > 0 ? `<div class="ckzr" style="top:${((Y(0)/CURVE_H)*100).toFixed(2)}%">0 ${esc(cv.unit)}/s</div>` : ''}
     <div class="cpdots">${dots}</div>${ph}${near}<div class="ckread"></div></div>`;
 }
 
@@ -1361,7 +1383,7 @@ function keyStripHTML(compName, prefClip) {
     return `<div class="kkey" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%" title="${esc(e.labels.join(' · '))} @ ${tcShort(e.t)}"><span class="kdiamond"></span><span class="kl">${tcShort(e.t)}</span></div>`;
   }).join('');
   const kPlay = info&&info.state==='live' ? `<div class="kplay" data-live="phc:${compName}" style="left:${(curveFX(cl,comp.dur)*100).toFixed(3)}%"></div>` : '';
-  return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span style="position:absolute;right:8px;top:40px;font-size:10px;color:var(--ink-tertiary);font-family:var(--font-mono)">keyframe strip · comp local ${comp.dur}s</span></div>`;
+  return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span class="kcap">keyframe strip · comp local ${comp.dur}s</span></div>`;
 }
 
 /* layer stack — the edit target comp's layer list, selection-adjacent */
@@ -1425,15 +1447,16 @@ function inspectorHTML() {
       (curve ? SEC(`CURVE · ${curve.param}`,
         PROP('Keys', pvRead(`${curve.keys.length} @ ${curve.keys.map(k => tcShort(k.t)).join(' ')}`, `data-ckey="${esc(node.curve)}"`))) : '');
     } else if (node.type === 'text') {
-      const accent = accentFor(null);
       body = SEC(`TRANSFORM · parent=${node.parent || 'comp root'}`,
           PROP('Position', pvVec('+24', '+18')) +
           PROP('Scale', pvVec('100', '100', '%'))) +
         SEC(`TEXT · ${node.name}`,
-          PROP('Content', pvText(node.var ? valOf(node.var) : '—')) +
+          PROP('Content', PV(`<span>${esc(node.var ? valOf(node.var) : '—')}</span>${node.var ? `<span class="pv-unit">var:${esc(node.var)}</span>` : ''}`, 'pv-text')) +
           PROP('Font Size', pvNum('120', 'px')) +
           PROP('Tracking', pvNum('+40')) +
-          PROP('Fill', PV(`<span class="pv-swatch" style="background:${esc(accent)}"></span><span class="pv-hex">${node.var ? 'var:' + esc(node.var) : 'literal'}</span>`, 'pv-color')));
+          /* fill is a literal color on text nodes — string vars like tagline
+             bind to Content, not to the paint value */
+          PROP('Fill', PV(`<span class="pv-swatch" style="background:#f2f4f8"></span><span class="pv-hex">#f2f4f8</span>`, 'pv-color')));
     } else if (node.type === 'shape') {
       const accent = accentFor(null);
       body = SEC(`SHAPE · ${node.name}`,
@@ -1451,7 +1474,7 @@ function inspectorHTML() {
     chip = `<span class="chip">${esc(found.seq)} · ${esc(lane.name)}</span>`;
     body = SEC(`CLIP · ${esc(lane.name)} lane`,
       PROP('Span', pvRead(`${tcShort(a)}–${tcShort(b)} @${found.seq}`)) +
-      (S.spans[c.id] ? PROP('Seq trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f · edge-drag on clip`)) : '') +
+      (S.spans[c.id] ? PROP('Seq trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f`)) : '') +
       (c.src ? PROP('Source', pvRead(`${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a - c.src[0])}`)) : '') +
       (c.nest ? PROP('Nest', pvRead(`${c.nest} · ${D.comps[c.nest].dur}s comp`)) +
         PROP('Local ↔ seq', pvRead(`comp local = seq − ${tcShort(a)}${c.inst && S.trims[c.inst] ? ' + trim' : ''}`)) : '')) +
@@ -1921,7 +1944,7 @@ function renderAll() {
   document.querySelectorAll('#modeswitch button').forEach(b=>b.classList.toggle('active',b.dataset.m===S.varMode));
   $('#playbtn').textContent=S.playing?'❚❚':'▶';
   $('#playbtn').classList.toggle('active',S.playing);
-  $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trims ${Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k}+${v}f`).join(' ')||'none'}</span><span class="hint">one store — every surface is a projection</span>`;
+  $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trims ${Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k}+${v}f`).join(' ')||'none'}${Object.keys(S.spans).length?` · span✂ ${Object.keys(S.spans).length}`:''}</span><span class="hint">one store — every surface is a projection</span>`;
   lastCompTarget = S.scene==='edit' ? editCompTarget().compName : null;
   updateLive();
   if (S.scene==='mix') layoutRWires();
@@ -1942,6 +1965,7 @@ function updateLive(){
     else if(kind==='phc'){const i=compLocalInfo(arg,prefClipForComp(arg));if(i&&i.state==='live')el.style.left=`${(curveFX(i.local,D.comps[arg].dur)*100).toFixed(3)}%`;}
     else if(kind==='phm'){const f=Math.min(0.998,S.t/90);el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
     else if(kind==='selname'){el.textContent=selName();}
+    else if(kind==='progclip'){el.textContent=outClipInfo(arg||'Master_90s');}
     else if(kind==='meter'){el.style.height=`${(chanMeter(arg)*100).toFixed(0)}%`;}
     else if(kind==='vph'){el.style.left=`${Math.min(99.8,S.t/90*100).toFixed(3)}%`;}
     else if(kind==='oclip'){el.textContent=outClipInfo(arg);el.title=outClipInfo(arg);}
@@ -1987,7 +2011,7 @@ function beginTextEdit(el, commit){
 document.addEventListener('click',e=>{
   if(e.target.closest('.trimh')) return;
   const clip=e.target.closest('.clip[data-clip]');
-  if(clip){S.sel={kind:'clip',id:clip.dataset.clip};renderAll();return;}
+  if(clip){const f=clipById(clip.dataset.clip);S.sel={kind:'clip',id:clip.dataset.clip};if(f&&f.clip.nest)S.clipMem[f.clip.nest]=f.clip;renderAll();return;}
   const seek=e.target.closest('[data-seek]');
   if(seek){seekFromEvent(e,seek.dataset.seek);return;}
   const ov=e.target.closest('.auc-track[data-ovseek]');
