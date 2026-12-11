@@ -47,7 +47,7 @@
 
 ## 証跡
 
-- `mockups/unified-ops.html` — 合成状態の mockup(文脈タブ 7・pane 3・detached 1・navigator 展開)。`?view=vars|sig` で side 投影を切替
+- `mockups/unified-ops.html` — 合成状態の mockup(文脈タブ 7・pane 3・detached 1・navigator 展開)。`?view=vars|sig` で side 投影、`?mode=en`/`?trim=N`/`?beat=1` で共有状態の前後状態を切替
 - `docs/verification/2026-12-11-unified-production/d05/` — 既定構成の 4K/1440p/1080p capture + manifest(overflow 無し)
-- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)、`manifest-trim.json` + `ops-trim4*`/`ops-trim4-en*`(O6 nest trim の comp local 変化)、`manifest-beat.json` + `ops-beat*`/`ops-beat-trim4-en*`(O9 拍グリッド、他状態との合成も確認)
+- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)、`manifest-trim.json` + `ops-trim4*`/`ops-trim4-en*`(O6 nest trim の comp local 変化)、`manifest-beat.json` + `ops-beat*`/`ops-beat-trim4-en*`(O9 拍グリッド、他状態との合成も確認)、`manifest-taboverflow.json` + `ops-taboverflow-*`(文脈タブ overflow 時の ⋯ affordance)
 - D03 証跡 `docs/verification/2026-12-11-unified-production/d03/` — 3 配置例の比較画像(配置例として保持)
