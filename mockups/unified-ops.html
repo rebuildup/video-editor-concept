@@ -300,6 +300,31 @@ body {
 .status .legend { margin-left: auto; display: flex; gap: var(--space-3); font-family: var(--font-mono); }
 .status .legend b { color: var(--ink-disabled); font-weight: 400; }
 .status .legend span { color: var(--ink-secondary); }
+
+/* ?view= vars|sig: side pane の投影切替(inspector/route を隠す) */
+.side[data-view="vars"] .pv-insp, .side[data-view="vars"] .pv-route,
+.side[data-view="sig"] .pv-insp, .side[data-view="sig"] .pv-route { display: none; }
+.side[data-view="vars"] .pv-vars, .side[data-view="sig"] .pv-sig { display: flex; }
+.pv-vars[hidden], .pv-sig[hidden] { display: none; }
+
+/* signal 投影: node chain + automation lane */
+.sigflow { display: flex; flex-direction: column; gap: 6px; padding: 10px var(--space-3); }
+.snode { border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--bg-raised); padding: 7px 10px; font-size: var(--text-sm);
+  font-weight: 600; color: var(--ink-primary); }
+.snode .sub { font-family: var(--font-mono); font-size: 10px; font-weight: 400; color: var(--ink-tertiary); margin-top: 2px; }
+.snode.fx { border-color: rgba(200,140,200,.4); }
+.snode.ret { border-color: rgba(140,200,220,.4); }
+.snode.out { border-color: var(--accent-line); }
+.snode.src { border-style: dashed; }
+.sarrow { padding-left: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+.autolane { margin: 4px var(--space-3) 8px; }
+.autolane .env { position: relative; height: 34px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs); background: var(--bg-sunken); overflow: hidden; }
+.autolane .env::before { content:""; position:absolute; left:0; right:0; top:55%;
+  border-top: 1px dashed var(--line-strong); }
+.autolane .env i { position:absolute; top:0; bottom:0; width:2px; background: var(--accent); }
+.autolane .envlbl { font-size: 10px; color: var(--ink-tertiary); padding-top: 4px; }
 </style>
 </head>
 <body>
@@ -445,9 +470,9 @@ body {
         </div>
       </section>
 
-      <!-- pane 3: side — inspector + signal routing -->
+      <!-- pane 3: side — inspector + signal routing + ?view= 投影 -->
       <aside class="side">
-        <div class="panel" style="flex:1.2;min-height:0">
+        <div class="panel pv-insp" style="flex:1.2;min-height:0">
           <div class="p-head">Inspector — TitleRig <span class="right"><span class="chip kind-comp">nested</span></span></div>
           <div class="scroll">
             <div class="sec-title">TRANSFORM · parent=comp root</div>
@@ -464,11 +489,55 @@ body {
             <div class="prop"><span class="pl">Matte Mode</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">Alpha · Inverted ✗</div></div>
           </div>
         </div>
-        <div class="route">
+        <div class="route pv-route">
           <div class="rhead">SIGNAL — A1 music_full</div>
           <div class="rrow"><span>A1 clip</span><span class="send">gain −6dB</span><span class="fx">→ EQ → Comp</span><span class="send">send ▸</span><span class="dst">A4 Reverb</span></div>
           <div class="rrow"><span>A4 return</span><span class="fx">reverb 18%</span><span class="send">→ master</span><span class="dst">Out</span></div>
           <div class="rrow"><span class="send" style="margin-left:auto">automation: volume @0:38:12 → −3.0dB</span></div>
+        </div>
+
+        <!-- ?view=vars: value 投影(Brand collection の値編集) -->
+        <div class="panel pv-vars" hidden style="flex:1;min-height:0">
+          <div class="p-head">Variables — Brand <span class="right"><span class="mode-switch" style="transform:scale(.85)"><span class="on">JP</span><span>EN</span></span></span></div>
+          <div class="scroll">
+            <div class="sec-title">COLLECTION · mode=JP · propagates to 4 comps</div>
+            <div class="prop"><span class="pl">product_name</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">NOVA ONE</div></div>
+            <div class="prop"><span class="pl">tagline</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">音が、形になる。</div></div>
+            <div class="prop"><span class="pl">accent</span><span class="pk"></span><div class="pval"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#E8FF47;border:1px solid var(--line-strong)"></span>#E8FF47</div></div>
+            <div class="prop"><span class="pl">cta_label</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">詳しく見る</div></div>
+            <div class="sec-title">USED BY</div>
+            <div class="prop"><span class="pl">Hero_Title_12s</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">text1 · text2 · accent_bar</div></div>
+            <div class="prop"><span class="pl">LowerThird_Brand</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">lower_text · accent</div></div>
+            <div class="prop"><span class="pl">EndCard_4s</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">end_text · tagline</div></div>
+            <div class="prop"><span class="pl">overrides</span><span class="pk"></span><div class="pval" style="justify-content:flex-start;color:var(--ink-tertiary)">1 instance · LowerThird @seq 0:52</div></div>
+          </div>
+        </div>
+
+        <!-- ?view=sig: signal 投影(A1 chain の routing/automation) -->
+        <div class="panel pv-sig" hidden style="flex:1;min-height:0">
+          <div class="p-head">Signal — A1 music_full <span class="right"><span class="chip">chain</span></span></div>
+          <div class="scroll">
+            <div class="sigflow">
+              <div class="snode src">A1 clip<div class="sub">music_full · gain −6dB</div></div>
+              <div class="sarrow">→</div>
+              <div class="snode fx">EQ<div class="sub">HP 80Hz · +2dB @120Hz</div></div>
+              <div class="sarrow">→</div>
+              <div class="snode fx">Comp<div class="sub">2.5:1 · −12dB</div></div>
+              <div class="sarrow">⇢ send</div>
+              <div class="snode ret">A4 Reverb<div class="sub">18% · decay 2.8s</div></div>
+              <div class="sarrow">→</div>
+              <div class="snode out">Master Out<div class="sub">limiter −1dBTP</div></div>
+            </div>
+            <div class="sec-title">AUTOMATION · volume envelope</div>
+            <div class="autolane">
+              <div class="env"><i style="left:42%"></i></div>
+              <div class="envlbl num">0:00:38:12 → −3.0dB</div>
+            </div>
+            <div class="sec-title">CLIPS ON A1</div>
+            <div class="prop"><span class="pl">drone_intro</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">0:00–0:22 · src 0:00–0:22</div></div>
+            <div class="prop"><span class="pl">Hero_Title_12s</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">nest · no audio</div></div>
+            <div class="prop"><span class="pl">stage_reveal</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">0:50–1:12 · src in 0:04</div></div>
+          </div>
         </div>
       </aside>
 
@@ -495,5 +564,12 @@ body {
     <span class="legend"><b>ops</b><span>open</span><span>⇥ expand</span><span>⧉ detach</span><span>× close</span><span>≡ navigate</span></span>
   </footer>
 </div>
+<script>
+// ?view=vars|sig で side pane の投影を切替える mockup 用ハンドラ。
+const v = new URLSearchParams(location.search).get('view');
+if (v === 'vars' || v === 'sig') {
+  document.querySelector('.side').dataset.view = v;
+}
+</script>
 </body>
 </html>

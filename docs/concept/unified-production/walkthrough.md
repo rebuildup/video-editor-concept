@@ -1,0 +1,46 @@
+# D06 統合シナリオ — NOVA 操作列を workspace 構成操作としてなぞる
+
+[scenario.md](scenario.md) の O1〜O12 を、ADR-0010 の構成モデル(文脈タブ / pane / project navigation / detached window)と [workspace-ops.md](workspace-ops.md) の操作語彙で実際になぞり、既定構成の妥当性と残る未決を検証する記録。mockup は `mockups/unified-ops.html`(D05 の合成状態)を基準に、各操作で必要になる構成の差分を記述する。
+
+## 構成状態の表記
+
+`tabs:` 開いている文脈(対象×投影)、`panes:` dock 配置、`nav:` project navigation の状態、`float:` detached window。時刻は全て shared time `0:00:38:12` を基準にした例示であり、固定値の正本ではない。
+
+## 操作ごとの構成
+
+| # | 必要な文脈と配置 | 構成操作 | unified-ops.html との対応 |
+| --- | --- | --- | --- |
+| O1 rough cut | `Master_90s seq` のみ。navigator 不要 | open(seq) | tabs: Master_90s、panes: seq のみの縮退状態 |
+| O2 comp 化 | seq 編集中に `Hero_Title_12s cmp` を **expand beside** で隣に開く。戻りは tab 切替 | open + expand beside | 現在の 2 pane(seq+comp)がこの状態 |
+| O3 親子+matte | comp pane 内で完結。layer stack と viewer が同一 pane に同居 | 追加操作なし | comp pane の viewer+layerstack が該当 |
+| O4 変数 bind | `Brand vars value` を tab で開き、inspector の Fill/Content と往復。comp は開いたまま | open(value) | tabs の `Brand vars` が該当。`?view=vars` で値投影の最小形を実装済み |
+| O5 mode 伝播確認 | JP→EN 切替後、Master と 3 cutdown を順に確認。**navigate で対象を切替えつつ tab を開き直す**より、comp tab を順に active 化する方が速い | navigate + tab active | explorer の COMPOSITIONS 群 + tabs の並びが該当 |
+| O6 nest trim | seq pane(親時刻)と comp pane(nest 内時刻)を**同時に見続ける**必要がある → expand beside が必須条件 | expand beside 維持 | 2 pane 構成の存在理由そのもの |
+| O7 instance override | LowerThird を nest した 2 箇所を seq timeline で選び分け、inspector で差分表示 | open(seq)+inspector | seq pane + side inspector が該当 |
+| O8 audio routing | `A1 chain signal` を tab で開き routing/automation を確認。`?view=sig` で信号投影(node chain + automation lane)の最小形を実装済み | open(signal) | tabs の `A1 chain` + `?view=sig` が該当 |
+| O9 拍グリッド | seq pane の timeline に拍表示を重ねる。別 pane 不要 | pane 内表現 | minitl の tick 拡張で対応可能(未実装) |
+| O10 cutdown 派生 | **navigate が必須**: explorer で Master_90s → in/out 指定 → Cutdown_15s_916 を open。縦長 deliverable は aspect の違う viewer が欲しい → comp/seq viewer の aspect は対象依存 | navigate + open | explorer の SEQUENCES 群 + tabs の `Cutdown_15s_916` が該当 |
+| O11 4K 同時編集 | Viewer+Timeline+Graph+Mixer+Variables の同時表示要求。構成モデルでは「同時に見たい投影を tab+pane で並べる」が答え。Graph/Mixer は**未実装の投影種別**として tabs に追加される想定 | expand beside ×N + detach | 現 mockup は 3 dock + 1 float で上限感を検証済み。pane 数が増えた時の縮退は未決 |
+| O12 書き出し | mode 切替は topbar、出力は project 単位の操作。workspace 構成への影響なし | mode switch + 出力 dialog(未実装) | mode-switch JP/EN が該当 |
+
+## 構成モデルの検証結果
+
+- **expand beside は O2/O6 で必須、O11 で拡張的に使う**。D03 の 3 案比較で「split(seq/comp)を既定寄りに」という暫定判断と一致し、操作列からも裏付けられた
+- **navigate は O5/O10 で必須**。頻度は低いが「対象を切り替える」操作は explorer 検索+階層で足り、pin/tree 常駐は不要という workspace-ops.md の判断を支持する
+- **detach は O11/O12 の参照確認用途が主**。共有 time/selection を維持する float-win の表現で要件(UP-08/09、F7)を満たす構造になっている
+- **tab は「対象×投影」の単位**として O4/O8 のような短時間参照に適する。開きすぎた場合の overflow は未決のまま
+
+## 残る未決・次の検証
+
+- ~~value/signal 投影の pane 形態~~ → `unified-ops.html?view=vars|sig` で最小形を実装し、4K/1080p で capture 済み。値編集・node 編集の操作性は静的 mockup の範囲外
+- **pane 数の上限と縮退**: O11 は 5 投影同時を要求する。3 dock + 1 detach で足りるか、スクロール/タブ化が必要かは実寸で未検証
+- **graph/mixer 投影の有無**: UP-10 の FC 対応表に従い、Graph(signal flow)と Mixer(channel)は独立 module として後続 spec へ送るのが妥当か。`?view=sig` の node chain は mixer ではなく signal routing の最小表現であり、FC-07 以降の本実装ではない
+- **書き出し面**: O12 の出力バリエーション(mode×解像度×対象)を示す UI は本構成モデルの範囲外。別 surface として設計が必要
+- **owner 受入(SA-05)**: 価値と視覚方向の受入は所有者判断。visual-review は claude CLI 認証切れで UNVERIFIED のまま
+
+## 証跡
+
+- `mockups/unified-ops.html` — 合成状態の mockup(文脈タブ 7・pane 3・detached 1・navigator 展開)。`?view=vars|sig` で side 投影を切替
+- `docs/verification/2026-12-11-unified-production/d05/` — 既定構成の 4K/1440p/1080p capture + manifest(overflow 無し)
+- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)
+- D03 証跡 `docs/verification/2026-12-11-unified-production/d03/` — 3 配置例の比較画像(配置例として保持)
