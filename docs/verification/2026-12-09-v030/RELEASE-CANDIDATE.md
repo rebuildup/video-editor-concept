@@ -6,8 +6,8 @@ v0.3.0 の freeze 候補の統合記録。T05–T08(#399–#402)と modular foun
 
 | 区分 | 値 |
 | --- | --- |
-| freeze candidate | `release-0-3-0` @ `675605d`(PR #446 = B03b 是正の merge commit) |
-| 全画面証跡の撮影 source | 同上 `675605d` — `docs/verification/2026-12-11-v030-final/` の 25 case はこの tree から撮影 |
+| freeze candidate | `release-0-3-0` @ `dfdda51`(PR #448 merge。UI tree は `675605d` = PR #446 B03b 是正と同一 — #447/#448 は docs/証跡のみ) |
+| 全画面証跡の撮影 source | UI tree `675605d` — `docs/verification/2026-12-11-v030-final/` の 25 case はこの tree から撮影(docs のみの差分を含む head で再撮影した 4 件を含む) |
 | v0.2.0 baseline | tag `v0.2.0` @ `20ce6eb0fc0b2a2abd6ac5b714ce0cb395f86929` |
 | 統合状態 | ticket PR 全件 merge 済み。`release→main` は未実施(所有者承認待ち) |
 | visualAcceptance | **PENDING** — 所有者の実画像受入待ち |
@@ -35,6 +35,7 @@ v0.3.0 の freeze 候補の統合記録。T05–T08(#399–#402)と modular foun
 | B06 統合証跡・公開面更新 | #438 | #444 | manifest、docs/media、release notes |
 | 再レビュー B04a/B05a/B05b/B03a | #432 | #445 | capability.transform、shell-layout、ADOPTED_IA、link slot |
 | 再レビュー B03b 同期意味契約 | #432 | #446 | link を編集連動と評価依存に分離 |
+| T08 最終統合(docs/証跡) | #402 | #447, #448 | 最終全画面証跡・RELEASE-CANDIDATE/NOTES 統合・blank shot 再撮影 |
 
 ## ゲート結果(candidate `675605d` で実測)
 
