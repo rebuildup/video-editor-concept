@@ -1,0 +1,89 @@
+{
+  "version": "1.0.0",
+  "id": "75b36237-ecf5-4757-9ae3-6da8e5b02d2d",
+  "model": "gemini-4-neon-medium",
+  "resolvedModel": null,
+  "specSha256": "0f608b7fe1e48988e57b35e879aba620ba2ca83533acaaa1ac915b63d7c2fed8",
+  "classification": "quota-exhausted",
+  "verified": false,
+  "verdict": null,
+  "agy": {
+    "status": "ERROR",
+    "conversationId": "cb4b29ab-0177-4c5e-98ca-048ec5bd79a1",
+    "durationSeconds": 10.261162,
+    "numTurns": 1,
+    "usage": {
+      "input_tokens": 11727,
+      "output_tokens": 881,
+      "thinking_tokens": 397,
+      "cache_read_tokens": 0,
+      "total_tokens": 12608
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": "/Users/rebui/work/video-editor-concept",
+    "protectedCheck": "clean",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/75b36237-ecf5-4757-9ae3-6da8e5b02d2d",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.02,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T20:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.5,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-11T23:14:43Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t2%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t0%\t2026-12-11T20:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t0%\t2026-12-11T23:14:43Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "agy exited 3: warning: Invalid \"unsandboxed\" permission rules found; they are ignored and grant nothing:\n  ~/.gemini/antigravity-cli/settings.json:\n    • unsandboxed(*)\n\nFix: replace \"unsandboxed\" with \"command\" (e.g. command(git status)), or remove the rule. Edit the file directly or use /permissions.\nerror: Ind",
+    "agy reported quota exhaustion"
+  ]
+}
