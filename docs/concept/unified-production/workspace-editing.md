@@ -19,9 +19,9 @@
 | 領域 | 内容 | 根拠 |
 | --- | --- | --- |
 | program viewer | Master_90s の sequence 投影。再生頭の clip に応じて art が切替わる | 「親出力の確認」は常に program で行う。nest の中身を sequence 文脈で見る |
-| comp viewer + comp tools | Hero_Title_12s の comp 投影と、その直下の curve box(value/speed graph・key drag)と keyframe strip(layers/value/speed 切替)。TitleRig の position curve・wipe の位置が comp local time で animates | 精密編集の対象。program と同じ shared time から comp local へ写像する。curve/strip は viewer と同じ column に置き、monitor 列の高さを奪わない(FHD 判断の維持) |
-| inspector | 選択対象の標準 `.prop` rows。clip 選択時は span/source/nest/trim/audio FX、layer 選択時は transform/text/shape、**下部に layer stack(comp の layer 選択面)を内蔵** | 選択が clip でも layer でも同じ面が文脈を切替える。panel/section/prop は `css/ui.css` の標準契約 |
-| sequence timeline | 全幅・lane 可変高の本物の timeline。ruler/beat tick、clip の source span・nest/fx/send chip・waveform・instance override badge、空 lane/return lane の明示 | UP-06 の track/clip/trim/gap/nest。素材編集面として clip 単位の情報密度を持つ |
+| comp viewer + comp tools | **編集対象 comp** の投影と、その直下の curve box(value/speed graph・key drag)と keyframe strip。対象 comp は選択・instance extent から一意に解決し(#466、[environment-remediation.md](records/environment-remediation.md))、span 外では pinned/out-of-extent を明示する。TitleRig の position curve・wipe の位置が comp local time で animates | 精密編集の対象。program と同じ shared time から comp local へ写像する。curve/strip は viewer と同じ column に置き、monitor 列の高さを奪わない(FHD 判断の維持) |
+| inspector | 選択対象の標準 `.prop` rows。clip 選択時は span/source/nest/trim/audio FX、layer 選択時は transform/text/shape、**下部に対象 comp の layer stack を内蔵** | 選択が clip でも layer でも同じ面が文脈を切替える。layer stack は編集対象 comp に追従する(#466)。panel/section/prop は `css/ui.css` の標準契約 |
+| sequence timeline | 全幅・lane 可変高の本物の timeline。ruler/beat tick、clip の source span・nest/fx/send chip・waveform・instance override badge、空 lane/return lane の明示 | UP-06 の track/clip/trim/gap/nest。素材編集面として clip 単位の情報密度を持つ。program 直下の sequence overview strip は timeline fit 表示と重複するため、是正(#468)で役割を限定するか除去する |
 
 nest trim は clip inspector の `−4f/+4f` で行い、`S.trims['hero-1']` が comp local time と clip の `trim +Nf` badge に伝播する。これが「素材編集→nest 精密編集」の境界操作の実例。
 
@@ -44,7 +44,7 @@ EQ の周波数 response は概略曲線として描き、band label/marker は 
 | 領域 | 内容 | 根拠 |
 | --- | --- | --- |
 | variable editor | mode 切替・値の直接編集・comp 別 binding 一覧・instance override(lt-2 の accent)の明示 | UP-05。definition scope と instance scope の違いを UI で区別する |
-| output comparison | Master_90s(16:9)・Cutdown_15s_916(9:16)・Cutdown_15s_161(16:9)の 3 viewer を同一 shared time で並列表示。各 cell に format・local timecode・mode を併記 | 「変数変更×複数成果物比較」は 3 出力を**同時に**見ることが本質。format 差(縦/横)が画面上でそのまま比較対象になる |
+| output comparison | Master_90s(16:9)・Cutdown_15s_916(9:16)・Cutdown_15s_161(16:9)の 3 viewer を同一 shared time で並列表示。各 cell に format・local timecode・mode を併記。**deliverable 投影なので既定 clean**(編集 overlay は guides toggle のみ、#469) | 「変数変更×複数成果物比較」は 3 出力を**同時に**見ることが本質。format 差(縦/横)が画面上でそのまま比較対象になる |
 
 変数値の編集は `input` → `change` で `S.varEdits` に確定し、全 bound comp と 3 出力 viewer が同一 render で更新される。instance override は definition を変えず該当 instance のみに効くことを `.ovrbox` と clip badge の両方で示す。
 
@@ -85,6 +85,18 @@ EQ の周波数 response は概略曲線として描き、band label/marker は 
 - **UP-05**: 変数の mode/binding/override/scope を vars scene で完結
 - **UP-07**: routing/send/return/device/automation/mixer を mix scene で提示。clip 試行・拍 grid の編集面は未実装
 - **UP-08/09**: 4K/FHD 実測比較 + task 別構成。docked window/独立 window は D05 の領域で本設計の外
+
+## 環境規則: clean preview と編集 overlay(#469)
+
+upstream の UP-R2「出力比較は clean preview と編集 overlay を区別」を、表示切替の追加ではなく環境全体の投影規則として定める:
+
+- **deliverable 投影**(program out・sequence outputs)は既定で clean render。layer box・matte 表示・safe margin・選択 tag は成果物の一部ではないため出さない
+- **編集投影**(comp viewer)は編集面であり、選択・matte・margin の overlay を保持する
+- deliverable 面へ overlay が必要な診断時は、その面の guides toggle で明示的に出す。toggle 状態は view-local であり shared state を汚さない
+
+## 是正項目(#473 → #466〜#472)
+
+独立評価の major 指摘は [environment-remediation.md](records/environment-remediation.md) で契約層別に整理し、依存順(#466→#467→#468→#469→#470→#471→#472)と Issue ごとの受入条件を固定した。本書の scene 別記述と矛盾する実装は是正 PR で更新する。
 
 ## 既知の限界(正直な記録)
 
