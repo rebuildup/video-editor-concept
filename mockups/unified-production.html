@@ -150,6 +150,13 @@ body {
   background: rgba(10,11,13,.75); padding: 4px 10px; border-radius: var(--radius-xs);
   border: 1px solid var(--line-hairline); }
 .vtime .sub { color: var(--ink-tertiary); font-size: var(--text-2xs); }
+/* glanceable pinned-state badge — the comp viewer clamps to an extent edge
+   when the shared playhead is outside the instance span; without this the
+   full-brightness frame reads as live program output */
+.vpinned { position:absolute; left:var(--space-3); bottom:52px; z-index:3;
+  font-family:var(--font-mono); font-size:var(--text-2xs); letter-spacing:.04em;
+  color:#e8c07a; background:rgba(30,24,8,.82); border:1px solid #e8c07a55;
+  padding:3px 9px; border-radius:var(--radius-xs); }
 .vmargins { position:absolute; inset: 3.7%; border: 1px dashed rgba(255,255,255,.14); pointer-events:none; }
 .vempty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
   font-family:var(--font-mono); font-size:14px; color:var(--ink-disabled); }
@@ -238,6 +245,11 @@ body {
 @container (max-width: 55px) {
   .clip .instbadge { display: none; }
 }
+/* nest clips narrower than ~5 chars of name keep only the instance badge —
+   'lt-1 L...' carries no information the badge doesn't already give */
+@container (max-width: 105px) {
+  .clip.nest .nm { display: none; }
+}
 @container (max-width: 150px) {
   .clip .fxchip { display: none; }
   .clip .thumb { min-width: 0; }
@@ -283,13 +295,13 @@ body {
 /* ---------- layer stack ---------- */
 .layerstack-sec { flex: 1; display: flex; flex-direction: column; min-height: 120px; }
 .layerstack-sec .s-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.layerstack { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); }
-.lrow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); cursor: pointer; user-select: none; }
+.layerstack { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); padding-bottom: 8px; }
+.lrow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); cursor: pointer; user-select: none; overflow: hidden; }
 .lrow:hover { background: var(--bg-hover); }
 .lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
 .lrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lrow.sel { background: var(--bg-selected); color: var(--ink-primary); }
-.lrow .tag2 { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); }
+.lrow .tag2 { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-tertiary); flex: none; white-space: nowrap; }
 .lrow .tag2.mat { color: #d08ad0; }
 .lrow .tag2.par { color: #e8c07a; }
 .lrow .tag2.var { color: var(--accent-line); }
@@ -326,9 +338,11 @@ body {
 .ckpath { fill: none; stroke: var(--accent-line); stroke-width: 1.6; vector-effect:non-scaling-stroke; }
 
 /* keyframe strip */
-.ktl { flex: none; height: 64px; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
+.ktl { flex: none; height: 64px; border-top: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
 .ktl .kticks { position:absolute; left:0; right:0; top:0; height:15px; }
 .ktl .ktick { position:absolute; top:0; bottom:0; border-left:1px solid var(--line-hairline); font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); padding:1px 4px; }
+/* the rightmost tick label would clip past the strip's right edge */
+.ktl .ktick:last-child { transform:translateX(-92%); }
 .ktl .kkey { position:absolute; top:0; }
 .ktl .kdiamond { position:absolute; top:19px; left:-4.5px; width:9px; height:9px; background:var(--accent-line);
   transform:rotate(45deg); border-radius:1px; z-index:2; }
@@ -1092,9 +1106,22 @@ const prefClipForComp = (compName) => {
     if (f && f.clip.nest === compName) return f.clip;
   }
   /* layer selection inside a nest keeps the instance context the user came
-     from — otherwise drilling into a comp child silently drops the lt-2/hero-1
-     pin and the viewer falls back to "no instance @ shared time" */
-  if (s && s.kind === 'layer') return S.clipMem[compName] || null;
+     from — clipMem remembers the last clip clicked per comp; when it is
+     stale or missing, fall back to the instance nearest the shared playhead
+     so the owning timeline clip can still carry the ancestor highlight */
+  if (s && s.kind === 'layer') {
+    const mem = S.clipMem[compName];
+    if (mem) return mem;
+    const local = seqLocal('Master_90s');
+    let best = null, bd = Infinity;
+    for (const lane of D.seqs['Master_90s'].lanes) for (const c of lane.clips) {
+      if (c.nest !== compName || !c.inst) continue;
+      const [s0, s1] = clipSpan(c);
+      const d = local < s0 ? s0 - local : local >= s1 ? local - s1 + 1 : 0;
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best;
+  }
   return null;
 };
 function editCompTarget() {
@@ -1276,12 +1303,15 @@ function editHTML() {
   if (S.beat) for (let b=0;b<=seq.dur*2;b++){ const s=b*0.5; if(s%5!==0) ticks+=`<div class="tick beat" style="left:${(s/seq.dur)*100}%"></div>`; }
   const heads = seq.lanes.map((l)=>`<div class="uptl-head"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
     <span class="hctl"><button title="mute">M</button><button title="solo">S</button></span></div>`).join('');
+  // ancestor instance clip for a comp-layer selection — keeps the owning
+  // nest clip highlighted (.open) even after the direct clip .sel is gone
+  const openClip = S.sel && S.sel.kind==='layer' ? prefClipForComp(S.sel.comp) : null;
   const rows = seq.lanes.map((lane,li)=>{
     const clips = lane.clips.map((c)=>{
       const [a,b]=clipSpan(c);
       const cls=['clip',c.nest?'nest':'',lane.audio?'audio':'',lane.ret?'ret':'',
         S.sel&&S.sel.kind==='clip'&&S.sel.id===c.id?'sel':'',
-        S.sel&&S.sel.kind==='layer'&&c.nest&&S.clipMem[c.nest]===c?'open':''].join(' ').trim();
+        openClip&&c===openClip?'open':''].join(' ').trim();
       const ovr = c.inst && overrideFor(c.inst);
       const trim = c.inst && (S.trims[c.inst]||0)>0 ? `<span class="trimtag">trim +${S.trims[c.inst]}f</span>` : '';
       const sp=S.spans[c.id];
@@ -1331,6 +1361,7 @@ function editHTML() {
         <div class="vframe">${compArt(compName, cl, compInstId, true)}</div>
         <div class="vstate"><span class="dot"></span>comp · <span data-live="selname">${esc(selName())}</span></div>
         <div class="vtime num"><span data-live="sct">${tcOf(S.t)}</span> <span class="sub">shared · comp local <span data-live="cloc:${compName}">${tcOf(cl)}</span></span></div>
+        <div class="vpinned" data-live="vpinned:${compName}" style="display:${stateNote?'':'none'}">${stateNote?`PINNED · OUT OF EXTENT · clamped ${tcOf(cl)}`:''}</div>
       </div></div>
       <div class="curvebox">${curvePanelHTML(compName)}</div>
       ${keyStripHTML(compName, tgt.inst)}
@@ -1491,7 +1522,10 @@ function keyStripHTML(compName, prefClip) {
   const kDiamonds=kList.map((e,i)=>{
     const off = activeK && !e.labels.includes(activeK);
     const lastCls = i===kList.length-1 ? ' last' : '';
-    return `<div class="kkey${off?' off':''}${lastCls}" data-kt="${e.t}" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%" title="${esc(e.labels.join(' · '))} @ ${tcShort(e.t)}"><span class="kdiamond"></span><span class="kl">${tcShort(e.t)}</span></div>`;
+    // foreign-curve diamonds stay as dimmed hints but carry no time label —
+    // a bare '0:04' next to an invisible diamond reads as an orphan key
+    const kl = off ? '' : `<span class="kl">${tcShort(e.t)}</span>`;
+    return `<div class="kkey${off?' off':''}${lastCls}" data-kt="${e.t}" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%" title="${esc(e.labels.join(' · '))} @ ${tcShort(e.t)}"><span class="kdiamond"></span>${kl}</div>`;
   }).join('');
   const kPlay = info&&info.state==='live' ? `<div class="kplay" data-live="phc:${compName}" style="left:${(curveFX(cl,comp.dur)*100).toFixed(3)}%"></div>` : '';
   return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span class="kcap">keyframe strip · comp local ${comp.dur}s</span></div>`;
@@ -1501,7 +1535,7 @@ function keyStripHTML(compName, prefClip) {
 function layerstackHTML(compName) {
   const comp=D.comps[compName];
   const lrows = comp.nodes.slice().reverse().map((n)=>{
-    const tags=[n.type==='null'?'parent null':n.parent?`child of ${n.parent}`:'',n.role||'',n.var?`→${n.var}`:'',n.curve?'◆curve':''].filter(Boolean).map((t,i)=>
+    const tags=[n.type==='null'?'null':n.parent?`↳${n.parent}`:'',n.role||'',n.var?`→${n.var}`:'',n.curve?'◆curve':''].filter(Boolean).map((t,i)=>
       `<span class="tag2${i===0&&n.parent?' par':''}${n.var?' var':''}${n.role?' mat':''}">${esc(t)}</span>`).join('');
     const swMap={rig:'#e8c07a',text1:'#f2f4f8',text2:'#f2f4f8',accent_bar:'#E8FF47',shape_luma:'#d08ad0',wipe:'#FF5A1F','lt-ext':'#f2f4f8','lt-acc':'#E8FF47','lt-logo':'#3a3f4a','ec-text':'#f2f4f8','ec-cta':'#E8FF47','ec-logo':'#3a3f4a','grade-null':'#3a3f4a',bg:'#2a3140'}[n.id]||'#3a3f4a';
     /* accent-bound layers show the live instance accent (e.g. lt-2 orange
@@ -2095,6 +2129,12 @@ function updateLive(){
     else if(kind==='phc'){const i=compLocalInfo(arg,prefClipForComp(arg));if(i&&i.state==='live')el.style.left=`${(curveFX(i.local,D.comps[arg].dur)*100).toFixed(3)}%`;}
     else if(kind==='phm'){const f=Math.min(0.998,S.t/90);el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
     else if(kind==='selname'){el.textContent=selName();}
+    else if(kind==='vpinned'){
+      const i=compLocalInfo(arg,prefClipForComp(arg));
+      const note=i?compStateNote(i):'';
+      el.style.display=note?'':'none';
+      if(note) el.textContent=`PINNED · OUT OF EXTENT · clamped ${i?tcOf(i.local):''}`;
+    }
     else if(kind==='progclip'){el.textContent=outClipInfo(arg||'Master_90s');}
     else if(kind==='meter'){el.style.height=`${(chanMeter(arg)*100).toFixed(0)}%`;}
     else if(kind==='vph'){el.style.left=`${Math.min(99.8,S.t/90*100).toFixed(3)}%`;}
