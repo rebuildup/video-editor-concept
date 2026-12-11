@@ -493,6 +493,55 @@ const linkUiBack = await page.evaluate(() =>
   !!STRATA_CHANNELS.getChannel("text-title", "scale", "x").inst.state.linked);
 check("B03.link-ui-relink", linkUiBack === true);
 
+/* ---------- B03a: row-level link slot + role states ---------- */
+const b03a = await page.evaluate(() => {
+  const q = (s) => document.querySelector(s);
+  const scale = q('[data-param="text-title.transform.scale"]');
+  const pos = q('[data-param="text-title.transform.position"]');
+  const link = scale?.querySelector('.pv-link');
+  const lr = link?.getBoundingClientRect();
+  const svg = link?.querySelector('svg');
+  const sw = svg ? parseFloat(getComputedStyle(svg).width) : 0;
+  /* a fresh linkable-vector def renders the same role markup —
+     no per-feature CSS/class is involved */
+  STRATA_MODEL.build([{ id: "b03a-feat", name: "B03AF", groups: [
+    { name: "G", id: "g", props: [
+      { name: "V", id: "v", def: { type: "vector2", editable: 1,
+        linkable: 1, default: [1, 2] } },
+      { name: "S", id: "s", def: { type: "number", editable: 1,
+        default: 5, unit: "px" } },
+      { name: "T", id: "t", def: { type: "text", editable: 1,
+        default: "hi" } },
+      { name: "C", id: "c", def: { type: "choice", editable: 1,
+        default: "a", options: ["a", "b"] } },
+    ]}]}]);
+  const entry = STRATA_CHANNELS._groups.get("b03a-feat.g");
+  const html = entry ? STRATA_ROWS.renderGroup("b03a-feat", entry, {}) : "";
+  return {
+    linkInAxis: !!scale?.querySelector('.pv-v .pv-link'),
+    linkInSlot: !!scale?.querySelector('.pv-linkslot > .pv-link'),
+    slotReserved: !!pos?.querySelector('.pv-linkslot'),
+    posHasBtn: !!pos?.querySelector('.pv-link'),
+    glyph: sw, hitW: lr?.width ?? 0, hitH: lr?.height ?? 0,
+    html,
+  };
+});
+check("B03a.link-outside-axis",
+  b03a.linkInAxis === false && b03a.linkInSlot === true,
+  JSON.stringify({ inAxis: b03a.linkInAxis, inSlot: b03a.linkInSlot }));
+check("B03a.slot-reserved",
+  b03a.slotReserved === true && b03a.posHasBtn === false,
+  "non-linkable vector keeps the empty slot, no button");
+check("B03a.real-size",
+  b03a.glyph >= 10 && b03a.hitW >= 14 && b03a.hitH >= 14,
+  `glyph=${b03a.glyph} hit=${b03a.hitW}x${b03a.hitH}`);
+check("B03a.role-states",
+  b03a.html.includes("pv-linkslot") && b03a.html.includes("pv-link") &&
+  b03a.html.includes("pv-e") && b03a.html.includes("pv-choice editable") &&
+  b03a.html.includes("pv-text") && !/b03a-feat|B03AF/.test(
+    b03a.html.replace(/data-param="[^"]*"/g, "")),
+  "fresh defs render role classes only");
+
 /* ---------- summary ---------- */
 const failed = checks.filter(c => !c.ok);
 for (const c of checks)

@@ -21,23 +21,13 @@ window.STRATA_ROWS = (() => {
     const d = C.displayParam(ownerId, propId, env);
     const parts = d.ok ? d.parts : def.axes.map(() => ({ text: '—', unit: '' }));
     const editable = !!(def.editable && !inst.state.readonly);
-    const linked = !!(def.linkable && inst.state.linked);
     return parts.map((pt, i) => {
       const ax = def.axes[i].id;
       /* B03: editable vec cells compose the same .pv-e NumberField
          primitive as scalar — one markup, one commit/scrub path */
       const vn = editable ? pvE(pt.text, ax)
         : `<span class="pv-vn" data-ax="${ax}">${esc(pt.text)}</span>`;
-      /* B03: the link toggle is a real button inside the LAST axis
-         cell, before the number field. It never sits at the value
-         tail and never moves the numeric anchor (the unit slot stays
-         rightmost). linkable defs always render the slot so
-         on/off/disabled share one placement contract. */
-      const link = def.linkable && i === parts.length - 1
-        ? `<button type="button" class="pv-link${linked ? ' on' : ''}" data-link`
-          + `${editable ? '' : ' disabled'} title="${linked ? 'Linked — click to unlink' : 'Link axes'}">${icon('i-link', 9)}</button>`
-        : '';
-      return `<span class="pv-v" data-ax="${ax}">${link}${vn}<i class="pv-unit">${esc(pt.unit)}</i></span>`;
+      return `<span class="pv-v" data-ax="${ax}">${vn}<i class="pv-unit">${esc(pt.unit)}</i></span>`;
     }).join('');
   }
 
@@ -66,7 +56,19 @@ window.STRATA_ROWS = (() => {
     switch (def.type) {
       case 'vector2': case 'vector3': {
         const cells = vecCells(def, ownerId, propId, inst, env);
-        return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${editable ? ' editable' : ''}"${attrs}>${cells}</span>`;
+        /* B03a: the link toggle is a cluster-level control at the
+           LEADING edge of the value — a row/axis sibling, never
+           inside an axis cell. The slot is reserved for every vector
+           (empty when the def is not linkable) so X/Y columns and
+           numeric anchors stay identical across linked/unlinked and
+           linkable/non-linkable rows. on/off/disabled share the slot. */
+        const linked = !!(def.linkable && inst.state.linked);
+        const link = def.linkable
+          ? `<button type="button" class="pv-link${linked ? ' on' : ''}" data-link`
+            + `${editable ? '' : ' disabled'} title="${linked ? 'Linked — click to unlink' : 'Link axes'}">${icon('i-link')}</button>`
+          : '';
+        return `<span class="p-value pv-num pv-vec${keyed ? ' keyed' : ''}${editable ? ' editable' : ''}"${attrs}>`
+          + `<span class="pv-linkslot">${link}</span>${cells}</span>`;
       }
       case 'number': case 'integer': case 'percent': case 'angle': case 'distance': {
         const d = C.displayParam(ownerId, propId, env);

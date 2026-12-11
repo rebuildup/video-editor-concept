@@ -68,7 +68,7 @@ check("MF-08.canvas-placement", canvasDom.shell && canvasDom.viewers === 1, JSON
 
 await open("?stage=workspace&ws=dock");
 const dockDom = await page.evaluate(() => ({
-  shell: !!document.querySelector(".dock"),
+  shell: !!document.querySelector(".dockarea"),
   viewers: document.querySelectorAll(".viewer").length,
   mags: [...document.querySelectorAll(".viewer .mag")].map(m => m.textContent),
   tcs: [...document.querySelectorAll(".viewer .tc")].map(t => t.textContent),
@@ -86,8 +86,8 @@ check("MF-08.shared-time",
 await open("?stage=workspace&ws=dock&wsdrop=aux");
 const dropDom = await page.evaluate(() => ({
   viewers: document.querySelectorAll(".viewer").length,
-  inspect: document.querySelector(".dw-inspect")?.innerHTML.length ?? 0,
-  time: document.querySelector(".dw-time")?.innerHTML.length ?? 0,
+  inspect: document.querySelector(".da-inspect")?.innerHTML.length ?? 0,
+  time: document.querySelector(".da-time")?.innerHTML.length ?? 0,
 }));
 check("MF-08.panel-removal", dropDom.viewers === 1 && dropDom.inspect > 0 && dropDom.time > 0,
   JSON.stringify(dropDom));
@@ -194,6 +194,119 @@ const mvSel = await page.evaluate(() => {
   return art(fs[0]).length > 0 && art(fs[0]) === art(fs[1]);
 });
 check("B05.viewer-selection-shared", mvSel === true);
+
+/* ---------- B05a: shell 交換しても配置が成立する ----------
+   同じ current stage/spec から canvas/dock/dockwin を切替え、各 slot
+   が正の面積・viewport 内・兄弟非重複・header 到達可能であることを
+   1600×1000 と 1280×720 の両方で実測する。旧崩壊(unstyled .dw-* が
+   .dock/.main に混入し panel が重なり viewer が潰れる)は
+   shell-layout rule が負例として拒否する(geometry-negative)。 */
+const slotBoxes = () => {
+  const slotSel = ".canvas-media,.canvas-stage,.canvas-inspect,.canvas-time,.da-media,.da-stage,.da-time,.da-inspect,.da-aux,.dw-media,.dw-stage,.dw-inspect,.dw-time";
+  return [...document.querySelectorAll(slotSel)].map((el) => {
+    const r = el.getBoundingClientRect();
+    const head = el.querySelector(".panel-head,.tabstrip,.viewer,.tl-head,.tl-rows,.s-head");
+    const hr = head ? head.getBoundingClientRect() : null;
+    return {
+      cls: el.className, x: +r.x.toFixed(1), y: +r.y.toFixed(1),
+      w: +r.width.toFixed(1), h: +r.height.toFixed(1),
+      headVisible: !!hr && hr.width > 0 && hr.top >= r.top - 1 && hr.top < r.bottom,
+    };
+  });
+};
+const overlaps = (a: any, b: any) =>
+  Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 2 &&
+  Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 2;
+const layoutHolds = (boxes: any[], vw: number, vh: number) => {
+  if (!boxes.length) return { ok: false, why: "no slots" };
+  for (const b of boxes) {
+    if (!(b.w > 20 && b.h > 20)) return { ok: false, why: `${b.cls} degenerate ${b.w}x${b.h}` };
+    if (b.x < -1 || b.y < -1 || b.x + b.w > vw + 1 || b.y + b.h > vh + 1)
+      return { ok: false, why: `${b.cls} outside viewport` };
+    if (!b.headVisible) return { ok: false, why: `${b.cls} header unreachable` };
+  }
+  /* sibling slots of one shell must not intentionally overlap —
+     stage/aux stack vertically inside da-stage/dw-stage legitimately,
+     so only compare top-level slot boxes pairwise within 8px slack */
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      const nested = a.cls.includes("aux") || b.cls.includes("aux") ||
+        (a.cls === "da-stage" && b.cls === "da-aux") ||
+        (a.cls === "dw-stage" && b.cls === "dw-aux");
+      if (!nested && overlaps(a, b))
+        return { ok: false, why: `${a.cls} overlaps ${b.cls}` };
+    }
+  return { ok: true };
+};
+const layoutAt = async (query: string, vw: number, vh: number) => {
+  await page.setViewportSize({ width: vw, height: vh });
+  await open(query);
+  const boxes = await page.evaluate(slotBoxes);
+  return { query, vw, vh, ...layoutHolds(boxes, vw, vh), boxes };
+};
+for (const [vw, vh] of [[1600, 1000], [1280, 720]] as const) {
+  for (const ws of ["canvas", "dock", "dockwin"]) {
+    const r = await layoutAt(`?stage=composite&ws=${ws}&wsaux=viewer`, vw, vh);
+    check(`B05a.layout-${ws}-${vw}`,
+      r.ok === true, r.ok ? `${r.boxes.length} slots` : `${r.why} @${r.query}`);
+  }
+}
+await page.setViewportSize({ width: 1600, height: 900 });
+
+/* ---------- B05b: 採用データの状態一致 ----------
+   同じ採用データ・時刻・選択を current/canvas/dockwin と shell 交換で
+   表示した時、inspector の全 parameter ID/値/状態が一致する。
+   違ってよいのは view-local 状態と配置/外観のみ。旧リテラル再現
+   (Inter Bold/96px)は履歴 variant に隔離され、採用 surface には
+   出ない。 */
+const inspState = () => {
+  const insp = document.querySelector(".canvas-inspect,.da-inspect,.dw-inspect,.right.panel.ec,.right.panel") || document.body;
+  const rows = [...insp.querySelectorAll(".prop [data-param]")].map((el) => {
+    const v = el.closest(".prop")?.querySelector(".p-value");
+    return `${el.getAttribute("data-param")}|${(v?.textContent || "").trim()}|${v?.className || ""}`;
+  });
+  const sections = [...insp.querySelectorAll(".section .s-head .title")].map(t => t.textContent);
+  const html = insp.innerHTML;
+  return { rows: rows.sort(), sections, legacy: html.includes("Inter Bold") || /Font<\/span>[^<]*96/.test(html) };
+};
+const surfaces: [string, string][] = [
+  ["current", "?stage=composite"],
+  ["canvas", "?variant=canvas&stage=composite"],
+  ["dockwin", "?variant=dockwin&stage=composite"],
+  ["ws-dockwin", "?stage=composite&ws=dockwin"],
+  ["ws-dock", "?stage=composite&ws=dock"],
+  ["layer", "?stage=composite&layer=Footage — hero_001"],
+];
+const states: Record<string, any> = {};
+for (const [name, q] of surfaces) {
+  await open(q);
+  states[name] = await page.evaluate(inspState);
+}
+const base = states["current"];
+for (const [name] of surfaces.slice(1)) {
+  /* 'layer' は別 layer の選択 — param 集合が違うのが正しい。
+     一致を要求するのは同一選択の shell/variant 交換だけ */
+  if (name !== "layer") {
+    const same = JSON.stringify(states[name].rows) === JSON.stringify(base.rows) &&
+      JSON.stringify(states[name].sections) === JSON.stringify(base.sections);
+    check(`B05b.state-match-${name}`, same,
+      same ? `${base.rows.length} params` :
+        `rows ${states[name].rows.length} vs ${base.rows.length}, sections ${JSON.stringify(states[name].sections)} vs ${JSON.stringify(base.sections)}`);
+  }
+  check(`B05b.no-legacy-${name}`, states[name].legacy === false);
+}
+/* 選択を変えた面でも同じ param 集合を示す(フォント等が layer データ由来) */
+const layerSame = JSON.stringify(states["layer"].rows) !== JSON.stringify(base.rows);
+check("B05b.selection-differs", layerSame === true,
+  "layer=Footage must show that layer's params, not Text—Title's");
+await open("?stage=composite");
+check("B05b.font-source", !base.legacy &&
+  (await page.evaluate(() => document.body.innerHTML.includes("Archivo"))));
+await open("?variant=workbench&stage=composite");
+const hist = await page.evaluate(inspState);
+check("B05b.legacy-isolated", hist.legacy === true,
+  "history variant keeps the literal reproduction");
 
 /* catalog goes through the same descriptor/host path: system.html
    registers cat-* panels + shell and composes the appframe specimen */

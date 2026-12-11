@@ -7,6 +7,7 @@
   M.register({
     id: 'layer.camera', kind: 'layer',
     capabilities: ['inspector', 'timeline'],
+    uses: ['capability.transform'],
     params: [{
       id: 'camera', label: 'Camera',
       props: [

@@ -93,9 +93,17 @@ const applyDefect = async (pg: typeof page, defect: string) => {
     case "prop-shift":
       await pg.addStyleTag({ content: ".prop .p-value.keyed{transform:translateX(14px)!important}" });
       break;
-    /* FR-03: X/Y vec columns swapped — X must stay left of Y */
+    /* FR-03: X/Y vec columns swapped — X must stay left of Y.
+       B03a: .pv-vec is a flex cluster, so the swap is injected via
+       flex order rather than grid-column */
     case "vec-swap":
-      await pg.addStyleTag({ content: ".pg-rows .pv-v[data-ax='x']{grid-column:4!important}.pg-rows .pv-v[data-ax='y']{grid-column:3!important}" });
+      await pg.addStyleTag({ content: ".pg-rows .pv-vec .pv-v[data-ax='x']{order:2!important}.pg-rows .pv-vec .pv-v[data-ax='y']{order:1!important}" });
+      break;
+    /* B05a: shell の stage slot が全面を覆い inspect/time と重なる
+       配置崩壊 — workspace/dockwin で実際に起きた panel 重なりの
+       再現。shell CSS を外した状態に相当する */
+    case "shell-collapse":
+      await pg.addStyleTag({ content: ".canvas-stage{position:absolute!important;inset:0;z-index:9}" });
       break;
     /* FR-06: classification colour rail on project rows (pseudo) */
     case "class-rail":
@@ -791,6 +799,21 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
       }).filter((x): x is NonNullable<typeof x> => x !== null),
       /* 空間配置の列証拠: .pg-rows ごとの X/Y/affix 列位置 */
       axisCols,
+      /* B05a: shell slot の実測 box。compose 済み shell
+         (canvas/da/dw prefix) だけが対象 — 旧 .dock/.main
+         構成の stage では空になり rule は skip される。
+         .da-aux は .da-stage の内側にネストするため top-level
+         slot だけを採る */
+      shellSlots: [...document.querySelectorAll(
+        ".canvas-media,.canvas-stage,.canvas-inspect,.canvas-time," +
+        ".da-media,.da-stage,.da-time,.da-inspect," +
+        ".dw-media,.dw-stage,.dw-inspect,.dw-time")]
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { cls: String(el.className),
+            x: +r.x.toFixed(1), y: +r.y.toFixed(1),
+            w: +r.width.toFixed(1), h: +r.height.toFixed(1) };
+        }),
       /* 意味 unit の面構造: .pg-rows 直下の .pu surface と行構成 */
       propBlocks: [...document.querySelectorAll(".ec .pg-rows")].map((g, i) => ({
         idx: i,
@@ -810,6 +833,28 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
      catalog は全部品を縦に並べる一覧なので高さ制約の対象外 */
   if (!expect.catalog && (m.doc.scrollW > 1600 || m.doc.scrollH > 900))
     fail(stage, "viewport-fit", `document scroll ${m.doc.scrollW}x${m.doc.scrollH} exceeds 1600x900`);
+
+  /* --- rule: shell-layout (B05a) — compose した shell の各 slot が
+     正の面積・viewport 内・兄弟非重複であること。旧崩壊
+     (unstyled な別 shell class の混入・panel の重なり・viewer の
+     圧縮)はここで拒否する。dock の .da-aux は .da-stage 内に
+     ネストするため top-level slot 同士だけを比較する */
+  if (m.shellSlots?.length) {
+    const overlaps = (a: any, b: any) =>
+      Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 2 &&
+      Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 2;
+    for (const s of m.shellSlots) {
+      if (!(s.w > 20 && s.h > 20))
+        fail(stage, "shell-layout", `${s.cls} degenerate ${s.w}x${s.h}`);
+      if (s.x < -1 || s.y < -1 || s.x + s.w > 1601 || s.y + s.h > 901)
+        fail(stage, "shell-layout", `${s.cls} outside viewport (${s.x},${s.y} ${s.w}x${s.h})`);
+    }
+    for (let i = 0; i < m.shellSlots.length; i++)
+      for (let j = i + 1; j < m.shellSlots.length; j++)
+        if (overlaps(m.shellSlots[i], m.shellSlots[j]))
+          fail(stage, "shell-layout",
+            `${m.shellSlots[i].cls} overlaps ${m.shellSlots[j].cls}`);
+  }
 
   /* --- rule: timeline head and track rows align 1:1 --- */
   if (m.head.length !== m.track.length)

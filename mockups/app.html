@@ -34,6 +34,7 @@
 <script src="foundation/model.js"></script>
 <script src="foundation/rows.js"></script>
 <script src="foundation/interact.js"></script>
+<script src="features/capabilities.js"></script>
 <script src="features/builtins.js"></script>
 <script src="features/layer.camera.js"></script>
 <script src="features/effect.directional-blur.js"></script>
@@ -209,8 +210,8 @@ const ecIsOpen = (key) => EC_SHUT.has(key) ? EC_OPEN.has(key) : !EC_CLOSED.has(k
    statusbar の閉じ数は「実際に描画される section」だけを数えるため、
    layer に存在しない section(Masks/Effects 等)を数えない。 */
 const ecOpenState = (key, defOpen) => {
-  const dOpen = CURRENT_V3 ? (defOpen ?? !EC_SHUT.has(key)) : true;
-  return CURRENT_V3 ? (dOpen ? !EC_CLOSED.has(key) : EC_OPEN.has(key)) : !EC_CLOSED.has(key);
+  const dOpen = ADOPTED_IA ? (defOpen ?? !EC_SHUT.has(key)) : true;
+  return ADOPTED_IA ? (dOpen ? !EC_CLOSED.has(key) : EC_OPEN.has(key)) : !EC_CLOSED.has(key);
 };
 
 /* タイムラインの時刻モデル。
@@ -727,10 +728,10 @@ const viewer = (authoring = true, zoom = VZOOM, instId = '') => `
    CURRENT_V3 以外の variant は §1.15 時点の「全開・?ec= で閉じる」
    再現を維持する。閉じた section は body を描画しない。 */
 const ecSection = (key, title, body, defOpen) => {
-  const dOpen = CURRENT_V3 ? (defOpen ?? !EC_SHUT.has(key)) : true;
+  const dOpen = ADOPTED_IA ? (defOpen ?? !EC_SHUT.has(key)) : true;
   const open = ecOpenState(key, defOpen);
   return `<div class="section${open ? '' : ' collapsed'}">
-    <div class="s-head" data-ec="${key}" data-shut="${CURRENT_V3 && !dOpen ? 1 : 0}"><svg class="twirl${open ? ' open' : ''}" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">${title}</span></div>
+    <div class="s-head" data-ec="${key}" data-shut="${ADOPTED_IA && !dOpen ? 1 : 0}"><svg class="twirl${open ? ' open' : ''}" style="width:12px;height:12px"><use href="icons.svg#i-chev-r"/></svg><span class="title">${title}</span></div>
     ${open ? `<div class="s-body">${body}</div>` : ''}
   </div>`;
 };
@@ -878,12 +879,16 @@ const inspSections = (l) =>
    存在しない Masks/Effects の分まで表示されてしまう。 */
 const ecClosedCount = () => {
   /* V2 の EC は st/tr/mk が常設 section。SHUT 既定の閉じも数える */
-  if (!CURRENT_V3) return ['st', 'tr', 'mk'].filter(k => !ecIsOpen(k)).length;
+  if (!ADOPTED_IA) return ['st', 'tr', 'mk'].filter(k => !ecIsOpen(k)).length;
   return ecSectionSpecs(SELECTED_LAYER).filter(s => !ecOpenState(s.key, s.defOpen)).length;
 };
 
 const effectControls = () => {
-  if (!CURRENT_V3) return `${effectHead()}
+  /* B05b: 採用 surface(current/canvas/dockwin と shell 交換)は
+     ParamDef registry 経路だけを使う。旧 Text—Title リテラル再現は
+     履歴 variant(workbench/rails/deck 等)に隔離し、採用 fallback
+     topology へ混入させない。 */
+  if (!ADOPTED_IA) return `${effectHead()}
 <div class="panel-body">
   <div class="effect-head">
     <span class="ename" style="color:var(--ink-secondary)">Text — Title</span>
@@ -1066,144 +1071,78 @@ const reviewPanel = reviewPanelHtml({
    inst.keyed/kfTimes: keyframe switch と keyframe 時刻(keyed の根拠)
    inst.link 'match': vec の全 axis を primary axis に揃える(MF-05)
    layout.units は prop id 参照の semantic surface 配置 */
-const VEC = (unit, def = {}) => ({ type:'vector2', unit, editable:1,
-  animatable:1, keyable:1, ...def });
-const NUM = (unit, def = {}) => ({ type:'number', unit, editable:1,
-  animatable:1, keyable:1, ...def });
-const keyed = (times) => times && times.length
-  ? { keyed:1, kfTimes:times } : {};
-const XF = (over = {}) => {
-  return { name:'Transform', id:'transform', open:!!over.open,
-    layout:{ units:[
-      { surface:true, params:['anchor','position'] },
-      { surface:true, params:['scale','rotation'] },
-      { params:['opacity'] },
-      { params:['parent'] },
-    ]},
-    props:[
-    { name:'Anchor Point', id:'anchor',
-      def:{ ...VEC(null), default:[960, 540] } },
-    { name:'Position', id:'position',
-      def:{ ...VEC(null), default:[960, 540] },
-      inst:{ value: over.pos ?? [960, 540], ...keyed(over.posKf) } },
-    { name:'Scale', id:'scale',
-      def:{ ...VEC('%', { linkable:1 }), default:[100, 100] },
-      inst:{ ...keyed(over.scaleKf), link:'match' } },
-    { name:'Rotation', id:'rotation',
-      def:{ type:'angle', unit:'°', default:0, editable:1, animatable:1,
-            keyable:1, precision:0 },
-      inst:{ ...keyed(over.rotKf),
-             value: over.rot !== undefined ? over.rot : undefined } },
-    { name:'Opacity', id:'opacity',
-      def:{ type:'percent', unit:'%', default:100, editable:1, animatable:1,
-            keyable:1, precision:0 },
-      inst:{ ...keyed(over.opKf),
-             value: over.opacity !== undefined ? over.opacity : undefined } },
-    /* Parent は transform group の明示 prop。値は layer fixture の
-       parent 指定を instance 値として持つ(名 lookup ではない)。 */
-    { name:'Parent', id:'parent',
-      def:{ type:'reference', default:'None', editable:1 },
-      inst:{ value: over.parent ?? 'None' } },
-  ]};
-};
-const AUD = () => ({ name:'Audio', id:'audio', open:false, props:[
-  { name:'Level', id:'level',
-    def:{ type:'number', unit:' dB', default:0, editable:1, animatable:1,
-          keyable:1, precision:1 } },
-  { name:'Pan', id:'pan',
-    def:{ type:'number', unit:null, default:0, editable:1, animatable:1,
-          keyable:1, precision:0 } },
-]});
+/* property group の def は feature module / shared capability が所有する
+   (B04a)。fixture は module 参照と instance 状態だけを持つ:
+     module:'layer.x'  — 機能 module への参照
+     groups:[{ id:'<groupDefId>', open?, props?:[pid subset],
+               inst:{ <propId>: {value,keyed,kfTimes,link,readonly} } }]
+   carrier は type/default/制約を再定義しない。def を持つ props 配列は
+   specimen/challenge fixture 専用の native group として残る。
+   inst.link 'match': vec の全 axis を primary axis に揃える(MF-05) */
+const kf = (times) => times && times.length ? { kfTimes: times } : {};
+/* transform carrier。値・keyframe・link・parent・open だけを持ち、
+   def は capability.transform が所有する。 */
+const TR = (over = {}) => ({ id: 'transform', open: !!over.open,
+  inst: {
+    ...(over.pos !== undefined || over.posKf
+      ? { position: { ...(over.pos !== undefined ? { value: over.pos } : {}),
+                      ...kf(over.posKf) } }
+      : {}),
+    ...(over.scaleKf ? { scale: kf(over.scaleKf) } : {}),
+    ...(over.opKf ? { opacity: kf(over.opKf) } : {}),
+    ...(over.parent ? { parent: { value: over.parent } } : {}),
+  } });
 
 const LAYERS = [
   { id:'adj-grade', kind:'g', icon:'i-wand',  name:'Adjustment — Grade', label:1,    in:0,    out:4,
-    groups:[{ name:'Grade', id:'grade', open:false, props:[
-      { name:'Exposure', id:'exposure',
-        def:{ ...NUM('EV', { precision:1, range:{min:0,max:100}, slider:50 }), default:0 } },
-      { name:'Contrast', id:'contrast',
-        def:{ ...NUM(null, { precision:0, range:{min:0,max:100}, slider:50 }), default:0 } },
-      { name:'Saturation', id:'saturation',
-        def:{ ...NUM(null, { precision:0, range:{min:0,max:100}, slider:50 }), default:0 } },
-    ]}]},
+    module:'layer.grade' },
   { id:'adj-vignette', kind:'g', icon:'i-wand',  name:'Adjustment — Vignette', label:2, in:0,    out:4, vis:0,
-    groups:[{ name:'Vignette', id:'vignette', open:false, props:[
-      { name:'Amount', id:'amount',
-        def:{ type:'percent', unit:'%', default:35, editable:1, animatable:1,
-              keyable:1, precision:0, range:{min:0,max:100}, slider:35 } },
-      { name:'Midpoint', id:'midpoint',
-        def:{ type:'percent', unit:'%', default:50, editable:1, animatable:1,
-              keyable:1, precision:0, range:{min:0,max:100}, slider:50 } },
-      { name:'Size', id:'size',
-        def:{ type:'percent', unit:'%', default:60, editable:1, animatable:1,
-              keyable:1, precision:0, range:{min:0,max:100}, slider:60 } },
-    ]}]},
+    module:'layer.vignette' },
   { id:'null-titlerig', kind:'n', icon:'i-guide', name:'Null — TitleRig', label:3,      in:0,    out:4,
-    groups:[XF()]},
+    module:'layer.null' },
   { id:'text-title', kind:'g', icon:'i-type',  name:'Text — Title', label:1,         cls:'selected', in:0.6, out:3.4,
+    module:'layer.text',
     parent:'Null — TitleRig',
     groups:[
-      XF({ open:true, parent:'Null — TitleRig',
+      TR({ open:true, parent:'Null — TitleRig',
         posKf:[0.6, 1.8, 2.6, 3.4],
         scaleKf:[0.6, 1.2, 2.0, 2.8, 3.4],
         opKf:[0.6, 1.0] }),
-      { name:'Source Text', id:'source-text', open:false,
-        layout:{ units:[
-          { params:['text'] },
-          { surface:true, params:['font','size','fill'] },
-        ]},
-        props:[
-        { name:'Text', id:'text',
-          def:{ type:'text', default:'FIELD NOTES', editable:1 } },
-        { name:'Font', id:'font',
-          def:{ type:'choice', default:'Archivo', editable:1 } },
-        { name:'Size', id:'size',
-          def:{ type:'number', unit:'px', default:42, editable:1, animatable:1,
-                keyable:1, precision:0 } },
-        { name:'Fill', id:'fill',
-          def:{ type:'color', default:'#E8E9EC', editable:1 } },
-      ]},
     ]},
   { id:'shape-lower-third', kind:'g', icon:'i-shape', name:'Shape — Lower Third', label:4,  in:0.4,  out:3.0,
+    module:'layer.shape',
     parent:'Null — TitleRig', kf:[{p:0.4}],
-    groups:[XF({ pos:[960, 810], posKf:[0.4, 1.6], parent:'Null — TitleRig' })]},
+    groups:[TR({ pos:[960, 810], posKf:[0.4, 1.6], parent:'Null — TitleRig' })]},
   { id:'shape-map-route', kind:'g', icon:'i-shape', name:'Shape — Map Route', label:5,    in:0.8,  out:3.6,
-    matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}],
-    groups:[XF()]},
+    module:'layer.shape',
+    matte:'Luma "Mask_Path"', kf:[{p:0.15},{p:0.6}] },
   { id:'shape-mask-path', kind:'g', icon:'i-shape', name:'Shape — Mask_Path', label:6,    in:0.8,  out:3.6, vis:0,
-    groups:[XF()]},
+    module:'layer.shape' },
   { id:'precomp-titles-seq', kind:'g', icon:'i-layer', name:'Precomp — Titles_Seq', label:7, in:0.2,  out:3.8,
-    kf:[{p:0.2},{p:0.8}],
-    groups:[XF()]},
+    module:'layer.precomp',
+    kf:[{p:0.2},{p:0.8}] },
   { id:'footage-hero-001', kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1,   in:0.2,  out:3.8,
+    module:'layer.footage',
     kf:[{p:0.3,sel:true},{p:0.7}],
     /* MF-06 challenge: effect は module 定義+登録+ここの fixture
        参照だけで成立する。host・generic renderer は無変更。 */
     fx:[{ id:'dir-blur', module:'effect.directional-blur', enabled:1 }],
-    groups:[
-      XF({ open:true,
-        posKf:[0.2, 2.2],
-        opKf:[0.2, 1.0] }),
-    ]},
+    groups:[TR({ open:true, posKf:[0.2, 2.2], opKf:[0.2, 1.0] })]},
   { id:'footage-broll-042', kind:'v', icon:'i-frame', name:'Footage — broll_042', label:4,  in:1.0,  out:3.5, shy:1, stretch:50,
-    groups:[XF()]},
+    module:'layer.footage' },
   { id:'solid-warm-grade', kind:'g', icon:'i-grid',  name:'Solid — Warm Grade', label:2,   in:0,    out:4, lock:1,
-    kf:[{p:0.5}],
-    groups:[XF(),
-      { name:'Contents', id:'contents', open:false, props:[
-        { name:'Color', id:'color',
-          def:{ type:'color', default:'#4A3B2E', editable:1 } },
-      ]}]},
+    module:'layer.solid',
+    kf:[{p:0.5}] },
   { id:'audio-vo-take3', kind:'a', icon:'i-audio', name:'Audio — VO_take3', label:3,     in:0.2,  out:3.7,
-    kf:[{p:0.6}],
-    groups:[AUD()]},
+    module:'layer.audio',
+    kf:[{p:0.6}] },
   { id:'audio-ambient-loop', kind:'a', icon:'i-audio', name:'Audio — ambient_loop', label:5, in:0.1,  out:3.9, stretch:75,
-    groups:[AUD()]},
+    module:'layer.audio' },
   /* MF-06 challenge: 別 layer type。kind 'n'(媒体を持たない
      null 系)を保ち、型の意味は layer.camera module が担う。
      inspector の Camera section は module.params から生成される。 */
   { id:'cam-main', kind:'n', icon:'i-guide', module:'layer.camera',
-    name:'Camera — Cam_A', label:3, in:0, out:4,
-    groups:[XF()]},
+    name:'Camera — Cam_A', label:3, in:0, out:4 },
 ];
 /* Solo は既定状態ではなく操作状態として再現する。通常の composite 画像は
    全層を映し、?solo=<layer name> の時だけ対象層へ solo を立てる。 */
@@ -1221,7 +1160,7 @@ const SOLO_ACTIVE = LAYERS.some(l => l.solo);
    CURRENT_V3 では selected マーカーを選択 layer へ移し、
    v2 の再現では従来どおり Text — Title 固定のままにする。 */
 const SEL_NAME = Q.get('layer') || '';
-if (CURRENT_V3 && SEL_NAME) {
+if (ADOPTED_IA && SEL_NAME) {
   const sel = LAYERS.find(l => l.name === SEL_NAME);
   if (sel) {
     LAYERS.forEach(l => { if (l.cls === 'selected') delete l.cls; });
@@ -2181,22 +2120,17 @@ STRATA_PANELS.registerPanel({ id: 'review-timeline',
 
 STRATA_PANELS.registerShell({ id: 'canvas', slots: ['media', 'stage', 'inspect', 'time'],
   wrap: (s) => canvasShell(s.media || '', s.stage || '', s.inspect || '', s.time || '') });
+/* dock shell — splitter を持つ dock 関係の topology。media 左・
+   stage+aux 中央・time 下・inspect 右を .dockarea grid が所有し、
+   .dw-* 等他 shell の class は使わない(B05a: shell root と shell CSS
+   の選択を単一契約にする)。幾何は body.shell-dock .dockarea が担う。 */
 STRATA_PANELS.registerShell({ id: 'dock', slots: ['media', 'stage', 'inspect', 'time', 'aux'],
-  wrap: (s) => {
-    const stageCol = `${s.stage || ''}${s.aux ? `<div class="splitter h" style="flex:none;height:6px"></div><div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">${s.aux}</div>` : ''}`;
-    return `<div class="dock"><div class="main" style="display:flex;flex-direction:column;min-width:0;flex:1">
-      <div style="display:flex;flex:1;min-height:0">
-        <div class="dw-media" style="width:240px;flex:none">${s.media || ''}</div>
-        <div class="splitter v"></div>
-        <div class="dw-stage" style="flex:1;display:flex;flex-direction:column;min-width:0">${stageCol}</div>
-      </div>
-      <div class="splitter h"></div>
-      <div class="dw-time" style="height:280px;flex:none">${s.time || ''}</div>
-    </div>
-    <div class="splitter v"></div>
-    <div class="dw-inspect" style="width:340px;flex:none">${s.inspect || ''}</div>
-    </div>${statusbar}`;
-  } });
+  wrap: (s) => `<div class="dockarea">
+    <div class="da-media">${s.media || ''}</div>
+    <div class="da-stage">${s.stage || ''}${s.aux ? `<div class="da-split"></div><div class="da-aux">${s.aux}</div>` : ''}</div>
+    <div class="da-time">${s.time || ''}</div>
+    <div class="da-inspect">${s.inspect || ''}</div>
+  </div>${statusbar}` });
 STRATA_PANELS.registerShell({ id: 'dockwin', slots: ['media', 'stage', 'inspect', 'time'],
   wrap: (s) => dockShell(s.media || '', s.stage || '', s.inspect || '', s.time || '') });
 
@@ -2262,8 +2196,15 @@ const DOCKWIN_STAGE_SPECS = {
   review: stageSpec('dockwin', { panel: 'review' }, { panel: 'review-timeline' }, false),
 };
 
+/* B05a: shell の layout 契約は shell root の class が持ち、body の
+   variant class には依存しない。compose が解決した shell id を
+   body.shell-<id> として公開し、shell CSS はその class 経由でのみ
+   選択される — ?ws= 交換・variant 再現・stage spec のどの経路でも
+   同じ shell が同じ geometry を得る。 */
 const composeStage = (spec, ctx = {}) => {
-  const r = STRATA_PANELS.compose(withSpecMods(spec), ctx);
+  const resolved = withSpecMods(spec);
+  document.body.classList.add(`shell-${resolved.shell}`);
+  const r = STRATA_PANELS.compose(resolved, ctx);
   if (r.missing.length) console.warn('[strata] compose:', r.missing);
   return r.html;
 };

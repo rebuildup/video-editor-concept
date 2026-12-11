@@ -21,8 +21,12 @@
 <script src="foundation/params.js"></script>
 <script src="foundation/channels.js"></script>
 <script src="foundation/model.js"></script>
+<script src="foundation/modules.js"></script>
+<script src="foundation/editors.js"></script>
 <script src="foundation/rows.js"></script>
 <script src="foundation/panels.js"></script>
+<script src="features/capabilities.js"></script>
+<script src="features/builtins.js"></script>
 <style>
   body { overflow: auto; }
   /* ctxmenu は app では fixed。catalog では specimen の中に静置する */
@@ -1557,19 +1561,16 @@ document.documentElement.dataset.variant = CAT_VARIANT;
      する(MF-11: catalog 専用の name 照合経路を持たない)。 */
   const CAT_LAYERS = [
     { id:'cat-layer-title', kind:'g', icon:'i-type', name:'Text — Title', label:1, cls:'selected', in:0.6, out:3.4,
-      groups:[{ name:'Transform', id:'transform', open:true, props:[
-        { name:'Anchor Point', id:'anchor',
-          def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 } },
-        { name:'Position', id:'position',
-          def:{ type:'vector2', unit:null, default:[960,540], editable:1, animatable:1, keyable:1 },
-          inst:{ keyed:1, kfTimes:[0.6, 1.8, 3.2, 3.4] } },
-        { name:'Scale', id:'scale',
-          def:{ type:'vector2', unit:'%', default:[100,100], editable:1, animatable:1, keyable:1, linkable:1 },
-          inst:{ keyed:1, kfTimes:[0.6, 1.2, 2.0, 2.8, 3.4], link:'match', selected:1, value:[109,100] } },
-        { name:'Opacity', id:'opacity',
-          def:{ type:'percent', unit:'%', default:100, editable:1, animatable:1, keyable:1, precision:0 },
-          inst:{ keyed:1, kfTimes:[0.6, 1.0] } },
-      ]}]},
+      /* B04a: catalog は app と同じ capability.transform の def を
+         参照する。specimen が示す prop 部分集合と instance 状態だけを
+         carrier で宣言し、def を再定義しない(MF-11) */
+      groups:[{ id:'transform', open:true,
+        props:['anchor','position','scale','opacity'],
+        inst:{
+          position:{ kfTimes:[0.6, 1.8, 3.2, 3.4] },
+          scale:{ kfTimes:[0.6, 1.2, 2.0, 2.8, 3.4], link:'match', value:[109,100] },
+          opacity:{ kfTimes:[0.6, 1.0] },
+        } }]},
     { id:'cat-layer-grade', kind:'g', icon:'i-wand', name:'Adjustment — Grade', label:2, in:0.8, out:3.0 },
     { id:'cat-layer-hero', kind:'v', icon:'i-frame', name:'Footage — hero_001', label:1, in:0.4, out:3.2,
       kf:[{p:0.35}, {p:0.6, sel:true}] },
