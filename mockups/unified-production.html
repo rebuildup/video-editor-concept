@@ -1544,7 +1544,7 @@ function layerstackHTML(compName) {
     const isSel = S.sel&&S.sel.kind==='layer'&&S.sel.comp===compName&&S.sel.id===n.id;
     return `<div class="lrow${isSel?' sel':''}" data-act="layer" data-comp="${esc(compName)}" data-node="${esc(n.id)}"><span class="sw2" style="background:${sw}"></span><span class="nm">${esc(n.name)}</span>${tags}</div>`;
   }).join('');
-  return `<div class="section layerstack-sec"><div class="s-head"><span class="title">LAYERS — ${esc(compName)}</span><span class="spacer"></span><span class="chip kind-comp">bottom→top</span></div><div class="s-body" style="padding:0"><div class="layerstack">${lrows}</div></div></div>`;
+  return `<div class="section layerstack-sec"><div class="s-head"><span class="title">LAYERS — ${esc(compName)}</span><span class="spacer"></span><span class="chip kind-comp">list top→bottom · renders ↑</span></div><div class="s-body" style="padding:0"><div class="layerstack">${lrows}</div></div></div>`;
 }
 
 /* ===== inspector =====
