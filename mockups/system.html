@@ -1581,16 +1581,7 @@ document.documentElement.dataset.variant = CAT_VARIANT;
   const catTlPropValue = (l, p) => {
     const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
     const d = STRATA_CHANNELS.displayParam(ownerId, propId, CAT_TL_ENV);
-    if (d.ok) {
-      const ch = STRATA_CHANNELS.getChannel(ownerId, propId, 'x') ||
-        STRATA_CHANNELS.getChannel(ownerId, propId, null);
-      const inst = ch && ch.inst;
-      const animated = inst && Object.values(inst.curves || {})
-        .some(c => c.pts && c.pts.length);
-      if (animated && inst.state.linked)
-        return `${d.parts[0].text}${d.parts[0].unit}`;
-      return d.text;
-    }
+    if (d.ok) return d.text;
     const v = p.inst && p.inst.value !== undefined ? p.inst.value
       : (p.def && p.def.default !== undefined ? p.def.default : '');
     return Array.isArray(v) ? v.join(', ') : String(v ?? '');

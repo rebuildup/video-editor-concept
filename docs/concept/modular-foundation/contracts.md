@@ -51,7 +51,7 @@ interface ChannelId {            // Inspector/Timeline/Graph が共有する参�
 ```
 
 - `evaluateChannel(id, t)` が唯一の評価経路。Inspector の現在値・Timeline の bar 値・Graph の curve は全てここから得る。`p.v` 文字列や GRAPH_PROPS への名前照合を置かない
-- 同期は `LinkSpec`({mode:'ratio'|'match'|'reference'|'parent', target:ChannelId})として値と独立した capability。on/off/非対応を区別し、同期変更は一操作として全投影へ反映
+- 同期は `LinkSpec`({mode:'ratio'|'match'|'reference'|'parent', target:ChannelId})として値と独立した capability。on/off/非対応を区別し、同期変更は一操作として全投影へ反映。同期は編集操作(commit)の連動であり評価依存ではない — 切替は値・時刻・既存曲線を変更せず、`evaluateChannel` は link state を参照しない(B03b)
 - keyframe/reset/選択は channel 操作として定義し、panel をまたいで同一結果になる
 
 ## 3. Row / field group — 表示契約(MF-03/MF-04)

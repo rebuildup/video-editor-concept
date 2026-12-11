@@ -14,7 +14,7 @@ v0.2.0 の公開面を土台に、全画面の視覚・制御・情報配置を�
 - **検出契約** — `scripts/quality/geometry-check.mts` に selection-surface / class-rail / project-duration / project-name-fit / prop-anchor / value-affordance / value-clip / scope-layout / ruler-label / tl-scroll-fade 等を追加。負例 fixture は 15 件、全て期待 rule ID で reject
 - **公開面** — README 掲載画像を現行モックアップから再生成、v0.3.0 の release notes / release-candidate 記録を整備
 - **標準基盤の実利用側移行(#432 B01〜B06)** — ParamDef/instance/channel の native 型契約を正本化し、strict schema + 単一 commit parser・統一 NumberField(`.pv-e`)+ link slot・実寸 anchor/clip 契約を実装。built-in module を `mockups/features/` の独立ファイルへ移し add-only challenge(module+fixture のみ)で全投影を実証。current 全 stage と catalog を panel descriptor/shell/spec の `compose()` 経路へ移行し、viewer zoom を instance-local 化。証跡は `docs/verification/2026-12-10-v030-b0{3,4,5,6}/` を参照
-- **再レビュー契約の是正(#432 B04a/B05a/B05b/B03a)** — `476e9e3` 再レビュー指摘を修正。def/既定値/capability の所有を `capability.transform` module + fixture carrier へ完全移管(B04a)。shell の layout 契約を `body.shell-<id>` + `shell-layout` rule/負例で保証し、workspace/dockwin の配置崩壊を解消(B05a)。採用 surface を `ADOPTED_IA` で registry 経路に統一し、variant 間の param ID/値一致と旧リテラル経路の履歴 variant 隔離を DOM 比較で実測(B05b)。link toggle を値クラスタ先頭の予約 slot へ移し 11px glyph/16×16 hit region/単一値面へ再構成、役割別状態を role class のみで成立させた(B03a)。証跡は `docs/verification/2026-12-11-v030-rereview/` を参照
+- **再レビュー契約の是正(#432 B04a/B05a/B05b/B03a/B03b)** — `476e9e3`/`a7098c0` 再レビュー指摘を修正。def/既定値/capability の所有を `capability.transform` module + fixture carrier へ完全移管(B04a)。shell の layout 契約を `body.shell-<id>` + `shell-layout` rule/負例で保証し、workspace/dockwin の配置崩壊を解消(B05a)。採用 surface を `ADOPTED_IA` で registry 経路に統一し、variant 間の param ID/値一致と旧リテラル経路の履歴 variant 隔離を DOM 比較で実測(B05b)。link toggle を値クラスタ先頭の予約 slot へ移し 11px glyph/16×16 hit region/単一値面へ再構成、役割別状態を role class のみで成立させた(B03a)。同期を編集連動と評価依存に分離し、link 切替が値・表示・既存曲線を変更しないことを実クリック前後の原寸 crop と局所 contract で実測(B03b)。証跡は `docs/verification/2026-12-11-v030-rereview/` と `docs/verification/2026-12-11-v030-b03b/` を参照
 
 ## 公開物
 
@@ -53,4 +53,4 @@ bun scripts/quality/geometry-negative.mts   # 15 負例が期待 rule ID で rej
 
 ## バージョン対応
 
-この候補は release line `release-0-3-0` の B06(#438)merge commit と、その後の再レビュー契約(B04a/B05a/B05b/B03a)是正 merge を指す。公開契約の正本は `docs/adr/ADR-0008.md`、品質契約は `docs/concept/design-system.md` §5.8 系および `docs/concept/visual-control-redesign/acceptance.md`、検証記録は `docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md` と `docs/verification/2026-12-11-v030-rereview/` を参照。`main` への統合と GitHub Release/tag の発行は所有者の明示承認まで行わない。
+この候補は release line `release-0-3-0` の B06(#438)merge commit と、その後の再レビュー契約(B04a/B05a/B05b/B03a/B03b)是正 merge を指す。公開契約の正本は `docs/adr/ADR-0008.md`、品質契約は `docs/concept/design-system.md` §5.8 系および `docs/concept/visual-control-redesign/acceptance.md`、検証記録は `docs/verification/2026-12-09-v030/RELEASE-CANDIDATE.md`、`docs/verification/2026-12-11-v030-rereview/`、`docs/verification/2026-12-11-v030-b03b/` を参照。`main` への統合と GitHub Release/tag の発行は所有者の明示承認まで行わない。

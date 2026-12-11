@@ -28,10 +28,11 @@ window.STRATA_MODEL = (() => {
     };
   }
 
-  /* inst.link declares an actual link on this instance (MF-05).
-     'match' links every non-primary axis to the primary axis value;
-     'ratio' preserves the axis proportions captured at registration
-     (B02). An object form carries an explicit target. */
+  /* inst.link declares edit-sync state on this instance (MF-05/B03b).
+     'match' makes one axis commit write every axis; 'ratio' preserves
+     the evaluated axis proportions captured at link time (B02). Link
+     never feeds evaluation — each axis still evaluates its own
+     channel. An object form carries an explicit target. */
   function linkOf(ownerId, propId, inst) {
     const link = inst && inst.link;
     if (!link) return null;
