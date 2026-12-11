@@ -319,6 +319,9 @@ const mf05 = await page.evaluate(() => {
     y: C.evaluateChannel("solid-warm-grade", "scale", "y", {}).value,
   };
   inst.state.linked = saved;
+  /* B03b: relinking is edit-sync only — evaluation must NOT change.
+     y keeps its own committed value (80); the link only governs the
+     next commit. */
   const relinkedY = C.evaluateChannel("solid-warm-grade", "scale", "y", {}).value;
   /* keyed vs animatable vs editable are distinct axes */
   const posDef = C._defs.get("text-title.transform.position");
@@ -338,7 +341,7 @@ check("MF-05.linked-commit", mf05.linkedX === 120 && mf05.linkedY === 120,
   `x=${mf05.linkedX} y=${mf05.linkedY}`);
 check("MF-05.unlink-independent",
   mf05.unlinked.x === 120 && mf05.unlinked.y === 80, JSON.stringify(mf05.unlinked));
-check("MF-05.relink-resolves", mf05.relinkedY === 120, `y=${mf05.relinkedY}`);
+check("MF-05.relink-invariant", mf05.relinkedY === 80, `y=${mf05.relinkedY}`);
 check("MF-05.state-axes",
   mf05.posKeyed && mf05.parentNotKeyable && mf05.textEditableNotAnimatable,
   JSON.stringify(mf05));
@@ -541,6 +544,206 @@ check("B03a.role-states",
   b03a.html.includes("pv-text") && !/b03a-feat|B03AF/.test(
     b03a.html.replace(/data-param="[^"]*"/g, "")),
   "fresh defs render role classes only");
+
+/* ---------- B03b: link toggle never changes values/curves ----------
+   Link is edit-sync only: evaluation reads each axis's own channel.
+   Toggling on→off or off→on must leave evaluated values, displayed
+   values, instance values and existing curves bit-identical. */
+const jeq = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
+const b03b = await page.evaluate(() => {
+  const C = STRATA_CHANNELS, P = STRATA_PARAMS;
+  const defOf = (o: string, p: string) =>
+    [...C._defs.values()].find(d => d.id.startsWith(`${o}.`) && d.id.endsWith(`.${p}`));
+  const axesOf = (o: string, p: string) => {
+    const def = defOf(o, p);
+    return def ? (P.isVec(def.type) ? def.axes.map(a => a.id) : [null]) : [];
+  };
+  /* full projection snapshot: evaluated values, formatter output,
+     owned curves and stored instance value — everything a toggle
+     must not touch (linked flag itself is expected to differ) */
+  const snap = (o: string, p: string, env: any) => ({
+    eval: axesOf(o, p).map(a => {
+      const r = C.evaluateChannel(o, p, a, env);
+      return r.ok ? +r.value.toFixed(6) : `ERR:${r.error}`;
+    }),
+    disp: (() => { const d = C.displayParam(o, p, env);
+      return d.ok ? d.text : `ERR:${d.error}`; })(),
+    parts: (() => { const d = C.displayParam(o, p, env);
+      return d.ok ? d.parts.map(x => `${x.text}${x.unit}`).join("|") : ""; })(),
+    curves: axesOf(o, p).map(a => JSON.stringify(C.curveOf(o, p, a))),
+    value: JSON.stringify(C.getChannel(o, p, "x")?.inst.value),
+  });
+  const env = { t: PLAYHEAD_T };
+  const out: any = {};
+
+  /* A) real fixture: animated+linked Scale — uniform curves on both
+     axes with unit %. This is the reviewed 110/110 → 110/100 case:
+     unlinking must NOT drop y to a stale raw component. */
+  out.title = {};
+  out.title.before = snap("text-title", "scale", env);
+  C.setLinked("text-title", "scale", false, env);
+  out.title.off = snap("text-title", "scale", env);
+  C.setLinked("text-title", "scale", true, env);
+  out.title.on = snap("text-title", "scale", env);
+  /* restore the reviewed state for the DOM-click check below */
+  C.setLinked("text-title", "scale", true, env);
+
+  /* B) built fixtures — non-equal static vec (match), unitless vec
+     (off→on), ratio vec, divergent per-axis curves (animated) */
+  STRATA_MODEL.build([{ id: "b03b-a", name: "B03BA", groups: [
+    { name: "G", id: "g", props: [
+      { name: "V", id: "v", def: { type: "vector2", unit: "%", default: [2, 3],
+          editable: 1, linkable: 1 }, inst: { value: [2, 3], link: "match" } },
+      { name: "W", id: "w", def: { type: "vector2", unit: null, default: [4, 8],
+          editable: 1, linkable: 1 }, inst: { value: [4, 8] } },
+      { name: "U", id: "u", def: { type: "vector2", unit: null, default: [1, 2],
+          editable: 1, linkable: 1 }, inst: { value: [1, 2], link: "ratio" } },
+    ]}]},
+    { id: "b03b-b", name: "B03BB", groups: [
+    { name: "G", id: "g", props: [
+      { name: "V", id: "v", def: { type: "vector2", unit: "px", default: [0, 0],
+          editable: 1, linkable: 1 }, inst: { value: [0, 0], link: "match" } },
+    ]}]}],
+    { curves: {
+      /* divergent axis curves: x rises, y falls — a linked vector
+         whose axes must keep their own evaluation */
+      "b03b-b.v.x": { pts: [{t:0,v:0},{t:2,v:40}], def: "linear", unit: "px" },
+      "b03b-b.v.y": { pts: [{t:0,v:50},{t:2,v:10}], def: "linear", unit: "px" },
+    }});
+
+  /* static non-equal match vec: on→off→on, values must not move */
+  out.staticMatch = {};
+  out.staticMatch.before = snap("b03b-a", "v", env);
+  C.setLinked("b03b-a", "v", false, env);
+  out.staticMatch.off = snap("b03b-a", "v", env);
+  C.setLinked("b03b-a", "v", true, env);
+  out.staticMatch.on = snap("b03b-a", "v", env);
+
+  /* unitless unlinked vec: off→on→off */
+  out.unitless = {};
+  C.setLinked("b03b-a", "w", true, env);
+  out.unitless.on = snap("b03b-a", "w", env);
+  C.setLinked("b03b-a", "w", false, env);
+  out.unitless.off = snap("b03b-a", "w", env);
+
+  /* ratio vec: toggle, then verify the NEXT edit applies the
+     declared ratio policy (evaluated proportions 1:2 → commit x=4
+     yields y=8), and that unlinked single-axis edit touches nothing */
+  out.ratio = {};
+  out.ratio.before = snap("b03b-a", "u", env);
+  C.setLinked("b03b-a", "u", false, env);
+  out.ratio.off = snap("b03b-a", "u", env);
+  C.setLinked("b03b-a", "u", true, env);
+  out.ratio.on = snap("b03b-a", "u", env);
+  C.commitChannel("b03b-a", "u", "x", "4");
+  out.ratio.afterCommit = {
+    x: C.evaluateChannel("b03b-a", "u", "x", env).value,
+    y: C.evaluateChannel("b03b-a", "u", "y", env).value,
+  };
+  C.setLinked("b03b-a", "u", false, env);
+  C.commitChannel("b03b-a", "u", "x", "6");
+  out.ratio.unlinkedCommit = {
+    x: C.evaluateChannel("b03b-a", "u", "x", env).value,
+    y: C.evaluateChannel("b03b-a", "u", "y", env).value,
+  };
+
+  /* animated vec with divergent axis curves: toggle must preserve
+     each axis's own curve AND evaluated value */
+  out.divergent = {};
+  out.divergent.before = snap("b03b-b", "v", { t: 1 });
+  C.setLinked("b03b-b", "v", false, { t: 1 });
+  out.divergent.off = snap("b03b-b", "v", { t: 1 });
+  C.setLinked("b03b-b", "v", true, { t: 1 });
+  out.divergent.on = snap("b03b-b", "v", { t: 1 });
+  /* axes really do diverge — proves the fixture exercises the case */
+  out.divergent.axesDiffer =
+    out.divergent.before.eval[0] !== out.divergent.before.eval[1];
+
+  /* next-edit on the static match vec: linked commit writes every
+     axis; unlinked commit writes only its own */
+  C.setLinked("b03b-a", "v", true, env);
+  C.commitChannel("b03b-a", "v", "x", "10");
+  out.matchCommit = {
+    x: C.evaluateChannel("b03b-a", "v", "x", env).value,
+    y: C.evaluateChannel("b03b-a", "v", "y", env).value,
+  };
+  C.setLinked("b03b-a", "v", false, env);
+  C.commitChannel("b03b-a", "v", "y", "7");
+  out.unlinkedCommit = {
+    x: C.evaluateChannel("b03b-a", "v", "x", env).value,
+    y: C.evaluateChannel("b03b-a", "v", "y", env).value,
+  };
+  return out;
+});
+check("B03b.toggle-invariant",
+  jeq(b03b.title.before, b03b.title.off) && jeq(b03b.title.before, b03b.title.on) &&
+  jeq(b03b.staticMatch.before, b03b.staticMatch.off) &&
+  jeq(b03b.staticMatch.before, b03b.staticMatch.on) &&
+  jeq(b03b.unitless.on, b03b.unitless.off) &&
+  jeq(b03b.ratio.before, b03b.ratio.off) && jeq(b03b.ratio.before, b03b.ratio.on) &&
+  jeq(b03b.divergent.before, b03b.divergent.off) &&
+  jeq(b03b.divergent.before, b03b.divergent.on),
+  JSON.stringify({ title: [b03b.title.before.eval, b03b.title.off.eval],
+    static: b03b.staticMatch.before.eval, div: b03b.divergent.before.eval }));
+/* the reviewed regression: unlink must not drop y to the stale raw
+   component — evaluated y stays equal to its linked value */
+check("B03b.no-value-drift",
+  b03b.title.before.eval[1] === b03b.title.off.eval[1] &&
+  b03b.title.off.eval[1] === b03b.title.on.eval[1] &&
+  b03b.divergent.axesDiffer === true,
+  JSON.stringify({ y: [b03b.title.before.eval[1], b03b.title.off.eval[1]],
+    axesDiffer: b03b.divergent.axesDiffer }));
+check("B03b.display-consistent",
+  b03b.title.before.disp === b03b.title.off.disp &&
+  b03b.title.before.parts === b03b.title.off.parts &&
+  b03b.staticMatch.before.parts === b03b.staticMatch.off.parts,
+  JSON.stringify({ disp: [b03b.title.before.disp, b03b.title.off.disp] }));
+check("B03b.next-edit-policy",
+  b03b.ratio.afterCommit.x === 4 && b03b.ratio.afterCommit.y === 8 &&
+  b03b.ratio.unlinkedCommit.x === 6 && b03b.ratio.unlinkedCommit.y === 8 &&
+  b03b.matchCommit.x === 10 && b03b.matchCommit.y === 10 &&
+  b03b.unlinkedCommit.x === 10 && b03b.unlinkedCommit.y === 7,
+  JSON.stringify({ ratio: b03b.ratio.afterCommit,
+    unlinked: b03b.ratio.unlinkedCommit, match: b03b.matchCommit,
+    single: b03b.unlinkedCommit }));
+
+/* DOM-level proof: a real click on .pv-link changes only the toggle
+   state — cell texts and evaluated values are identical before/after */
+const domBefore = await page.evaluate(() => ({
+  cells: [...document.querySelectorAll(
+    '[data-param="text-title.transform.scale"] .pv-e[data-ax]')]
+    .map(n => n.textContent).join(","),
+  evalY: STRATA_CHANNELS.evaluateChannel("text-title", "scale", "y",
+    { t: PLAYHEAD_T }).value,
+  evalX: STRATA_CHANNELS.evaluateChannel("text-title", "scale", "x",
+    { t: PLAYHEAD_T }).value,
+}));
+await page.locator('[data-param="text-title.transform.scale"] .pv-link').click();
+const domOff = await page.evaluate(() => ({
+  cells: [...document.querySelectorAll(
+    '[data-param="text-title.transform.scale"] .pv-e[data-ax]')]
+    .map(n => n.textContent).join(","),
+  evalY: STRATA_CHANNELS.evaluateChannel("text-title", "scale", "y",
+    { t: PLAYHEAD_T }).value,
+  evalX: STRATA_CHANNELS.evaluateChannel("text-title", "scale", "x",
+    { t: PLAYHEAD_T }).value,
+  linked: !!STRATA_CHANNELS.getChannel("text-title", "scale", "x").inst.state.linked,
+}));
+await page.locator('[data-param="text-title.transform.scale"] .pv-link').click();
+const domOn = await page.evaluate(() => ({
+  cells: [...document.querySelectorAll(
+    '[data-param="text-title.transform.scale"] .pv-e[data-ax]')]
+    .map(n => n.textContent).join(","),
+  evalY: STRATA_CHANNELS.evaluateChannel("text-title", "scale", "y",
+    { t: PLAYHEAD_T }).value,
+  linked: !!STRATA_CHANNELS.getChannel("text-title", "scale", "x").inst.state.linked,
+}));
+check("B03b.dom-click-invariant",
+  domBefore.cells === domOff.cells && domBefore.cells === domOn.cells &&
+  domBefore.evalX === domOff.evalX && domBefore.evalY === domOff.evalY &&
+  domBefore.evalY === domOn.evalY &&
+  domOff.linked === false && domOn.linked === true,
+  JSON.stringify({ before: domBefore, off: domOff, on: domOn.cells }));
 
 /* ---------- summary ---------- */
 const failed = checks.filter(c => !c.ok);

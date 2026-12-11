@@ -1,0 +1,33 @@
+{
+  "schema": "v030-b03b-evidence/1",
+  "purpose": "B03b semantic-contract evidence for issue #432 @a7098c0 — link toggle must not change values, display or curves",
+  "source": {
+    "branch": "432",
+    "base": "release-0-3-0",
+    "reviewedHead": "a7098c0",
+    "includes": [
+      "channels.js: resolveSource/evaluateChannel no longer follow state.linked; displayParam formats evaluated values only",
+      "setLinked is a pure edit-sync toggle; ratio recapture uses evaluated proportions at env.t",
+      "app.html: text-title.scale.y owns an independent identical curve; tlPropValue linked-fold removed",
+      "system.html: catTlPropValue linked-fold removed",
+      "contracts.md §2: link = edit-sync, not evaluation dependency"
+    ]
+  },
+  "capture": {
+    "browser": "Playwright, channel=chrome",
+    "viewport": "1600x1000",
+    "server": "working tree mockups/, port 8473",
+    "wait": "domcontentloaded + .app > * + 400ms",
+    "selector": ".panel.ec .section:has(.s-head .title:text-is(\"Transform\"))"
+  },
+  "cases": [
+    { "name": "b03b-transform-linked", "path": "/app.html?stage=composite", "shot": "shots/b03b-transform-linked.png", "evaluates": "Scale linked: cells 110,110; evalX=evalY=109.7801; display '110%, 110%'; both axis curves owned" },
+    { "name": "b03b-transform-unlinked", "path": "/app.html?stage=composite", "action": "one real click on scale .pv-link", "shot": "shots/b03b-transform-unlinked.png", "evaluates": "Same selection/time after unlink: identical cells/eval/display — the reviewed 110/100 drift is gone" },
+    { "name": "b03b-toggle-diff", "path": "n/a", "shot": "b03b-toggle-diff.json", "evaluates": "probe before/off/on: linked flag flips, eval values, display text, cell texts and curve presence are bit-identical" }
+  ],
+  "contract": {
+    "script": "scripts/quality/foundation-contract.mts",
+    "newChecks": ["B03b.toggle-invariant", "B03b.no-value-drift", "B03b.display-consistent", "B03b.next-edit-policy", "B03b.dom-click-invariant", "MF-05.relink-invariant"],
+    "result": "61/61 PASS; modules 34/34; panels 41/41; geometry PASS; negative 16/16; mise run check PASS"
+  }
+}

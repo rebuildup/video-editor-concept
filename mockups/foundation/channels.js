@@ -106,20 +106,12 @@ window.STRATA_CHANNELS = (() => {
     for (const ax of axes) {
       channels.set(`${ownerId}|${propId}|${ax ?? ''}`, { inst, axis: ax });
     }
-    /* ratio link captures the axis proportions at registration so a
-       later primary-axis commit rescales the whole vector (B02).
-       factors[i] = own[i] / own[primary]; primary factor is 1. */
+    /* ratio link captures the evaluated axis proportions at
+       registration so a later primary-axis commit rescales the whole
+       vector (B02/B03b). */
     const link = inst.state.linked;
     if (link && link.mode === 'ratio' && P.isVec(def.type)) {
-      const lv = Array.isArray(inst.value) ? inst.value : def.default;
-      const num = (c) => {
-        const n = (typeof c === 'object' && c !== null ? c.value : c);
-        return typeof n === 'number' && Number.isFinite(n) ? n : 0;
-      };
-      const ti = def.axes.findIndex(a => a.id === (link.target?.axis ?? 'x'));
-      const primary = num(lv[ti >= 0 ? ti : 0]) || 1;
-      link.factors = def.axes.map((a, i) => num(lv[i]) / primary);
-      link.base = lv.map(num);
+      Object.assign(link, captureRatio(ownerId, propId, def));
     }
     return inst;
   }
@@ -155,28 +147,20 @@ window.STRATA_CHANNELS = (() => {
     return out;
   }
 
-  /* Resolve link: a linked axis reads its target channel (MF-05).
-     Returns the source {inst, axis, curve} after following links. */
-  function resolveSource(ownerId, propId, axis, depth = 0) {
+  /* B03b: link state is an EDIT-sync policy only (MF-05). It never
+     participates in evaluation — every axis resolves and evaluates its
+     own channel, so toggling link cannot change values, display or
+     curves. commitChannel is the only consumer of link state. */
+
+  /* Resolve one channel to its own {inst, axis, curve}. Link state is
+     deliberately not followed here — evaluation has no link dependency
+     (B03b); commit paths read state.linked directly. */
+  function resolveSource(ownerId, propId, axis) {
     const ch = getChannel(ownerId, propId, axis ?? null);
-    if (!ch || depth > 4) return ch ? { ...ch, curve: channelOf(ch.inst, ch.axis) } : null;
-    const link = ch.inst.state.linked;
-    /* 'ratio' links are evaluated per-axis against the target value —
-       they are not resolution redirects like 'match' (B02/MF-05) */
-    if (link && link.target && link.mode !== 'ratio') {
-      const tgtAxis = link.target.axis !== undefined ? link.target.axis : ch.axis;
-      /* self-link (e.g. the primary axis of a linked vector) is the
-         source, not a resolution target */
-      if (link.target.ownerId === ownerId && link.target.propId === propId &&
-          (tgtAxis ?? null) === (ch.axis ?? null))
-        return { ...ch, curve: channelOf(ch.inst, ch.axis) };
-      return resolveSource(link.target.ownerId, link.target.propId, tgtAxis, depth + 1);
-    }
-    return { ...ch, curve: channelOf(ch.inst, ch.axis) };
+    return ch ? { ...ch, curve: channelOf(ch.inst, ch.axis) } : null;
   }
 
-  /* static/curve value of one resolved source — shared by the normal
-     path and the ratio-link path */
+  /* static/curve value of one resolved source */
   const evalSrc = (src, def, env, t) => {
     if (src.curve && src.curve.pts && src.curve.pts.length) {
       const applySel = env.graphTarget
@@ -193,29 +177,35 @@ window.STRATA_CHANNELS = (() => {
     return { value: v, animated: false };
   };
 
+  /* Evaluated component of every axis — the "current" proportions a
+     ratio link captures (B03b). Reads each axis's own channel; link
+     state does not feed back into the values being captured. */
+  function axisValues(ownerId, propId, def, env = {}) {
+    if (!P.isVec(def.type)) {
+      const r = evaluateChannel(ownerId, propId, null, env);
+      return [r.ok && typeof r.value === 'number' ? r.value : 0];
+    }
+    return def.axes.map(a => {
+      const r = evaluateChannel(ownerId, propId, a.id, env);
+      return r.ok && typeof r.value === 'number' ? r.value : 0;
+    });
+  }
+
+  function captureRatio(ownerId, propId, def, env = {}) {
+    const vals = axisValues(ownerId, propId, def, env);
+    const primary = vals[0] || 1;
+    return { factors: vals.map(v => v / primary), base: vals };
+  }
+
   /* The single evaluation path for one axis/scalar. env: {t, selIdx,
-     interp, applySel}. Returns {ok,value,animated,unit,def}. */
+     interp, applySel}. Returns {ok,value,animated,unit,def}.
+     Link state is not consulted — evaluation is per-axis own channel
+     (B03b). */
   function evaluateChannel(ownerId, propId, axis, env = {}) {
     const own = getChannel(ownerId, propId, axis === undefined ? null : axis);
     if (!own) return { ok: false, error: `unknown channel ${ownerId}|${propId}|${axis}` };
     const ownDef = defs.get(own.inst.defId);
     if (!ownDef) return { ok: false, error: `missing def ${own.inst.defId}` };
-    const link = own.inst.state.linked;
-    /* ratio link: this axis reads the target channel's value scaled by
-       the ratio captured at link time — distinct from 'match' which
-       collapses every axis to the primary value (B02). */
-    if (link && link.mode === 'ratio' && link.target) {
-      const tgtAxis = link.target.axis !== undefined ? link.target.axis : own.axis;
-      const src = resolveSource(link.target.ownerId, link.target.propId, tgtAxis);
-      if (!src) return { ok: false, error: 'ratio link target missing' };
-      const srcDef = defs.get(src.inst.defId) || ownDef;
-      const r = evalSrc(src, srcDef, env, env.t ?? 0);
-      const i = P.isVec(ownDef.type)
-        ? ownDef.axes.findIndex(a => a.id === own.axis) : 0;
-      const f = link.factors?.[i] ?? 1;
-      return { ok: true, value: r.value * f, animated: r.animated,
-               unit: ownDef.unit ?? '', def: ownDef };
-    }
     const src = resolveSource(ownerId, propId, axis === undefined ? null : axis);
     if (!src) return { ok: false, error: `unknown channel ${ownerId}|${propId}|${axis}` };
     const { inst } = src;
@@ -240,17 +230,17 @@ window.STRATA_CHANNELS = (() => {
     if (!probe) return { ok: false, error: `unknown param ${ownerId}|${propId}` };
     const def = defs.get(probe.inst.defId);
     if (P.isVec(def.type)) {
+      /* B03b: every part is the evaluated channel value — the
+         formatter never substitutes a raw instance component for it.
+         The component's own unit is only a fallback when the channel
+         declares none. */
       const instVal = probe.inst.value;
       const parts = def.axes.map((a, i) => {
         const r = evaluateChannel(ownerId, propId, a.id, env);
         if (!r.ok) return { text: '—', unit: '' };
-        let cv = r.value, cu = r.unit || '';
-        if (!r.animated && Array.isArray(instVal)) {
-          const comp = instVal[i];
-          cv = typeof comp === 'object' && comp !== null ? comp.value : comp;
-          cu = (typeof comp === 'object' && comp !== null ? comp.unit : '') || cu;
-        }
-        return { text: fmtNum(cv, def), unit: cu };
+        const comp = Array.isArray(instVal) ? instVal[i] : null;
+        const compUnit = comp && typeof comp === 'object' ? comp.unit : '';
+        return { text: fmtNum(r.value, def), unit: r.unit || compUnit || '' };
       });
       return { ok: true, parts,
                text: parts.map(p => `${p.text}${p.unit}`).join(', ') };
@@ -337,11 +327,13 @@ window.STRATA_CHANNELS = (() => {
     return groups.get(`${ownerId}.${groupId}`)?.params || [];
   }
 
-  /* B03: runtime link toggle for linkable params. 'match' re-reads
-     non-primary axes from the primary axis; 'ratio' re-captures the
-     current axis proportions so the shape is preserved at link time.
-     Same guards as commitChannel: editable + not read-only. */
-  function setLinked(ownerId, propId, on) {
+  /* B03/B03b: runtime link toggle for linkable params. The toggle only
+     flips edit-sync state — values, evaluated results and curves are
+     untouched in both directions. 'ratio' captures the currently
+     EVALUATED axis proportions (env.t) so the next edit preserves the
+     shape the user sees; 'match' needs no capture. Same guards as
+     commitChannel: editable + not read-only. */
+  function setLinked(ownerId, propId, on, env = {}) {
     const ch = getChannel(ownerId, propId, 'x') || getChannel(ownerId, propId, null);
     if (!ch) return { ok: false, error: `unknown channel ${ownerId}|${propId}` };
     const def = defs.get(ch.inst.defId);
@@ -352,16 +344,8 @@ window.STRATA_CHANNELS = (() => {
     const mode = ch.inst.state.linkMode || 'match';
     const linked = { mode, target: { ownerId, propId, axis: 'x' } };
     ch.inst.state.linked = linked;
-    if (mode === 'ratio' && P.isVec(def.type)) {
-      const lv = Array.isArray(ch.inst.value) ? ch.inst.value : def.default;
-      const num = (c) => {
-        const n = (typeof c === 'object' && c !== null ? c.value : c);
-        return typeof n === 'number' && Number.isFinite(n) ? n : 0;
-      };
-      const primary = num(lv[0]) || 1;
-      linked.factors = def.axes.map((a, i) => num(lv[i]) / primary);
-      linked.base = lv.map(num);
-    }
+    if (mode === 'ratio' && P.isVec(def.type))
+      Object.assign(linked, captureRatio(ownerId, propId, def, env));
     return { ok: true, linked: true };
   }
 

@@ -128,7 +128,9 @@ window.STRATA_INTERACT = (() => {
         const r = val && resolveParam(val.dataset.param);
         if (!r) return;
         e.preventDefault(); e.stopPropagation();
-        const res = C.setLinked(r.ownerId, r.propId, !linkState(r.ownerId, r.propId));
+        /* env() carries t so a ratio relink captures the proportions
+           the user currently sees (B03b) */
+        const res = C.setLinked(r.ownerId, r.propId, !linkState(r.ownerId, r.propId), env());
         if (res.ok) { refreshParam(val.dataset.param, env); onCommit && onCommit(r); }
         return;
       }

@@ -1240,7 +1240,13 @@ STRATA_COMMANDS.register({ id: 'layer.set-parent', label: 'Set Parent…',
 const PARAM_CURVES = {
   'text-title.position.x': { pts:[{t:0.6,v:960},{t:1.8,v:960},{t:2.6,v:1120},{t:3.4,v:1120}], def:'linear' },
   'text-title.position.y': { pts:[{t:0.6,v:540},{t:1.8,v:540},{t:2.6,v:430},{t:3.4,v:430}], def:'linear' },
+  /* Scale is uniformly animated: each axis owns an identical curve.
+     Link is edit-sync only (B03b) — evaluation reads each axis's own
+     channel, so y must carry its own curve rather than borrowing x's
+     through the link. pts are an independent copy: graph editing one
+     axis must not mutate the other. */
   'text-title.scale.x':    { pts:[{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}], def:'bezier', unit:'%' },
+  'text-title.scale.y':    { pts:[{t:0.6,v:100},{t:1.2,v:126},{t:2.0,v:100},{t:2.8,v:132},{t:3.4,v:100}], def:'bezier', unit:'%' },
   'text-title.opacity':    { pts:[{t:0.6,v:0},{t:1.0,v:100}], def:'linear', unit:'%' },
 };
 const MODEL_BUILD = STRATA_MODEL.build(LAYERS, { curves: PARAM_CURVES });
@@ -1370,19 +1376,7 @@ const iodT = (sec) => TIME_UNIT === 'timecode' ? sec.toFixed(1) : axisLabel(sec)
 const tlPropValue = (l, p) => {
   const { ownerId, propId } = STRATA_MODEL.idsFor(l, p);
   const d = STRATA_CHANNELS.displayParam(ownerId, propId, paramEnv());
-  if (d.ok) {
-    /* linked+animated vector は uniform 値として 1 つに畳む
-       (Scale の timeline 表示は従来どおり "126%")。静的 vec は
-       "100%, 100%" の成分表示を保つ。 */
-    const ch = STRATA_CHANNELS.getChannel(ownerId, propId, 'x') ||
-      STRATA_CHANNELS.getChannel(ownerId, propId, null);
-    const inst = ch && ch.inst;
-    const animated = inst && Object.values(inst.curves || {})
-      .some(c => c.pts && c.pts.length);
-    if (animated && inst.state.linked)
-      return `${d.parts[0].text}${d.parts[0].unit}`;
-    return d.text;
-  }
+  if (d.ok) return d.text;
   /* 未登録 prop の静的 fallback — native instance 値をそのまま出す */
   const v = p.inst && p.inst.value !== undefined ? p.inst.value
     : (p.def && p.def.default !== undefined ? p.def.default : '');
