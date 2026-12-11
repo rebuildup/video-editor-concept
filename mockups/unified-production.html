@@ -321,16 +321,23 @@ body {
    default — read-only bindings and nest offsets need the room */
 .area-insp .prop { grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w),1fr) minmax(var(--prop-value-w),1.15fr); }
 
-/* mix: routing | automation | device+mixer */
+/* mix: routing | automation | device on top, full-width mixer band below —
+   faders need physical height and channels need horizontal room, so the
+   mixer is a docked strip rather than a squeezed tail of the device column */
 .main-mix {
   display: grid; min-height: 0;
-  grid-template-columns: minmax(0,30fr) minmax(0,42fr) minmax(0,28fr);
-  grid-template-rows: minmax(0,1fr);
-  grid-template-areas: "route auto dev";
+  grid-template-columns: minmax(0,26fr) minmax(0,44fr) minmax(0,30fr);
+  grid-template-rows: minmax(0,1fr) 168px;
+  grid-template-areas:
+    "route auto dev"
+    "mixer mixer mixer";
 }
 .area-route { grid-area: route; border-right: 1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; }
 .area-auto { grid-area: auto; border-right: 1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; }
 .area-dev { grid-area: dev; display:flex; flex-direction:column; min-height:0; background:var(--bg-panel); }
+.area-mixer { grid-area: mixer; display:flex; flex-direction:column; min-height:0; background:var(--bg-panel); border-top:1px solid var(--line-hairline); }
+.area-mixer .mixer { flex:1; display:flex; flex-direction:column; min-height:0; }
+.area-mixer .chanrow2 { flex:1; min-height:0; }
 
 /* vars: variable editor | output comparison */
 .main-vars {
@@ -434,19 +441,20 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase;
   border-bottom:1px solid var(--line-hairline); }
 .chanrow2 { display:flex; gap:0; padding: 8px 10px 10px; align-items:stretch; overflow-x:auto; }
-.chan { flex:1; min-width:64px; display:flex; flex-direction:column; align-items:center; gap:5px; }
+.chan { flex:1; min-width:72px; display:flex; flex-direction:column; align-items:center; gap:4px; }
 .chan .cn { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); display:flex; align-items:center; gap:4px; }
 .chan .cn .m { width:14px; height:14px; border-radius:2px; border:1px solid var(--line-strong);
   font-size:8px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink-tertiary); cursor:pointer; }
 .chan .cn .m.on { color:#6fd08a; border-color:#6fd08a; }
-.chan .fader { width:12px; flex:1; max-height:120px; min-height:52px;
+.chan .frow { flex:1; min-height:0; display:flex; align-items:stretch; gap:3px; }
+.chan .fader { width:14px; flex:1; min-width:0;
   background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:3px; position:relative; cursor:pointer; }
 .chan .fader i { position:absolute; left:1px; right:1px; bottom:1px; height:62%;
   background:var(--accent-line); border-radius:2px 2px 0 0; }
 .chan .fader .cap { position:absolute; left:-3px; right:-3px; height:8px;
   background:var(--ink-primary); border-radius:2px; }
 .chan .cv { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); }
-.chan .meter { width:12px; height:34px; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:2px; position:relative; overflow:hidden; }
+.chan .meter { width:10px; flex:none; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:2px; position:relative; overflow:hidden; }
 .chan .meter i { position:absolute; left:0; right:0; bottom:0; height:70%; background:linear-gradient(180deg,#6fd08a,#e8c07a 70%,#e07070); }
 
 /* ---------- device editor ---------- */
@@ -500,14 +508,14 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .aulane { min-height: 104px; }
   .autolanes .ovzone { height: 150px; }
   .main-mix {
-    grid-template-columns: minmax(0,34fr) minmax(0,66fr);
-    grid-template-rows: minmax(0,1.15fr) minmax(0,.85fr);
+    grid-template-columns: minmax(0,36fr) minmax(0,64fr);
+    grid-template-rows: minmax(0,1.05fr) minmax(0,.95fr) 168px;
     grid-template-areas:
       "route auto"
-      "dev auto";
+      "dev auto"
+      "mixer mixer";
   }
   .area-route { border-right: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); }
-  .area-auto { grid-row: 1 / -1; border-right: none; }
   .area-dev { border-top: none; }
   .main-vars { grid-template-columns: 340px minmax(0,1fr); }
 }
@@ -1389,9 +1397,9 @@ function mixHTML() {
     const pct=Math.max(4,Math.min(100,(lvl+60)/66*100));
     return `<div class="chan">
     <span class="cn">${esc(c.name)}${c.fx?`<span class="m" title="fx">fx</span>`:''}${c.vid?'<span class="m" style="color:#9fd8b4;border-color:#9fd8b4">V</span>':''}${c.ret?'<span class="m" style="color:#8cc8dc;border-color:#8cc8dc">R</span>':''}</span>
-    <div class="fader" data-fader="${c.id}"><i style="height:${pct}%"></i><span class="cap" style="bottom:calc(${pct}% - 4px)"></span></div>
+    <div class="frow"><div class="fader" data-fader="${c.id}"><i style="height:${pct}%"></i><span class="cap" style="bottom:calc(${pct}% - 4px)"></span></div>
+    <div class="meter"><i style="height:${pct}%"></i></div></div>
     <span class="cv num">${lvl.toFixed(1)}</span>
-    <div class="meter"><i style="height:${pct}%"></i></div>
   </div>`;}).join('');
   return `<div class="main-mix">
     <section class="surface area-route">
@@ -1401,7 +1409,7 @@ function mixHTML() {
     <section class="surface area-auto">
       <div class="s-head">Automation — Master_90s <span class="where">sequence clock · drag keys</span></div>
       <div class="filmstrip">${film}</div>
-      <div class="autoruler" data-seek="mix"><div class="spacer"></div><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=5){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick${s%10===0?' major':''}" style="left:${(s/90)*100}%;${edge}">${tcShort(s)}</div>`;}return t;})()}</div></div>
+      <div class="autoruler" data-seek="mix"><div class="spacer"></div><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=5){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick${s%10===0?' major':''}" style="left:${(s/90)*100}%;${edge}">${s%10===0?tcShort(s):''}</div>`;}return t;})()}</div></div>
       <div class="autolanes">
         ${lanes}
         <div class="ovzone">${overviewRowsHTML('Master_90s')}
@@ -1414,6 +1422,8 @@ function mixHTML() {
     <section class="surface area-dev">
       ${devHead}
       ${devBody}
+    </section>
+    <section class="surface area-mixer">
       <div class="mixer"><div class="mhead">Mixer — channels · fader = clip/track gain</div>
         <div class="chanrow2">${chans}</div></div>
     </section>
