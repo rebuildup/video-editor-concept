@@ -162,6 +162,18 @@ const applyDefect = async (pg: typeof page, defect: string) => {
     case "val-clip":
       await pg.addStyleTag({ content: ".pg-rows .pv-v .pv-vn, .pg-rows .pv-v .pv-e{width:7px!important}" });
       break;
+    /* BL-01: the pre-#454 defect — selected/soloed head gained
+       margin+width and shifted x 248->252, w 208->199. Re-injected
+       verbatim so the state-invariance check must reject it */
+    case "bl01-head-shift":
+      await pg.addStyleTag({ content: "html[data-variant=\"current\"] .tl-row.selected .head, html[data-variant=\"current\"] .tl-row.soloed .head{margin:0 var(--space-1);width:calc(100% - var(--space-2))}" });
+      break;
+    /* BL-03: the pre-#454 double-radius — .pu kept its face but lost
+       the space-1 inset, and .p-value fell back to radius-xs, so
+       R_outer - R_inner no longer matched the real gap */
+    case "bl03-double-radius":
+      await pg.addStyleTag({ content: "html[data-variant=\"current\"] .pg-rows > .pu{padding:0} html[data-variant=\"current\"] .pg-rows > .pu .p-value{border-radius:var(--radius-xs)}" });
+      break;
     default:
       throw new Error(`unknown defect: ${defect}`);
   }
@@ -1293,6 +1305,182 @@ const check = async (url: string, stage: string, expect: Expect = {}) => {
 for (const stage of ["composite", "animate", "finish", "review"]) {
   if (ONLY && stage !== ONLY) continue;
   await check(`${BASE}/app.html?stage=${stage}${VARIANT ? `&variant=${VARIANT}` : ""}`, stage);
+}
+
+/* ---- BL-01: timeline head/track geometry is state-invariant ----
+   #454: selected/soloed/muted/expanded/option-off/narrow/hover で
+   同一行の head・track・label の x/w が ≤1px で一致し、head と
+   track の行対応(y/h)も保たれること。mockup に複数選択状態は
+   無いため state 網羅は単一選択の切替・solo・dim・展開で行う。
+   canvas/dockwin も採用 surface なので ADOPTED 全体で検査する
+   (variant 再現面は面規則が異なっても座標契約は同じ)。 */
+if (ADOPTED) {
+  const near = (a: number, b: number, tol = 0.6) => Math.abs(a - b) <= tol;
+  /* 幾何値の集合比較は「どの行がずれたか」を潰すため、行モデルが
+     同じ state では index 対応で比較する。tlopen のように行数が
+     変わる state だけ集合比較に落とす。canvas/dockwin の v2 再現面
+     では h-s 行の head が行種別で 1px 広くなる既知の差があるため、
+     集合比較は 1px 許容の近接判定にする(BL-01 の実害は 4px 級) */
+  const uniqGeom = (vals: number[][]) => {
+    const s = new Set(vals.map(v => v.map(n => Math.round(n * 2) / 2).join(",")));
+    return [...s].map(k => k.split(",").map(Number));
+  };
+  const geomSetNear = (a: number[][], b: number[][]) =>
+    a.every(av => b.some(bv => Math.abs(av[0] - bv[0]) <= 1 && Math.abs(av[1] - bv[1]) <= 1)) &&
+    b.every(bv => a.some(av => Math.abs(av[0] - bv[0]) <= 1 && Math.abs(av[1] - bv[1]) <= 1));
+  const measureTl = async (q: string) => {
+    await page.goto(`${BASE}/app.html?stage=composite${VARIANT ? `&variant=${VARIANT}` : ""}${q}`, { waitUntil: "domcontentloaded" });
+    if (DEFECT) await applyDefect(page, DEFECT);
+    await page.waitForTimeout(250);
+    return page.evaluate(() => {
+      const box = (el: Element | null) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) };
+      };
+      const heads = [...document.querySelectorAll(".tl-head .tl-row")].map((row) => ({
+        row: box(row), head: box(row.querySelector(".head")),
+        lnameX: box(row.querySelector(".lname"))?.x ?? null,
+      }));
+      const tracks = [...document.querySelectorAll(".tl-rows .tl-row")].map((row) => ({
+        row: box(row), track: box(row.querySelector(".track")),
+      }));
+      return { heads, tracks };
+    });
+  };
+  const enc = encodeURIComponent;
+  const TL_STATES: [string, string][] = [
+    ["", "default(selected)"],
+    [`&layer=${enc("Footage — hero_001")}`, "reselect"],
+    [`&solo=${enc("Text — Title")}`, "soloed"],
+    [`&solo=${enc("Footage — hero_001")}&layer=${enc("Text — Title")}`, "selected+dimmed(solo other)"],
+    ["&tlops=0&tlxfer=0&tliod=0", "options-off"],
+    ["&tlopen=1", "expanded"],
+  ];
+  for (const vp of [{ width: 1600, height: 900 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(vp);
+    const base: any = await measureTl(TL_STATES[0][0]);
+    const tag0 = `composite @${vp.width}`;
+    /* head/track correspondence inside each state */
+    const corr = (m: any, tag: string) => {
+      const n = Math.min(m.heads.length, m.tracks.length);
+      for (let i = 0; i < n; i++) {
+        const h = m.heads[i].row, t = m.tracks[i].row;
+        if (h && t && (!near(h.y, t.y, 1) || !near(h.h, t.h, 1)))
+          fail(tag0, "bl01-head-track", `${tag}: row ${i} head/track mismatch y ${h.y}/${t.y} h ${h.h}/${t.h}`);
+      }
+      if (m.heads.length !== m.tracks.length)
+        fail(tag0, "bl01-head-track", `${tag}: row count ${m.heads.length}/${m.tracks.length}`);
+    };
+    corr(base, TL_STATES[0][1]);
+    const baseHead = uniqGeom(base.heads.map((h: any) => [h.head!.x, h.head!.w]));
+    const baseTrack = uniqGeom(base.tracks.map((t: any) => [t.track!.x, t.track!.w]));
+    for (const [q, label] of TL_STATES.slice(1)) {
+      const m: any = await measureTl(q);
+      corr(m, label);
+      if (m.heads.length === base.heads.length && m.tracks.length === base.tracks.length) {
+        m.heads.forEach((h: any, i: number) => {
+          const b: any = base.heads[i];
+          if (!near(h.head.x, b.head.x) || !near(h.head.w, b.head.w))
+            fail(tag0, "bl01-head-shift", `${label}: head[${i}] x ${b.head.x}->${h.head.x} w ${b.head.w}->${h.head.w}`);
+          if ((h.lnameX === null) !== (b.lnameX === null) ||
+              (h.lnameX !== null && !near(h.lnameX, b.lnameX)))
+            fail(tag0, "bl01-label-shift", `${label}: .lname[${i}] x ${b.lnameX}->${h.lnameX}`);
+        });
+        m.tracks.forEach((t: any, i: number) => {
+          const b: any = base.tracks[i];
+          if (!near(t.track.x, b.track.x) || !near(t.track.w, b.track.w))
+            fail(tag0, "bl01-track-shift", `${label}: track[${i}] x ${b.track.x}->${t.track.x} w ${b.track.w}->${t.track.w}`);
+        });
+      } else {
+        /* 行モデルが変わる state(展開)は、幾何値が baseline の
+           値集合に 1px 以内で収まることだけを確認する */
+        const head = uniqGeom(m.heads.map((h: any) => [h.head!.x, h.head!.w]));
+        const track = uniqGeom(m.tracks.map((t: any) => [t.track!.x, t.track!.w]));
+        if (!geomSetNear(head, baseHead))
+          fail(tag0, "bl01-head-shift", `${label}: head geometry ${JSON.stringify(head)} vs ${JSON.stringify(baseHead)}`);
+        if (!geomSetNear(track, baseTrack))
+          fail(tag0, "bl01-track-shift", `${label}: track geometry ${JSON.stringify(track)} vs ${JSON.stringify(baseTrack)}`);
+      }
+    }
+    /* hover must not move geometry either */
+    await page.goto(`${BASE}/app.html?stage=composite${VARIANT ? `&variant=${VARIANT}` : ""}`, { waitUntil: "domcontentloaded" });
+    if (DEFECT) await applyDefect(page, DEFECT);
+    await page.waitForTimeout(250);
+    await page.hover(".tl-head .tl-row .head");
+    await page.hover(".tl-rows .tl-row .track");
+    await page.waitForTimeout(150);
+    const mh: any = await page.evaluate(() => {
+      const box = (el: Element | null) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: +r.x.toFixed(2), w: +r.width.toFixed(2) };
+      };
+      return {
+        heads: [...document.querySelectorAll(".tl-head .tl-row .head")].map(h => box(h)),
+        tracks: [...document.querySelectorAll(".tl-rows .tl-row .track")].map(t => box(t)),
+      };
+    });
+    mh.heads.forEach((h: any, i: number) => {
+      const b: any = base.heads[i];
+      if (b && (!near(h.x, b.head.x) || !near(h.w, b.head.w)))
+        fail(tag0, "bl01-head-shift", `hover: head[${i}] x ${b.head.x}->${h.x} w ${b.head.w}->${h.w}`);
+    });
+    mh.tracks.forEach((t: any, i: number) => {
+      const b: any = base.tracks[i];
+      if (b && (!near(t.x, b.track.x) || !near(t.w, b.track.w)))
+        fail(tag0, "bl01-track-shift", `hover: track[${i}] x ${b.track.x}->${t.x} w ${b.track.w}->${t.w}`);
+    });
+  }
+  await page.setViewportSize({ width: 1600, height: 900 });
+}
+
+/* ---- BL-03: numeric concentric-radius contract ----
+   .pu(外面)と .p-value(内側編集面)は R_outer = R_inner + inset を
+   実寸で満たす。inset は実測値を使い、半径差が inset と 1px 以内で
+   一致することを full/dense で検査する。narrow は label 専有行の
+   別配置契約で垂直 inset が一様でないため対象外(contracts.md §3)。
+   .pv-v(軸セル)も p-value 内 1px inset で同じ関係を持つ。 */
+if (V3) {
+  for (const q of ["", "&layout=dense"]) {
+    await page.goto(`${BASE}/app.html?stage=composite${VARIANT ? `&variant=${VARIANT}` : ""}${q}`, { waitUntil: "domcontentloaded" });
+    if (DEFECT) await applyDefect(page, DEFECT);
+    await page.waitForTimeout(250);
+    const mus: any[] = await page.evaluate(() => {
+      const rad = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      return [...document.querySelectorAll(".pg-rows > .pu")].map((pu) => {
+        const pr = pu.getBoundingClientRect();
+        const pvs = [...pu.querySelectorAll(".p-value")]
+          .map((pv) => {
+            const r = pv.getBoundingClientRect();
+            return { top: r.y, bottom: r.bottom, rad: rad(pv) };
+          }).sort((a, b) => a.top - b.top);
+        const vecs = [...pu.querySelectorAll(".p-value.pv-vec .pv-v")].map((v) => {
+          const r = v.getBoundingClientRect();
+          const pvv = v.closest(".p-value")!.getBoundingClientRect();
+          return { topInset: +(r.y - pvv.y).toFixed(2), botInset: +(pvv.bottom - r.bottom).toFixed(2),
+                   rad: rad(v), prad: rad(v.closest(".p-value")!) };
+        });
+        return { puTop: pr.y, puBottom: pr.bottom, puRad: rad(pu), pvs, vecs };
+      });
+    });
+    const tag0 = `composite${q ? ` ${q.trim()}` : ""} radius-contract`;
+    mus.forEach((mu, i) => {
+      const top = mu.pvs[0], bot = mu.pvs[mu.pvs.length - 1];
+      if (top && bot) {
+        const inT = +(top.top - mu.puTop).toFixed(2), inB = +(mu.puBottom - bot.bottom).toFixed(2);
+        if (Math.abs(mu.puRad - top.rad - inT) > 1)
+          fail(tag0, "bl03-concentric", `.pu[${i}] top: R ${mu.puRad} - R ${top.rad} = ${mu.puRad - top.rad} vs inset ${inT}`);
+        if (Math.abs(mu.puRad - bot.rad - inB) > 1)
+          fail(tag0, "bl03-concentric", `.pu[${i}] bottom: R ${mu.puRad} - R ${bot.rad} = ${mu.puRad - bot.rad} vs inset ${inB}`);
+      }
+      mu.vecs.forEach((v: any, j: number) => {
+        if (Math.abs(v.prad - v.rad - v.topInset) > 1 || Math.abs(v.prad - v.rad - v.botInset) > 1)
+          fail(tag0, "bl03-concentric", `.pu[${i}] .pv-v[${j}]: R ${v.prad} - R ${v.rad} vs inset ${v.topInset}/${v.botInset}`);
+      });
+    });
+    if (mus.length === 0) fail(tag0, "bl03-concentric", "no .pg-rows > .pu found");
+  }
 }
 
 /* --only restricts negative-fixture runs to the single stage; the

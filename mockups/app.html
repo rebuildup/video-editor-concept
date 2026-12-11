@@ -717,7 +717,7 @@ const viewer = (authoring = true, zoom = VZOOM, instId = '') => `
     return `<div class="viewer-scroll${n > 1 ? ` multi v${n}` : ''}">${frames}</div>`;
   })()}
   ${authoring ? '' : '<div class="vstate">OUTPUT PREVIEW</div>'}
-  <div class="res">${CURRENT_V2 ? `1920×1080 · ${FPS} fps` : `1920×1080 · Fit · ${FPS}`}</div>
+  ${ADOPTED_IA ? '' : `<div class="res">${CURRENT_V2 ? `1920×1080 · ${FPS} fps` : `1920×1080 · Fit · ${FPS}`}</div>`}
   <div class="tc"${ADOPTED_IA ? ' contenteditable="true" tabindex="0" title="Current time — 精密な時刻の primary home"' : ''}>${axisLabel(PLAYHEAD_T)}</div>
   <button class="mag" data-vzoom title="Magnification">${zoom ? `${zoom}%` : 'Fit'}</button>
   ${authoring && VSNAP ? '<div class="vsnap">SNAPSHOT</div>' : ''}
@@ -1004,6 +1004,7 @@ const renderPanel = renderQueuePanelHtml({ currentV2: CURRENT_V2 });
 const previewPanel = `
 ${CURRENT_V2 ? panelHead('Preview', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Preview</div></div>'}
 <div class="panel-body" style="padding:var(--panel-pad);flex:none">
+  ${ADOPTED_IA ? `<div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvRead('1920×1080')}</div>` : ''}
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Resolution</span>${pvChoice(VRES === 'full' ? 'Full' : VRES === 'half' ? 'Half' : 'Quarter', false, ' data-vres-panel')}</div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Quality</span>${pvChoice(VQ === 'draft' ? 'Draft' : 'Best', false, ' data-vq-panel')}</div>
   <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvChoice(FPS, false, ' data-fps-panel')}</div>
@@ -1018,34 +1019,6 @@ ${CURRENT_V2 ? panelHead('Preview', panelMenuBtn) : '<div class="tabstrip"><div 
     <button class="btn sm"><svg><use href="icons.svg#i-step-fwd"/></svg></button>
     <button class="btn sm"><svg><use href="icons.svg#i-pause"/></svg></button>`}
   </div>
-</div>`;
-
-const infoPanel = `
-${CURRENT_V2 ? panelHead('Info', panelMenuBtn) : '<div class="tabstrip"><div class="tab active">Info</div></div>'}
-<div class="panel-body">
-  <div class="prop-row-block">
-    ${CURRENT_V2 ? `
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span>${pvRead('Title_Sequence')}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvRead('1920×1080')}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvRead('0:00:04:00')}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvRead(FPS)}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span>${pvRead('13')}</div>` : `
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Composition</span>${pvText('Title_Sequence')}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Size</span>${pvNum('1920×1080')}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvText('0:00:04:00')}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Frame Rate</span>${pvNum(FPS)}</div>
-    <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Layers</span>${pvNum('13')}</div>`}
-  </div>
-  ${CURRENT_V2 ? `
-  <div class="section" style="margin-top:var(--space-3)">
-    <div class="s-head" style="padding:0 var(--space-2)"><span class="title">Project Item</span></div>
-    <div class="s-body">
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Name</span>${pvRead(PSEL.name)}</div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Type</span>${pvRead(`${PSEL.type} · ${PSEL.kind}`)}</div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Duration</span>${pvRead(PSEL.duration)}</div>
-      <div class="prop"><span class="p-stopwatch"></span><span class="p-label">Spec</span>${pvRead(PSEL.spec || '—')}</div>
-    </div>
-  </div>` : ''}
 </div>`;
 
 /* Review stage の右カラムは ui-kit の reviewPanelHtml が正本。

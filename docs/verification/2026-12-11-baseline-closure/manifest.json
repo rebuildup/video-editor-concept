@@ -1,0 +1,38 @@
+{
+  "schema": "baseline-closure-evidence/1",
+  "ticket": "454",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/454",
+  "spec": "docs/concept/baseline-closure/spec.md",
+  "branch": "454",
+  "target": "release-0-3-1",
+  "date": "2026-12-11",
+  "status": "BL-01/02/03 corrected on adopted surfaces (variant=current/canvas/dockwin); legacy variants unchanged; geometry-check PASS; visual-review UNVERIFIED (claude CLI auth expired)",
+  "defects": {
+    "BL-01": {
+      "summary": "timeline head column shifted on selected/soloed rows (x 248->252, w 208->199)",
+      "fix": "state surface moved from head margin/width to an inset ::after chip; head geometry is state-invariant",
+      "evidence": "before//after measurements-bl01 head box + per-child boxes in measurements-*.json"
+    },
+    "BL-02": {
+      "summary": "viewer floating .res badge duplicated persistent metadata",
+      "fix": ".res removed on adopted surfaces; Size row added to Preview panel (Frame Rate/Resolution already panel-owned); dead infoPanel removed; catalog .res specimens removed",
+      "evidence": "bl02-viewer-*.png, bl02-viewer-crop-*.png"
+    },
+    "BL-03": {
+      "summary": "inspector .pu surface radius/padding inconsistent with inner edit surfaces; pv-vec min-height 20px vs scalar 18px",
+      "fix": ".pu padding space-1 + radius-md (concentric with inner radius-xs at 4px inset), inner .prop horizontal padding removed, lm-dense keeps surface padding, pv-vec min-height 18px",
+      "evidence": "bl03-*.png, measurements-*.json pu boxes/radii/padding"
+    }
+  },
+  "capture": {
+    "script": ".tmp/bl-capture.mts (untracked helper; playwright + chrome, 1600x900)",
+    "server": "static file server on mockups/ :8473",
+    "before": "before/ — captured on release-0-3-1 baseline before edits",
+    "after": "after/ — captured on branch 454 with fixes applied"
+  },
+  "gates": {
+    "check:skills": "PASS (mise run check)",
+    "geometry-check": "PASS — all structural contracts hold",
+    "visual-review": "UNVERIFIED — scripts/quality/visual-review.sh reviewer sessions failed: claude CLI login expired; reported as unverified per quality/profile.json failure policy"
+  }
+}
