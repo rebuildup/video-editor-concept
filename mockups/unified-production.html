@@ -190,6 +190,7 @@ body {
   background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 3px; color: var(--ink-tertiary); cursor: pointer; }
 .uptl-rows { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; overflow: hidden; }
 .uptl-lane { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid var(--line-hairline); }
+.uptl-lane.vacant { flex: none; height: 34px; }
 .clip {
   position: absolute; top: 5px; bottom: 5px; border-radius: var(--radius-sm);
   background: var(--bg-raised); border: 1px solid var(--line-strong);
@@ -197,15 +198,29 @@ body {
   font-size: 11px; color: var(--ink-secondary); overflow: hidden; white-space: nowrap; cursor: pointer;
 }
 .clip:hover { border-color: var(--ink-secondary); }
-.clip .nm { overflow:hidden; text-overflow:ellipsis; flex: none; max-width: 40%; }
+.clip .nm { overflow:hidden; text-overflow:ellipsis; flex: 0 1 auto; min-width: 5ch; }
 .clip.sel { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink-primary); }
 .clip.nest { border-style: dashed; }
-.clip.nest::after { content:"▸ comp"; font-family:var(--font-mono); font-size:10px; color:var(--accent-line); margin-left:auto; flex:none; }
+.clip .instbadge { font-family:var(--font-mono); font-size:9px; color:var(--accent-line);
+  border:1px solid var(--accent-line); border-radius:3px; padding:0 3px; flex:none; letter-spacing:.02em; }
 .clip.audio { background: #14201a; border-color: rgba(120,200,150,.3); }
 .clip.ret { background: #101820; border-color: rgba(140,200,220,.3); }
 .clip .fxchip { font-family:var(--font-mono); font-size:10px; color:#d08ad0; border:1px solid rgba(200,140,200,.35); padding:0 4px; border-radius:3px; flex:none; }
-.clip .send { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
-.clip .srcspan { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.clip .send { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); flex:none; }
+.clip .srcspan { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); flex:none; }
+/* narrow clips shed secondary chrome before the name does — container
+   queries key off the clip's own width so FHD lanes stay identifiable */
+.clip { container-type: inline-size; }
+@container (max-width: 190px) {
+  .clip .srcspan, .clip .send { display: none; }
+}
+@container (max-width: 150px) {
+  .clip .fxchip { display: none; }
+  .clip .thumb { min-width: 0; }
+}
+@container (max-width: 100px) {
+  .clip .thumb { display: none; }
+}
 .clip .ovrbadge { font-family:var(--font-mono); font-size:10px; color:#e8a0a0; border:1px solid rgba(220,120,120,.5); border-radius:3px; padding:0 4px; flex:none; }
 .clip .trimtag { font-family:var(--font-mono); font-size:10px; color:var(--accent-line); border:1px solid var(--accent-line); border-radius:3px; padding:0 4px; flex:none; }
 .clip .trimtag:empty { display:none; }
@@ -248,7 +263,7 @@ body {
    Plot coordinates live in the SVG (non-uniform stretch is acceptable for
    the curve itself); key glyphs/hit regions are HTML elements sized in
    physical px so resize never stretches markers or clips them at edges. */
-.curvebox { flex: none; height: clamp(140px, 12vh, 185px); border-top: 1px solid var(--line-hairline);
+.curvebox { flex: none; height: clamp(170px, 15vh, 240px); border-top: 1px solid var(--line-hairline);
   background: var(--bg-panel); display: flex; flex-direction: column; }
 .curvebox .cb-head { display:flex; align-items:center; gap:6px; padding:5px 12px; flex:none;
   font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase; }
@@ -290,8 +305,8 @@ body {
 /* edit: program + comp column + inspector, full-width timeline bottom */
 .main-edit {
   display: grid; min-height: 0;
-  grid-template-columns: minmax(0,1.18fr) minmax(0,1fr) 404px;
-  grid-template-rows: minmax(0,1fr) 440px;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) 460px;
+  grid-template-rows: minmax(0,1fr) 410px;
   grid-template-areas:
     "program compcol insp"
     "timeline timeline insp";
@@ -300,6 +315,9 @@ body {
 .area-compcol { grid-area: compcol; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; }
 .area-insp { grid-area: insp; border-left: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); }
 .area-timeline { grid-area: timeline; display: flex; flex-direction: column; min-height: 0; }
+/* production inspector runs a wider value column than the 100px STRATA
+   default — read-only bindings and nest offsets need the room */
+.area-insp .prop { grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w),1fr) minmax(var(--prop-value-w),1.15fr); }
 
 /* mix: routing | automation | device+mixer */
 .main-mix {
@@ -382,7 +400,7 @@ body {
    the program viewer (edit) and below the automation lanes (mix) */
 .ovzone { flex:1; min-height:0; display:flex; flex-direction:column; position:relative;
   border-top:1px solid var(--line-hairline); background:var(--bg-panel); }
-.seqov { flex:none; height:136px; display:flex; flex-direction:column; background:var(--bg-panel);
+.seqov { flex:none; height:96px; display:flex; flex-direction:column; background:var(--bg-panel);
   border-top:1px solid var(--line-hairline); }
 .seqov .seqov-head { flex:none; display:flex; align-items:center; padding:4px 10px;
   font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase; }
@@ -461,15 +479,15 @@ body {
    reduced height so monitor columns remain usable at 1080p ---------- */
 @media (max-width: 2200px) {
   .main-edit {
-    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 340px;
-    grid-template-rows: minmax(0,1fr) 300px;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 360px;
+    grid-template-rows: minmax(0,1fr) 290px;
     grid-template-areas:
       "program compcol insp"
       "timeline timeline insp";
   }
-  .curvebox { height: 132px; }
-  .ktl { height: 48px; }
-  .seqov { height: 104px; }
+  .curvebox { height: 168px; }
+  .ktl { height: 52px; }
+  .seqov { height: 76px; }
   .aulane { min-height: 104px; }
   .autolanes .ovzone { height: 150px; }
   .main-mix {
@@ -933,14 +951,14 @@ function editHTML() {
       const ovr = c.inst && overrideFor(c.inst);
       const trim = c.inst==='hero-1' && (S.trims['hero-1']||0)>0 ? `<span class="trimtag">trim +${S.trims['hero-1']}f</span>` : '';
       const inner = c.nest
-        ? `<span class="nm">${esc(c.name)}</span>${trim}<span class="thumb" style="background:${D.comps[c.nest].art==='hero'?'linear-gradient(135deg,#1a2030,#0a0d14)':'#222'}"></span>`
+        ? `<span class="instbadge">${esc(c.inst)}</span><span class="nm">${esc(c.name)}</span>${trim}<span class="thumb" style="background:${D.comps[c.nest].art==='hero'?'linear-gradient(135deg,#1a2030,#0a0d14)':'#222'}"></span>`
         : lane.audio
           ? `<span class="nm">${esc(c.name)}</span>${c.fx?c.fx.map(f=>`<span class="fxchip">${f}</span>`).join(''):''}${c.send?`<span class="send">send→${c.send}</span>`:''}<span class="wave">${waveSvg(c.wave||1)}</span>`
           : `<span class="nm">${esc(c.name)}</span><span class="thumb ${c.art}"></span><span class="srcspan">src ${tcShort(c.src?c.src[0]:a)}–${tcShort(c.src?c.src[1]:b)}</span>`;
-      return `<div class="${cls}" data-clip="${c.id}" data-span="${a},${b}" style="left:${(a/seq.dur)*100}%;width:${((b-a)/seq.dur)*100}%">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}</div>`;
+      return `<div class="${cls}" data-clip="${c.id}" data-span="${a},${b}" title="${esc(c.name)}${c.inst ? ' · ' + esc(c.inst) : ''} · ${tcShort(a)}–${tcShort(b)}" style="left:${(a/seq.dur)*100}%;width:calc(${((b-a)/seq.dur)*100}% - 1px)">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}</div>`;
     }).join('');
-    const empty = !lane.clips.length ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : '';
-    return `<div class="uptl-lane">${clips}${empty}</div>`;
+    const vacant = !lane.clips.length;
+    return `<div class="uptl-lane${vacant ? ' vacant' : ''}">${clips}${vacant ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : ''}</div>`;
   }).join('');
   const tgt = editCompTarget();
   const compName = tgt.compName;
