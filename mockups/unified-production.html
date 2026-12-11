@@ -153,7 +153,7 @@ body {
 /* glanceable pinned-state badge — the comp viewer clamps to an extent edge
    when the shared playhead is outside the instance span; without this the
    full-brightness frame reads as live program output */
-.vpinned { position:absolute; left:var(--space-3); bottom:52px; z-index:3;
+.vpinned { position:absolute; left:50%; top:var(--space-3); transform:translateX(-50%); z-index:3;
   font-family:var(--font-mono); font-size:var(--text-2xs); letter-spacing:.04em;
   color:#e8c07a; background:rgba(30,24,8,.85); border:1px solid #e8c07a66;
   padding:4px 10px; border-radius:var(--radius-xs); }
@@ -792,7 +792,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
     grid-template-rows: minmax(0,.92fr) minmax(0,1fr);
   }
   .uptl-ruler .ticks { height: 46px; }
-  .uptl-heads { width: 260px; }
+  .uptl-heads { width: 260px; justify-content: center; }
   .uptl-corner { width: 260px; }
   .upapp { grid-template-rows: 64px minmax(0,1fr) 46px; }
   .curvebox { height: 320px; }
@@ -813,7 +813,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .clip { font-size: 20px; }
   .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 17px; }
   .tick { font-size: 19px; }
-  .uptl-head { font-size: 21px; height: 56px; }
+  /* heads must mirror the lane heights exactly (128px clip lanes / 72px
+     vacant) or the header column drifts off its clips — flex:1 equal
+     distribution was the offset bug */
+  .uptl-head { font-size: 21px; flex: none; height: 128px; }
+  .uptl-head.vacant { height: 72px; }
   .uptl-head .ic { font-size: 15px; width: 20px; height: 20px; }
   .uptl-head .hctl button { width: 28px; height: 28px; font-size: 15px; }
   .uptl-lane { min-height: 64px; }
@@ -874,7 +878,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .bindrow { font-size: 16px; }
   .outmeta { font-size: 16px; }
   .seeknote { font-size: 16px; }
-  .vpinned { font-size: 16px; padding: 6px 16px; bottom: 72px; }
+  .vpinned { font-size: 16px; padding: 6px 16px; top: 14px; }
   /* inspector/layer-stack heads: taller row + ellipsised title so the
      context chip can't collide with or clip the title at 4K */
   .panel-head, .section > .s-head { height: 46px; }
@@ -1393,7 +1397,7 @@ function editHTML() {
     ticks+=`<div class="tick${major?' major':''}${S.beat?' beat':''}" style="left:${(s/seq.dur)*100}%;${edge}">${tcShort(s)}</div>`;
   }
   if (S.beat) for (let b=0;b<=seq.dur*2;b++){ const s=b*0.5; if(s%5!==0) ticks+=`<div class="tick beat" style="left:${(s/seq.dur)*100}%"></div>`; }
-  const heads = seq.lanes.map((l)=>`<div class="uptl-head"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
+  const heads = seq.lanes.map((l)=>`<div class="uptl-head${l.clips.length?'':' vacant'}"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
     <span class="hctl"><button title="mute">M</button><button title="solo">S</button></span></div>`).join('');
   // ancestor instance clip for a comp-layer selection — keeps the owning
   // nest clip highlighted (.open) even after the direct clip .sel is gone
@@ -1583,12 +1587,12 @@ function curvePanelHTML(compName) {
     const k=cv.keys[S.selKey.index];
     const fx=Math.min(96,Math.max(4,(X(k.t)/CURVE_W)*100));
     const fy=Math.min(90,Math.max(12,(Y(k.v)/CURVE_H)*100));
-    return `<div class="cknear" style="left:${fx.toFixed(2)}%;top:${fy.toFixed(2)}%">k${S.selKey.index+1} · ${tcOf(k.t)} · ${fmtNum(k.v)}${esc(cv.unit)}</div>`;
+    return `<div class="cknear" style="left:${fx.toFixed(2)}%;top:${fy.toFixed(2)}%">k${S.selKey.index+1} · ${tcShort(k.t)} · ${fmtNum(k.v)}${esc(cv.unit)}</div>`;
   })() : '';
-  const headTxt = cv.param.startsWith(nodeName) ? esc(cv.param) : `${esc(nodeName)} · ${esc(cv.param)}`;
+  const headTxt = (clipCtx?`${esc(compName)} · `:'') + (cv.param.startsWith(nodeName) ? esc(cv.param) : `${esc(nodeName)} · ${esc(cv.param)}`);
   return `<div class="cb-head">${headTxt}
     <span class="cb-range num">${rangeTxt}</span>
-    <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcOf(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
+    <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcShort(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
     <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     ${[0,.5,1].map(f=>{const v=rng.a+(rng.b-rng.a)*(1-f);const y=CURVE_PT+f*(CURVE_H-CURVE_PT-CURVE_PB);
