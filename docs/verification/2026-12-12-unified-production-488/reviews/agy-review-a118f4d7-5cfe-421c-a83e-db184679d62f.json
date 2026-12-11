@@ -1,0 +1,133 @@
+{
+  "version": "1.0.0",
+  "id": "a118f4d7-5cfe-421c-a83e-db184679d62f",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "390138139bf125d3efaf9ea72cf9338ea717ded83686cd2bce62bcf39e597a77",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "Image 1 (4K baseline): this is a 1920-wide raster at dsf 0.5, with the same layout as FHD and no extra working area. Meta text (sequence projection line, graph subtitle, speed readout) is about 6–7px and illegible. Transport and toggle controls are also tiny, and the layout differs from the FHD baseline (image 2). Impact: 4K spatial allocation can't be judged. SA-05 fix needed: capture at dsf 1 or document the scaling, and raise the minimum meta text size.",
+        "severity": "major"
+      },
+      {
+        "description": "Images 3–12: the Comp viewer is a roughly 330×190 px thumbnail in a wide empty pane, while the graph and program monitor dominate. The comp viewer is where comp-local edits happen, so the primary comp surface is the smallest. SA-05 fix needed: rebalance panel sizes or fit the comp viewer to its pane.",
+        "severity": "major"
+      },
+      {
+        "description": "Image 4 (select lower_text): the 'PINNED · OUT OF EXTENT' badge covers the comp label and part of the frame, and the title overlaps the tagline in the preview. The inspector Content field is clipped vertically, and the graph pane hint text is unreadable. The selected layer isn't visibly identified in the comp. SA-05 fix needed.",
+        "severity": "major"
+      },
+      {
+        "description": "Image 12 (play clock): the clock, playhead, frame (984), comp local time (7:08) and graph playhead all advance, but the transport shows no playing or paused state and its icons are about 6px. Transport action→result is weak. SA-05 fix needed for the transport evidence.",
+        "severity": "major"
+      },
+      {
+        "description": "Images 3–4: selecting a clip or layer in LowerThird_Brand swaps the Comp viewer to that nest, while Program stays on hero-1 at 38:12. This is correct by the model but isn't labeled. Inspector headers and nest names are truncated ('INSPECTOR — LO…'). No fix needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Images 5–6 (trim): there is no ripple or gap indication and no dual-frame trim monitor. The '−4 frames / +4 frames' buttons are tiny. The tail trim removes 31f (about 1.3 s) while Span goes 0:34–0:46 to 0:34–0:45. Edge-trim evidence is acceptable, but a live drag capture would be stronger. No fix needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Images 8–9 (curve key drag): the key moves and the keyframe strip diamond syncs (0:02 to 0:03). The readout says t 0:00:02:17 while the strip says 0:03, which is ambiguous rounding. The viewers don't change because the playhead is far from the key. No fix needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Image 11 (speed graph): the speed view is a step function with tiny axis labels and no key markers or handles, and the value/speed toggle is barely visible. It is not editable-looking compared with AE's speed graph or Resolve's curve editor. No fix needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Timeline (all images): the lane header column is narrow ('Reverb …' truncated), and Graphics clips have truncated names ('lt-1 …', 'ec-1…', 'macr…'). Empty lanes take full height. There are no track target, lock or eye controls. Different-by-design, not a blocker.",
+        "severity": "minor"
+      },
+      {
+        "description": "Names and objects match the documented model: nest instance, comp local, parent=comp root, matte src and shared time. Selection highlight on the timeline is clear (lt-2 and hero-1 highlighted).",
+        "severity": "info"
+      }
+    ],
+    "summary": "I viewed all 12 images. The mockup works as one environment. A single shared time (38:12, then 40:00, then 41:00) drives the program monitor, comp viewer, curve graph, timeline and both status bars. Comp-local versus sequence time is shown correctly (38:12 maps to local 4:12, and 40:00 maps to 6:08). Trim steps give traceable results: the clip badges ('trim +8f', 't−31f'), the Span and Seq trim fields, and the footer trims line all update. Inspector context stays coherent across steps. The \"SA-05 fix\" items below are the ones I mark as needing a fix for SA-05 acceptance evidence. (1) The 4K baseline is a scaled FHD-style raster with illegible 6–7px meta text, and its layout differs from the FHD baseline. (2) The Comp viewer is a small thumbnail in a wide empty pane, while the graph and program monitor dominate. (3) The lower_text step has an overlapping 'Pinned · Out of Extent' badge, a clipped Content field, and the title overlapping the tagline in the preview. (4) The play-clock step shows no visible playing or paused state, and the transport icons are tiny.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "c33da924-5b85-4761-9896-ef24f13ebcd0",
+    "durationSeconds": 57.571569,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 48559,
+      "output_tokens": 6728,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 136466,
+      "total_tokens": 55287
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/a118f4d7-5cfe-421c-a83e-db184679d62f",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.89,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.05,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.1,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t89%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t5%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t10%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
