@@ -5,8 +5,10 @@
 ## 正本 (canonical sources)
 
 - released state: `main`
-- active release line: `release-0-1-0`(コンセプト初版の統合先)
+- active release line: `release-0-3-0`(次期 Visual & Control Redesign の統合先)
 - durable work: GitHub Issues / Pull Requests
+- v0.3.0 の要求正本: [Visual & Control Redesign](docs/concept/visual-control-redesign/spec.md)。採用案が確定するまで、旧規定との矛盾は本要求を優先し、採用時に正本と検査を整合する。
+- 基盤の要求正本: [Modular foundation](docs/concept/modular-foundation/spec.md)。#418 の標準契約・独立機能・旧経路撤去を満たすまで v0.3.0 の最終候補を確定しない。
 - secret: この project は secret を使わない。`.env*` は commit しない
 
 ## Bootstrap / validation
@@ -28,7 +30,7 @@ bunx skills experimental_install --frozen-lockfile
 1. GitHub Issue を起点にする(durable work の正本)
 2. branch 名は Issue 番号のみ(`<issue-number>`)
 3. 最初の meaningful commit を直ちに remote へ publish し、PR を作成する(active なら Draft、readiness を満たせば Ready)
-4. ticket PR は `release-0-1-0` を target とし、merge commit のみで landing する
+4. ticket PR は `release-0-3-0` を target とし、merge commit のみで landing する
 
 詳細は `.agents/skills/github-delivery/SKILL.md` と `quality/profile.json` を読む。
 

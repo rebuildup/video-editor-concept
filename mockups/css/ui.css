@@ -395,7 +395,11 @@ svg { width: var(--icon-size); height: var(--icon-size); flex: none; }
 /* 型付きの値。数値は単位を分離し、色は swatch を先に置き、
    選択は label + chevron で「開ける」ことを形で示す。 */
 .prop .p-value.pv-num { justify-content: flex-end; }
-.prop .p-value .pv-unit { flex: none; color: var(--ink-tertiary); }
+/* 単位は数値とは独立した固定 slot に置く。幅を内容なりにすると
+   単位の有無で数値の右端がずれ、軸をまたいだ基準点が揃わない
+   (R03c)。slot は空でも確保し、unit 文字は slot の左端から出す */
+.prop .p-value .pv-unit { flex: none; width: 3ch; text-align: left;
+  color: var(--ink-tertiary); }
 .prop .p-value.pv-color { justify-content: flex-start; gap: var(--space-1); }
 .prop .p-value .pv-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none;
   border: 1px solid var(--line-strong); }
@@ -903,6 +907,10 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .pcols .pcol.active { color: var(--ink-primary); font-weight: 600; }
 .pcols .pcol .pdir { font-style: normal; margin-left: 2px; }
 .label-bar { width: 3px; height: 14px; border-radius: 1px; flex: none; }
+/* 採用 IA の分類 cue。rail より弱い冗長 cue として、行頭に小さい chip を置く。
+   色そのものが情報なので文字は持たず、tool tip で kind 名を補う。 */
+.lc-chip { width: 8px; height: 8px; border-radius: 2px; flex: none;
+  align-self: center; opacity: .85; }
 /* project panel の選択 item preview。AE の Project panel 上部にある
    thumbnail + info area に相当し、一覧の選択状態を情報として固定する。 */
 .pselect { display: flex; align-items: center; gap: var(--space-2);
@@ -1048,6 +1056,35 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .app .left { width: 280px; flex: none; display: flex; flex-direction: column; min-height: 0; }
 .app .right { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; }
 .app .bottom { height: 280px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+
+/* ---------- dock shell (MF-08/B05a) ----------
+   .dockarea は 'dock' shell の layout 契約そのもの。media 左・
+   stage+aux 中央・time 下・inspect 右を 1 つの grid が所有し、
+   選択は body.shell-dock だけを経由する — variant class や他 shell
+   の class には依存しない。各 slot は正の面積を持ち、header と
+   操作へ到達できる。 */
+body.shell-dock .dockarea {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr) 300px;
+  gap: var(--space-2); padding: var(--space-2);
+  background: var(--bg-app);
+}
+body.shell-dock .da-media { grid-column: 1; grid-row: 1 / span 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-stage { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-time { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-inspect { grid-column: 3; grid-row: 1 / span 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-aux { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dock .da-split { flex: none; height: 6px; }
+body.shell-dock .da-media > .panel,
+body.shell-dock .da-inspect > .panel,
+body.shell-dock .da-time > .panel,
+body.shell-dock .da-aux > .panel { flex: 1 1 auto; min-height: 0; width: 100%; }
+body.shell-dock .da-stage > .panel { flex: 1 1 auto; min-height: 0; }
+body.shell-dock .da-media .project-panel,
+body.shell-dock .da-inspect > .panel.ec,
+body.shell-dock .da-time > .panel { width: 100% !important; height: 100%; }
+
 .viewer { flex: 1; background: var(--bg-sunken); display: flex; align-items: center; justify-content: center;
   position: relative; overflow: hidden; container-type: size; }
 .viewer .checker { position: absolute; inset: 0;
@@ -1140,9 +1177,11 @@ select.gsel:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring)
 .statusbar .aid.warn { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
 .statusbar .spacer { flex: 1; }
 
-/* scroll 可能な panel は下端を fade させ、続きがあることを示す。
-   scroll 端の半見え行を「崩れ」ではなく scroll 状態として読ませる。 */
-.panel-body.scroll-fade, .tl-head.scroll-fade, .tl-rows.scroll-fade {
+/* scroll 可能な panel-body は下端を fade させ、続きがあることを示す。
+   R06a: timeline の head/rows には掛けない。最終行や行内の
+   操作が gradient に沈むと scroll 到達性と操作性を損なうため、
+   端の半見え行は padding による余白で scroll 状態として読ませる */
+.panel-body.scroll-fade {
   mask-image: linear-gradient(to bottom,
   #000 calc(100% - 28px), transparent 100%); }
 
@@ -1339,8 +1378,9 @@ body.variant-current .prop .p-value.pv-vec .pv-v {
 body.variant-current .prop .p-value.pv-vec .pv-v + .pv-v {
   border-left: 1px solid var(--line-hairline); }
 body.variant-current .prop .p-value.pv-vec .pv-v:hover { background: var(--bg-hover); }
-body.variant-current .prop .p-value.pv-vec .pv-vn {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.variant-current .prop .p-value.pv-vec .pv-vn,
+body.variant-current .prop .p-value.pv-vec .pv-v .pv-e {
+  overflow: hidden; white-space: nowrap; }
 /* read-only の値は枠を持たない。編集可能な well(sunken+border)と
    並んだ時に「押せない」ことが形で分かる */
 body.variant-current .prop .p-value.pv-read {
@@ -1464,7 +1504,9 @@ body.variant-current .layer-bar {
 }
 body.variant-current .layer-bar.selected {
   background: color-mix(in srgb, var(--lb, var(--accent)) 50%, var(--bg-sunken));
-  border-color: var(--accent);
+  /* R02a: 選択 bar の装飾的四辺枠は置かない。識別は面の明度と
+     bar-label の文字で担う。枠は focus-visible / canvas 編集枠のみ */
+  border-color: transparent;
 }
 /* ops 列の分類。状態群(eye/solo/lock/shy)と関係群(parent/matte)の
    間に hairline を置き、適用外の op は na でさらに沈める */
@@ -1491,12 +1533,8 @@ html[data-variant="current"] .footage {
   margin: 0 var(--space-1);
   border-radius: var(--radius-sm);
 }
-html[data-variant="current"] .li.selected,
-html[data-variant="current"] .ti.selected,
-html[data-variant="current"] .tr.selected,
-html[data-variant="current"] .footage.selected {
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
+/* 選択は面+明度+文字で示し、内側輪郭の装飾枠は既定表現にしない
+   (R02 / workspace-information §2)。focus-visible の環は別状態。 */
 html[data-variant="current"] .li.selected::before,
 html[data-variant="current"] .ti.selected::before,
 html[data-variant="current"] .tr.selected::before,
@@ -1519,26 +1557,21 @@ html[data-variant="current"] .tl-row.soloed .head {
   width: calc(100% - var(--space-2));
   border-radius: var(--radius-sm);
 }
-html[data-variant="current"] .tl-row.selected .head {
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
 html[data-variant="current"] .tl-row.selected .head::before,
 html[data-variant="current"] .tl-row.selected .track::before {
   content: none;
 }
-/* solo は選択とは別の状態。選択の中立面+弱い輪郭と区別するため、
-   accent-soft の面と accent の輪郭で「いま solo 対象」を示す。
-   soloed が選択も兼ねる場合はこちらを優先する */
+/* solo は選択とは別の状態。accent-soft の面で「いま solo 対象」を
+   示し、輪郭枠は選択・solo どちらの既定表現にもしない */
 html[data-variant="current"] .tl-row.soloed .head {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: none;
 }
 
-/* graph channel の選択。raise 面 + accent-line の輪郭で、
-   channel 名と現在値の読み取り面を一段持ち上げる */
+/* graph channel の選択。raise 面だけで示し、輪郭は付けない */
 html[data-variant="current"] .graph .g-channels .gc.sel {
   background: var(--bg-selected);
-  border-color: var(--selected-line);
+  border-color: transparent;
 }
 
 /* ---------- tabs: 下線ではなく丸みのある選択面 ---------- */
@@ -1594,6 +1627,7 @@ html[data-variant="current"] .prop .p-value {
   background: transparent; border: none; box-shadow: none;
   border-radius: var(--radius-xs);
   font-family: var(--font-mono); font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-primary);
 }
 html[data-variant="current"] .prop .p-value:not(.pv-read):hover,
@@ -1602,8 +1636,11 @@ html[data-variant="current"] .prop .p-value:not(.pv-read):focus-within {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 /* keyed の値から accent tint を外す。keyed は stopwatch の
-   key icon が担い、値の面は hover/focus の操作面に残す */
-html[data-variant="current"] .prop .p-value.keyed {
+   key icon が担い、値の面は hover/focus の操作面に残す。
+   editable は keyed でも sunken の値面を保つ — keyed の
+   tint 除去が編集 affordance の面まで消すと、同じ group 内で
+   「押せる値」と「押せない値」の区別が付かなくなる(R03b) */
+html[data-variant="current"] .prop .p-value.keyed:not(.editable) {
   background: transparent; border: none;
   color: var(--ink-primary);
 }
@@ -1612,11 +1649,14 @@ html[data-variant="current"] .prop .p-value.keyed {
 html[data-variant="current"] .prop .p-value.pv-read {
   color: var(--ink-secondary); justify-content: flex-end;
 }
-/* pv-vec: X/Y の 2 面はそれぞれ独立した scrub 面。
-   面の先頭に小さな軸ラベルを置き、Scale のような連動値は
-   末尾の link icon で一括編集を示す */
-html[data-variant="current"] .prop .p-value.pv-vec { padding: 0; gap: 0; }
-html[data-variant="current"] .prop .p-value.pv-vec:hover {
+/* pv-vec: link slot + X/Y(/Z)軸セルを 1 つの flex クラスタにする。
+   軸セルは等幅の scrub 面、連動値の link はクラスタ先頭の
+   row-level slot が担う(B03a) */
+html[data-variant="current"] .prop .p-value.pv-vec { padding: 0; gap: 0;
+  height: auto; min-height: var(--control-h-sm); }
+/* non-editable vec は hover でも操作面を持たない。editable は
+   .p-value.editable の 1 面と 1633 の hover ring に従う */
+html[data-variant="current"] .prop .p-value.pv-vec:not(.editable):hover {
   background: transparent; box-shadow: none;
 }
 html[data-variant="current"] .prop .p-value.pv-vec .pv-v {
@@ -1632,13 +1672,38 @@ html[data-variant="current"] .prop .p-value.pv-vec .pv-v::before {
 html[data-variant="current"] .prop .p-value.pv-vec .pv-v + .pv-v {
   border-left: none; margin-left: 1px;
 }
-html[data-variant="current"] .prop .p-value.pv-vec .pv-v:hover {
-  background: var(--bg-sunken);
+html[data-variant="current"] .prop .p-value.pv-vec.editable .pv-v:hover {
+  background: var(--bg-hover);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
-html[data-variant="current"] .prop .p-value.pv-vec .pv-link {
-  flex: none; display: inline-flex; align-items: center;
-  color: var(--ink-tertiary); padding: 0 2px;
+/* B03a: link toggle は値クラスタの先頭に置く row-level 操作。
+   軸セル(.pv-v)の内側には置かず、全 vector が同じ幅の
+   .pv-linkslot を先頭に予約する — linkable/非 linkable・
+   on/off で X/Y の列位置と numeric anchor が動かない。
+   glyph は他の row icon と同じ実寸(11px)、hit region は
+   16×16px の実 button。on は accent、off は tertiary、
+   disabled は減光で同じ slot を占める。
+   role class だけで成立するため variant scope は付けない —
+   registry 行を描く再現 surface でも同じ操作形になる */
+.p-value.pv-vec .pv-linkslot {
+  flex: none; width: 18px; align-self: stretch;
+  display: flex; align-items: center; justify-content: center;
+}
+.p-value.pv-vec .pv-link {
+  flex: none; width: 16px; height: 16px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: var(--radius-xs);
+  background: transparent; color: var(--ink-tertiary); cursor: pointer;
+}
+.p-value.pv-vec .pv-link svg {
+  display: block; flex: none; width: 11px; height: 11px;
+}
+.p-value.pv-vec .pv-link:hover:not(:disabled) {
+  background: var(--bg-hover); color: var(--ink-primary);
+}
+.p-value.pv-vec .pv-link.on { color: var(--accent); }
+.p-value.pv-vec .pv-link:disabled {
+  opacity: .45; cursor: default;
 }
 
 /* ---------- Inspector 操作体系(§1.16/§5.4.3 採用構造) ----------
@@ -1673,14 +1738,28 @@ html[data-variant="current"] .pg-rows .prop > .p-stopwatch { grid-column: 2; ord
 html[data-variant="current"] .pg-rows .prop > .p-value {
   grid-column: 3 / 5; order: 0; margin-left: 0; max-width: none;
 }
-/* vec は display:contents で .pv-v を列 item にし、X/Y の列位置を
-   全行で一致させる。link icon は Y 面の内側へ畳む(pgVec) */
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec { display: contents; }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="x"] { grid-column: 3; }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { grid-column: 4; }
+/* B03a: .pv-vec は display:contents をやめ、link slot + 軸セルを
+   1 つの flex クラスタとして grid column 3/5 に置く。X/Y は
+   flex:1 で等分、vector3 の Z は折り返して全幅を使う。
+   軸セルの grid-column 指定は flex item には効かないため、
+   位置は DOM 順と flex-basis が担う */
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec {
+  display: flex; flex-wrap: wrap; align-items: center;
+}
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="z"] {
+  flex-basis: 100%;
+}
 html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v { min-width: 0; }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-link { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
-html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v[data-ax="y"] { position: relative; padding-right: 20px; }
+/* vec の単位 slot は 2ch に絞り、scalar 用の 3ch slot より狭くして
+   Y 面の数値実効幅を確保する */
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec .pv-v .pv-unit { width: 2ch; }
+/* B03a: editable な vec の値面は .p-value.editable の 1 面だけ。
+   軸ごとの sunken 面を重ねると数値が細切れの黒面に見えるため、
+   .pv-v は面を持たず hover の lift だけで scrub 対象を示す。
+   read-only / 非編集 vec には面を付けない */
+html[data-variant="current"] .pg-rows .prop .p-value.pv-vec.editable .pv-v {
+  background: transparent;
+}
 /* .ppair: 同じ文脈の 2 prop を 1 行に並べる。各 cell は通常の
    label→affix→value を保つ */
 html[data-variant="current"] .pg-rows .prop.ppair {
@@ -1703,6 +1782,29 @@ html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-value {
   flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: none;
 }
 
+/* ---------- layoutMode(narrow/dense)— contracts.md §3 ----------
+   host が宣言する mode に応じて slot を意味的に再配置する。
+   narrow は label を専有行へ移し、affix|X|Y の 3 列で値の軸対応を
+   保つ。dense は行の縦リズムだけを詰める。どちらも label 省略・
+   値の縮小・numeric anchor の移動を行わない(MF-04)。 */
+html[data-variant="current"] .pg-rows.lm-narrow {
+  grid-template-columns: var(--prop-affix-w) minmax(0, 1fr) minmax(0, 1fr);
+}
+html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-label {
+  grid-column: 1 / -1; grid-row: 1;
+}
+html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-stopwatch {
+  grid-column: 1; grid-row: 2;
+}
+html[data-variant="current"] .pg-rows.lm-narrow .prop > .p-value {
+  grid-column: 2 / -1; grid-row: 2;
+}
+/* vec は flex クラスタなので narrow でも .p-value が 2 行目を
+   占め、X/Y はクラスタ内で等分される — 追加の再配置は不要 */
+html[data-variant="current"] .pg-rows.lm-dense { row-gap: 0; }
+html[data-variant="current"] .pg-rows.lm-dense .prop { min-height: 18px; }
+html[data-variant="current"] .pg-rows.lm-dense > .pu { margin: 0; padding: 0; }
+
 /* 編集可能な数値は静止状態でも入力面を持つ。行全体ではなく
    編集対象の文字に面を与え、hover/focus の操作面と区別する。
    choice(chevron)・color(swatch)と同じく「押せる」ことが
@@ -1710,9 +1812,24 @@ html[data-variant="current"] .pg-rows .prop.ppair > .ppc > .p-value {
 html[data-variant="current"] .pv-e,
 html[data-variant="current"] .pv-vn[contenteditable] {
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-hairline);
   border-radius: var(--radius-xs);
   padding: 0 2px;
+}
+/* R03a: 操作可能な値は「値セル 1 面」で示し、X/Y・単位・編集面の
+   各断片が別々の小矩形にならないようにする。面は .p-value.editable
+   が担い、内側の .pv-e/.pv-vn は透明にする。read-only(pv-read)と
+   非編集値は面を持たず、操作可否が形で区別できる */
+html[data-variant="current"] .p-value.editable {
+  background: var(--bg-sunken);
+  border-radius: var(--radius-xs);
+}
+html[data-variant="current"] .p-value.editable .pv-e,
+html[data-variant="current"] .p-value.editable .pv-vn[contenteditable] {
+  background: transparent;
+  padding: 0;
+}
+html[data-variant="current"] .p-value.editable .pv-e:focus {
+  background: var(--bg-hover);
 }
 
 /* effect の子 property は effect-head の見出しで既にまとまっている。
@@ -1737,6 +1854,11 @@ html[data-variant="current"] .prop .p-stopwatch.keyable::before {
 html[data-variant="current"] .prop .p-value .pv-e { outline: none; }
 html[data-variant="current"] .prop .p-value .pv-e:focus {
   background: var(--bg-hover); border-radius: var(--radius-xs);
+}
+/* vec では面は .pv-v(軸セル)が担う。内側の .pv-e に focus 面を
+   重ねると 1 軸の中に小矩形ができ、R03a の「値セル 1 面」に反する */
+html[data-variant="current"] .prop .p-value.pv-vec .pv-e:focus {
+  background: transparent;
 }
 
 /* ---------- graph: scoped channel と空状態 ---------- */
@@ -1816,6 +1938,100 @@ html[data-variant="current"] .tl-row .head .pwatch.keyable::before {
   border: 1px solid var(--ink-tertiary); transform: rotate(45deg);
 }
 
+/* ---------- R04: PROJECT 行の単一行階層 ---------- */
+/* 採用 IA の footage 行は thumb + name/kind + duration の 1 行。
+   type/size/spec は inline の従属 cue、第二行の meta 帯は出さない */
+.footage.media.flat { min-height: 32px; gap: 4px; padding-right: 4px; }
+/* R04a/R04c: 232px rail で全 baseline 名が省略なく収まるよう、
+   thumb を詰めて name slot を優先する。ambient_loop.mp3 の
+   ような長い file 名も 1px の丸め差を残さず全文表示する */
+.footage.media.flat .thumb { width: 24px; height: 18px; }
+html[data-variant="current"] .footage.media.flat .thumb { width: 24px; height: 18px; }
+.footage.media.flat .fbody.flat { flex: 1 1 auto; min-width: 0; flex-direction: row;
+  align-items: baseline; gap: var(--space-2); }
+/* R04a: name を最優先に面積配分する。spec(inline)は name より先に
+   縮み、name は残り幅を使う。長名/狭幅の省略は title と
+   Item Info disclosure が全文経路を担保する */
+.footage.media.flat .fbody.flat .fname { flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footage.media.flat .fmeta-inline { flex: 0 3 auto; min-width: 0; max-width: 42%;
+  font-size: var(--text-2xs); color: var(--ink-tertiary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footage.media.flat .ftrail { flex: none; margin-left: auto;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+/* ---------- R05: 時刻表示の棲み分け ---------- */
+/* 目盛ラベルは位置同定だけに使う。workarea 帯の上で文字が沈まない
+   よう、採用面では個別の暗い背景 chip を外す */
+html[data-variant="current"] .tl-ticks .tick span,
+html[data-variant="canvas"] .tl-ticks .tick span,
+html[data-variant="dockwin"] .tl-ticks .tick span,
+html[data-variant="current"] .tl-ticks .marker span,
+html[data-variant="canvas"] .tl-ticks .marker span,
+html[data-variant="dockwin"] .tl-ticks .marker span {
+  background: transparent;
+}
+/* viewer の .tc は precision-time の primary home。編集可能な
+   ことを静止状態から読めるよう、値面として扱う */
+.viewer .tc[contenteditable] { cursor: text; }
+.viewer .tc[contenteditable]:hover { color: var(--ink-primary); }
+/* EC の閉じ section 数は panel-head の状態表示。statusbar の
+   説明 aid とは別系統 */
+.ec-state { font-size: var(--text-2xs); color: var(--ink-tertiary); }
+
+/* ---------- R06: timeline head の圧縮 ---------- */
+/* 常設 ops が vis/solo/lock の 3 列になった分、head 幅を詰める。
+   prop/group 行の値列もこの幅の中で ellipsis に収める */
+html[data-variant="current"] .tl-adopted,
+html[data-variant="canvas"] .tl-adopted,
+html[data-variant="dockwin"] .tl-adopted { --head-w: 208px; }
+/* 末尾行が viewport 下端で欠けて見えないよう、scroll 末尾に
+   1 行分の余白を持たせる(到達可能性の構造的保証) */
+.tl-rows { padding-bottom: var(--tl-row-h-graphic); }
+.tl-head { padding-bottom: var(--tl-row-h-graphic); }
+
+/* ---------- R07: graph channel / toolbar ---------- */
+/* channel は marker・name・value を独立に揃える。name は可変長を
+   ellipsis で吸収し、value は行の右端で全行共通に揃える */
+.graph .g-channels .gc { display: flex; width: 100%; box-sizing: border-box;
+  justify-content: flex-start; text-align: left; }
+.graph .g-channels .gc-name { flex: 1 1 auto; min-width: 0; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph .g-channels .gc-val { flex: none; margin-left: auto; text-align: right; }
+/* graph toolbar は枠付き button の連打をやめ、面のない操作群にする。
+   group 分けは余白(spacer)が担い、状態は面+色で示す */
+html[data-variant="current"] .graph .g-bar .btn,
+html[data-variant="canvas"] .graph .g-bar .btn,
+html[data-variant="dockwin"] .graph .g-bar .btn {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+html[data-variant="current"] .graph .g-bar .btn:hover,
+html[data-variant="canvas"] .graph .g-bar .btn:hover,
+html[data-variant="dockwin"] .graph .g-bar .btn:hover {
+  background: var(--bg-hover);
+}
+html[data-variant="current"] .graph .g-bar .btn.active,
+html[data-variant="canvas"] .graph .g-bar .btn.active,
+html[data-variant="dockwin"] .graph .g-bar .btn.active {
+  background: var(--accent-soft); color: var(--accent); border-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* MF-07 editor extensions: .pv-editor opens a module-registered
+   editor in a popover; the cell keeps the standard editable face. */
+.p-value.pv-editor { cursor: pointer; }
+.p-value.pv-editor .pv-edtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-value.pv-editor .pv-edicon { flex: none; margin-right: 2px; color: var(--ink-tertiary); }
+.pv-pop-host { position: fixed; z-index: 110; }
+.pv-pop { background: var(--bg-overlay); border: 1px solid var(--line-hairline);
+  border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+  padding: var(--space-2); display: flex; flex-direction: column;
+  align-items: center; gap: var(--space-1); outline: none; }
+.pv-angle-dial .dial-needle { transition: none; }
+.pv-angle-dial .dial-read { font-family: var(--font-mono); font-size: var(--text-xs);
+  color: var(--ink-primary); }
+.pv-angle-dial svg { width: 72px; height: 72px; }

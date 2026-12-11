@@ -12,6 +12,11 @@
 <link rel="stylesheet" href="css/variants/workbench.css">
 <link rel="stylesheet" href="css/variants/signal.css">
 <link rel="stylesheet" href="css/variants/slate.css">
+<link rel="stylesheet" href="css/variants/focus.css">
+<link rel="stylesheet" href="css/variants/rails.css">
+<link rel="stylesheet" href="css/variants/deck.css">
+<link rel="stylesheet" href="css/variants/canvas.css">
+<link rel="stylesheet" href="css/variants/dockwin.css">
 <style>
   /* インデックスは「共通.Web のカード一覧」ではなく、app.html と同じ
      2 分割(作業面 / 説明 rail)の骨格を借りた index。
@@ -147,12 +152,16 @@
 </head>
 <body>
 <script>
-/* app.html / system.html と同じく既定は現行の設計システム(current)。 */
-const IDX_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate']
+/* app.html / system.html と同じく既定は現行の設計システム(current)。
+   ADR-0008 で current は canvas topology + achromatic theme を採用した
+   ため、canvas の構造規約と signal 系の面規則を index にも揃える。 */
+const IDX_VARIANT = ['current', 'baseline', 'editorial', 'precision', 'workbench', 'signal', 'slate', 'focus', 'rails', 'deck', 'canvas', 'dockwin']
   .includes(new URLSearchParams(location.search).get('variant'))
   ? new URLSearchParams(location.search).get('variant') : 'current';
 document.body.classList.add(`variant-${IDX_VARIANT}`);
-if (['signal', 'slate', 'current'].includes(IDX_VARIANT)) document.body.classList.add('variant-signal');
+if (['signal', 'slate', 'current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(IDX_VARIANT)) document.body.classList.add('variant-signal');
+if (['current', 'focus', 'rails', 'deck', 'canvas', 'dockwin'].includes(IDX_VARIANT)) document.body.classList.add('variant-current');
+if (['current', 'canvas'].includes(IDX_VARIANT)) document.body.classList.add('shell-canvas');
 if (IDX_VARIANT === 'workbench') document.body.classList.add('variant-baseline');
 document.documentElement.dataset.variant = IDX_VARIANT;
 </script>

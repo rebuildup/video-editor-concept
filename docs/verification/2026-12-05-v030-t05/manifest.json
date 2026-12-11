@@ -1,0 +1,97 @@
+{
+  "ticket": "399",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/399",
+  "parent": "393",
+  "phase": "T05-R5",
+  "date": "2026-12-05",
+  "base": {
+    "branch": "release-0-3-0",
+    "specDocs": [
+      "docs/adr/ADR-0008.md",
+      "docs/concept/visual-control-redesign/control-system.md",
+      "docs/concept/visual-control-redesign/workspace-information.md",
+      "docs/concept/design-system.md"
+    ]
+  },
+  "deliverables": {
+    "adoptedSurface": "mockups/app.html (default variant=current renders canvas shell + adopted information contract)",
+    "canvasShellCss": "mockups/css/variants/canvas.css (shell-canvas = adopted topology structure; variant-canvas = T02 evaluation visuals kept on ?variant=canvas only)",
+    "dockwinFallback": "mockups/css/variants/dockwin.css + dockShell (fallback topology, achromatic theme, same information contract)",
+    "catalog": "mockups/system.html (canvas/dockwin variants added; adopted-IA specimens)",
+    "index": "mockups/index.html (full variant list + shell-canvas)",
+    "geometryContract": "scripts/quality/geometry-check.mts (.panel.ec inspector selectors; adopted tlxfer/tliod toggle directions)",
+    "rPass": {
+      "theme": "mockups/css/tokens.css — deep-contrast achromatic ramp + limited functional colors; 3 committed same-fixture candidates (r01-candidate-*.webp) with hue/gradation/hierarchy/readability rationale; selection provisional pending owner acceptance — R01-THEME.md",
+      "selection": "ui.css — decorative selection frames removed (inset ring/border/::before/four-sided frame on .layer-bar.selected, .gc.sel, list items, tl head); surface+text selection; solo via accent-soft surface",
+      "inspector": "app.html/ui-kit.js/ui.css — EC_PAIRS unpacked, pv-vec editable single value face (.pv-e/.pv-vn transparent inside), semantic slots on real screens; value slot right edges measured per group (spread 0px); R03b: numeric glyph Range anchors measured per group/axis (spread 0px), editable values keep the sunken face even when keyed (.p-value.keyed:not(.editable)), editable vec cells in .pg-rows carry the face per .pv-v; R03c: unit moved to an independent fixed slot (always rendered, empty when absent; 3ch scalar / 2ch vec) so the numeric glyph right edge is the anchor — measured per group/axis/scalar on pv-num cells only, unit/aux recorded as separate slots with overlap check (unitAuxConflicts=0); R03d: vec Y cells reserve a fixed aux slot with a shrunk link icon (padding-right 15px, svg 9px) so full digits+unit render unclipped — verified by the independent value-clip rule (scroll/client, Range vs clip ancestor, unit-aux overlap) with zero measured clips",
+      "project": "ui-kit.js footageMediaRow flat mode — single-line name/kind/duration; type/size only via explicit ?pcols=; duration compacted via shared durTrail (source-type aware: comp h:mm:ss:ff converted with item fps from spec, media h:mm:ss/mm:ss folded to seconds); name prioritized (thumb 24px under current, gap 4px); all 7 baseline names untruncated at 232px rail measured by Range rect vs element box (no tolerance exemption) with title/Item Info full-text path",
+      "time": "app.html/ui-kit.js — rulerLabel short ticks (0s..4s), viewer .tc editable primary home with real input→display sync (typed h:mm:ss:ff / m:ss / seconds commit through nav({t}) and reflect in URL, viewer tc, statusbar and playhead), statusbar read-only mirror, EC closed count moved to EC panel head",
+      "timelineHead": "ui-kit.js/app.html/signal.css — adopted head = identity + vis/solo/lock only; xops/iods removed from DOM by default; head-w 208px; colhead hidden; rows bottom padding",
+      "timelineScroll": "ui.css/app.html — scroll-fade mask restricted to .panel-body; .tl-head/.tl-rows unfaded so last row and row controls stay reachable (R06a)",
+      "graph": "ui.css — .gc flex marker/name/value independent columns (name left edge, value right edge, marker independent; measured spreads 0px); .g-bar flat buttons with surface state",
+      "finishScopes": "app.html scopesPanel — .panel-body gets explicit flex-direction:row so the four scopes stay side by side inside .panel wrappers (canvas/dockwin/deck finish); measured scopeCount=4, all plots in viewport, no pairwise overlap, rowOverflowX<=0 (R08)"
+    }
+  },
+  "adoptedContract": {
+    "topology": "canvas (provisional, ADR-0008)",
+    "theme": "achromatic base + functional colors only",
+    "informationPlacement": "workspace-information.md — pselect off by default (?pinfo=1 disclosure), tlxfer/tliod off by default, classification cue as chip not rail, reduced statusbar/tl-foot parameters",
+    "visualLanguage": "§1.16 contracts remain scoped to current only; canvas/dockwin keep evaluated visuals as reproduction surfaces"
+  },
+  "evidence": {
+    "currentComposite": "current-composite.webp",
+    "currentCompositeDisclosure": "current-composite-disclosure.webp",
+    "currentAnimate": "current-animate.webp",
+    "currentFinish": "current-finish.webp",
+    "canvasComposite": "canvas-composite.webp",
+    "dockwinComposite": "dockwin-composite.webp",
+    "catalogCurrent": "catalog-current.webp",
+    "geometryCurrent": "geometry-current.json",
+    "geometryCurrentLog": "geometry-current.txt",
+    "geometryCanvas": "geometry-canvas.json",
+    "geometryCanvasLog": "geometry-canvas.txt",
+    "geometryDockwin": "geometry-dockwin.json",
+    "geometryDockwinLog": "geometry-dockwin.txt",
+    "detailInspector": "detail-inspector.webp",
+    "detailProject": "detail-project.webp",
+    "detailTimeline": "detail-timeline.webp",
+    "rMeasurements": "r-measurements.json",
+    "rEvidenceScript": "scripts/mockups/r-evidence.mts",
+    "rEvidenceRunner": "scripts/mockups/r-evidence.sh",
+    "r01Theme": "R01-THEME.md",
+    "r01CandidateACool": "r01-candidate-a-cool.webp",
+    "r01CandidateBNeutral": "r01-candidate-b-neutral.webp",
+    "r01CandidateCDeep": "r01-candidate-c-deep.webp",
+    "r01CandidateScript": "scripts/mockups/r01ThemeCandidates.mts",
+    "r01MetricsScript": "scripts/mockups/r01ThemeMetrics.mts"
+  },
+  "capture": {
+    "browser": "Chrome channel via playwright",
+    "viewport": "1600x900",
+    "dpr": 1,
+    "imageEncoding": "lossless WebP via cwebp",
+    "surfaces": [
+      "mockups/app.html?stage=composite",
+      "mockups/app.html?stage=composite&pinfo=1&tlxfer=1&tliod=1",
+      "mockups/app.html?stage=animate",
+      "mockups/app.html?stage=finish",
+      "mockups/app.html?variant=canvas",
+      "mockups/app.html?variant=dockwin",
+      "mockups/system.html"
+    ]
+  },
+  "verification": {
+    "geometryCheck": "PASS for --variant current / canvas / dockwin / signal",
+    "miseRunCheck": "PASS",
+    "domProbe": "pselect=0, lc-chip=7, label-bar=0, .canvas present, statusbar reduced, tl-foot toggles moved to timeline menu",
+    "rPass": "geometry-check PASS current/canvas/dockwin/signal (selection-surface now also fails on four-sided frames); DOM probe: headW=208px, xops=0, iods=0, colhead=0, tickLabels=0s..4s, flatRows=7, fmetaRows=0, projRows truncated=0/7 measured by Range-rect overflow (ambient_loop.mp3 rangeOver=-18.6px) with title full-text path, tlMask=none + last row reachable after scroll, selFrame border/outline/boxShadow/::before clean on all selected targets, propGroups value-right spread=0px and numeric-anchor spreads=0px per axis/scalar bucket, affordanceBad=0 (editable=>sunken face, read-only/static=>no face), gcValRights/nameLefts/dotLefts uniform across 4 channels (spreads 0px), ecState=2 closed, statusEC=false, tcEditable=true + tcSync input 0:00:02:15 -> urlT=2.5000 reflected in viewer tc/statusbar/playhead, durRows trails 2:14/18:42/58s/10:00/4s/3s/6s + durEdge 6/6 ok (non-zero frames @24/25/29.97fps, sub-second, minute/hour bounds, media h:mm:ss); R03c numeric-only anchors spread=0px per axis/scalar with unit slot independent (X/Y num.right uniform 1479.1/1541.9 across unit presence, link and digit variants) + unitAuxConflicts=0; R08 finish scopeCount=4 allInViewport=true pairwisePlotOverlaps=[] minPlotArea>0 at 1600x900"
+  },
+  "correction": {
+    "issue": "#399 R01-R07 + second-round R01a-R07a",
+    "date": "2026-12-05",
+    "secondRound": "R01a committed theme candidates + provisional selection; R02a four-sided layer-bar frame removed; R03a single value face + valid per-group measurements; R04a all 7 project names untruncated at 232px; R06a timeline scroll-fade removed; R07a graph channel columns measured on animate stage",
+    "thirdRound": "R04b comp timecode duration now fps-aware via shared durTrail/durToSec/durItemFps (was parsed as mm:ss -> '240s'); R04c name clipping measured by Range rect with no tolerance, thumb 24px gives ambient_loop.mp3 full text; R03b numeric glyph anchors measured per group/axis plus affordance face audit, keyed no longer strips the editable face; R05a viewer .tc input commits through nav({t}) and syncs URL/viewer/statusbar/playhead",
+    "fourthRound": "R03c anchor redefined as the numeric glyph right edge only — unit moved to a fixed 3ch slot always rendered (pvNum/pvVec/pgVec), probe buckets restricted to pv-num cells and records unit/aux as independent slots with overlap audit; Y-cell padding-right 20->26px clears the absolute link icon; R08 finish scopesPanel .panel-body forced to flex-direction:row so all four scopes render side by side in canvas/dockwin/deck finish shells (was column-stacked by .panel > .panel-body:last-of-type)",
+    "reproducibility": "scripts/mockups/r-evidence.sh regenerates every webp in this directory plus r-measurements.json from the live mockups; re-run after merging release-0-3-0 guard fixes reproduced r-measurements.json and all webp byte-identical"
+  }
+}

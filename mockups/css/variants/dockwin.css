@@ -1,0 +1,88 @@
+/* dockwin variant — v0.3.0 T02 の dock/window型。
+   project・viewer・inspector・timeline を desktop 上の window として
+   配置し、window chrome・dock 関係・resize 可能な面で構成する。
+   canvas variant の flat region とは別に、各領域を独立した面として
+   持ち上げる。
+
+   ADR-0008 で採用された achromatic theme に従い、面・線・ink・accent の
+   role は tokens.css の neutral ramp をそのまま使う。ここでは色を
+   上書きせず、dockwin 固有の寸法だけを調整する。 */
+body.variant-dockwin {
+  --menubar-h: 28px;
+  --toolbar-h: 36px;
+  --panel-head-h: 30px;
+  --radius-md: 8px;
+}
+
+body.shell-dockwin .dockwin {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: 268px minmax(0, 1fr) 324px;
+  grid-template-rows: minmax(0, 1fr) 372px;
+  gap: var(--space-3); padding: var(--space-3);
+  background: var(--bg-app);
+}
+body.shell-dockwin .dw-media { grid-row: 1 / span 2; min-height: 0; }
+body.shell-dockwin .dw-stage { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body.shell-dockwin .dw-inspect { grid-column: 3; grid-row: 1 / span 2; min-height: 0; }
+body.shell-dockwin .dw-time { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* window は desktop 面から一段浮く。inset ring + radius + 影で
+   「独立した面」を示し、内側の panel chrome は消して二重枠を避ける。 */
+body.shell-dockwin .dw-media,
+body.shell-dockwin .dw-stage,
+body.shell-dockwin .dw-inspect,
+body.shell-dockwin .dw-time {
+  min-height: 0; border: none; border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-popover);
+  overflow: hidden;
+}
+body.shell-dockwin .dw-media .project-panel,
+body.shell-dockwin .dw-inspect > .panel,
+body.shell-dockwin .dw-time > .panel { width: 100% !important; height: 100%; border: none; border-radius: 0; background: transparent; box-shadow: none; }
+body.shell-dockwin .dw-time > .panel { height: auto !important; flex: 1 1 auto !important; }
+body.shell-dockwin .dw-stage .viewer { border-radius: 0; }
+body.shell-dockwin .dw-stage .viewer .frame { border-radius: 4px; }
+
+/* window の頭は panel-head を window bar として使う。dock 関係は
+   tab strip / panel-head の既存操作に委ね、window ごとの装飾は増やさない。 */
+body.shell-dockwin .dw-media .panel-head,
+body.shell-dockwin .dw-inspect .panel-head,
+body.shell-dockwin .dw-time .panel-head { background: var(--bg-chrome); }
+body.shell-dockwin .dw-stage .tabstrip { border-bottom: 1px solid var(--line-strong); }
+
+body.variant-dockwin .footage .label-bar,
+body.variant-dockwin .footage.media .label-bar { display: none; }
+
+body.variant-dockwin .li.selected::before,
+body.variant-dockwin .ti.selected::before,
+body.variant-dockwin .tr.selected::before,
+body.variant-dockwin .footage.selected::before { display: none; }
+body.variant-dockwin .tl-row.selected .head,
+body.variant-dockwin .tl-row.selected .track { background: var(--selected-bg); box-shadow: none; }
+body.variant-dockwin .tl-row.soloed .head { box-shadow: none; }
+body.variant-dockwin .layer-bar.selected { border-color: transparent; }
+body.variant-dockwin .tab.active { box-shadow: inset 0 -2px 0 var(--ink-secondary); }
+body.variant-dockwin .seg button.active { color: var(--ink-primary); }
+body.variant-dockwin .icon-btn.active,
+body.variant-dockwin .btn.active { color: var(--ink-primary); }
+
+body.variant-dockwin .btn,
+body.variant-dockwin .input,
+body.variant-dockwin .select,
+body.variant-dockwin .seg { border-radius: var(--radius-sm); }
+body.variant-dockwin .toolgroup { background: var(--bg-sunken); border-color: var(--line-hairline); }
+body.variant-dockwin .menu,
+body.variant-dockwin .ctxmenu,
+body.variant-dockwin .popover,
+body.variant-dockwin .dialog { border-radius: var(--radius-md); }
+
+/* §5.4.3 prop-trail: vec の .pv-v union は well の内側に収まり、
+   scalar の .p-value 外周より 1px 内側へ出る。右端だけを最後の
+   .pv-v の border へ移し、vec/scalar で値列の trailing edge を揃える。 */
+body.variant-dockwin .prop .p-value.pv-vec { border-right-width: 0; }
+body.variant-dockwin .prop .p-value.pv-vec .pv-v:last-child { border-right: 1px solid var(--line-hairline); }
+body.variant-dockwin .prop .p-value.pv-vec.keyed .pv-v:last-child { border-right-color: var(--accent-line); }
+body.variant-dockwin .prop .p-value.pv-vec:hover .pv-v:last-child { border-right-color: var(--line-strong); }
+
+body.variant-dockwin .statusbar { background: var(--bg-panel); }

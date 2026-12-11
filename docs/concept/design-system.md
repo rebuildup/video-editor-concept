@@ -85,7 +85,7 @@ footage・layer に付ける分類色。状態色とは別系統で、素材の�
 | `--label-7` | `#6a6a8a` | 藍色 |
 | `--label-8` | `#8a6a5a` | 赤褐色 |
 
-label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の縁・project panel の footage)に加え、layer bar と graph editor の curve/keyframe marker をその layer の label 色で tint する(AE/Cavalry と同じく、bar の色が layer↔プロパティの対応を担う)。面の塗りとしては低 alpha の tint に留め、面そのものを label 色で塗り潰さない。
+label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の縁・project panel の footage)に加え、layer bar と graph editor の curve/keyframe marker をその layer の label 色で tint する(AE/Cavalry と同じく、bar の色が layer↔プロパティの対応を担う)。面の塗りとしては低 alpha の tint に留め、面そのものを label 色で塗り潰さない。v0.3.0 では PROJECT 行頭の分類 rail を既定にせず、label 色は冗長 cue に限定する(§1.17 / `workspace-information.md` §2)。
 
 ### 1.2 スペーシング
 
@@ -243,7 +243,7 @@ label 色は低彩度に抑える。小さな標識(行頭の縦棒・icon の�
 | error | `--danger` の輪郭または文字 | エラー状態 |
 | warning | `--warning` の輪郭または文字 | 注意状態 |
 
-状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。
+状態の表現は「色」「境界」「文字」の 3 要素で構成する。影で状態を区別しない。影は「物の重なり」(メニューがパネルに重なる、ダイアログが背後に重なる)にだけ使う。v0.3.0 では control family ごとの必須 state は `interaction-model.md` §2 が正本であり、本表は共通語彙の参照に留める。
 
 ### 1.10 採用方向(旧)— precision
 
@@ -446,7 +446,7 @@ Work Unit #349–#352 として `release-0-1-0` へ着地し、対象 SHA `482ab
 - Timeline: head の操作列を整理し、layer bar の label scrim・選択・非表示状態を再設計。scroll 端の半見え行は `.tl-head`/`.tl-rows` への scroll-fade で「崩れ」でなく scroll 状態として読ませる。graph は全 segment の接線 stem と出・入両 handle dot を current のみで表示
 - Inspector: typed value(`pv-num`/`pv-color`/`pv-choice`/`pv-text`)に加え、読み取り専用は `pv-read`、section ごとの hierarchy を整理。`.prop` の value 列は既定 100px 固定だが、収まらない metadata がある EC・review side column では `minmax(…, 1.2fr/1.4fr)` の伸縮列を許す。ただし panel/column 内の全行は同一 grid を維持し、value x の一致(geometry-check の prop-columns 契約)を崩さない(§1.16 の次期候補では値幅を内容なりとし、右端揃えの prop-trail 契約へ改訂済み)
 - Project/Viewer/Review/Finish: pselect の `spec` 副情報、previewPanel transport の整理、infoPanel の Project Item section、review の折りたたみ timeline、render queue の `.li`+`.progress` 構成を current に適用
-- Catalog 共有化: `mockups/js/ui-kit.js` が timeline 行モデル・propRow・panelHead・pselect・footage 行・scope art の builder を app.html と system.html に提供し、catalog 標本は実画面と同一の描画経路から生成する。fixture の値だけが異なり、構造・状態・寸法は共有される
+- Catalog 共有化: `mockups/ui-kit.js` が timeline 行モデル・propRow・panelHead・pselect・footage 行・scope art の builder を app.html と system.html に提供し、catalog 標本は実画面と同一の描画経路から生成する。fixture の値だけが異なり、構造・状態・寸法は共有される
 
 #### 空間構成の再設計(2026-12-02 第 2 ラウンド、Issue #347)
 
@@ -484,7 +484,7 @@ round 3 独立レビューの条件付き PASS を受け、Review 画面の回�
 - RGB Parade は 3 信号を独立した IRE 列として横に並べ、Vectorscope はターゲット位置の graticule を持つ。Render Queue は実行中 job の選択状態と `Pause`/`Cancel` 操作、Output Module との対応を head の job 名で示す
 - Review の右カラムは Info/Project Item の複製をやめ、Markers(seek 操作)と Work Area の確認固有パネルとする。Graph Editor の左 gutter は channel 一覧(対象 prop の切替)に使う
 - `Props`/`Auto-Z`/`IODS` の略語は `Properties`/`Auto-Zoom`/`Timing` へ改める。非表示 layer の bar label・context menu の disabled 項目は判読できるコントラストを保つ
-- Render Queue と Review panel は `js/ui-kit.js` の `renderQueuePanelHtml`/`reviewPanelHtml` を正本とし、app と catalog が同じ描画経路を共有する。catalog は current 系 variant でのみ colhead・solo ボタン・graph channel を注入し、variant ごとの app 表示と一致させる
+- Render Queue と Review panel は `ui-kit.js` の `renderQueuePanelHtml`/`reviewPanelHtml` を正本とし、app と catalog が同じ描画経路を共有する。catalog は current 系 variant でのみ colhead・solo ボタン・graph channel を注入し、variant ごとの app 表示と一致させる
 
 round 4 の証跡は `docs/verification/2026-12-02-strata-ux-round4/` と最終候補の `docs/verification/2026-12-02-strata-final/` を正とする。
 
@@ -514,6 +514,22 @@ round 4 の証跡は `docs/verification/2026-12-02-strata-ux-round4/` と最終�
 Inspector の再設計では、基準候補の縦列構成に対し、関連する軸・数値・選択肢を意味に応じて空間配置した構造的に異なる代表試作を少なくとも1案、実寸で比較する。行の順序変更・区切り線・CSS の実装方式だけの差は構造比較に数えない。Transform と Text の代表操作で、初見の操作発見、軸の対応、反復操作位置の安定性、詳細への到達、占有面積、可読性を評価する。タブ・入力・選択面の丸みも親子関係と用途が異なる状態で比較する。特定の2列配置や角丸値を先に固定せず、比較結果から採用する。比較用の一時試作は恒久 variant として残す必要はない。意味のある改善を採用し、全 stage と共有カタログへ反映する。固定列や旧選択表現に依存する契約検証は新しい構造と状態の保証へ改訂し、既存機能・時間・状態モデル・共有描画定義を維持する。既存の動画・長尺評価は基準候補の証跡として保全し、変更した状態だけ必要な検証を更新する。
 
 比較画像、参照分析、代表操作の状態遷移、部品の状態・サイズ・親子関係の実物、変更範囲の契約検証を証跡とする。新しいテーマや variant の量産、単純な CSS の丸角化、既存機能の削減を合格としない。利用者受入と release-class の承認境界は維持する。
+
+### 1.17 採用方向 — v0.3.0 visual & control redesign
+
+Issue #393 / PR #394 を正本とする v0.3.0 の採用契約。詳細な配置・制御・状態の正本は `docs/concept/visual-control-redesign/` の `spec.md`・`interaction-model.md`・`workspace-information.md`、parameter / workspace 基盤の要求正本は `docs/concept/modular-foundation/spec.md`、決定経緯は `docs/adr/ADR-0008.md`・`docs/adr/ADR-0009.md` を参照する。
+
+- **topology**: `canvas`(平面/canvas 型)を暫定採用する。`dockwin` は fallback として比較・隔離保持し、削除しない。
+- **theme**: hue family は採用しない。画面全体を特定色相に染めず、無彩色主体・機能色限定で再構成する。色は surface / ink / semantic / selection / focus / time / category の role で読み、色相そのものを契約にしない。
+- **control**: semantic slot・control family・state vocabulary は `interaction-model.md` が正本。旧来の固定 3 列・値 well・個別 state 実装を supersede する。
+- **information placement**: persistent / contextual / on-demand の分類と FR-05〜FR-10 の配置は `workspace-information.md` が正本。PROJECT 分類 rail の常設、footer/status の説明 parameter 常設、timecode の三重表示、layer 操作列の全常設を supersede する。
+- **supersede 対象**: §1.1 Label の分類 rail 既定、§1.9 の個別 state 表現、§3.5 PropertyRow の固定構造、§4.10 ProjectPanel/FootageItem の label rail、§4.2 Timeline の layer 操作列・timecode 配置、§5.3 StatusBar の常設 parameter、§5.4.3 の固定列前提。これらは本節と v0.3.0 正本が優先する。
+- **選択の輪郭**: 採用面では選択を「面 + 明度 + 文字」で示し、内側リング・inset ring・四辺に近い装飾枠を選択の既定表現にしない。輪郭は focus-visible・操作面・媒体・計測面の契約(§5.8)に限る。§1.16・§5.8 中の「面 + 輪郭」はこの区別で読む。
+- **timeline head**: 採用面では head の常設列を identity + 高頻度 ops(vis/solo/lock)に圧縮し、transfer controls・IODS・低頻度 ops(shy/parent/matte)は menu / disclosure / Inspector へ移す。§5.8 の「optional column を固定 slot で保持し head 幅を変えない」規約は採用面では適用せず、head 幅は常設列の内容に従う。
+- **PROJECT 行**: 採用面では name / kind / duration を 1 行の主 slot に置き、type / size / spec の第二行 meta 帯を既定にしない。詳細は列 menu または Item Info disclosure が担う。
+- **時刻**: 目盛は短い位置ラベル、precision timecode は transport / viewer の編集可能 field を primary home とし、statusbar は同じ値の read-only mirror に留める。EC の閉じ section 数は Effect Controls panel が示し、statusbar の説明 aid にしない。
+- **timeline scroll**: 採用面では `.tl-head`/`.tl-rows` に下端 fade(mask)を掛けない。最終行や行内操作が gradient に隠れると scroll 到達性と操作性を損なうため、scroll 可能なのは `.panel-body` の一覧に限る。§4.2 系の scroll-fade 記述はこの区別で読む。
+- **将来構想**: FC-01〜FC-13 は `future-concepts.md` の未決要求として保持し、実装済みとみなさない。
 
 ## 2. 汎用プリミティブ
 
@@ -657,6 +673,7 @@ Effect Controls 内の 1 つのプロパティの行。label・value・stopwatch
 - value は性質別の typed value とし、配置は操作群の関係に応じて §5.4.3・§1.16 に従う
 - stopwatch はキーフラウを示す小さなアイコン
 - hover 時に `--bg-hover` を適用する
+- v0.3.0 では固定の label/value/stopwatch 3 列ではなく `interaction-model.md` の semantic slot を使う
 
 ### 3.6 MenuBar
 
@@ -843,7 +860,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 - 上部に SearchInput を持つ。検索は item 名の部分一致で一覧を filter し(app の `?q=`)、残った item がある group のみ表示する。0 件の時は no-match を示し、footer の件数は filter 後の値に連動する
 - bins・footage・compositions・assets を TreeView で表示する
 - footage は thumbnail・label 色・duration を持つ
-- label 色は行頭の縦棒または icon の縁で示す
+- v0.3.0 では行頭の分類 rail を既定にせず、group + kind icon + label chip/filter で分類する。label 色は冗長 cue に留める(§1.17)
 
 #### FootageItem
 
@@ -851,7 +868,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 
 - `--row-h` の高さ
 - thumbnail(16:9 または 4:3)を左端に持つ
-- label 色を行頭の縦棒で示す
+- label 色は冗長 cue に留め、行頭 rail を既定にしない(§1.17)
 - footage 名・duration・type icon を表示する
 - selected 時は対象の面・輪郭で示し、分類色や時間軸の対応を損なわない（§1.16）
 
@@ -896,7 +913,7 @@ STRATA のコアとなる、コンポジティングに特化した部品。
 画面下部の状態表示(Should)。
 
 - `--bg-panel` を面に使い、上に `--line-hairline`
-- 現在時間・選択対象・zoom・fps・cache 状態を表示する
+- v0.3.0 では現在時間の編集可能 primary field・選択対象・cache/error・非既定 aid indicator に限定し、zoom/fps 等の説明 parameter を常設しない(`workspace-information.md` FR-05/FR-09)
 - `--text-2xs` で表示する
 
 ## 5.4 内部構造と組合せの規約
@@ -1049,6 +1066,9 @@ menu    (bg-overlay, radius-md, min-width 200px, padding 4px 0, shadow)
 - **作品内のタイポグラフィは書体・case・tracking で階層を分ける**。title card の kicker・見出し・byline をすべて uppercase + 広い letter-spacing にすると、サイズ差だけが階層の手がかりになり「機械的に tracking した文字の反復」に見える。役割の違う行は mono / sentence case / 通常 tracking へ振り分ける
 - **作品内の記号は被写体の文脈に接地させる**。空の中央に浮く円環は reticle・target marker と読まれ「目的不明の装飾」になる。太陽・月のような図版の記号は地平線・稜線など被写体の構造に接する位置へ置き、奥行きは輪郭線の反復ではなく面(霞の斜面)と線(彫り線)の役割分担で作る
 - **入口ページの hero headline は type scale の上限を超えてよい**。index の h2 を scale 最大値に留めると artwork・本文・補足 rail と同じ視覚重みに flatten される。主張の大きさが役割である箇所では scale 外のサイズを取り、focal を 1 つ作る
+- **一覧の識別情報は既定幅で読める状態に保つ**。project 行のように名前が同一性を担う一覧で、既定の panel 幅に対して全件の名前が途中で切れる構成は「省略の美学」ではなく情報の欠落である。名前を最優先に面積を配分し、種別・尺・spec は短い cue か開示経路へ移す。長名・狭幅での省略は許容するが、全文への明示経路を必須とする
+- **scroll 領域の端を装飾 gradient で隠さない**。`.panel-body` のような scroll 容器の下端に fade を掛けると、最後の可視行が暗く沈み操作対象が阻害される。内容の到達性は scroll 自体で担保し、fade は情報を運ばない装飾として置かない
+- **選択の装飾枠・分類 rail を既定にしない**(§1.17)。selected 行/bar への四辺 frame・outline・inset ring・左端の色 rail は、面と文字による選択表現が成立した後では視線を奪う二重の枠になる。focus-visible と canvas の編集枠は機能として区別する
 
 ## 5.5 視覚品質の検証経路
 

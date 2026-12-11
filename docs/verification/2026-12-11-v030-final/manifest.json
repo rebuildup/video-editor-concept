@@ -1,0 +1,67 @@
+{
+  "schema": "v030-final-evidence/1",
+  "ticket": "402",
+  "issue": "https://github.com/rebuildup/video-editor-concept/issues/402",
+  "parent": "393",
+  "phase": "final-candidate consolidation",
+  "date": "2026-12-11",
+  "status": "freeze-candidate evidence — all ticket PRs and re-review corrections merged into release-0-3-0; owner visual/theme/topology decision and visualAcceptance stay PENDING",
+  "source": {
+    "before": {
+      "ref": "v0.2.0 baseline evidence",
+      "dir": "docs/verification/2026-12-04-v030-baseline/",
+      "baselineTag": "v0.2.0",
+      "baselineSha": "20ce6eb0fc0b2a2abd6ac5b714ce0cb395f86929",
+      "copiedTo": "before/",
+      "note": "unchanged copies from docs/verification/2026-12-09-v030-t08/before — historical baseline, not recaptured"
+    },
+    "after": {
+      "captureSource": {
+        "branch": "release-0-3-0",
+        "uiTreeHead": "675605d",
+        "branchHeadAtConsolidation": "dfdda51",
+        "note": "UI/mockup tree identical to 675605d (merge of PR #446, B03b); PRs #447/#448 changed docs/evidence only. 4 shots initially captured blank by a flaky static server were recaptured with a render-content wait on the same UI tree."
+      },
+      "includes": [
+        "#399-#401 T05/T06/T07 canonical docs, detection contracts, FC ledger",
+        "#402 T08 freeze proof preparation (#412) + release notes/README media (#417)",
+        "#418 modular foundation M01-M06 (#426-#431): native ParamDef/instance/channel, strict schema + unified commit parser, unified NumberField + link slot, independent feature modules, panel/shell composition, integration acceptance",
+        "#432 re-review corrections: B01-B06 (#439-#444) + B04a/B05a/B05b/B03a (#445) + B03b (#446)",
+        "ADR-0008 adopted IA (variant=current default; canvas/dockwin topology candidates)",
+        "ADR-0009 modular foundation decision",
+        "provisional achromatic theme (R01-THEME.md, owner acceptance pending)"
+      ]
+    }
+  },
+  "capture": {
+    "script": "scripts/mockups/t08-fullscreen.sh",
+    "probe": "scripts/mockups/t08-fullscreen.mts",
+    "captureManifest": "t08-capture-manifest.json",
+    "captureManifestSchema": "v030-t08-capture/2",
+    "readinessContract": "load event + document.fonts + icons.svg symbol-id resolution + non-empty painted bbox for every visible svg>use + zero failed/4xx-5xx same-origin requests; one retry per case; identical path+viewport+fullPage parity groups must be byte-identical (5 groups verified)",
+    "browser": "Chrome channel via playwright",
+    "deviceScaleFactor": 1,
+    "imageEncoding": "lossless WebP via cwebp",
+    "viewports": ["1600x900", "1280x720", "1920x1080"],
+    "cases": 25,
+    "shots": 25,
+    "beforeImages": 19,
+    "regeneration": "6 shots (composite-expanded-1600, composite-project-interview-1600, finish-1600, review-1600, system, system-full) were recaptured under the readiness contract after review found missing SVG glyphs; the other 19 were pixel-verified identical and kept",
+    "parity": "case names and fixture paths mirror docs/verification/2026-12-04-v030-baseline/manifest.json; after-shots in shots/ pair 1:1 with before/ copies. Duplicate URLs are not counted as independent surfaces."
+  },
+  "relationshipToHistory": "docs/verification/2026-12-09-v030-t08/ and the incremental b0x/rereview/b03b evidence dirs remain the historical record of their respective heads; this directory is the consolidated final-candidate coverage captured against the same final UI tree (675605d).",
+  "gatesAtCapture": {
+    "foundation-contract": "61/61",
+    "modules-contract": "34/34",
+    "panels-contract": "41/41",
+    "geometry-check": "PASS (all variants/stages)",
+    "geometry-negative": "16/16 rejected by expected rule IDs",
+    "mise run check": "PASS"
+  },
+  "knownLimitations": [
+    "animated axis commit writes inst.value while evaluation prefers the axis's own curve — declared mockup scope (B03b acceptance doc)",
+    "pinfo detail metadata clipping and tlops layer-name truncation remain recorded visual limitations pending owner judgment",
+    "theme is provisional achromatic role composition; topology canvas is provisional per ADR-0008 — final adoption is owner-gated",
+    "visualAcceptance PENDING — owner review of the real images required; agent-side pixel evaluation is not a substitute"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "v030-baseline-manifest/1",
+  "purpose": "v0.2.0 visual/control baseline evidence for issue #395 / T01",
+  "source": {
+    "baselineTag": "v0.2.0",
+    "baselineSha": "20ce6eb0fc0b2a2abd6ac5b714ce0cb395f86929",
+    "auditRef": "release-0-3-0@9a2ee51310cd05202d8ee54da07687bdc7ffea43",
+    "mockupDiffFromBaseline": "empty: git diff --name-only v0.2.0..HEAD -- mockups returned no files"
+  },
+  "capture": {
+    "browser": "Playwright Chromium, channel=chrome",
+    "deviceScaleFactor": 1,
+    "font": "browser default",
+    "zoom": 1,
+    "wait": "load + 350ms",
+    "imageEncoding": "lossless WebP via cwebp",
+    "geometryCheck": "bun scripts/quality/geometry-check.mts --facts geometry-facts.json"
+  },
+  "cases": [
+    { "name": "composite-1600", "path": "/app.html?stage=composite", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/composite-1600.webp" },
+    { "name": "composite-expanded-1600", "path": "/app.html?stage=composite&tlopen=1", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/composite-expanded-1600.webp" },
+    { "name": "composite-project-interview-1600", "path": "/app.html?stage=composite&pitem=interview_a.mov", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/composite-project-interview-1600.webp" },
+    { "name": "composite-unit-frames-1600", "path": "/app.html?stage=composite&unit=frames", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/composite-unit-frames-1600.webp" },
+    { "name": "composite-unit-count-1600", "path": "/app.html?stage=composite&unit=count", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/composite-unit-count-1600.webp" },
+    { "name": "composite-unit-feet-1600", "path": "/app.html?stage=composite&unit=feet", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/composite-unit-feet-1600.webp" },
+    { "name": "composite-1280", "path": "/app.html?stage=composite", "viewport": { "width": 1280, "height": 720 }, "shot": "shots/states/composite-1280.webp" },
+    { "name": "composite-wide-1920", "path": "/app.html?stage=composite", "viewport": { "width": 1920, "height": 1080 }, "shot": "shots/states/composite-wide-1920.webp" },
+    { "name": "animate-1600", "path": "/app.html?stage=animate", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/animate-1600.webp" },
+    { "name": "finish-1600", "path": "/app.html?stage=finish", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/finish-1600.webp" },
+    { "name": "review-1600", "path": "/app.html?stage=review", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/review-1600.webp" },
+    { "name": "catalog-1600", "path": "/system.html", "viewport": { "width": 1600, "height": 900 }, "shot": "shots/states/catalog-1600.webp" }
+  ],
+  "overviewShots": [
+    "shots/index.webp",
+    "shots/system.webp",
+    "shots/system-full.webp",
+    "shots/app-composite.webp",
+    "shots/app-animate.webp",
+    "shots/app-finish.webp",
+    "shots/app-review.webp"
+  ],
+  "evidence": {
+    "domAudit": "dom-audit.json",
+    "domDetail": "dom-detail.json",
+    "geometryFacts": "geometry-facts.json",
+    "geometryCheck": "geometry-check.txt",
+    "crops": "crops/",
+    "stateShots": "shots/states/"
+  }
+}
