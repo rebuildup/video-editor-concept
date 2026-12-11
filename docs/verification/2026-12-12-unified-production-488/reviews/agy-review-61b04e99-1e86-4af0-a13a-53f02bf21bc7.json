@@ -1,0 +1,125 @@
+{
+  "version": "1.0.0",
+  "id": "61b04e99-1e86-4af0-a13a-53f02bf21bc7",
+  "model": "claude-sonnet-5-5-medium",
+  "resolvedModel": null,
+  "specSha256": "390138139bf125d3efaf9ea72cf9338ea717ded83686cd2bce62bcf39e597a77",
+  "classification": "review-completed",
+  "verified": false,
+  "verdict": {
+    "findings": [
+      {
+        "description": "At 4K the layout looks like a scaled-up copy of FHD. Repro: 00-baseline-edit-4k versus 01-baseline-edit-fhd. Small text (about 7-8px) is illegible: the viewer header metadata, curve readouts, keyframe-strip captions and layer reference columns. Large areas are empty: the Titles 2 lane, the Reverb Return lane and the lower inspector. Impact: the 4K evidence does not show a usable high-resolution layout. A fix is needed for SA-05 (raise the minimum font size and use the extra space for the timeline or curve editor, or re-capture at a sensible dsf).",
+        "severity": "major"
+      },
+      {
+        "description": "The program and comp viewers do not visibly change after edit operations. Repro: 05, 06, 08 and 09. After the +8f trim and the tail trim, the program image and the 'frame 924/2160' label are identical to the baseline. After the K2 key drag the viewers are nearly unchanged. Only the comp-local readout changes (0:04:12 to 0:04:20). Impact: action-to-result mapping is clear in the timeline and inspector but not in the viewers. A fix is needed for SA-05: show a frame where the edit is visible, or annotate the expected non-change.",
+        "severity": "major"
+      },
+      {
+        "description": "The tail-trim result is hard to read and its numbers look inconsistent. Repro: 05 to 06. The clip label truncates to 'Hero_Titl…', and a 't−31f' badge appears. The inspector shows 'Span 0:34–0:45' and 'tail −31f', yet the span only drops from 0:46 to 0:45. Impact: the frame math is unclear and the clip body is too cramped to carry trim info. A fix or clarification is needed for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "The graphics-lane clips are unreadable at sequence scale. Repro: 02. LowerThird and end-card clips show only 'L…' and 'E…'. Impact: object names and nest instances (lt-1 vs lt-2) cannot be identified from the timeline, so the user must rely on the inspector. A fix is recommended but not required for SA-05.",
+        "severity": "major"
+      },
+      {
+        "description": "Repro: 03 and 04. The 'PINNED · OUT OF EXTENT · clamped 0:00:00:00' badge explains comp-local versus sequence time well. However, the lower-third text overlaps and looks garbled ('NOVA ONE' over the tagline). The value graph is an empty 'no keyed params' panel. Impact: the overlap looks like a defect and the panel space is wasted. No fix needed for SA-05, but the overlap should be explained.",
+        "severity": "minor"
+      },
+      {
+        "description": "Repro: 03 to 06. Selection and inspector context stay consistent with the status bar. However, the inspector and layers headers truncate ('INSPECTOR — LOWE…', 'LAYERS — HERO_TITLE…'). The program viewer keeps showing Hero_Title_12s while lt-2 is selected, because the playhead is elsewhere. Impact: orientation is harder than it needs to be. A wider inspector or a breadcrumb would help. No fix needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Repro: 07 and 11. Seeking works: the clock, frame counter, comp-local time and curve playhead all update together. The play/pause image is a single frame at 0:00:41:00. The transport icon is too small to read, so the play state is not demonstrated. No fix needed for SA-05.",
+        "severity": "minor"
+      },
+      {
+        "description": "Repro: 08, 09 and 10. During the key drag the readout shows 't 0:00:02:17 · 1026.3px · Δt 0.7s · Δv 22.3'. The keyframe strip diamond moves from 0:02 to 0:03 with a 'k2 · 0:03 · 1026.3px' tooltip. The speed graph shows a stepped velocity plot, as expected for linear keys. This traceability from curve edit to strip is good. No fix needed.",
+        "severity": "info"
+      }
+    ],
+    "summary": "The edit scene works as one connected environment. A single playhead, shared clock and selection-driven inspector stay coherent across the 12 images. Nest trim, curve-key drag and the value/speed toggle each show a visible result. Three problems weaken SA-05 acceptance evidence. (1) The 4K capture has the same layout as FHD and its small text is illegible. (2) The viewers don't visibly change after trim or curve edits, and the tail-trim numbers look inconsistent. (3) The graphics-lane clips are too narrow to read. I did not read the allowed context docs, so model-consistency judgments rest on the task description and on what the images show.",
+    "verdict": "request-changes"
+  },
+  "agy": {
+    "status": "SUCCESS",
+    "conversationId": "d8ee8050-64a0-4ffe-a566-736264ff8db9",
+    "durationSeconds": 50.285646,
+    "numTurns": 2,
+    "usage": {
+      "input_tokens": 48297,
+      "output_tokens": 6342,
+      "thinking_tokens": 0,
+      "cache_read_tokens": 96848,
+      "total_tokens": 54639
+    },
+    "deniedActions": []
+  },
+  "readonly": {
+    "deniedActions": [],
+    "permissionErrors": 0,
+    "protectedPath": null,
+    "protectedCheck": "unavailable",
+    "protectedMutations": []
+  },
+  "isolation": {
+    "workdir": "/Users/rebui/.local/state/agent/agy-review/61b04e99-1e86-4af0-a13a-53f02bf21bc7",
+    "osSandbox": "seatbelt",
+    "permissionDeny": [
+      "write_file(*)",
+      "command(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "mcp(*)",
+      "unsandboxed(*)"
+    ]
+  },
+  "quota": {
+    "buckets": [
+      {
+        "group": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0,
+        "resetTime": "2026-12-15T11:28:20Z"
+      },
+      {
+        "group": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.89,
+        "resetTime": "2026-12-12T01:25:08Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.09,
+        "resetTime": "2026-12-18T18:14:43Z"
+      },
+      {
+        "group": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "id": null,
+        "name": null,
+        "window": null,
+        "remainingFraction": 0.18,
+        "resetTime": "2026-12-12T04:15:29Z"
+      }
+    ],
+    "raw": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-15T11:28:20Z\nGemini Models\tFive Hour Limit Remaining\t89%\t2026-12-12T01:25:08Z\nClaude and GPT models\tWeekly Limit Remaining\t9%\t2026-12-18T18:14:43Z\nClaude and GPT models\tFive Hour Limit Remaining\t18%\t2026-12-12T04:15:29Z\n"
+  },
+  "executor": "local",
+  "reasons": [
+    "no protected path supplied; OS/permission layers only"
+  ]
+}
