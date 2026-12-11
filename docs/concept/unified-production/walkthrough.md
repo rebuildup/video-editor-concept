@@ -30,6 +30,12 @@
 - **detach は O11/O12 の参照確認用途が主**。共有 time/selection を維持する float-win の表現で要件(UP-08/09、F7)を満たす構造になっている
 - **tab は「対象×投影」の単位**として O4/O8 のような短時間参照に適する。開きすぎた場合の overflow は未決のまま
 
+## D03-02/03 指摘への対応状況
+
+- **D03-03(時刻・frame・位置の手書き不一致)**: `unified-ops.html` では共有 fixture `FX = { seconds: 38.5, fps: 24, duration: 90 }` を正本とし、timecode・frame 番号・playhead 位置・ruler tick・clip の left/width を `data-sec`/`data-span`/`data-fx` 属性から JS で導出する。実測で `0:00:38:12` / `frame 924/2160` / playhead `42.78%` / Hero_Title span `37.78–51.11%` が全て fixture と一致することを確認した。**`unified.html`(D03 artifact)は手書き値のまま残る** — 比較記録として保存するため改変せず、採用方向の mockup である unified-ops.html 側で是正した
+- **D03-02(手書き markup ≠ 共有 state の実証)**: 部分的に対応。時刻・frame・clip 位置は fixture 導出になったが、選択状態(`TitleRig.position`)・変数 mode・nest trim の前後状態は依然として静的 markup であり、操作による状態遷移の実証ではない。静止画/mockup の限界として walkthrough の対応表は「必要な構成」の記述に留め、状態遷移の実証は行っていない
+- **D03-04(説明的 chrome の再発)**: status bar の操作凡例・explorer の注釈文・kind chip の色付き枠を撤去し、kind chip は neutral 表現に変更した。`.vcomp` の解像度/fps 表示と `.where` の投影情報は製品 UI の状態表示として残す
+
 ## 残る未決・次の検証
 
 - ~~value/signal 投影の pane 形態~~ → `unified-ops.html?view=vars|sig` で最小形を実装し、4K/1080p で capture 済み。値編集・node 編集の操作性は静的 mockup の範囲外

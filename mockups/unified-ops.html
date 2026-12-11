@@ -54,10 +54,6 @@ body {
 }
 .tab .tk { font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary);
   border: 1px solid var(--line-strong); border-radius: var(--radius-xs); padding: 0 4px; }
-.tab .tk.seq { color: #9fd8b4; border-color: rgba(120,200,150,.4); }
-.tab .tk.cmp { color: var(--accent-line); border-color: var(--accent-line); }
-.tab .tk.val { color: #e8c07a; border-color: rgba(220,170,90,.4); }
-.tab .tk.sig { color: #d08ad0; border-color: rgba(200,140,200,.4); }
 .tab.on { color: var(--ink-primary); background: var(--bg-sunken); }
 .tab.on::after {
   content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px;
@@ -297,9 +293,6 @@ body {
   white-space: nowrap; overflow: hidden;
 }
 .status .k { color: var(--ink-secondary); font-family: var(--font-mono); }
-.status .legend { margin-left: auto; display: flex; gap: var(--space-3); font-family: var(--font-mono); }
-.status .legend b { color: var(--ink-disabled); font-weight: 400; }
-.status .legend span { color: var(--ink-secondary); }
 
 /* ?view= vars|sig: side pane の投影切替(inspector/route を隠す) */
 .side[data-view="vars"] .pv-insp, .side[data-view="vars"] .pv-route,
@@ -350,7 +343,7 @@ body {
       <button class="tbtn play">▶</button>
       <button class="tbtn">⏩</button><button class="tbtn">⏭</button>
     </div>
-    <div class="tc num">0:00:38:12</div>
+    <div class="tc num" data-fx="tc"></div>
   </header>
 
   <div class="main">
@@ -377,14 +370,14 @@ body {
         <div class="tgroup">VARIABLES</div>
         <div class="tnode opened"><span class="kind">var</span><span class="nm">Brand · JP mode</span><span class="meta">4 · open</span></div>
       </div>
-      <div class="ex-foot">open → context tab · ⌕ search first · no pinned tree</div>
+      <div class="ex-foot">12 objects · 4 groups</div>
     </aside>
 
     <!-- canvas: 3 pane + detached window -->
     <div class="canvas">
       <!-- pane 1: sequence edit (主文脈) -->
       <section class="pane pane-seq">
-        <div class="ptag">Sequence — Master_90s <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">edit projection · seq local = master frame 917</span></div>
+        <div class="ptag">Sequence — Master_90s <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">edit projection · <span data-fx="frameref"></span></span></div>
         <div class="viewer-wrap">
           <div class="viewer">
             <div class="vframe">
@@ -397,19 +390,19 @@ body {
             </div>
             <div class="vstate"><span class="dot"></span>Master_90s composite · nest instance selected</div>
             <div class="vcomp">3840×2160 · 24fps · sequence projection</div>
-            <div class="vtime num">0:00:38:12 <span class="sub">seq local = master frame 917</span></div>
+            <div class="vtime num"><span data-fx="tc"></span> <span class="sub" data-fx="frameref"></span></div>
           </div>
         </div>
         <div class="minitl">
           <div class="tl-ruler">
             <div class="tl-corner"></div>
             <div class="ticks">
-              <div class="tick" style="left:0%">0:00</div>
-              <div class="tick major" style="left:30%">0:27</div>
-              <div class="tick" style="left:37.8%">0:34</div>
-              <div class="tick major" style="left:60%">0:54</div>
-              <div class="tick" style="left:90%">1:21</div>
-              <div class="tick major" style="left:100%;transform:translateX(-100%)">1:30</div>
+              <div class="tick" data-sec="0">0:00</div>
+              <div class="tick major" data-sec="27">0:27</div>
+              <div class="tick" data-sec="34">0:34</div>
+              <div class="tick major" data-sec="54">0:54</div>
+              <div class="tick" data-sec="81">1:21</div>
+              <div class="tick major" data-sec="90">1:30</div>
             </div>
           </div>
           <div class="tl-body">
@@ -420,17 +413,17 @@ body {
             </div>
             <div class="tl-rows" style="position:relative">
               <div class="tl-lane" style="top:0;height:36px">
-                <div class="clip" style="left:0%;width:22%"><span class="nm">drone_intro</span></div>
-                <div class="clip nest sel" style="left:37.8%;width:13.3%"><span class="nm">Hero_Title_12s</span></div>
-                <div class="clip" style="left:55%;width:20%"><span class="nm">stage_reveal</span></div>
+                <div class="clip" data-span="0,22"><span class="nm">drone_intro</span></div>
+                <div class="clip nest sel" data-span="34,46"><span class="nm">Hero_Title_12s</span></div>
+                <div class="clip" data-span="50,72"><span class="nm">stage_reveal</span></div>
               </div>
               <div class="tl-lane" style="top:36px;height:36px">
-                <div class="clip" style="left:37.8%;width:13.3%"><span class="nm">Title text · var</span></div>
+                <div class="clip" data-span="34,46"><span class="nm">Title text · var</span></div>
               </div>
               <div class="tl-lane" style="top:72px;height:36px">
-                <div class="clip audio" style="left:0%;width:100%"><span class="nm">music_full</span><span class="fxchip">EQ</span><span class="fxchip">Comp</span><span class="wave"></span><span class="send">send→A4</span></div>
+                <div class="clip audio" data-span="0,90"><span class="nm">music_full</span><span class="fxchip">EQ</span><span class="fxchip">Comp</span><span class="wave"></span><span class="send">send→A4</span></div>
               </div>
-              <div class="playhead" style="left:42.22%"></div>
+              <div class="playhead" data-fx="playhead"></div>
             </div>
           </div>
         </div>
@@ -456,7 +449,7 @@ body {
             </div>
             <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · TitleRig position selected</div>
             <div class="vcomp">3840×2160 · 24fps · comp local 0:04:12</div>
-            <div class="vtime num">0:00:38:12 <span class="sub">master ↔ nest ↔ comp local</span></div>
+            <div class="vtime num"><span data-fx="tc"></span> <span class="sub">master ↔ nest ↔ comp local</span></div>
           </div>
         </div>
         <div class="layerstack">
@@ -558,13 +551,43 @@ body {
 
   <!-- status: shared state + 操作凡例 -->
   <footer class="status">
-    <span>Master_90s · <span class="k">0:00:38:12</span> · frame 917/2160</span>
+    <span>Master_90s · <span class="k" data-fx="tc"></span> · <span data-fx="frame"></span></span>
     <span>·</span><span>selection: TitleRig.position</span>
     <span>·</span><span>contexts: 7 open · panes: 3 docked + 1 detached</span>
-    <span class="legend"><b>ops</b><span>open</span><span>⇥ expand</span><span>⧉ detach</span><span>× close</span><span>≡ navigate</span></span>
   </footer>
 </div>
 <script>
+// 共有 fixture から時刻・frame・timeline 位置を全て導出する(D03-03 対応)。
+// 表示値は手書きせず、data-sec / data-span / data-fx の秒値だけを正本にする。
+const FX = { seconds: 38.5, fps: 24, duration: 90 };
+const totalFrames = FX.duration * FX.fps;
+const frame = Math.round(FX.seconds * FX.fps);
+const pad = (n) => String(n).padStart(2, '0');
+const tc = `${Math.floor(FX.seconds / 3600)}:${pad(Math.floor((FX.seconds % 3600) / 60))}:${pad(Math.floor(FX.seconds % 60))}:${pad(Math.round((FX.seconds % 1) * FX.fps))}`;
+const pct = (sec) => (sec / FX.duration) * 100;
+
+const fmt = {
+  tc: () => tc,
+  frame: () => `frame ${frame}/${totalFrames}`,
+  frameref: () => `seq local = master frame ${frame}`,
+  playhead: (el) => { el.style.left = `${pct(FX.seconds)}%`; },
+};
+document.querySelectorAll('[data-fx]').forEach((el) => {
+  const fn = fmt[el.dataset.fx];
+  if (!fn) return;
+  const out = fn(el);
+  if (typeof out === 'string') el.textContent = out;
+});
+document.querySelectorAll('[data-sec]').forEach((el) => {
+  const sec = Number(el.dataset.sec);
+  el.style.left = `${pct(sec)}%`;
+  if (sec >= FX.duration) el.style.transform = 'translateX(-100%)';
+});
+document.querySelectorAll('[data-span]').forEach((el) => {
+  const [a, b] = el.dataset.span.split(',').map(Number);
+  el.style.left = `${pct(a)}%`;
+  el.style.width = `${pct(b - a)}%`;
+});
 // ?view=vars|sig で side pane の投影を切替える mockup 用ハンドラ。
 const v = new URLSearchParams(location.search).get('view');
 if (v === 'vars' || v === 'sig') {
