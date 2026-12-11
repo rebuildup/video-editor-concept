@@ -1,0 +1,354 @@
+// Independent production env evaluation probe for
+// mockups/unified-production.html (#464). Captures baseline renders and walks
+// the scenario operations from the #464 evaluation criteria doc, recording
+// state transitions and screenshots under
+// docs/verification/2026-12-12-unified-production-eval/.
+// Requires: playwright + Google Chrome, and `python3 -m http.server 8473 -d mockups`
+// running beforehand. Run: bun scripts/mockups/unified/envEval.mts
+
+import { chromium } from "playwright";
+import { execSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const ROOT = new URL("../../../", import.meta.url).pathname;
+const BASE = "http://localhost:8473";
+const OUT = `${ROOT}docs/verification/2026-12-12-unified-production-eval`;
+mkdirSync(`${OUT}/interact`, { recursive: true });
+mkdirSync(`${OUT}/baseline`, { recursive: true });
+
+const artifactCommit = execSync("git log -1 --format=%H -- mockups/unified-production.html", { cwd: ROOT }).toString().trim();
+const headCommit = execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim();
+const branch = execSync("git rev-parse --abbrev-ref HEAD", { cwd: ROOT }).toString().trim();
+
+const manifest: any = {
+  generatedAt: new Date().toISOString(),
+  artifact: "mockups/unified-production.html",
+  artifactCommit,
+  headCommit,
+  branch,
+  base: BASE,
+  env: { playwright: "1.66.0", browser: "chrome channel", platform: process.platform },
+  viewports: [
+    { width: 3840, height: 2160, tag: "4k" },
+    { width: 1920, height: 1080, tag: "fhd" },
+  ],
+  baseline: [],
+  steps: [],
+  jsErrors: [],
+};
+
+const browser = await chromium.launch({ channel: "chrome" });
+
+const rect = `(sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; }`;
+
+const snapshot = () => `(() => {
+  const txt = (s) => document.querySelector(s)?.textContent?.trim() ?? null;
+  const all = (s) => [...document.querySelectorAll(s)].map((e) => e.textContent?.trim());
+  const vis = (el) => el.offsetParent !== null;
+  const q = (s) => [...document.querySelectorAll(s)].filter(vis);
+  const r = ${rect};
+  const dot = (s) => { const d = document.querySelector(s); return d ? { left: d.style.left, top: d.style.top, text: d.textContent?.trim() } : null; };
+  return {
+    url: location.search,
+    main: document.querySelector('#scene > div')?.className || null,
+    mark: window.__probeMark || null,
+    sct: txt('[data-live="sct"]'),
+    selname: txt('[data-live="selname"]'),
+    progHead: txt('.area-program .s-head'),
+    compHead: txt('.area-compcol .s-head'),
+    progVstate: txt('.area-program .vstate'),
+    compVstate: txt('.area-compcol .vstate'),
+    progVcomp: txt('.area-program .vcomp'),
+    compVcomp: txt('.area-compcol .vcomp'),
+    selClipSpan: document.querySelector('.clip.sel')?.dataset.span || null,
+    clocHero: txt('[data-live="cloc:Hero_Title_12s"]'),
+    vtitle: txt('.area-compcol .vtitle') || txt('.outcell .vtitle'),
+    inspTitle: txt('.area-insp .panel-head .title'),
+    inspText: document.querySelector('.area-insp .panel-body')?.textContent || '',
+    selBoxes: q('.vbox.sel').length,
+    trimtags: all('.clip .trimtag'),
+    curveMode: document.querySelector('.curvebox [data-act="curvemode"].active')?.dataset.m || null,
+    speedOn: !!document.querySelector('[data-act="curvemode"][data-m="speed"].active'),
+    ckpath: document.querySelector('.curvebox .ckpath')?.getAttribute('points') || document.querySelector('.curvebox .ckpath')?.getAttribute('d') || null,
+    ckdot0: dot('.curvebox .ckdot'),
+    devHead: txt('.area-dev .s-head'),
+    devProps: q('.area-dev .prop').map((p) => p.textContent?.trim()),
+    path0: document.querySelector('.aulane svg.plot .aupath')?.getAttribute('points') || null,
+    audot0: dot('.aulane .audot'),
+    cvA1: [...document.querySelectorAll('.chan')].find((c) => c.querySelector('.cn')?.textContent?.startsWith('A1'))?.querySelector('.cv')?.textContent || null,
+    binds: q('.bindrow').length,
+    bindTexts: q('.bindrow').map((e) => e.textContent?.trim()),
+    outFrames: q('.outcell .vframe').map((f) => f.textContent || ''),
+    outMeta: q('.outmeta').map((e) => e.textContent?.trim()),
+    counts: {
+      clips: q('.clip').length,
+      lanes: q('.uptl-lane').length,
+      props: q('.prop').length,
+      viewers: q('.upviewer').length,
+      lrows: q('.lrow').length,
+      audots: q('.audot').length,
+      ckdots: q('.ckdot').length,
+      rnodes: q('.rnode').length,
+      chans: q('.chan').length,
+      vrows: q('.vrow').length,
+    },
+    layout: {
+      program: r('.area-program .upviewer'),
+      comp: r('.area-compcol .upviewer'),
+      insp: r('.area-insp'),
+      timeline: r('.uptl'),
+      route: r('.rgraph'),
+      auto: r('.autolanes'),
+      dev: r('.area-dev'),
+      vars: r('.area-vars'),
+      outs: r('.area-outs'),
+      scrollW: document.documentElement.scrollWidth,
+      scrollH: document.documentElement.scrollHeight,
+      innerW: innerWidth,
+      innerH: innerHeight,
+    },
+  };
+})()`;
+
+const shot = async (page: any, name: string) => {
+  const file = `${name}.png`;
+  await page.screenshot({ path: `${OUT}/interact/${file}` });
+  return `interact/${file}`;
+};
+
+const record = async (page: any, step: string, action: string, before: any, after: any, image?: string) => {
+  manifest.steps.push({ step, action, before, after, image });
+  console.log(`${step}: ${action}`);
+};
+
+/* ---------- baseline captures ---------- */
+for (const scene of ["edit", "mix", "vars"]) {
+  for (const vp of manifest.viewports) {
+    const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+    const errs: string[] = [];
+    page.on("pageerror", (e) => errs.push(String(e)));
+    page.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+    await page.goto(`${BASE}/unified-production.html?scene=${scene}`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(450);
+    const state = await page.evaluate(snapshot());
+    const file = `baseline/baseline-${scene}-${vp.tag}.png`;
+    await page.screenshot({ path: `${OUT}/${file}` });
+    const overflow = state.layout.scrollW > state.layout.innerW + 1 || state.layout.scrollH > state.layout.innerH + 1;
+    manifest.baseline.push({ scene, viewport: `${vp.width}x${vp.height}`, file, overflow, jsErrors: errs, state });
+    console.log(`baseline ${scene}/${vp.tag}: overflow=${overflow} viewers=${state.counts.viewers} clips=${state.counts.clips} props=${state.counts.props} errs=${errs.length}`);
+    await page.close();
+  }
+}
+
+/* ---------- scenario page at 4K ---------- */
+const page = await browser.newPage({ viewport: { width: 3840, height: 2160 } });
+const loads: string[] = [];
+page.on("load", () => loads.push(page.url()));
+page.on("pageerror", (e) => manifest.jsErrors.push(String(e)));
+page.on("console", (m) => { if (m.type() === "error") manifest.jsErrors.push(m.text()); });
+
+await page.goto(`${BASE}/unified-production.html?scene=edit`, { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(500);
+await page.evaluate(() => { (window as any).__probeMark = "alive"; });
+
+let before = await page.evaluate(snapshot());
+let image = await shot(page, "s1-edit-initial");
+await record(page, "S1-01", "open edit scene at shared t=38.5s", null, before, image);
+
+await page.click('.clip[data-clip="n-lt2"]');
+await page.waitForTimeout(180);
+before = manifest.steps.at(-1)?.after;
+let after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-select-lowerthird");
+await record(page, "S1-02", "select LowerThird_Brand clip lt-2", before, after, image);
+
+await page.click('.lrow[data-node="text1"]');
+await page.waitForTimeout(180);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-select-text1");
+await record(page, "S1-03", "select comp layer text1", before, after, image);
+
+await page.click('.clip[data-clip="n-hero"]');
+await page.waitForTimeout(150);
+before = after;
+after = await page.evaluate(snapshot());
+await record(page, "S1-04", "select Hero_Title_12s nest clip for trim", before, after);
+
+const clocBefore = after.clocHero;
+await page.click('[data-act="trim"][data-d="4"]');
+await page.click('[data-act="trim"][data-d="4"]');
+await page.waitForTimeout(180);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-trim-hero");
+await record(page, "S1-05", "trim hero-1 nest by +8 frames", before, after, image);
+
+await page.click(".uptl-ruler .ticks", { position: { x: 620, y: 12 } });
+await page.waitForTimeout(180);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-ruler-seek");
+await record(page, "S1-06", "seek Master_90s ruler", before, after, image);
+
+await page.click('[data-act="curvemode"][data-m="value"]');
+await page.waitForTimeout(120);
+const dot = page.locator('.curvebox .ckdot[data-curve="rig"][data-ki="1"]');
+const dbb = await dot.boundingBox();
+const curveBefore = await page.evaluate(snapshot());
+if (dbb) {
+  await page.mouse.move(dbb.x + dbb.width / 2, dbb.y + dbb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dbb.x + dbb.width / 2 + 90, dbb.y + dbb.height / 2 - 42, { steps: 8 });
+  await page.mouse.up();
+}
+await page.waitForTimeout(220);
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-curve-key-drag");
+await record(page, "S1-07", "drag rig position curve key", curveBefore, after, image);
+
+await page.click('[data-act="curvemode"][data-m="speed"]');
+await page.waitForTimeout(150);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-speed-graph");
+await record(page, "S1-08", "switch value graph to speed graph", before, after, image);
+before = after;
+
+await page.click("#playbtn");
+await page.waitForTimeout(450);
+await page.click("#playbtn");
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-play-clock");
+await record(page, "S1-09", "play/pause shared clock", before, after, image);
+
+/* ---------- S2: edit -> mix continuity and signal/automation editing ---------- */
+const sctBeforeMix = after.sct;
+await page.click('.js-scene[data-scene="mix"]');
+await page.waitForTimeout(280);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-arrival");
+await record(page, "S2-01", "switch edit -> mix in-app", before, after, image);
+
+await page.click('.rnode:has-text("Compressor")');
+await page.waitForTimeout(160);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-select-comp");
+await record(page, "S2-02", "select Compressor in routing graph", before, after, image);
+
+const thresholdProp = page.locator('.area-dev .prop', { hasText: 'Threshold' }).locator('.p-value');
+await thresholdProp.click();
+await page.waitForTimeout(120);
+await page.locator('.area-dev .p-value input').fill('-18 dB');
+await page.locator('.area-dev .p-value input').press('Enter');
+await page.waitForTimeout(220);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-device-edit");
+await record(page, "S2-03", "edit Compressor threshold", before, after, image);
+
+const auDot = page.locator('.aulane').first().locator('.audot').nth(2);
+const abb = await auDot.boundingBox();
+const autoBefore = await page.evaluate(snapshot());
+if (abb) {
+  await page.mouse.move(abb.x + abb.width / 2, abb.y + abb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(abb.x + abb.width / 2 + 140, abb.y + abb.height / 2 - 52, { steps: 8 });
+  await page.mouse.up();
+}
+await page.waitForTimeout(240);
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-automation-drag");
+await record(page, "S2-04", "drag A1 volume automation key", autoBefore, after, image);
+
+const fader = page.locator('.fader[data-fader="a1"]');
+const fbb = await fader.boundingBox();
+if (fbb) await page.mouse.click(fbb.x + fbb.width / 2, fbb.y + fbb.height * 0.28);
+await page.waitForTimeout(180);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-fader");
+await record(page, "S2-05", "move A1 fader", before, after, image);
+
+const autoTicksW = await page.evaluate(() => document.querySelector('.autoruler .ticks')?.getBoundingClientRect().width || 0);
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (40 / 90), y: 12 } });
+await page.waitForTimeout(180);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-ruler-seek-hero");
+await record(page, "S2-06", "seek shared clock into Hero_Title range", before, after, image);
+
+/* ---------- S3: mix -> vars variable edit and output comparison ---------- */
+await page.click('.js-scene[data-scene="vars"]');
+await page.waitForTimeout(280);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-arrival");
+await record(page, "S3-01", "switch mix -> vars in-app", before, after, image);
+
+await page.fill('input[data-vkey="product_name"]', "NOVA ONE Eval");
+await page.dispatchEvent('input[data-vkey="product_name"]', "change");
+await page.waitForTimeout(240);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-edit-product-name");
+await record(page, "S3-02", "edit product_name variable", before, after, image);
+
+await page.click('.area-vars .seg button[data-m="en"]');
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-mode-en");
+await record(page, "S3-03", "switch Brand mode JP -> EN", before, after, image);
+
+await page.click('.area-vars .seg button[data-m="jp"]');
+await page.waitForTimeout(180);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-mode-back-jp");
+await record(page, "S3-04", "switch Brand mode EN -> JP", before, after, image);
+
+/* ---------- S4: vars -> edit -> mix round-trip and history.back ---------- */
+await page.click('.js-scene[data-scene="edit"]');
+await page.waitForTimeout(280);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s4-edit-roundtrip");
+await record(page, "S4-01", "return vars -> edit", before, after, image);
+
+await page.click('.js-scene[data-scene="mix"]');
+await page.waitForTimeout(280);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s4-mix-roundtrip");
+await record(page, "S4-02", "return edit -> mix", before, after, image);
+
+await page.evaluate(() => history.back());
+await page.waitForTimeout(320);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s4-history-back-edit");
+await record(page, "S4-03", "history.back() to edit", before, after, image);
+
+await page.evaluate(() => history.back());
+await page.waitForTimeout(320);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s4-history-back-vars");
+await record(page, "S4-04", "history.back() to vars", before, after, image);
+
+/* ---------- negative: plain ?scene= reload loses live state ---------- */
+await page.goto(`${BASE}/unified-production.html?scene=edit`, { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(450);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s4-reload-negative");
+await record(page, "S4-05", "plain ?scene= reload as negative control", before, after, image);
+
+manifest.loads = loads;
+manifest.finalState = after;
+writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");
+console.log(`wrote ${OUT}/manifest.json with ${manifest.steps.length} steps, ${manifest.baseline.length} baseline cases, ${manifest.jsErrors.length} JS errors`);
+await browser.close();
