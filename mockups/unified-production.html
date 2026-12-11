@@ -349,7 +349,7 @@ body {
 /* vars: variable editor | output comparison */
 .main-vars {
   display: grid; min-height: 0;
-  grid-template-columns: 360px minmax(0,1fr);
+  grid-template-columns: minmax(380px,430px) minmax(0,1fr);
   grid-template-rows: minmax(0,1fr) 30px;
   grid-template-areas:
     "vars outs"
@@ -528,18 +528,29 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 
 /* ---------- variables editor ---------- */
 .vrow { display:flex; align-items:center; gap:8px; padding:6px 12px; border-bottom:1px solid var(--line-hairline); }
-.vrow .vn { width:130px; flex:none; font-family:var(--font-mono); font-size:var(--text-xs); color:var(--ink-primary); }
-.vrow .vv { flex:1; min-width:0; display:flex; align-items:center; gap:6px; }
+.vrow .vn { width:104px; flex:none; font-family:var(--font-mono); font-size:var(--text-xs); color:var(--ink-primary);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vrow .vv { flex:1 1 130px; min-width:120px; display:flex; align-items:center; gap:6px; }
 .vrow .vv input { flex:1; min-width:0; border:none; outline:none; background:transparent; color:var(--ink-primary);
   font-family:var(--font-mono); font-size:var(--text-sm); }
 .vrow .vv input:focus { background:var(--bg-raised); }
 .vrow.dirty { box-shadow: inset 2px 0 0 var(--accent-line); }
-.vrow .vreset { flex:none; border:1px solid var(--line-strong); background:transparent; color:var(--ink-tertiary);
-  font-family:var(--font-mono); font-size:9px; padding:1px 6px; border-radius:var(--radius-xs); cursor:pointer; }
+.vrow .vreset { flex:none; width:24px; border:1px solid var(--line-strong); background:transparent; color:var(--ink-tertiary);
+  font-size:11px; cursor:pointer; border-radius:3px; visibility:hidden; }
+.vrow.dirty .vreset { visibility:visible; }
 .vrow .vreset:hover { color:var(--ink-primary); border-color:var(--ink-secondary); }
 .vrow .vv .sw { width:12px; height:12px; border-radius:2px; flex:none; border:1px solid var(--line-strong); }
-.vrow .vbind { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; }
+.vrow .vbind { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; white-space:nowrap; }
 .vrow .vbind.edited { color: var(--accent-line); }
+.vph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); pointer-events:none; z-index:2; }
+.vph::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
+.mdot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent-line); margin-left:4px; vertical-align:1px; }
+.vloc { flex:none; margin-left:auto; border:1px solid var(--line-hairline); background:transparent;
+  color:var(--ink-tertiary); font-family:var(--font-mono); font-size:9px; padding:1px 6px;
+  border-radius:3px; cursor:pointer; }
+.vloc:hover { color:var(--ink-primary); border-color:var(--line-strong); }
+.bindrow .bvars { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.oclip { color:var(--ink-secondary); }
 .oupchip { font-family:var(--font-mono); font-size:9px; color:#e8a0a0; border:1px solid rgba(220,120,120,.45);
   border-radius:3px; padding:0 5px; flex:none; }
 .bindrow { display:flex; align-items:center; gap:6px; padding:4px 12px; font-size:10px; color:var(--ink-tertiary); font-family:var(--font-mono); }
@@ -581,7 +592,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   }
   .area-route { border-right: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); }
   .area-dev { border-top: none; }
-  .main-vars { grid-template-columns: 320px minmax(0,1fr); }
+  .main-vars { grid-template-columns: minmax(360px,400px) minmax(0,1fr); }
 }
 
 /* ---------- 4K density ----------
@@ -1641,24 +1652,52 @@ function mixHTML() {
 }
 
 /* ===== scene=vars ===== */
+/* locate: jump the shared clock to a time where the target comp/instance
+   is live on the master sequence — the output cells then show that comp */
+const locateComp = (compName) => {
+  const inst = INSTANCES.find((i) => i.comp === compName && i.seq === 'Master_90s')
+    || INSTANCES.find((i) => i.comp === compName);
+  if (!inst) return;
+  S.t = D.seqs[inst.seq].in + inst.clip.span[0] + 0.05;
+  renderAll();
+};
+const locateInst = (instId) => {
+  const inst = INSTANCES.find((i) => i.inst === instId);
+  if (!inst) return;
+  S.t = D.seqs[inst.seq].in + inst.clip.span[0] + 0.05;
+  renderAll();
+};
+/* which clip feeds each output cell at the shared local time */
+const outClipInfo = (sn) => {
+  const seq = D.seqs[sn]; const t = seqLocal(sn);
+  if (t < 0 || t >= seq.dur) return '——';
+  for (const l of seq.lanes) {
+    if (l.audio) continue;
+    const c = l.clips.find((c) => t >= c.span[0] && t < c.span[1]);
+    if (c) return c.nest ? `${c.nest} · ${c.inst}` : c.name;
+  }
+  return 'no video';
+};
 function varsHTML() {
   const v=D.vars;
   const edited=(k)=>S.varEdits[S.varMode]&&S.varEdits[S.varMode][k]!==undefined&&S.varEdits[S.varMode][k]!==v.modes[S.varMode][k];
   const anyEdit=Object.keys(v.modes[S.varMode]).some(edited);
+  const modeDirty=(m)=>Object.keys(S.varEdits[m]||{}).length;
   const rows=Object.keys(v.modes[S.varMode]).map(k=>{
     const isCol=k==='accent', dirty=edited(k);
     const nComp=(v.varComps[k]||[]).length;
-    return `<div class="vrow${dirty?' dirty':''}"><span class="vn">${esc(k)}</span>
-      <span class="vv">${isCol?`<span class="sw" style="background:${esc(valOf(k))}"></span>`:''}
-      <input data-vkey="${esc(k)}" value="${esc(valOf(k))}" spellcheck="false"></span>
-      <span class="vbind${dirty?' edited':''}">${nComp} comp${nComp===1?'':'s'}${dirty?' · edited':''}</span>
-      ${dirty?`<button class="vreset" data-act="varreset" data-vkey="${esc(k)}" title="reset to mode value">reset</button>`:''}</div>`;
+    const val=valOf(k);
+    return `<div class="vrow${dirty?' dirty':''}"><span class="vn" title="${esc(k)}">${esc(k)}</span>
+      <span class="vv">${isCol?`<span class="sw" style="background:${esc(val)}"></span>`:''}
+      <input data-vkey="${esc(k)}" value="${esc(val)}" title="${esc(val)}" spellcheck="false"></span>
+      <span class="vbind${dirty?' edited':''}" title="bound comps: ${(v.varComps[k]||[]).join(', ')}">${nComp} comp${nComp===1?'':'s'}</span>
+      <button class="vreset" data-act="varreset" data-vkey="${esc(k)}" title="${dirty?'reset to mode value':'clean'}">↺</button></div>`;
   }).join('');
-  const binds=Object.entries(v.usedBy).map(([c,u])=>`<div class="bindrow"><span class="dst">${esc(c)}</span><span class="arrow">←</span><span>${esc(u)}</span></div>`).join('');
+  const binds=Object.entries(v.usedBy).map(([c,u])=>`<div class="bindrow"><span class="dst">${esc(c)}</span><span class="arrow">←</span><span class="bvars">${esc(u)}</span><button class="vloc" data-act="varloc" data-comp="${esc(c)}" title="seek shared clock to ${esc(c)}">locate</button></div>`).join('');
   const ovr=v.overrides.map(o=>{
     const base=v.modes[S.varMode][o.variable];
     const rel=o.value===base?'<span style="color:var(--ink-disabled)">same as mode value</span>':`≠ ${esc(base)}`;
-    return `<div class="bindrow"><span class="dst">${esc(o.inst)}</span><span class="arrow">·</span><span>${esc(o.variable)}=${esc(o.value)} ${rel} <span style="color:var(--ink-disabled)">· instance scope</span></span></div>`;
+    return `<div class="bindrow"><span class="dst">${esc(o.inst)}</span><span class="arrow">·</span><span class="bvars">${esc(o.variable)}=${esc(o.value)} ${rel} <span style="color:var(--ink-disabled)">· instance scope</span></span><button class="vloc" data-act="varlocinst" data-inst="${esc(o.inst)}" title="seek shared clock to ${esc(o.inst)}">locate</button></div>`;
   }).join('');
   // outputs: master + 2 cutdowns at shared time
   const outs=[['Master_90s','3840×2160 · 16:9'],['Cutdown_15s_916','1080×1920 · 9:16'],['Cutdown_15s_161','1920×1080 · 16:9']];
@@ -1673,13 +1712,13 @@ function varsHTML() {
         <div class="vcomp">${D.seqs[sn].w}×${D.seqs[sn].h}</div>
         <div class="vtime num"><span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'out of range'}</span></div>
       </div></div>
-      <div class="outmeta"><span class="on">${esc(sn)}</span><span>local <span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'——'}</span></span><span>mode ${S.varMode.toUpperCase()}</span><span style="margin-left:auto">shared ✓</span></div>
+      <div class="outmeta"><span class="on">${esc(sn)}</span><span>local <span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'——'}</span></span><span class="oclip" data-live="oclip:${sn}">${outClipInfo(sn)}</span><span>mode ${S.varMode.toUpperCase()}</span><span style="margin-left:auto">shared ✓</span></div>
     </div>`;
   }).join('');
   return `<div class="main-vars">
     <section class="surface area-vars">
       <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
-      <span class="seg full" style="margin:8px 12px 0"><button data-act="varmode" data-m="jp" class="${S.varMode==='jp'?'active':''}">JP</button><button data-act="varmode" data-m="en" class="${S.varMode==='en'?'active':''}">EN</button></span>
+      <span class="seg full" style="margin:8px 12px 0"><button data-act="varmode" data-m="jp" class="${S.varMode==='jp'?'active':''}">JP${modeDirty('jp')?` <i class="mdot" title="${modeDirty('jp')} unsaved edit(s) in JP"></i>`:''}</button><button data-act="varmode" data-m="en" class="${S.varMode==='en'?'active':''}">EN${modeDirty('en')?` <i class="mdot" title="${modeDirty('en')} unsaved edit(s) in EN"></i>`:''}</button></span>
       <span class="seg full" style="margin:6px 12px 0"><button data-act="annotate" class="${S.annotate?'active':''}" title="show layer boxes / guides on output previews">edit overlay ${S.annotate?'on':'off'}</button></span>
       <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to ${new Set(Object.values(v.varComps).flat()).size} comps</div>${rows}
         <div class="sec-title" style="padding:10px 12px 4px">BINDINGS · definition scope</div>${binds}
@@ -1688,7 +1727,7 @@ function varsHTML() {
       </div>
     </section>
     <section class="area-outs">${cells}</section>
-    <div class="area-seek autoruler" data-seek="Master_90s"><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=10){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick major" style="left:${(s/90)*100}%;${edge}">${tcShort(s)}</div>`;}return t;})()}</div><div class="seeknote">shared clock · outputs are projections at this time · shared <span class="k" data-live="sct">${tcOf(S.t)}</span></div></div>
+    <div class="area-seek autoruler" data-seek="Master_90s"><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=10){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick major" style="left:${(s/90)*100}%;${edge}">${tcShort(s)}</div>`;}return t;})()}<div class="vph" data-live="vph"></div></div><div class="seeknote">shared clock · outputs are projections at this time · shared <span class="k" data-live="sct">${tcOf(S.t)}</span></div></div>
   </div>`;
 }
 
@@ -1765,6 +1804,8 @@ function updateLive(){
     else if(kind==='phm'){const f=Math.min(0.998,S.t/90);el.style.left=`calc(170px + (100% - 170px) * ${f.toFixed(4)})`;}
     else if(kind==='selname'){el.textContent=selName();}
     else if(kind==='meter'){el.style.height=`${(chanMeter(arg)*100).toFixed(0)}%`;}
+    else if(kind==='vph'){el.style.left=`${Math.min(99.8,S.t/90*100).toFixed(3)}%`;}
+    else if(kind==='oclip'){el.textContent=outClipInfo(arg);el.title=outClipInfo(arg);}
   });
 }
 let raf=null,lastArtKey='',lastCompTarget=null;
@@ -1821,6 +1862,8 @@ document.addEventListener('click',e=>{
     case 'varmode': S.varMode=actEl.dataset.m; renderAll(); break;
     case 'varreset': if(S.varEdits[S.varMode]){delete S.varEdits[S.varMode][actEl.dataset.vkey];renderAll();} break;
     case 'varresetall': S.varEdits[S.varMode]={}; renderAll(); break;
+    case 'varloc': locateComp(actEl.dataset.comp); break;
+    case 'varlocinst': locateInst(actEl.dataset.inst); break;
     case 'curvemode': S.curveMode=actEl.dataset.m; renderAll(); break;
     case 'annotate': S.annotate=!S.annotate; renderAll(); break;
     case 'devsel': S.selDev=actEl.dataset.dev; renderAll(); break;
