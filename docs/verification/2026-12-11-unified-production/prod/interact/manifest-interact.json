@@ -1,19 +1,22 @@
 {
-  "ran": "2026-12-11T17:09:07.389Z",
+  "ran": "2026-12-11T17:52:28.653Z",
   "results": [
     {
       "name": "edit baseline: program+comp+inspector+timeline rendered",
       "ok": true,
       "detail": {
+        "scene": "",
+        "url": "?scene=edit",
+        "mark": "alive",
         "sct": "0:00:38:12",
         "selname": "rig (Hero_Title_12s)",
         "cloc": "0:00:04:12",
         "vtitle": "NOVA ONE",
-        "inspHead": "Inspector — TitleRig Hero_Title_12s",
+        "inspHead": "Inspector — TitleRig",
         "ovrRows": 0,
         "selBoxes": 2,
         "trimtags": [],
-        "phLeft": "42.7778%"
+        "speedOn": false
       }
     },
     {
@@ -73,11 +76,29 @@
       }
     },
     {
+      "name": "nav: edit→mix is in-app (no reload, URL pushed, state kept)",
+      "ok": true,
+      "detail": {
+        "mark": "alive",
+        "url": "?scene=mix",
+        "loads": 1,
+        "sct": "0:00:17:23"
+      }
+    },
+    {
       "name": "mix baseline: routing + automation lanes + device/mixer rendered",
       "ok": true,
       "detail": {
         "props": 4,
         "path": true
+      }
+    },
+    {
+      "name": "mix: shared clock carried over from edit scene",
+      "ok": true,
+      "detail": {
+        "sct": "0:00:17:23",
+        "sctPreSwitch": "0:00:17:23"
       }
     },
     {
@@ -92,7 +113,7 @@
       "ok": true,
       "detail": {
         "before": "0.00,15.09 24.44,15.09 25.56,17.36 55.56,17.36 56.67,15.09 8",
-        "after": "0.00,15.09 24.44,15.09 33.88,11.45 55.56,17.36 56.67,15.09 8"
+        "after": "0.00,15.09 24.44,15.09 33.88,10.80 55.56,17.36 56.67,15.09 8"
       }
     },
     {
@@ -103,10 +124,19 @@
       }
     },
     {
-      "name": "mix: ruler seek moves shared clock",
+      "name": "mix: ruler seek moves shared clock into hero range",
       "ok": true,
       "detail": {
-        "sct": "0:00:31:05"
+        "sct": "0:00:39:23"
+      }
+    },
+    {
+      "name": "nav: mix→vars in-app, clock + no reload",
+      "ok": true,
+      "detail": {
+        "url": "?scene=vars",
+        "sct": "0:00:39:23",
+        "sctMix": "0:00:39:23"
       }
     },
     {
@@ -129,6 +159,50 @@
       "ok": true,
       "detail": {
         "enTitle": "NOVA ONE Pro"
+      }
+    },
+    {
+      "name": "nav: vars→edit round-trip keeps trim +8f, speed graph, shared clock",
+      "ok": true,
+      "detail": {
+        "trimtags": [
+          "trim +8f"
+        ],
+        "speedOn": true,
+        "sct": "0:00:39:23",
+        "sctMix": "0:00:39:23"
+      }
+    },
+    {
+      "name": "nav: edit→mix return restores selDev=Compressor (localView)",
+      "ok": true,
+      "detail": {
+        "devHead": "Device — Compressor A1 insert · shared params"
+      }
+    },
+    {
+      "name": "nav: history.back() #1 → edit scene via popstate, state kept",
+      "ok": true,
+      "detail": {
+        "mark": "alive",
+        "url": "?scene=edit"
+      }
+    },
+    {
+      "name": "nav: history.back() #2 → vars scene via popstate, state kept",
+      "ok": true,
+      "detail": {
+        "mark": "alive",
+        "url": "?scene=vars"
+      }
+    },
+    {
+      "name": "no reload/navigation across all scene switches",
+      "ok": true,
+      "detail": {
+        "loads": [
+          "http://localhost:8473/unified-production.html?scene=edit"
+        ]
       }
     },
     {
