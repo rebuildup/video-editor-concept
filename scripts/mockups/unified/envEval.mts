@@ -12,7 +12,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 const ROOT = new URL("../../../", import.meta.url).pathname;
 const BASE = "http://localhost:8473";
-const OUT = `${ROOT}docs/verification/2026-12-12-unified-production-eval`;
+// Re-evaluation runs redirect output via ENV_EVAL_OUT (repo-relative path).
+const OUT = process.env.ENV_EVAL_OUT
+  ? `${ROOT}${process.env.ENV_EVAL_OUT}`
+  : `${ROOT}docs/verification/2026-12-12-unified-production-eval`;
 mkdirSync(`${OUT}/interact`, { recursive: true });
 mkdirSync(`${OUT}/baseline`, { recursive: true });
 
@@ -162,12 +165,15 @@ let after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-select-lowerthird");
 await record(page, "S1-02", "select LowerThird_Brand clip lt-2", before, after, image);
 
-await page.click('.lrow[data-node="text1"]');
+// #466: the comp column retargets to the selected clip's comp, so after
+// selecting lt-2 the layer stack shows LowerThird_Brand layers (lt-ext),
+// not Hero's text1.
+await page.click('.lrow[data-node="lt-ext"]');
 await page.waitForTimeout(180);
 before = after;
 after = await page.evaluate(snapshot());
-image = await shot(page, "s1-edit-select-text1");
-await record(page, "S1-03", "select comp layer text1", before, after, image);
+image = await shot(page, "s1-edit-select-lower-text");
+await record(page, "S1-03", "select LowerThird_Brand layer lt-ext", before, after, image);
 
 await page.click('.clip[data-clip="n-hero"]');
 await page.waitForTimeout(150);
