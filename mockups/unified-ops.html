@@ -90,6 +90,8 @@ body {
 
 /* ---------- main: explorer + canvas ---------- */
 .main { display: grid; grid-template-columns: 288px minmax(0,1fr); min-height: 0; }
+body.navclosed .main { grid-template-columns: minmax(0,1fr); }
+body.navclosed .explorer { display: none; }
 
 /* project navigation: 要求時 explorer(検索 + 階層) */
 .explorer { border-right: 1px solid var(--line-hairline); background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
@@ -645,6 +647,7 @@ const revealTabMore = () => {
 };
 revealTabMore();
 addEventListener('resize', revealTabMore);
+if (params.get('nav') === 'closed') document.body.classList.add('navclosed');
 const v = params.get('view');
 if (v === 'vars' || v === 'sig') {
   document.querySelector('.side').dataset.view = v;
