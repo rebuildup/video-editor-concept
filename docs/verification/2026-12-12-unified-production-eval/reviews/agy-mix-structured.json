@@ -1,0 +1,171 @@
+{
+  "comparisons": [
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Fader move vs automation curve; automation lane editing",
+      "ours": "The A1 fader moves to −11.8 without changing the curve, and seeking shows a lane value of −4.9 dB against a fader of −11.8. Keys can be dragged with no value readout and no dB axis.",
+      "reference": "Pro Tools / Logic Pro mixer and automation (Read/Touch/Latch/Write)",
+      "reference_behavior": "The fader follows the lane in Read mode. Touch/Latch/Write writes keys. The lane has a dB scale and a live value during break-point drag."
+    },
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Select a device in the track chain and edit its parameters",
+      "ours": "Card selection gives a clear highlight, and the Device panel shows only 4 text rows for the Compressor (no GR meter or curve). The chain card summary stays stale at −12dB after the edit to −18.",
+      "reference": "Ableton Live device view / session mixer",
+      "reference_behavior": "Clicking a device shows its device view with knobs, a transfer curve or GR meter. Chain summaries follow parameter state."
+    },
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Insert, send and output routing display",
+      "ours": "A staircase of cards with the A4 Reverb return shown as a serial step, and the send as dim text. There are no ports or wires.",
+      "reference": "Logic Pro / Pro Tools channel strip (inserts, sends, output)",
+      "reference_behavior": "Insert slots, send slots with level/pre-post, and output assignment shown separately in the channel strip or I/O view."
+    },
+    {
+      "assessment": "different_by_design",
+      "operation_or_layout": "Mixer plus timeline plus device/EQ view on one clock",
+      "ours": "The automation lanes are paired with a compact V1/V2/A1/A2 clip strip under a single playhead and a shared timecode. The EQ view shows HP, shelf and node points. At FHD the mixer is only about 90px tall with tiny faders, and the EQ parameters are clipped.",
+      "reference": "DaVinci Resolve Fairlight (mixer + timeline + Inspector, shared timeline)",
+      "reference_behavior": "A full-height mixer with large faders and meters beside the timeline, with the EQ/dynamics editor in the Inspector or a plugin window."
+    },
+    {
+      "assessment": "comparable",
+      "operation_or_layout": "Clip volume keyframes on the timeline with the playhead",
+      "ours": "A shared playhead through lanes and the clip strip, so keyframe position is visible against the picture clips (Hero_Title in range at 0:39:23). There is no value readout on the keys.",
+      "reference": "Premiere Pro Essential Sound / Audio Track Mixer with keyframes",
+      "reference_behavior": "Keyframes in the timeline and in Effect Controls, with value readouts. The mixer and track faders are separate and also keyframable."
+    },
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Layout at 4K vs FHD",
+      "ours": "At 4K the same three-column composition leaves the Signal and Device columns mostly empty with a starved mixer. FHD recomposes into a left stack but clips the EQ rows and crowds the mixer.",
+      "reference": "Logic Pro / Pro Tools / Resolve (multi-resolution use)",
+      "reference_behavior": "Pane sizes scale to content with panes resizable. Mixer and inserts remain fully usable at 1080p."
+    }
+  ],
+  "findings": [
+    {
+      "area": "State continuity: device edit → signal chain",
+      "confidence": "high",
+      "expected": "The edit should update every projection of the parameter at once: the chain card summary, and ideally the device panel title or a before/after indicator.",
+      "fix_needed": true,
+      "id": "MIX-01",
+      "impact": "The 'one store, every surface is a projection' claim is contradicted in the mix scene itself. The clearest action→result evidence for device editing fails.",
+      "observation": "In s2-mix-device-edit.png, Compressor Threshold in the Device panel changes to −18 dB. The Compressor card in the Signal column still reads '2.5:1 · −12dB'. The same stale summary persists in the automation-drag, fader and seek images. Edited parameter and chain summary disagree on the same screen.",
+      "recommendation": "Bind the card sub-label to the device parameter store. Re-capture select-comp → device-edit with the card updating. Show the changed value highlighted in the panel.",
+      "severity": "major"
+    },
+    {
+      "area": "Fader ↔ automation relationship",
+      "confidence": "high",
+      "expected": "Read/Write/Touch/Latch (Pro Tools, Logic) or an equivalent. In read mode the fader follows the curve at the playhead. Moving the fader either writes a key or offsets the curve. The UI makes the relation visible.",
+      "fix_needed": true,
+      "id": "MIX-02",
+      "impact": "The user cannot tell what the fader controls or whether it overrides the automation. Seeking into Hero_Title leaves the fader at −11.8 while the curve says −4.9. The fader–curve relationship is unresolved.",
+      "observation": "In s2-mix-fader.png the A1 fader changes from −6.0 to −11.8. The A1 clip-volume automation curve and its keys are unchanged. In s2-mix-ruler-seek-hero.png (playhead 0:00:39:23) the lane readout says about −4.9 dB while the A1 fader still shows −11.8. At baseline (0:00:38:12) the lane reads −9.0 dB while the fader reads −6.0. The mixer header says 'FADER = CLIP/TRACK GAIN', the lane is called 'clip volume', and the chain card shows 'gain −6dB'. These are three different gain concepts with no stated automation mode.",
+      "recommendation": "Define the model: clip gain, track fader and automation, with an automation-mode indicator. In read mode the fader tracks the playhead value. A fader move should show an offset or write mode on the curve. Unify the labels for clip gain, clip volume and track gain.",
+      "severity": "major"
+    },
+    {
+      "area": "Spatial allocation at 4K (baseline-mix-4k and all interact images)",
+      "confidence": "high",
+      "expected": "A dense, usable 4K layout where the mixer and device UI get the space. Real DAWs and Fairlight give channel strips large faders, meters and insert slots, and give plugin windows real controls.",
+      "fix_needed": true,
+      "id": "MIX-03",
+      "impact": "Large empty areas, with the control surfaces for the main mix operations starved. This looks like unused canvas rather than a high-density professional layout, and it fails the SA-03 intent of showing a complex representative workload at actual 4K.",
+      "observation": "At 3840×2160 the left Signal column holds about 5 cards plus 3 hint lines in roughly the top 250px of a ~1000px column (about 75% empty). The right Device column holds a ~150px EQ plot plus 4 text rows, or only 4 text rows for the Compressor (about 90% empty). The mixer, the primary level-control surface, is squeezed into a ~90px strip at the bottom right, with faders about 20px tall and meters about 12px. Meanwhile the three automation lanes are each ~300px tall, with the curve living in a thin band. Type stays small (about 10–11px physical).",
+      "recommendation": "Re-allocate: a taller mixer or channel strips (with inserts and sends per strip), a real device view with visual controls, a signal view that scales with content, and lane heights sized to the content with a dB axis. Add content where it carries meaning, not just fill.",
+      "severity": "major"
+    },
+    {
+      "area": "FHD layout (baseline-mix-fhd.png)",
+      "confidence": "high",
+      "expected": "At FHD the primary controls stay fully reachable and legible. The mixer is a first-class surface. Rulers and clip names don't collide.",
+      "fix_needed": true,
+      "id": "MIX-04",
+      "impact": "Parameter editing for the EQ is partly unreachable at FHD. Text overlap and clipping look unfinished. The FHD result suggests the layout was tuned for neither size.",
+      "observation": "At 1920×1080 the layout recomposes into a left stack (Signal / Device / Mixer) and a right column (automation plus clip strip). The Device panel is clipped by the mixer header. For EQ only the 'High-pass' row with its '80 Hz' field is visible, and the Low shelf, Mid and High rows are not reachable. The mixer strip is tiny: fader travel about 45px, meter about 25px, with no inserts or sends visible. The Signal panel has ~130px of dead space below its hints. The ruler labels '1:25' and '1:30' collide into '1:251:30'. The clip strip is cramped, with 'LowerTh', 'EndCard_', 'macro_productsrc' clipped and run together.",
+      "recommendation": "Give the device panel a min-height or scroll that shows all rows, shrink dead space in Signal, raise the mixer height, fix ruler label decimation (hide alternate labels or abbreviate), and truncate clip names with ellipsis.",
+      "severity": "major"
+    },
+    {
+      "area": "Routing graph semantics (Signal column)",
+      "confidence": "high",
+      "expected": "A graph or channel-strip insert list that separates inserts (EQ, Comp) from sends and returns and from output routing, as in Pro Tools, Logic, Ableton or Fairlight. Send level and pre/post are editable.",
+      "fix_needed": true,
+      "id": "MIX-05",
+      "impact": "The device/insert/send/return meaning model is blurred. The chain is hard to read as a real signal flow. The hint text 'automation lanes below…' is explanatory prose rather than interface (and says 'below' for lanes that are to the right).",
+      "observation": "Across all images the 'routing graph' is a staircase of indented cards: A1 clip → EQ → Compressor → A4 Reverb → Master Out. There are no wires, ports or levels. The pre-fader 35% send to A4 Reverb appears only as dim text under the cards ('send ▸ → A4 Reverb · pre-fader 35%'). The indentation shows the A4 Reverb return as a serial step after Compressor, but the text says it is a send, and the mixer labels A4 'R'. 'Master Out' (limiter −1dBTP) appears as a chain device but the mixer's MST channel is separate.",
+      "recommendation": "Separate Insert slots, Sends (with level, pre/post toggle) and Output assignment. Draw actual connections or a strip layout. Replace the narrative hint text with real affordances.",
+      "severity": "major"
+    },
+    {
+      "area": "Automation drag action→result (s2-mix-automation-drag.png)",
+      "confidence": "medium",
+      "expected": "A drag shows live time and dB (e.g. 'A1 vol +1.2 dB @0:31:04'), snaps to the grid, and the lane has a dB axis. Neighbors are kept stable.",
+      "fix_needed": true,
+      "id": "MIX-06",
+      "impact": "It's evident that something changed but not by how much. The edit result can't be verified in dB or time. This is weaker than any DAW's break-point editing.",
+      "observation": "After the drag, one A1 clip-volume key (previously about (880,161) just after the 0:20 key) is at about (953,133), above the dashed reference line and near 0:31. The curve reshapes accordingly. No value or time readout, tooltip or selected-key highlight is visible. The lane header's '@playhead' readout, the fader and the cards don't change. The dragged key moved in both time and value, and the screenshot shows an early-created step pair has been destroyed (the 0:20 hold/drop shape is lost).",
+      "recommendation": "Add a drag tooltip (value and time), a visible dB scale per lane, key selection highlight, and snap guides to the 120BPM grid.",
+      "severity": "major"
+    },
+    {
+      "area": "Device selection (s2-mix-select-comp.png)",
+      "confidence": "high",
+      "expected": "A device UI with a parametric visualization and controls: compressor transfer curve or GR meter, threshold line over a level meter, etc.",
+      "fix_needed": false,
+      "id": "MIX-07",
+      "impact": "Selection→result mapping is clear (the card selection is unambiguous). But the device panel is a form, not an instrument, and the label/value distance makes row tracking hard.",
+      "observation": "Selecting Compressor gives a strong card outline and the Device panel title changes to 'DEVICE — COMPRESSOR'. The panel then shows only 4 text rows (Threshold −12 dB, Ratio 2.5:1, Attack 10 ms, Release 120 ms) with right-aligned value cells far from their labels (~550px gap at 4K). There is no transfer curve, gain-reduction meter or knob. The EQ's graph is gone with no equivalent.",
+      "recommendation": "Optional for SA-05 acceptance but needed for credibility vs real tools: add a visual (GR meter or curve) and tighten label/value spacing.",
+      "severity": "minor"
+    },
+    {
+      "area": "Shared time and selection continuity",
+      "confidence": "medium",
+      "expected": "Selection should bridge scenes (Hero_Title selected in edit → its audio/process context in mix) or visibly be an independent selection. Timecode formats should be consistent.",
+      "fix_needed": false,
+      "id": "MIX-08",
+      "impact": "Time continuity is good. Selected-object continuity is ambiguous.",
+      "observation": "The shared clock is consistent in every image: the transport (0:00:17:23 / 0:00:39:23), the 'shared …' text at the bottom of the automation area, the status bar, and the playhead on both the automation lanes and the clip strip. In s2-mix-ruler-seek-hero.png the playhead (x≈1021) falls inside the Hero_Title_12s clip (x≈972–1072, about 0:34–0:46). The status bar says 'sel Hero_Title_12s · Graphics' on arrival while the Signal column shows 'A1 music_full', so the selected object and the mix context don't align. Baseline shows 'sel rig (Hero_Title_12s)' (odd 'rig'). The timecode display uses h:mm:ss:ff but the ruler uses m:ss.",
+      "recommendation": "Make the selection-to-context mapping explicit (e.g., 'A1 music_full under Hero_Title_12s'). Document why V2 graphics selection is shown in the mix. Align ruler and display time formats.",
+      "severity": "minor"
+    },
+    {
+      "area": "Visual hierarchy and information density",
+      "confidence": "medium",
+      "expected": "The hierarchy shows what is primary and what is context. Reference lines and units are labeled.",
+      "fix_needed": false,
+      "id": "MIX-09",
+      "impact": "The primary work area is obvious, but labels and units are too faint for production use at either resolution.",
+      "observation": "The automation area is clearly the dominant region (center, largest, with a strong playhead). The three panels' headers are small, uniform caps. The mixer header is the same weight as other headers though it is the primary level surface. Lane label text and values (@playhead readouts, 'A1 · pan @playhead −10.0' with no unit) are tiny and low-contrast. Dashed grey reference marks (apparently the 0 dB or center line) are unlabeled. The V/R/fx badges in the mixer have no legend.",
+      "recommendation": "Increase contrast and size of lane headers and readouts, label dashed lines (0 dB / center), add units to pan, and explain badges.",
+      "severity": "minor"
+    },
+    {
+      "area": "Meaning model / mixer composition",
+      "confidence": "medium",
+      "expected": "Naming and numbering are consistent (track vs bus vs return vs master), and the master/output shows deliverable-level metering.",
+      "fix_needed": false,
+      "id": "MIX-10",
+      "impact": "Naming consistency across track/channel/bus is not fully coherent, and the output stage cannot be evaluated against delivery targets.",
+      "observation": "The mixer lists A1, A2, V1, V2, A4 and MST. V1 and V2 are video tracks with faders (0.0 and −3.0 plus a V badge). A3 is skipped and A4 is the reverb return ('R'). MST shows 0.0 while the Master Out device is a limiter at −1 dBTP. There is no loudness, true-peak or LUFS readout for the master, and the meters have no scale. dB values are displayed as bare numbers.",
+      "recommendation": "Explain video-track faders (opacity?) or remove them from the audio mixer, name buses and returns consistently, add a scaled master meter with true peak and LUFS.",
+      "severity": "minor"
+    }
+  ],
+  "summary": "The mix scene shows one shared clock, a selectable chain, an automation editor and a mixer, and each operation changes something visible. But as production evidence for SA-05 it is weak. The images show: (1) a stale Compressor card after the threshold edit; (2) a fader that has no visible relation to the automation curve it claims to share; (3) no readout during automation drag; (4) a signal \"graph\" that is only an indented card list with no wires, and it presents a pre-fader send return as a serial insert; (5) very poor space allocation at 4K, where the Signal and Device columns are about 85–90% empty while the mixer is squeezed into a ~90px strip; (6) at FHD, EQ parameter rows are clipped under the mixer header and the ruler labels collide. The primary work area is clear (the automation lanes in the center column), but the lanes themselves lack dB scales and carry little content. Against Pro Tools, Logic, Ableton, Premiere and Fairlight it is worse on mixer, device UI and automation affordances. The shared clock and the clip strip under the automation are a real strength. All findings come from the 8 PNGs only. The 4K images were viewed downscaled to about 2000px wide, so small text could not be read exactly.",
+  "unverified": [
+    "The edit scene was not provided, so mix-vs-edit time ruler format, track naming and clip-position consistency could not be checked against it.",
+    "Hover, drag-in-progress and focus states, tooltips and cursor feedback cannot be judged from still PNGs. Whether a live value readout appears during the key drag or fader move is not shown.",
+    "Which key and which dB values were dragged (and the drag deltas) could not be read exactly. The 4K images were viewed downscaled to ~2000px, so small text was not read exactly, including the lane @playhead readouts around −4.9/−9.0 dB.",
+    "Whether the Hero_Title clip range is exactly 0:34–0:46 was estimated from pixel positions.",
+    "Whether the A1 fader move is intended to write to the automation curve or to the clip/track gain could not be determined without the spec; the interpretation of 'FADER = CLIP/TRACK GAIN' is unconfirmed.",
+    "Meter behavior (levels, peak hold, clipping) and audio playback cannot be verified from stills.",
+    "Keyboard operation, undo/redo, multi-select and accessibility were not evidenced.",
+    "Whether the FHD EQ rows are scrollable (and merely appear clipped) cannot be determined from a still image.",
+    "Whether the tiny text is legible at actual 4K physical size on a real monitor was not verifiable."
+  ],
+  "verdict": "fail"
+}
