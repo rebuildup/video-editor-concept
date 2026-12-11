@@ -328,6 +328,20 @@ body.onlyseq .pane-comp, body.onlyseq .side, body.onlyseq .float-win { display: 
 .snode.fx { border-color: rgba(200,140,200,.4); }
 .snode.ret { border-color: rgba(140,200,220,.4); }
 .snode.out { border-color: var(--accent-line); }
+/* ?cut=916: Cutdown_15s_916 を開いた状態。9:16 deliverable の viewer と
+   独自 timebase(seconds=8,duration=15)を持つ seq 単独構成。 */
+body.cut916 .canvas > .pane-comp, body.cut916 .canvas > .side, body.cut916 .canvas > .float-win { display: none; }
+body.cut916 .pane-seq .viewer { aspect-ratio: 9/16; max-height: 100%; width: auto; max-width: 100%; margin: 0 auto; }
+body.cut916 .minitl { display: none; }
+body.cut916 .pane-seq .vbox { display: none; }
+body.cut916 .pane-seq .viewer::after {
+  content: "Cutdown_15s_916 · 1080×1920 · 9:16";
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  font-family: var(--font-mono); font-size: 15px; color: var(--ink-tertiary);
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); padding: 8px 16px;
+  background: rgba(10,11,13,.6); white-space: nowrap;
+}
+
 .snode.src { border-style: dashed; }
 .sarrow { padding-left: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
 .autolane { margin: 4px var(--space-3) 8px; }
@@ -426,7 +440,7 @@ body.paneo11 .o11 .tl-head { height: 50%; }
     <div class="canvas">
       <!-- pane 1: sequence edit (主文脈) -->
       <section class="pane pane-seq">
-        <div class="ptag">Sequence — Master_90s <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">edit projection · <span data-fx="frameref"></span></span></div>
+        <div class="ptag">Sequence — <span data-fx="projname">Master_90s</span> <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">edit projection · <span data-fx="frameref"></span></span></div>
         <div class="viewer-wrap">
           <div class="viewer">
             <div class="vframe">
@@ -437,8 +451,8 @@ body.paneo11 .o11 .tl-head { height: 50%; }
               <div class="vbox dim" style="left:55%;top:34%;width:20%;height:30%"><span class="tag">stage_reveal</span></div>
               <div class="vbox sel" style="left:37.8%;top:44%;width:13.3%;height:14%"><span class="tag">selected: nest instance</span></div>
             </div>
-            <div class="vstate"><span class="dot"></span>Master_90s composite · nest instance selected</div>
-            <div class="vcomp">3840×2160 · 24fps · sequence projection</div>
+            <div class="vstate"><span class="dot"></span><span data-fx="cutstate"></span></div>
+            <div class="vcomp" data-fx="cutcomp"></div>
             <div class="vtime num"><span data-fx="tc"></span> <span class="sub" data-fx="frameref"></span></div>
           </div>
         </div>
@@ -592,7 +606,7 @@ body.paneo11 .o11 .tl-head { height: 50%; }
             <div class="sec-title">AUTOMATION · volume envelope</div>
             <div class="autolane">
               <div class="env"><i style="left:42%"></i></div>
-              <div class="envlbl num">0:00:38:12 → −3.0dB</div>
+              <div class="envlbl num"><span data-fx="tc"></span> → −3.0dB</div>
             </div>
             <div class="sec-title">CLIPS ON A1</div>
             <div class="prop"><span class="pl">drone_intro</span><span class="pk"></span><div class="pval" style="justify-content:flex-start">0:00–0:22 · src 0:00–0:22</div></div>
@@ -717,16 +731,17 @@ body.paneo11 .o11 .tl-head { height: 50%; }
 
   <!-- status: shared state + 操作凡例 -->
   <footer class="status">
-    <span>Master_90s · <span class="k" data-fx="tc"></span> · <span data-fx="frame"></span></span>
+    <span><span data-fx="projname">Master_90s</span> · <span class="k" data-fx="tc"></span> · <span data-fx="frame"></span></span>
     <span>·</span><span>selection: <span data-fx="selname"></span></span>
-    <span>·</span><span>contexts: 7 open · panes: 3 docked + 1 detached</span>
+    <span>·</span><span>contexts: 7 open · <span data-fx="panestat"></span></span>
   </footer>
 </div>
 <script>
 // 共有 fixture から時刻・frame・timeline 位置を全て導出する(D03-03 対応)。
 // 表示値は手書きせず、data-sec / data-span / data-fx の秒値だけを正本にする。
 const params = new URLSearchParams(location.search);
-const FX = { seconds: 38.5, fps: 24, duration: 90, trimFrames: Number(params.get('trim')) || 0 };
+const isCut = params.get('cut') === '916';
+const FX = { seconds: isCut ? 8 : 38.5, fps: 24, duration: isCut ? 15 : 90, trimFrames: Number(params.get('trim')) || 0 };
 const totalFrames = FX.duration * FX.fps;
 const frame = Math.round(FX.seconds * FX.fps);
 const nestStart = 34; // Hero_Title_12s nest の sequence 開始秒
@@ -740,11 +755,15 @@ const pct = (sec) => (sec / FX.duration) * 100;
 const fmt = {
   tc: () => tc,
   frame: () => `frame ${frame}/${totalFrames}`,
-  frameref: () => `seq local = master frame ${frame}`,
+  frameref: () => `seq local = ${isCut ? 'cut' : 'master'} frame ${frame}`,
   clocal: () => clocal,
   trimtag: () => (FX.trimFrames > 0 ? `trim +${FX.trimFrames}f` : ''),
   selstate: () => (params.get('sel') === 'text2' ? 'tagline · text2 selected' : 'TitleRig position selected'),
   selname: () => (params.get('sel') === 'text2' ? 'text2 (tagline)' : 'TitleRig.position'),
+  projname: () => (isCut ? 'Cutdown_15s_916' : 'Master_90s'),
+  cutstate: () => (isCut ? 'Cutdown_15s_916 · 9:16 deliverable · seq projection' : 'Master_90s composite · nest instance selected'),
+  cutcomp: () => (isCut ? '1080×1920 · 24fps · cutdown seq · 9:16' : '3840×2160 · 24fps · sequence projection'),
+  panestat: () => (isCut ? 'panes: 1 docked (cutdown)' : 'panes: 3 docked + 1 detached'),
   beatgrid: (el) => {
     if (!params.get('beat')) return;
     const beatPct = (60 / tempo.bpm) / FX.duration * 100;
@@ -801,6 +820,17 @@ addEventListener('resize', revealTabMore);
 if (params.get('nav') === 'closed') document.body.classList.add('navclosed');
 if (params.get('only') === 'seq') document.body.classList.add('onlyseq');
 if (params.get('panes') === 'o11') document.body.classList.add('paneo11');
+if (isCut) {
+  document.body.classList.add('cut916');
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach((t, i) => t.classList.toggle('on', i === 6));
+  document.querySelectorAll('.tnode').forEach((n) => {
+    const isCutNode = n.textContent.includes('Cutdown_15s_916');
+    const isMaster = n.textContent.trim().startsWith('Master_90s');
+    n.classList.toggle('sel', isCutNode);
+    if (isMaster) n.classList.remove('sel');
+  });
+}
 const v = params.get('view');
 if (v === 'vars' || v === 'sig') {
   document.querySelector('.side').dataset.view = v;
