@@ -15,7 +15,7 @@
 | O3 親子+matte | comp pane 内で完結。layer stack と viewer が同一 pane に同居 | 追加操作なし | comp pane の viewer+layerstack が該当 |
 | O4 変数 bind | `Brand vars value` を tab で開き、inspector の Fill/Content と往復。comp は開いたまま | open(value) | tabs の `Brand vars` が該当。`?view=vars` で値投影の最小形を実装済み |
 | O5 mode 伝播確認 | JP→EN 切替後、Master と 3 cutdown を順に確認。**navigate で対象を切替えつつ tab を開き直す**より、comp tab を順に active 化する方が速い | navigate + tab active | explorer の COMPOSITIONS 群 + tabs の並びが該当 |
-| O6 nest trim | seq pane(親時刻)と comp pane(nest 内時刻)を**同時に見続ける**必要がある → expand beside が必須条件 | expand beside 維持 | 2 pane 構成の存在理由そのもの |
+| O6 nest trim | seq pane(親時刻)と comp pane(nest 内時刻)を**同時に見続ける**必要がある → expand beside が必須条件。`?trim=4` で comp local が `0:04:12→0:04:16` に進み nest clip に `trim +4f` badge、master frame は `924/2160` 不変(F1 の時間変換を表示として再現) | expand beside 維持 | 2 pane 構成の存在理由そのもの。`?trim=4` capture で前後状態を確認 |
 | O7 instance override | LowerThird を nest した 2 箇所を seq timeline で選び分け、inspector で差分表示 | open(seq)+inspector | seq pane + side inspector が該当 |
 | O8 audio routing | `A1 chain signal` を tab で開き routing/automation を確認。`?view=sig` で信号投影(node chain + automation lane)の最小形を実装済み | open(signal) | tabs の `A1 chain` + `?view=sig` が該当 |
 | O9 拍グリッド | seq pane の timeline に拍表示を重ねる。別 pane 不要 | pane 内表現 | minitl の tick 拡張で対応可能(未実装) |
@@ -33,7 +33,7 @@
 ## D03-02/03 指摘への対応状況
 
 - **D03-03(時刻・frame・位置の手書き不一致)**: `unified-ops.html` では共有 fixture `FX = { seconds: 38.5, fps: 24, duration: 90 }` を正本とし、timecode・frame 番号・playhead 位置・ruler tick・clip の left/width を `data-sec`/`data-span`/`data-fx` 属性から JS で導出する。実測で `0:00:38:12` / `frame 924/2160` / playhead `42.78%` / Hero_Title span `37.78–51.11%` が全て fixture と一致することを確認した。**`unified.html`(D03 artifact)は手書き値のまま残る** — 比較記録として保存するため改変せず、採用方向の mockup である unified-ops.html 側で是正した
-- **D03-02(手書き markup ≠ 共有 state の実証)**: 部分的に対応。時刻・frame・clip 位置は fixture 導出になり、`?mode=en` で変数 mode の JP→EN 伝播(tagline/cta が comp viewer・vars 投影・EndCard detached window の 4 surface で同時に切替わる)を前後状態として capture した。ただし選択状態・nest trim の操作的遷移は依然として静的 markup であり、状態遷移の完全な実証ではない。静止画/mockup の限界として walkthrough の対応表は「必要な構成」の記述に留める
+- **D03-02(手書き markup ≠ 共有 state の実証)**: 部分的に対応。時刻・frame・clip 位置は fixture 導出になり、`?mode=en` で変数 mode の JP→EN 伝播(tagline/cta が comp viewer・vars 投影・EndCard detached window の 4 surface で同時に切替わる)、`?trim=4` で nest trim の comp local 変化(`0:04:12→0:04:16`、master frame 不変)を前後状態として capture した。ただし選択状態の操作的遷移と、これらの値が実際の編集操作でどう更新されるかの実行証明は依然として静的 mockup の限界内。walkthrough の対応表は「必要な構成」と fixture 導出の表示一致に留める
 - **D03-04(説明的 chrome の再発)**: status bar の操作凡例・explorer の注釈文・kind chip の色付き枠を撤去し、kind chip は neutral 表現に変更した。`.vcomp` の解像度/fps 表示と `.where` の投影情報は製品 UI の状態表示として残す
 
 ## 残る未決・次の検証
@@ -48,5 +48,5 @@
 
 - `mockups/unified-ops.html` — 合成状態の mockup(文脈タブ 7・pane 3・detached 1・navigator 展開)。`?view=vars|sig` で side 投影を切替
 - `docs/verification/2026-12-11-unified-production/d05/` — 既定構成の 4K/1440p/1080p capture + manifest(overflow 無し)
-- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)
+- `docs/verification/2026-12-11-unified-production/d06/` — vars/sig 投影の 4K/1080p capture + manifest(overflow 無し、投影切替を DOM で確認)、`manifest-mode.json` + `ops-mode-en*`/`ops-mode-en-vars*`(O5 の JP→EN 伝播の前後状態)、`manifest-trim.json` + `ops-trim4*`/`ops-trim4-en*`(O6 nest trim の comp local 変化)
 - D03 証跡 `docs/verification/2026-12-11-unified-production/d03/` — 3 配置例の比較画像(配置例として保持)

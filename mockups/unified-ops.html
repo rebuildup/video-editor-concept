@@ -212,6 +212,8 @@ body {
   background: repeating-linear-gradient(90deg, rgba(140,220,170,.5) 0 2px, transparent 2px 5px); }
 .minitl .clip .fxchip { font-family:var(--font-mono); font-size:10px; color:#d08ad0; border:1px solid rgba(200,140,200,.35); padding:0 4px; border-radius:3px; }
 .minitl .clip .send { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); }
+.minitl .clip .trimtag { font-family:var(--font-mono); font-size:10px; color:var(--accent-line); border:1px solid var(--accent-line); border-radius:3px; padding:0 4px; }
+.minitl .clip .trimtag:empty { display:none; }
 .minitl .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 5; pointer-events: none; }
 .minitl .playhead::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
 
@@ -414,7 +416,7 @@ body {
             <div class="tl-rows" style="position:relative">
               <div class="tl-lane" style="top:0;height:36px">
                 <div class="clip" data-span="0,22"><span class="nm">drone_intro</span></div>
-                <div class="clip nest sel" data-span="34,46"><span class="nm">Hero_Title_12s</span></div>
+                <div class="clip nest sel" data-span="34,46"><span class="nm">Hero_Title_12s</span><span class="trimtag" data-fx="trimtag"></span></div>
                 <div class="clip" data-span="50,72"><span class="nm">stage_reveal</span></div>
               </div>
               <div class="tl-lane" style="top:36px;height:36px">
@@ -431,7 +433,7 @@ body {
 
       <!-- pane 2: comp edit (expand beside で隣に展開した文脈) -->
       <section class="pane pane-comp">
-        <div class="ptag">Comp — Hero_Title_12s <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">nest local 0:04:12 · comp 12s</span></div>
+        <div class="ptag">Comp — Hero_Title_12s <span class="ops-btns"><span class="obtn" title="expand beside">⇥</span><span class="obtn" title="detach">⧉</span><span class="obtn" title="close">×</span></span><span class="where">nest local <span data-fx="clocal"></span> · comp 12s</span></div>
         <div class="viewer-wrap">
           <div class="viewer">
             <div class="vframe">
@@ -449,7 +451,7 @@ body {
             </div>
             <div class="vstate"><span class="dot"></span>Hero_Title_12s · comp projection · TitleRig position selected</div>
             <div class="vcomp">3840×2160 · 24fps · comp local 0:04:12</div>
-            <div class="vtime num"><span data-fx="tc"></span> <span class="sub">master ↔ nest ↔ comp local</span></div>
+            <div class="vtime num"><span data-fx="tc"></span> <span class="sub">master ↔ nest · comp local <span data-fx="clocal"></span></span></div>
           </div>
         </div>
         <div class="layerstack">
@@ -559,17 +561,23 @@ body {
 <script>
 // 共有 fixture から時刻・frame・timeline 位置を全て導出する(D03-03 対応)。
 // 表示値は手書きせず、data-sec / data-span / data-fx の秒値だけを正本にする。
-const FX = { seconds: 38.5, fps: 24, duration: 90 };
+const params = new URLSearchParams(location.search);
+const FX = { seconds: 38.5, fps: 24, duration: 90, trimFrames: Number(params.get('trim')) || 0 };
 const totalFrames = FX.duration * FX.fps;
 const frame = Math.round(FX.seconds * FX.fps);
+const nestStart = 34; // Hero_Title_12s nest の sequence 開始秒
+const clFrames = Math.round((FX.seconds - nestStart) * FX.fps) + FX.trimFrames;
 const pad = (n) => String(n).padStart(2, '0');
 const tc = `${Math.floor(FX.seconds / 3600)}:${pad(Math.floor((FX.seconds % 3600) / 60))}:${pad(Math.floor(FX.seconds % 60))}:${pad(Math.round((FX.seconds % 1) * FX.fps))}`;
+const clocal = `${Math.floor(clFrames / (60 * FX.fps))}:${pad(Math.floor(clFrames / FX.fps) % 60)}:${pad(clFrames % FX.fps)}`;
 const pct = (sec) => (sec / FX.duration) * 100;
 
 const fmt = {
   tc: () => tc,
   frame: () => `frame ${frame}/${totalFrames}`,
   frameref: () => `seq local = master frame ${frame}`,
+  clocal: () => clocal,
+  trimtag: () => (FX.trimFrames > 0 ? `trim +${FX.trimFrames}f` : ''),
   playhead: (el) => { el.style.left = `${pct(FX.seconds)}%`; },
 };
 document.querySelectorAll('[data-fx]').forEach((el) => {
@@ -590,7 +598,6 @@ document.querySelectorAll('[data-span]').forEach((el) => {
 });
 // ?view=vars|sig で side pane の投影、?mode=en で変数 mode を切替える。
 // 文字列は JP を markup の初期値とし、EN は fixture から差し替える(O5 の前後状態)。
-const params = new URLSearchParams(location.search);
 const STR = {
   jp: { tagline: '音が、形になる。', cta: '詳しく見る' },
   en: { tagline: 'Sound becomes form.', cta: 'Learn more' },
