@@ -47,7 +47,7 @@ v0.3.0 の freeze 候補の統合記録。T05–T08(#399–#402)と modular foun
 | modules-contract | 34/34 PASS | MF-06〜09・B04 challenge(module+fixture のみで全投影) |
 | panels-contract | 41/41 PASS | MF-08〜10・B05a layout 6 面・B05b state-match 5 面 + catalog |
 | negative fixtures | 16/16 PASS | `shell-collapse` を含む全 defect が期待 rule ID で reject。`val-clip`/`prop-anchor` の rule 独立を確認 |
-| T08 画像 integrity | PASS | 25 cases = 25 shots、19 before images。`docs/verification/2026-12-11-v030-final/` |
+| T08 画像 integrity | PASS | 25 cases = 25 shots、19 before images。`docs/verification/2026-12-11-v030-final/`。capture は readiness 契約(schema v2: load+fonts+sprite 解決+painted bbox+request 監視+parity byte 一致)で実施し、不完全 render は reject される |
 
 ## MF / MS 対応状況
 

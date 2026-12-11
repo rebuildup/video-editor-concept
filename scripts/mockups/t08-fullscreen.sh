@@ -33,7 +33,11 @@ for _ in $(seq 1 50); do
   sleep 0.2
 done
 
-bun "$ROOT/scripts/mockups/t08-fullscreen.mts" "$BASE" "$TMP" "$MANIFEST_DIR" >/dev/null
+# The probe enforces a render-readiness contract (load event, fonts,
+# icons.svg symbol resolution, painted icon bbox, zero failed requests,
+# parity-pair identity) and exits non-zero on any incomplete capture —
+# under `set -e` a partial evidence set aborts before conversion.
+bun "$ROOT/scripts/mockups/t08-fullscreen.mts" "$BASE" "$TMP" "$MANIFEST_DIR"
 
 for png in "$TMP"/*.png; do
   name="$(basename "$png" .png)"
