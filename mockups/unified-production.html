@@ -627,6 +627,7 @@ body {
 .outmeta .oscale { font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); }
 .onscreen { display:flex; flex-wrap:wrap; gap:6px; padding:4px 12px 10px; }
 .onscreen .vloc.onscr { margin-left:0; }
+.onscreen .oseq { display:inline-block; padding:0 4px; border-radius:3px; background:var(--bg-raised); color:var(--ink-tertiary); font-size:.8em; }
 .onscreen .ores { color:var(--ink-tertiary); font-size:.85em; }
 .outcell .upviewer { border-radius: var(--radius-sm); }
 .outmeta { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px;
@@ -839,7 +840,10 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .chan .amode { height:13px; padding:0 3px; border-radius:2px; border:1px solid var(--line-hairline);
   background:var(--bg-sunken); font-family:var(--font-mono); font-size:8px; color:var(--ink-disabled);
   cursor:pointer; }
-.chan .amode.wr { color:var(--accent-line); border-color:var(--accent-line); }
+/* armed write modes fill — a hairline accent alone read as decoration;
+   the armed state must be visible at a glance (round14 claude mix F-03) */
+.chan .amode.wr { color:var(--accent-line); border-color:var(--accent-line);
+  background:var(--accent-soft); font-weight:600; }
 .chan.seldev { outline:1px solid var(--accent-line); outline-offset:-1px; border-radius:2px; }
 .chan .amode:hover { color:var(--ink-secondary); border-color:var(--line-strong); }
 .chan .frow { flex:1; min-height:0; display:flex; align-items:stretch; justify-content:center; gap:4px; }
@@ -858,7 +862,14 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   font-style:normal; font-family:var(--font-mono); font-size:8px; color:var(--ink-disabled); }
 .chan .fader .funity, .mbus .fader .funity { position:absolute; left:0; right:0; bottom:90.9%;
   height:1px; background:var(--ink-secondary); }
-.chan .cv { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); }
+.chan .cv { font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary);
+  display:flex; align-items:center; justify-content:center; gap:3px; }
+/* automation-follow tag — distinguishes a playhead-driven level from a
+   static fader position so a seek isn't misread as the strip drifting
+   (round14 claude mix F-03) */
+.chan .autotag { font-style:normal; font-size:8px; letter-spacing:.04em;
+  color:var(--accent-line); border:1px solid var(--accent-line); border-radius:2px;
+  padding:0 2px; opacity:.85; }
 .chan .meter { width:10px; flex:none; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:2px; position:relative; overflow:hidden; }
 .chan .meter i { position:absolute; left:0; right:0; bottom:0; height:70%; background:linear-gradient(180deg,#6fd08a,#e8c07a 70%,#e07070); transition:height .12s linear; opacity:.72; }
 .chan .vthumb { flex:1; min-height:0; width:70%; border-radius:3px; align-self:center;
@@ -898,6 +909,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .mbig .mbl, .mbig .mbr { position:absolute; bottom:0; width:42%; height:70%;
   background:linear-gradient(180deg,#6fd08a,#e8c07a 70%,#e07070); opacity:.72; }
 .mbig .mbl { left:7%; } .mbig .mbr { right:7%; }
+/* channel letters tag each bar so the stereo pair can't be misread as one
+   gradient slab split by a stray line (round14 claude mix F-02) */
+.mbig .mlab { position:absolute; bottom:1px; font-family:var(--font-mono);
+  font-size:8px; color:var(--ink-disabled); pointer-events:none; }
+.mbig .mlab.l { left:calc(7% + 2px); } .mbig .mlab.r { right:calc(7% + 2px); }
 .mbig .mpk { position:absolute; right:6px; top:2px; font-family:var(--font-mono);
   font-size:9px; color:var(--ink-secondary); pointer-events:none; }
 /* dB scale printed on the master out meter so the level reads quantitatively */
@@ -979,6 +995,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   flex-direction:column; align-items:flex-end; justify-content:center; gap:1px;
   padding-top:2px; padding-bottom:2px; white-space:nowrap; }
 .prop.dparam .p-value > span { display:block; width:auto; max-width:none; text-align:right; }
+/* param labels may wrap to a second line — the shared .p-label contract
+   ellipsizes, which turned 'Low shelf · 120Hz' into 'Low shelf ····' at
+   4K while FHD fit it (round14 claude mix F-01); dparam rows are tall
+   enough to take two lines */
+.prop.dparam .p-label { white-space:normal; line-height:1.2; }
 .dpslide { position:relative; height:8px; align-self:center; background:var(--bg-sunken);
   border:1px solid var(--line-hairline); border-radius:4px; }
 .dpslide i { position:absolute; left:0; top:0; bottom:0; background:var(--accent-soft);
@@ -1096,14 +1117,17 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
    reduced height so monitor columns remain usable at 1080p ---------- */
 @media (max-width: 2200px) {
   .main-edit {
-    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 360px;
-    grid-template-rows: minmax(0,1.5fr) minmax(0,1fr);
+    /* FHD spatial rebalance (round14 codex F1): the timeline is the primary
+       edit surface but got only ~40% of the column height — shift row share
+       toward it and slim the inspector so lanes/clip names stay legible */
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 340px;
+    grid-template-rows: minmax(0,1.35fr) minmax(0,1.15fr);
     grid-template-areas:
       "program compcol insp"
       "timeline timeline timeline";
   }
-  .curvebox { height: 168px; }
-  .ktl { height: 60px; }
+  .curvebox { height: 180px; }
+  .ktl { height: 64px; }
   /* five lanes must fit the FHD automation column without scrolling —
      104px each overflowed the ~490px lane area and clipped the bottom lane */
   .aulane { min-height: 92px; }
@@ -1277,7 +1301,10 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .main-mix .chan { flex-basis: 210px; }
   .main-mix .chan.vid { flex:0 0 150px; max-width:170px; }
   .main-mix .mbus { flex-basis: 210px; }
-  .mbig { height: 120px; flex-basis: 1300px; }
+  /* the out meter is an instrument, not a banner — 1300×120 read as a
+     decorative gradient slab; keep it instrument-sized beside the readouts */
+  .mbig { height: 64px; flex-basis: 760px; }
+  .mbig .mlab { font-size: 10px; }
   /* many scene rules use hardcoded px instead of the type tokens, so the
      token bump above alone left 4K chrome at ~6-8px. Scale those explicitly;
      the inspector also widens because its prop rows carry the edit context */
@@ -1622,7 +1649,7 @@ const D = {
       { cls:'src', name:'A1 clip', sub:'music_full · clip gain −6dB' },
       { cls:'fx', name:'EQ · 3-Band', sub:'HP 80Hz · +2dB @120Hz', dev:'eq' },
       { cls:'fx', name:'Compressor', sub:'2.5:1 · −12dB', dev:'comp' },
-      { cls:'ret branch', name:'A4 Reverb', sub:'send 35% pre-fader · mix 18% · dec 2.8s', dev:'verb', branch:true },
+      { cls:'ret branch', name:'A4 Return · Reverb', sub:'send 35% pre-fader · mix 18% · dec 2.8s', dev:'verb', branch:true },
       { cls:'out', name:'Master', sub:'limiter −1dBTP · return merge' },
     ],
     devices: {
@@ -1650,7 +1677,7 @@ const D = {
         { param:'rel', label:'Compressor · Release', unit:'ms', min:10, max:500, zero:120,
           keys:[{t:0,v:120},{t:40,v:120},{t:41,v:150},{t:70,v:150},{t:71,v:120},{t:90,v:120}] },
       ]},
-      verb: { name:'A4 Reverb', params:[
+      verb: { name:'Reverb', params:[
         { id:'mix', label:'Mix', val:'18 %', kind:'num', num:18, min:0, max:100, unit:'%' },
         { id:'dec', label:'Decay', val:'2.8 s', kind:'num', num:2.8, min:0.3, max:8, unit:'s', log:true },
         { id:'pre', label:'Pre-delay', val:'24 ms', kind:'num', num:24, min:0, max:200, unit:'ms' },
@@ -1659,9 +1686,9 @@ const D = {
          lanes so selecting a device in the routing graph changes what the
          automation surface edits, not just the device panel */
       auto: [
-        { param:'mix', label:'A4 Reverb · Mix', unit:'%', min:0, max:100, zero:18,
+        { param:'mix', label:'Reverb · Mix', unit:'%', min:0, max:100, zero:18,
           keys:[{t:0,v:18},{t:35,v:18},{t:36,v:20},{t:65,v:20},{t:66,v:14},{t:90,v:18}] },
-        { param:'dec', label:'A4 Reverb · Decay', unit:'s', min:.3, max:8, zero:2.8,
+        { param:'dec', label:'Reverb · Decay', unit:'s', min:.3, max:8, zero:2.8,
           keys:[{t:0,v:2.8},{t:50,v:2.8},{t:51,v:3.4},{t:80,v:3.4},{t:81,v:2.4},{t:90,v:2.8}] },
       ]},
     },
@@ -1673,7 +1700,7 @@ const D = {
         keys:[{t:0,v:-18},{t:22,v:-18},{t:23,v:-26},{t:50,v:-26},{t:51,v:-14},{t:72,v:-14},{t:73,v:-22},{t:90,v:-20}] },
       { id:'a1trk', label:'A1 · track vol', unit:'dB', min:-60, max:6, zero:0,
         keys:[{t:0,v:-18},{t:45,v:-24},{t:90,v:-14}] },
-      { id:'a4ret', label:'A4 Reverb · return vol', unit:'dB', min:-60, max:6, zero:0,
+      { id:'a4ret', label:'A4 Return · return vol', unit:'dB', min:-60, max:6, zero:0,
         keys:[{t:0,v:-14},{t:34,v:-14},{t:35,v:-22},{t:46,v:-22},{t:47,v:-8},{t:90,v:-8}] },
       { id:'mst', label:'MASTER · track', unit:'dB', min:-60, max:6, zero:0,
         keys:[{t:0,v:-4},{t:45,v:2},{t:90,v:-1}] },
@@ -1688,7 +1715,7 @@ const D = {
       { id:'a2', name:'A2', db:-12.0, pan:0, wave:3 },
       { id:'v1', name:'V1', db:0.0, pan:0, vid:true },
       { id:'v2', name:'V2', db:-3.0, pan:0, vid:true },
-      { id:'a4', name:'A4 Reverb', db:0.0, ret:true },
+      { id:'a4', name:'A4 Return', db:0.0, ret:true },
       { id:'mst', name:'MASTER', db:0.0, master:true },
     ],
   },
@@ -2008,7 +2035,13 @@ function seqArt(seqName, annotate = false, atLocal = null) {
     }
     return clipArt(clip.art||'drone');
   }
-  return `<div class="plate"></div><div class="scan"></div><div class="vempty">no video at local ${tcShort(local)}</div>`;
+  /* name the idle lanes instead of a bare 'no video' — a gap between clips
+     is a real sequence state and the projection should say which tracks
+     are empty at this frame, matching what the lane rows show (round14
+     vars F-01) */
+  const idle = videoLanes.filter((l) => !l.clips.some((c) => local >= clipSpan(c)[0] && local < clipSpan(c)[1]));
+  const why = idle.length ? `${idle.map((l) => esc(l.name)).join(' · ')} idle at this frame` : 'between clips';
+  return `<div class="plate"></div><div class="scan"></div><div class="vempty">no video at local ${tcShort(local)} — ${why}</div>`;
 }
 function thumbClass(art) { return `thumb ${art||'drone'}`; }
 /* mini sequence lanes on the master clock — shared by the program
@@ -2577,8 +2610,8 @@ function inspectorHTML() {
     title = `Inspector — ${c.name}`;
     chip = `<span class="chip">${esc(found.seq)} · ${esc(lane.name)}</span>`;
     body = SEC(`CLIP · ${esc(lane.name)} lane`,
-      PROP('Span', pvRead(`${tcKey(a)}–${tcKey(b)} @${found.seq}`)) +
-      (S.spans[c.id] ? PROP('Seq trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f`)) : '') +
+      PROP('Sequence clip span', pvRead(`${tcKey(a)}–${tcKey(b)} @${found.seq}`)) +
+      (!c.nest && S.spans[c.id] ? PROP('Seq trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f`)) : '') +
       (c.src ? PROP('Source', pvRead(`${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a - c.src[0])}`)) : '') +
       (c.nest ? PROP('Nest', pvRead(`${c.nest} · ${D.comps[c.nest].dur}s`)) +
         PROP('Local ↔ seq', pvRead(`local = seq − ${tcKey(a)}${c.inst && S.trims[c.inst] ? ` + ${S.trims[c.inst]}f slip` : ''} · clamped ${D.comps[c.nest].dur}s`)) : '')) +
@@ -2589,7 +2622,8 @@ function inspectorHTML() {
       (ovr ? `<div class="section"><div class="s-body"><div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div></div></div>` : '') +
       (c.nest && c.inst ? SEC(`NEST TRIM · instance ${c.inst}`,
         PROP('Slip · content offset', pvNum(`+${S.trims[c.inst] || 0}`, 'f', true)) +
-        PROP('Clip span', pvRead('unchanged — slip shifts content under fixed edges')) +
+        PROP('Nest instance span', pvRead(`${D.comps[c.nest].dur}s comp · edges fixed`)) +
+        (S.spans[c.id] ? PROP('Edge trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f`)) : '') +
         PROP('Comp local', pvRead(tcOf(compLocalInfo(c.nest, c)?.local ?? 0), `data-live="iclo:${c.id}"`)) +
         PROP('Content ends', pvRead((()=>{const tr=(S.trims[c.inst]||0)/D.fps;const end=a+D.comps[c.nest].dur-tr;return tr>0?`seq ${tcKey(end)} → tail pinned ${tcKey(b)}`:'full span live';})())) +
         PROP('Shared', pvRead(tcOf(S.t), 'data-live="sct"')) +
@@ -2776,7 +2810,7 @@ function mixHTML() {
     // output/return nodes carry their live channel level so the graph shows
     // where the faders actually sit — labelled 'track' so it can't be
     // mistaken for the clip-scope figure on the A1 clip card
-    const CHAN_OF_NODE={ 'A1 clip':'a1', 'A4 Reverb':'a4', 'Master':'mst' };
+    const CHAN_OF_NODE={ 'A1 clip':'a1', 'A4 Return · Reverb':'a4', 'Master':'mst' };
     if(!n.dev&&CHAN_OF_NODE[n.name]){
       const cid=CHAN_OF_NODE[n.name], lv=chanLevel(cid);
       sub+=` · track ${lv.toFixed(1)}dB${cid==='a1'?' '+panStr(chanPan('a1')):''}`;
@@ -2990,7 +3024,7 @@ function mixHTML() {
       <button class="amode${chanModeAllowsWrite(c.id)?' wr':''}" data-act="chanmode" data-ch="${c.id}" title="automation mode — click to cycle">${chanMode(c.id)}</button></span>
     <div class="frow"><div class="fscale"><em style="bottom:90.9%">0</em><em style="bottom:72.7%">−12</em><em style="bottom:54.5%">−24</em><em style="bottom:9.1%">−60</em></div><div class="fader" data-fader="${c.id}"><i style="height:${pct}%"></i><b class="funity"></b><span class="cap" style="bottom:calc(${pct}% - 4px)"></span></div>
     <div class="meter"><i data-live="meter:${c.id}" style="height:${(chanMeter(c.id)*100).toFixed(0)}%"></i></div></div>
-    <span class="cv num">${lvl.toFixed(1)}dB</span>
+    <span class="cv num">${lvl.toFixed(1)}dB${LANE_FOR_CHAN[c.id]&&chanMode(c.id)!=='off'?`<i class="autotag" title="follows ${esc(laneById(LANE_FOR_CHAN[c.id])?.label||'automation lane')} at playhead">auto</i>`:''}</span>
     ${hasPan?`<div class="panrow"><span class="pl">L</span><div class="pan" data-pan="${c.id}"><i style="left:${panPct.toFixed(1)}%"></i></div><span class="pr">R</span><span class="pv num">${panStr(pan)}</span></div>`:'<span class="cnote">&nbsp;</span>'}
   </div>`;
   };
@@ -3005,7 +3039,7 @@ function mixHTML() {
     <span class="cbtns"><button class="amode${chanModeAllowsWrite('mst')?' wr':''}" data-act="chanmode" data-ch="mst" title="automation mode — click to cycle">${chanMode('mst')}</button></span>
     <div class="frow"><div class="fscale"><em style="bottom:90.9%">0</em><em style="bottom:72.7%">−12</em><em style="bottom:54.5%">−24</em><em style="bottom:9.1%">−60</em></div><div class="fader" data-fader="mst"><i style="height:${mpct}%"></i><b class="funity"></b><span class="cap" style="bottom:calc(${mpct}% - 4px)"></span></div>
     <div class="meter"><i data-live="meter:mst" style="height:${(chanMeter('mst')*100).toFixed(0)}%"></i></div></div>
-    <span class="cv num">${mlvl.toFixed(1)}dB</span>
+    <span class="cv num">${mlvl.toFixed(1)}dB${LANE_FOR_CHAN['mst']&&laneById(LANE_FOR_CHAN['mst'])&&chanMode('mst')!=='off'?`<i class="autotag" title="follows ${esc(laneById(LANE_FOR_CHAN['mst']).label)} at playhead">auto</i>`:''}</span>
     <span class="cnote">sum of routed channels</span>
   </div>` : '';
   const mOut=chanMeter('mst');
@@ -3021,7 +3055,7 @@ function mixHTML() {
       <div class="vtime num"><span data-live="lct:Master_90s">${tcOf(seqLocal('Master_90s'))}</span></div>
     </div></div></div>
     <div class="mout">
-      <div class="mlarge"><span class="mlabel">MASTER out · pre-lim</span><div class="mbig"><i class="mbl" data-live="meterst:mst" data-k="0.92" style="height:${Math.min(100,mOut*92).toFixed(0)}%"></i><i class="mbr" data-live="meterst:mst" data-k="1.08" style="height:${Math.min(100,mOut*108).toFixed(0)}%"></i><i class="mph" data-live="mphpk:mst" title="peak-hold"></i><span class="mpk num" data-live="mpeak:mst">pk ${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}</span><span class="mlv num" data-live="mlvl:mst">${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}dB</span><span class="mbscale num"><em style="bottom:90.9%">0</em><em style="bottom:54.5%">−12</em><em style="bottom:18.2%">−36</em><em style="bottom:0%">−60</em></span></div></div>
+      <div class="mlarge"><span class="mlabel">MASTER out · pre-lim</span><div class="mbig"><i class="mbl" data-live="meterst:mst" data-k="0.92" style="height:${Math.min(100,mOut*92).toFixed(0)}%"></i><i class="mbr" data-live="meterst:mst" data-k="1.08" style="height:${Math.min(100,mOut*108).toFixed(0)}%"></i><span class="mlab l">L</span><span class="mlab r">R</span><i class="mph" data-live="mphpk:mst" title="peak-hold"></i><span class="mpk num" data-live="mpeak:mst">pk ${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}</span><span class="mlv num" data-live="mlvl:mst">${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}dB</span><span class="mbscale num"><em style="bottom:90.9%">0</em><em style="bottom:54.5%">−12</em><em style="bottom:18.2%">−36</em><em style="bottom:0%">−60</em></span></div></div>
       <div class="monrow"><span class="mlabel">bus</span><span class="mval num" data-live="busdb">${busSumDb().toFixed(1)}dB Σ</span></div>
       <div class="monrow"><span class="mlabel">monitor</span>
         ${['dim','mono','stereo'].map(m=>`<button class="tbtn${S.monMode===m?' on':''}" data-act="mon" data-m="${m}">${m}</button>`).join('')}</div>
@@ -3155,17 +3189,20 @@ function varsHTML() {
   /* what the shared clock is actually showing — the panel's spare height
      carries the live instance list so 'edit a value → outputs re-render'
      has a concrete referent instead of dead space below the note */
-  /* cutdown pairs share instance ids (same source window) — dedupe so the
-     chip list names each live instance once */
+  /* instances are attributed per output — the same inst id can be live in
+     several deliverables at once (cutdown pairs share source windows), so
+     the chip key is seq+inst and the label names the output it renders in
+     (round14 vars F-02: an unprefixed union read as one ambiguous list) */
   const liveNow=[...new Map(INSTANCES.filter(i=>{const l=seqLocal(i.seq);const [a,b]=clipSpan(i.clip);return l>=a&&l<b;})
-    .map(i=>[i.inst,i])).values()]
+    .map(i=>[`${i.seq}:${i.inst}`,i])).values()]
     .map(i=>{
       /* resolved values, not just names — an instance carrying an override
          shows what it actually renders (comp → instance → value), which is
          the summary the comparison frame needs while a cell is idle */
       const ovr=(D.vars.overrides||[]).filter(o=>o.inst===i.inst&&!S.ovrCleared.has(o.inst));
       const res=ovr.map(o=>`${o.variable}=${o.value}`).join(' ');
-      return `<button class="vloc onscr" data-act="varlocinst" data-inst="${esc(i.inst)}" title="${esc(i.comp)} · ${esc(i.inst)} — live at shared ${tcOf(S.t)}${res?` · resolves ${res}`:''}">${esc(i.comp)}·${esc(i.inst)}${res?` <span class="ores num">${res}</span>`:''}</button>`;
+      const tag=i.seq==='Master_90s'?'M90':i.seq.replace('Cutdown_15s_','');
+      return `<button class="vloc onscr" data-act="varlocinst" data-inst="${esc(i.inst)}" title="${esc(i.seq)} · ${esc(i.comp)} · ${esc(i.inst)} — live at shared ${tcOf(S.t)}${res?` · resolves ${res}`:''}"><span class="oseq num">${esc(tag)}</span> ${esc(i.comp)}·${esc(i.inst)}${res?` <span class="ores num">${res}</span>`:''}</button>`;
     }).join('');
   // outputs: master + 2 cutdowns at shared time
   const outs=[['Master_90s','3840×2160 · 16:9','ocm'],['Cutdown_15s_916','1080×1920 · 9:16','ocp'],['Cutdown_15s_161','1920×1080 · 16:9','ocl']];
