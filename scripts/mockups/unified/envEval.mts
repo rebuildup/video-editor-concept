@@ -342,14 +342,14 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-edit-product-name");
 await record(page, "S3-02", "edit product_name variable", before, after, image);
 
-await page.click('.area-vars .seg button[data-m="en"]');
+await page.click('#modeswitch button[data-m="en"]');
 await page.waitForTimeout(200);
 before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-mode-en");
 await record(page, "S3-03", "switch Brand mode JP -> EN", before, after, image);
 
-await page.click('.area-vars .seg button[data-m="jp"]');
+await page.click('#modeswitch button[data-m="jp"]');
 await page.waitForTimeout(180);
 before = after;
 after = await page.evaluate(snapshot());
