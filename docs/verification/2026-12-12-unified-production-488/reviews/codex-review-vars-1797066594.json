@@ -1,0 +1,78 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "26df6967f59e59654903c54a402ecaf96d0eddba",
+  "generatedAt": "2026-12-12T09:09:54.689377+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The frames strongly show one shared-time production environment: edits to a bound value and JP/EN mode changes appear across the output previews, instance overrides remain distinct, and the edit/mix/vars round-trip preserves visible context. Two minor labeling and FHD readability issues make the variable bindings less clear than the rendered results.",
+    "findings": [
+      {
+        "id": "VARS-FHD-01",
+        "severity": "minor",
+        "area": "Variables / FHD readability",
+        "observation": "In image 2, the FHD baseline, the accent_color binding chip for Hero_Title_12s is truncated after “wipe…”.",
+        "expected": "Binding targets should be identifiable at FHD, or the interface should provide a clear way to reveal the full target name.",
+        "impact": "A reviewer or editor cannot confirm from the FHD overview that accent_color also reaches wipe_bar, weakening the link between the value and its rendered effects.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Wrap the binding targets or expose their full names through a persistent, keyboard-accessible disclosure."
+      },
+      {
+        "id": "VARS-SCOPE-02",
+        "severity": "minor",
+        "area": "Variables / binding status",
+        "observation": "In images 3, 4, and 11, the product_name binding row says “1/3 on screen” while all three output previews visibly render the bound title.",
+        "expected": "Clarify whether this count refers to bound comps, active instances, or output previews.",
+        "impact": "The indicator can appear to contradict the visible cross-output propagation and make editors question whether two outputs are missing the binding.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Label the count by what it measures, such as “1/3 bound comps active,” or distinguish active bindings from output previews."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma Variables",
+        "operation_or_layout": "Switching a Brand collection between JP and EN modes and inspecting bound values",
+        "ours": "A mode toggle and typed value table sit beside three simultaneous deliverable previews, with binding targets and instance overrides listed.",
+        "reference_behavior": "Figma presents collection modes and variable values alongside design bindings; the selected design context is the primary preview.",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects expressions and Essential Graphics controls",
+        "operation_or_layout": "Changing exposed text/color controls used by a nested title comp and checking an instance-specific value",
+        "ours": "The variable panel names comp/layer targets and keeps definition values separate from the visible lt-2 instance override.",
+        "reference_behavior": "After Effects exposes comp properties and supports expression-driven values and nested-composition overrides, typically centered on the active comp.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve caption and localization workflows",
+        "operation_or_layout": "Changing localized text and reviewing language-specific output",
+        "ours": "JP/EN switches brand strings and color values across bound graphics and output previews.",
+        "reference_behavior": "Caption workflows primarily manage timed subtitle or caption content in language-specific tracks or versions.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Motion-graphics template systems such as MOGRT",
+        "operation_or_layout": "Editing exposed brand controls and checking reusable title/lower-third instances",
+        "ours": "The interface makes the collection value, binding destinations, override scope, and three output projections visible together.",
+        "reference_behavior": "Template systems expose selected controls for reuse in a host timeline, with preview and instance editing tied to that template workflow.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton Live racks and OSC-style parameter binding tools",
+        "operation_or_layout": "Mapping a shared parameter to multiple targets while keeping local overrides identifiable",
+        "ours": "Bindings and override scope are listed in a variable editor, with changes reflected in rendered video outputs.",
+        "reference_behavior": "Rack macros and OSC mappings connect controls to parameters for performance or signal processing, often with routing and real-time control semantics.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "Images show resulting states but do not independently verify input commit behavior, undo behavior, or the actual operation of unbind, reset, and locate controls.",
+      "Whether the selected device and mixer fader state survive reopening mix is not visible; mix appears only once in the supplied sequence.",
+      "The supplied frames do not show invalid, cyclic, or unresolved binding states, nor the CTA binding rendering on an end card.",
+      "Interactive variable edits and longer localized text are shown at 4K; their post-edit layout at FHD is not shown."
+    ]
+  }
+}

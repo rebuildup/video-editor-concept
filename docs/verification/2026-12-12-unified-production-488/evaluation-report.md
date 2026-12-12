@@ -69,6 +69,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 48 | codex-review-edit-1797062003 / codex-review-mix-1797062273 / codex-review-vars-1797062772 | edit/mix/vars | edit: **unverified** / mix・vars: pass_with_findings(codex のみ) | edit 2 major(SA05-01/02)+1 minor / mix 1 major(MIX-01)+1 minor(MIX-02)/ vars 0 major+1 minor(STATE-01) | codex round18(是正は `662f5ef`) |
 | 49 | codex-review-edit-1797063457 / codex-review-mix-1797063742 / codex-review-vars-1797064032 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 0 major+1 minor / vars 2 major(UP-ENV-01/02、いずれも棄却→下記)+2 minor | codex round19(UP-ENV-04 のみ `ce4e834` で是正。証跡は `ce4e834` で再生成) |
 | 50 | codex-review-edit-1797064605 / codex-review-mix-1797064932 + codex-review-mix-1797065199(重複実行・同結論)/ codex-review-vars-1797065594 | edit/mix/vars | pass_with_findings ×3(codex のみ。mix は script 重複起動で 2 本) | edit 1 major(UP-REVIEW-01)+1 minor / mix 0 major+1 minor(FHD-01)/ vars 1 major(SA05-01、棄却→下記)+1 minor | codex round20(UP-REVIEW-01 は証跡 step 追加 `68d0f14`、SA05-01 は prompt 注記で誤読防止。証跡は `68d0f14`・33 steps で再生成) |
+| 51 | codex-review-edit-1797066051 / codex-review-mix-1797066335 / codex-review-vars-1797066594 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 1 major(SA05-MIX-01)+1 minor / vars 0 major+2 minor | codex round21(是正は `c2d5311`。証跡は `c2d5311`・37 steps で再生成) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -465,7 +466,25 @@ round19 是正後の再評価(headCommit `ce4e834`)。codex 3 scene 全て `pass
 
 - edit UP-REVIEW-02(FHD timeline context: 概要 strip の密度・clip 名 truncate)、mix FHD-01(FHD sequence lanes の浅さ・seek 時刻の見え方)、vars SA05-02(FHD binding/override)はいずれも §4 の FHD legibility 残件に集約。
 
-## 3. 是正の要約(recheck2〜20)
+### round21 の判定と disposition(51)— codex
+
+round20 是正後の再評価(headCommit `26df696`)。codex 3 scene 全て `pass_with_findings`。edit/vars は major なし、mix に 1 major。
+
+**mix(codex major SA05-MIX-01 — committed device key の証跡不足を是正)**
+
+- reviewer は「image 7 で automation scope が track / MASTER_90S に戻り Compressor lane と移動 key が見えない」と観測。実際の描画を probe で検証したところ、drag commit 後も `autoView=device`・Compressor lane は維持されており、**scope 自体は正しい**(fader 操作で track scope へ戻るのは設計どおり)。ただし指摘の実質 — **commit 済み device key が seek 後の評価値と共に再提示される証跡が無い** — は正しく、S2-05 の fader 操作が lane set を track scope へ戻すため committed key の evaluated value は一度も画面に出ていなかった。envEval に **S2-04b** を追加: drag commit 直後・fader 操作前に shared clock を drag 先(0:40)へ seek し、device scope が維持された lane 上で committed key と `@playhead` 評価値を capture(`s2-mix-automation-committed.png`)。併せて review prompt の image 6/7 説明を「A1 volume key」という誤記から「Compressor device automation key (device scope)」へ修正し、fader step が track scope へ戻す旨を明記した。
+
+**edit(minor のみ)**
+
+- SA05-FHD-01(FHD 操作時証拠の不足)→ envEval に `fhdShot` helper を追加し、各 scene の代表状態を live page の viewport を 1920×1080 へ落として capture・4K へ復帰する step を 3 本新設(S1-10f edit / S2-06f mix / S3-06f vars)。state は session 内で保持されるため、同一操作系列の FHD legibility 証拠になる。
+- UP-VIS-02(program monitor と transport の間の無説明 strip)→ 当該 strip は `seqFilmHTML` の video-lane filmstrip(無クリップ区間は hatch 表現)。`.flbl` caption「Master_90s · video lanes · master clock」を追加して用途を明示。
+
+**vars(minor のみ)**
+
+- VARS-FHD-01(FHD で accent_color binding chip が「wipe…」に truncate)→ `.bindrow .bloc .vloc` を ellipsis から wrap へ変更。`Hero_Title_12s·accent_bar + wipe_bar` が FHD/4K 双方で全文表示されることを probe で確認(行・panel・document とも overflow なし)。
+- VARS-SCOPE-02(「1/3 on screen」が 3 output 全てに title が見えるのに矛盾して見える)→ 表示を「1/3 bound comps on screen」へ変更し、count が bound comp 数であることを明示。
+
+## 3. 是正の要約(recheck2〜21)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
 
@@ -502,9 +521,9 @@ round16〜19 で繰り返し minor として残った項目。major 判定の根
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 33 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
+- `manifest.json` — 37 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit `c2d5311`)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
-- `interact/s{1,2,3,4}-*.png` — 34 操作 screenshot
+- `interact/s{1,2,3,4}-*.png` — 38 screenshot(36 step 記録分 + drag 途中の live frame 2 枚)
 - `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
 - `reviews/claude-review-*.json` — claude-minimax cold review ラウンド別の評価原文(構造化)
 - `reviews/codex-review-*.json` — codex 最終評価の原文(構造化、quota 回復後)
