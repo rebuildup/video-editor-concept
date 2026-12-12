@@ -1,0 +1,95 @@
+# unified-production #488 是正 — 独立再評価と Major 解消の記録
+
+対象: `release-0-4-0` 上の統合候補 `mockups/unified-production.html`。最終評価対象 commit は §5 の codex review 実施時点の HEAD(証跡 manifest の `headCommit`/`artifactCommit` と一致)。
+
+経緯: PR #465 の独立評価(docs/verification/2026-12-12-unified-production-eval/)で edit/mix が fail、vars が pass_with_findings と判定され、#466〜#472 として Issue 化。本 Issue #488 は recheck2 で残った Major の是正と、統合候補への独立 cold review 再実施を担う。
+
+証跡: 本 directory。`manifest.json` は envEval 25 steps / 6 baseline / JS error 0。`baseline/` 6 枚 + `interact/` 24 枚。評価者には rendered PNG と正本(environment-evaluation.md / workspace-editing.md / meaning-contract.md / spec.md / scenario.md / research 2 件)のみを渡し、実装コンテキストを与えない cold review とした。
+
+## 1. 評価主体と方法
+
+- 第1〜16ラウンド: agy(Antigravity CLI)`claude-sonnet-5-5` による cold review。生出力は `reviews/agy-review-*.json`(verdict/finding/comparison/unverified を構造化保存)。
+- 最終ラウンド: codex CLI(`codex exec --output-schema`)。agy の weekly quota 枯渇(Gemini / Claude+GPT とも 0%)と Claude CLI 認証切れのため executor を切替えた。生出力は `reviews/codex-review-*.json`。
+- 各ラウンドで envEval を再実行し、証跡を評価対象 commit に一致させてから review した。4K 証跡は dsf 0.5 capture(ネイティブ 4K raster の半分解像度)で、レビュー側の縮小表示と条件を揃えた。
+
+## 2. ラウンド履歴
+
+review JSON は mtime 順。scene は summary/ findings の内容から判定。verdict の `request-changes` は Major 残存を意味する。
+
+| # | review id | scene | verdict | Major 数 | 是正 |
+|---|---|---|---|---|---|
+| 1 | 5dd6850b | edit | fail | 4 | recheck2 系(下記) |
+| 2 | 7de2af4d | edit | pass_with_findings | 4 | 同上 |
+| 3 | 32835079 | vars | pass_with_findings | 0 | — |
+| 4 | 3bca1506 | mix | pass_with_findings | 3 | recheck2 系 |
+| 5 | d56769fa | edit | pass_with_findings | 3 | recheck2 系 |
+| 6 | 247fdce5 | mix | pass_with_findings | 4 | recheck2 系 |
+| 7 | 34d919d9 | edit | pass_with_findings | 3 | recheck2 系 |
+| 8 | d312f9e3 | vars | pass_with_findings | 0 | — |
+| 9 | 31acc76b | edit | request-changes | 3 | recheck3 (#493 `784677e`) |
+| 10 | add8bf27 | mix | request-changes | 4 | recheck4-5 系 (#494 `ba92021` / #495 `3604bb3`) |
+| 11 | 0f942851 | vars(全 scene) | request-changes | 2 | 同上 |
+| 12 | dd93854a | mix | request-changes | 3 | recheck6-8 系 (#496 `9718b84` / #497 `5b79e06` / #498 `3d9184d`+`68d411b`) |
+| 13 | 1ef43dbc | edit | request-changes | 3 | recheck9 (#499 `500159d`) |
+| 14 | 1161f873 | edit | request-changes | 3 | recheck10 (#500 `89e1693`) |
+| 15 | a0ff809c | edit | request-changes | 3 | recheck11 (#506 `0ca3377`) |
+| 16 | e0469b76 | edit | request-changes | 3 | recheck12 (#507 `4c4d585`) |
+| 17 | 61b04e99 | edit | request-changes | 4 | recheck13-14 (#508 系 `a435301`/`87702af`/`b88ac70`) |
+| 18 | a118f4d7 | edit | request-changes | 4 | recheck15 (`6d15aa3`) |
+| 19 | c6800e02 | edit | request-changes | 3 | recheck16 (`8f783f7`) |
+| 20 | f85d1dd8 | — | quota-exhausted | — | 記録のみ |
+| 21 | claude-review-edit-1797033415 | edit | pass_with_findings | 4 major + 9 minor/note | claude-minimax round1 (`92b5a1b`/`40632a7` で是正) |
+| 22 | claude-review-mix-1797034055 | mix | fail | 7 major + 5 minor/note | 同上 |
+| 23 | claude-review-vars-1797034502 | vars | pass_with_findings | 4 major + 8 minor/note | 同上 |
+| 24 | claude-review-* (round2) | edit/mix/vars | (再評価) | — | §5 |
+| 25 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
+
+quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
+
+### claude-minimax round1 の major と是正(21–23)
+
+agy quota 枯渇のため executor を claude-minimax(MiniMax-M3.1-Flash、別モデル系統)へ切替えて実施した cold review。3 scene 全てに major が残り、以下を是正した:
+
+- **mix**: automation 5 lane の value curve が全て上端 flat(line が max 近傍に張り付いていた)→ fixture key 値を lane レンジ中央へ分散。A1 track vol の playhead 値と lane 表示の不整合も解消。device param value 列の ellipsis(EQ「80 Hz / +2.0…」)→ `.area-dev .prop` の value 共有を拡大。compressor の二重 axis label → 冗長 caption を除去。`out L/R` master meter が band の ~75% を占有 → `.mbig` を 620/1100px に cap。routing wire を 1.2px/0.65 → 2px/0.8 へ。channel strip footer の M/S/amode を `.cbtns` 独立行へ分離し pan readout との衝突を解消。monitor/out caption の 4K 衝突 → `.monrow .mlabel` を内容幅へ。
+- **edit**: 4K の track/clip/inspector/title/value truncate → inspector section head の wrap 復帰、`Comp local @ shared` を 2 prop へ分割、`Nest … comp` 短縮、pv-text の高さ clip 解消、clip の 4K font/badge 縮小 + 狭 clip での thumb/badge 段階的非表示。comp viewer が comp column の ~21% しか占めなかった → 4K では viewer|curve の side-by-side を縦積みへ変更し comp frame を ~1150px 幅へ(旧 ~826px)。keyframe strip の union diamond が編集中 curve の key と誤読される → curve ごとの hue を付与し foreign key を dim+tint。comp art の文字同士の重なり → cqw のみだった font cap に cqh を追加し wide-short frame での衝突を防止、`vmatte` label を chip 化。
+- **vars**: variables panel の 4K truncate(product_name→produ…)→ panel 列を 600–680px へ拡幅、`.vn`/`.vv`/`.vbind` の 4K size 調整、`.bvars` を wrap 許可。output 3 cell の列比(1.5fr/1fr/1fr)と aspect 差による不揃い → 等幅 3 列 + top-align。
+
+## 3. 是正の要約(recheck2〜16)
+
+個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
+
+- **4K/FHD の空間配分と可読性**(最も反復した Major 群): type token の段階的引き上げ(最終的に FHD 比 ~2.6x)、inspector 拡幅(最終 4K で ~2/3 幅相当まで再配分)、lane/clip の flex 配分と頭部・内容の truncate 解消、comp viewer の高さと 4K ネイティブ capture、value 軸 label(.cky)追加、graph/keyframe strip の高さと caption 衝突解消。
+- **操作の action→result**: nest trim の readout/extent 追従、edge trim handle、curve key drag の live readout + inspector 連動、speed graph の軸・編集面、trim 値(span/head/tail frame)の検証可能性。
+- **状態・投影の整合**: comp-local vs sequence 時刻の badge/pinned 表現、selection→inspector/layers/comp の追従、nest clip の instance-first 表示、program viewer の extent 外状態の明示。
+- **mix 面**: device 編集の chain card 伝播、fader↔automation の単一パラメータモデル、routing graph の port/wire/arrow、channel strip の固定幅化と `.m-side` 吸収、FHD strip コントロールの実用サイズ化、arrival 選択状態の整合(EQ device 表示と status の一致)。
+
+## 4. 残存 minor(最終 review 時点で未解消のもの)
+
+- curve/speed graph: drag readout が key から離れている、post-drag と live の差が小さい、speed graph が実質 read-only に見える、inspector に選択 key の数値が出ない場面がある。
+- 時刻表記の重複(top bar / viewer chip / footer / status bar で 5〜6 箇所)と footer 2 段の冗長さ。
+- 空 lane の高さ配分、timeline 密度(clip 名 truncate が残る場面)。
+- program/comp viewer が編集操作後に pixel 差分を持たない場面がある(意味モデル上は正しい非変化だが、証跡として変化が見えない)。
+- 4K で一部の secondary text が依然小さいとの指摘が最終ラウンドでも出た場合は §5 で処理する。
+
+## 5. 最終独立評価(統合候補 cold review)
+
+<!-- CODEX-VERDICT -->
+
+(本節は codex review 完了後に記入する)
+
+## 6. 未検証事項
+
+- `scripts/quality/visual-review.sh` は claude CLI 依存のため本環境では UNVERIFIED。
+- 4K/FHD の物理的可読性(実 monitor での font size・hit target)は縮小画像のため未検証。
+- hover / drag 中 / focus / tooltip の静止画以外の状態、keyboard 操作、undo/redo、accessibility。
+- mix の meter・audio playback の実挙動。
+- agy/codex いずれも単一モデルの cold review であり、見落としの可能性は残る。最終判定は人間受入(SA-05)に委ねる。
+
+## 7. 証跡一覧
+
+- `manifest.json` — 25 steps / 6 baselines / state snapshot / jsErrors=0
+- `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
+- `interact/s{1,2,3,4}-*.png` — 24 操作 screenshot
+- `reviews/agy-review-*.json` — ラウンド別の独立評価原文(構造化)
+- `reviews/codex-review-*.json` — 最終評価の原文(構造化)
+- `docs/verification/2026-12-12-unified-production-remediation/` — Issue 単位(#466〜#472, #482〜#484)の局所検証証跡
