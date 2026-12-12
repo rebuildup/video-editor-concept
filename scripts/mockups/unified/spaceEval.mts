@@ -5,6 +5,7 @@
 // `python3 -m http.server 8473 -d mockups` running beforehand.
 // Run: bun scripts/mockups/unified/spaceEval.mts [--layouts current,space]
 //      bun scripts/mockups/unified/spaceEval.mts --self-test
+//      bun scripts/mockups/unified/spaceEval.mts --neg-test
 
 import { chromium } from "playwright";
 import { execSync } from "node:child_process";
@@ -83,17 +84,28 @@ const chromeResidual = (): NonNullable<SpaceNode["residual"]> =>
 const autoResidual = (purpose = "container remainder"): NonNullable<SpaceNode["residual"]> =>
   ({ mode: "auto", purpose, minimumBasis: "scroll padding and trailing void are not production content", counterfactual: "reallocate trailing void to a working surface or remove it" });
 
-const viewerPane = (id: string): SpaceNode => pane(".upviewer-wrap", `${id}.viewer-wrap`, [
-  leaf(".upviewer", "U", "fixed-aspect production preview with overlay readouts", {
-    minimumBasis: "preview must preserve deliverable aspect and expose state/clip/time overlays",
-    counterfactual: "keep the same projection in a smaller or better-used monitor surface",
-  }, `${id}.viewer`),
+const viewerLeaf = (id: string): SpaceNode => leaf(".upviewer", "U", "fixed-aspect production preview with overlay readouts", {
+  minimumBasis: "preview must preserve deliverable aspect and expose state/clip/time overlays",
+  counterfactual: "keep the same projection in a smaller or better-used monitor surface",
+}, `${id}.viewer`);
+const viewerPane = (id: string, extra: SpaceNode[] = []): SpaceNode => pane(".upviewer-wrap", `${id}.viewer-wrap`, [
+  viewerLeaf(id),
+  ...extra,
 ], wrapResidual());
+const programChrome = (): SpaceNode[] => [
+  leaf(".filmstrip", "J", "master-clock filmstrip context", { id: "edit.program.film" }),
+  leaf(".vtrans", "U", "program transport and sequence readout", { id: "edit.program.transport" }),
+];
 
-export const TREE: SpaceNode = pane(".upapp", "app", [
+const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
   pane(":scope > .topbar", "chrome.topbar", [
     leaf(":scope > .projname", "U", "project identity and scene context", { id: "chrome.project" }),
     leaf(":scope > .scene-tabs", "U", "in-app scene navigation", { id: "chrome.scenes" }),
+    leaf(":scope > .spacer", "J", "separates the navigation cluster from the transport/timecode cluster", {
+      id: "chrome.spacer",
+      minimumBasis: "flex separation between left-aligned navigation and right-aligned transport groups",
+      counterfactual: "merge the clusters or distribute readouts into the gap",
+    }),
     leaf(":scope > .seg", "U", "variable mode switch", { id: "chrome.mode" }),
     leaf(":scope > .transport", "U", "shared transport controls", { id: "chrome.transport" }),
     leaf(":scope > .tc", "U", "shared timecode readout", { id: "chrome.tc" }),
@@ -102,9 +114,8 @@ export const TREE: SpaceNode = pane(".upapp", "app", [
     pane(".main-edit", "edit", [
       pane(".area-program", "edit.program", [
         leaf(".s-head", "J", "surface title and projection metadata", { id: "edit.program.head" }),
-        viewerPane("edit.program"),
-        leaf(".filmstrip", "J", "master-clock filmstrip context", { id: "edit.program.film" }),
-        leaf(".vtrans", "U", "program transport and sequence readout", { id: "edit.program.transport" }),
+        space ? viewerPane("edit.program", programChrome()) : viewerPane("edit.program"),
+        ...(space ? [] : programChrome()),
       ], grid()),
       pane(".area-compcol", "edit.compcol", [
         leaf(".s-head", "J", "comp target and local-time metadata", { id: "edit.compcol.head" }),
@@ -212,6 +223,8 @@ export const TREE: SpaceNode = pane(".upapp", "app", [
     leaf(":scope > span", "U", "shared selection/view/trims state readout", { id: "chrome.status" }),
   ], chromeResidual()),
 ], grid());
+export const TREE: SpaceNode = buildTree(false);
+export const TREE_SPACE: SpaceNode = buildTree(true);
 /* The measurement function is serialized into the page. It partitions each
    pane into leaf zones plus residual rectangles; no DOM area is counted twice. */
 const MEASURE_SOURCE = measureSpace.toString();
@@ -274,6 +287,21 @@ async function applyStateAction(page: any, action?: string) {
   }
 }
 
+// space-ledger.schema.json 相当の形を script 内で検証する(#518 S1)。
+// 全 zone が排他的分類・用途根拠・幾何・証跡フィールドを持つことを要求し、
+// 違反は state JSON の schemaViolations として残す(未分類を黙って通さない)。
+const REQUIRED_ZONE_FIELDS = ["id", "sel", "kind", "x", "y", "w", "h", "area", "cls", "purpose", "task", "target", "function", "minimumBasis", "counterfactual", "evidence"] as const;
+const validateLedger = (result: any): string[] => {
+  const violations: string[] = [];
+  for (const z of result.zones || []) {
+    for (const f of REQUIRED_ZONE_FIELDS) if (z[f] === undefined || z[f] === null || z[f] === "") violations.push(`${z.id || "?"}:missing ${f}`);
+    if (!["U", "J", "W", "X"].includes(z.cls)) violations.push(`${z.id}:bad cls ${z.cls}`);
+    if (!(z.area > 0)) violations.push(`${z.id}:non-positive area`);
+  }
+  if (result.totals.ledgerErrorPct > 0.5) violations.push(`ledgerError ${result.totals.ledgerErrorPct}% exceeds 0.5% gate`);
+  return violations;
+};
+
 async function measureState(browser: any, layout: string, vp: any, state: any) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr || 1 });
   const errs: string[] = [];
@@ -285,9 +313,10 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   await page.waitForTimeout(450);
   await applyStateAction(page, (state as any).actions);
   await page.waitForTimeout(220);
-  const result = await measureInPage(page, { root: TREE, task: state.id, target: state.scene });
+  const result = await measureInPage(page, { root: layout === "space" ? TREE_SPACE : TREE, task: state.id, target: state.scene });
+  const schemaViolations = validateLedger(result);
   const file = `${state.id}-${vp.tag}-${layout}.json`;
-  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, ...result }, null, 2) + "\n");
+  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, schemaViolations, ...result }, null, 2) + "\n");
   // classification mask: every ledger rect tinted by class; waste mask keeps
   // only W/X hot and dims the rest so recoverable area reads at a glance.
   const masks = await page.evaluate((zones: any[]) => {
@@ -315,7 +344,7 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   await page.screenshot({ path: `${OUT}/masks/waste-${state.id}-${vp.tag}-${layout}.png` });
   await page.evaluate(() => document.getElementById("space-eval-overlay")?.remove());
   await page.close();
-  console.log(`${state.id}/${vp.tag}/${layout}: U=${Math.round(result.totals.U)} J=${Math.round(result.totals.J)} W=${Math.round(result.totals.W)} X=${Math.round(result.totals.X)} err=${result.totals.ledgerErrorPct.toFixed(3)}% js=${errs.length}`);
+  console.log(`${state.id}/${vp.tag}/${layout}: U=${Math.round(result.totals.U)} J=${Math.round(result.totals.J)} W=${Math.round(result.totals.W)} X=${Math.round(result.totals.X)} err=${result.totals.ledgerErrorPct.toFixed(3)}% js=${errs.length} schema=${schemaViolations.length}`);
   return result;
 }
 
@@ -362,10 +391,13 @@ async function runOps(browser: any, layout: string, vp: any) {
   await page.goto(`${BASE}/unified-production.html?${q}`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(500);
   await page.evaluate(OPS_SOURCE);
-  // edit task: select clip -> layer -> speed graph -> timeline zoom -> seek
+  // edit task: curve mode on the default rig selection -> layer/clip select
+  // -> timeline zoom -> seek (curve controls only exist for curve sources)
+  await page.click('.lrow[data-node="rig"]'); await page.waitForTimeout(120);
+  await page.click('[data-act="curvemode"][data-m="speed"]'); await page.waitForTimeout(120);
+  await page.click('[data-act="curvemode"][data-m="value"]'); await page.waitForTimeout(120);
   await page.click('.clip[data-clip="n-lt2"]'); await page.waitForTimeout(120);
   await page.click('.lrow[data-node="lt-ext"]'); await page.waitForTimeout(120);
-  await page.click('[data-act="curvemode"][data-m="speed"]'); await page.waitForTimeout(120);
   await page.click('[data-act="tlzoom"][data-z="4"]'); await page.waitForTimeout(140);
   const ticks = await page.locator(".uptl-ruler .ticks").boundingBox();
   if (ticks) await page.mouse.click(ticks.x + ticks.width * (40 / 90), ticks.y + ticks.height / 2);
@@ -414,6 +446,72 @@ async function runOps(browser: any, layout: string, vp: any) {
   await page.close();
 }
 
+// Negative cases from the measurement contract (#518 S1): each synthetic
+// DOM must be classified honestly — hidden DOM contributes nothing,
+// blank space surfaces as W, overlapping zones break the ledger gate,
+// undeclared surfaces fall into residual (never silently U), and regions
+// without a purpose stay X.
+async function negTest(browser: any) {
+  const vp = { width: 800, height: 500 };
+  const baseTree = (paneSel: string, children: SpaceNode[], residual?: SpaceNode["residual"]): SpaceNode =>
+    ({ kind: "pane", sel: ":root", id: "root", children: [pane(paneSel, "p", children, residual || grid())], residual: grid() });
+  const cases: { name: string; html: string; tree: SpaceNode; check: (r: any) => string | null }[] = [
+    {
+      name: "hidden-dom",
+      html: `<div class="p" style="position:fixed;inset:0;display:flex"><div class="vis" style="width:200px;height:200px"></div><div class="hid" style="display:none;width:600px;height:400px"></div></div>`,
+      tree: baseTree(".p", [leaf(".vis", "U", "visible control"), leaf(".hid", "U", "hidden element must not count")]),
+      check: (r) => r.zones.some((z: any) => z.sel === ".hid" && z.area > 1) ? "hidden element counted" : null,
+    },
+    {
+      name: "huge-blank",
+      html: `<div class="p" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center"><div class="frame" style="width:100px;height:100px"></div></div>`,
+      tree: baseTree(".p", [leaf(".frame", "U", "frame")], wrapResidual()),
+      check: (r) => r.zones.some((z: any) => z.cls === "W" && z.category === "blank") ? null : "blank residual not classified W",
+    },
+    {
+      name: "overlap",
+      html: `<div class="p" style="position:fixed;inset:0"><div class="a" style="position:absolute;left:0;top:0;width:600px;height:400px"></div><div class="b" style="position:absolute;left:100px;top:100px;width:600px;height:400px"></div></div>`,
+      tree: baseTree(".p", [leaf(".a", "U", "first"), leaf(".b", "U", "second overlaps first")]),
+      check: (r) => r.totals.ledgerErrorPct > 0.5 ? null : `overlap not detected (err=${r.totals.ledgerErrorPct}%)`,
+    },
+    {
+      name: "undeclared-surface",
+      html: `<div class="p" style="position:fixed;inset:0;display:flex"><div class="declared" style="width:300px;height:500px"></div><div class="mystery" style="flex:1"></div></div>`,
+      tree: baseTree(".p", [leaf(".declared", "U", "declared work surface")]),
+      check: (r) => {
+        const u = r.zones.filter((z: any) => z.cls === "U").reduce((a: number, z: any) => a + z.area, 0);
+        return u <= 300 * 500 * 1.01 ? null : "undeclared area counted as U";
+      },
+    },
+    {
+      name: "unclassified-residual",
+      html: `<div class="p" style="position:fixed;inset:0;display:flex"><div class="a" style="width:200px;height:200px"></div></div>`,
+      tree: ({ kind: "pane", sel: ":root", id: "root", children: [pane(".p", "p", [leaf(".a", "U", "work")], undefined)], residual: grid() }) as SpaceNode,
+      check: (r) => r.zones.some((z: any) => z.cls === "X") ? null : "residual without purpose not kept X",
+    },
+    {
+      name: "clipped-occlusion",
+      html: `<div class="p" style="position:fixed;inset:0;overflow:hidden"><div class="clip" style="width:1200px;height:800px"></div><div class="vis" style="position:absolute;left:0;top:0;width:100px;height:100px"></div></div>`,
+      tree: baseTree(".p", [leaf(".clip", "U", "full-size but pane-clipped"), leaf(".vis", "U", "visible")]),
+      check: (r) => {
+        const z = r.zones.find((z: any) => z.sel === ".clip");
+        return z && z.area <= 800 * 500 * 1.01 ? null : "clipped element over-counted";
+      },
+    },
+  ];
+  let failed = 0;
+  for (const c of cases) {
+    const page = await browser.newPage({ viewport: vp });
+    await page.setContent(`<body style="margin:0">${c.html}</body>`);
+    const result: any = await measureInPage(page, { root: c.tree, task: "neg-test", target: c.name });
+    const problem = c.check(result);
+    if (problem) { failed++; console.log(`neg-test ${c.name}: FAIL — ${problem}`); }
+    else console.log(`neg-test ${c.name}: PASS (zones=${result.zones.length} W=${Math.round(result.totals.W)} X=${Math.round(result.totals.X)} err=${result.totals.ledgerErrorPct.toFixed(3)}%)`);
+    await page.close();
+  }
+  if (failed) process.exit(1);
+}
+
 async function selfTest(browser: any) {
   const page = await browser.newPage();
   await page.setContent(`<div class="upapp" style="position:fixed;inset:0;display:grid;grid-template-rows:40px 1fr 30px"><header class="topbar" style="display:flex"><span class="projname">P</span><span class="spacer"></span><div class="tc">00:00</div></header><main id="scene"><div class="main-edit" style="display:grid;grid-template-columns:1fr 1fr 200px;grid-template-rows:1fr 1fr;height:100%"><section class="surface area-program" style="display:flex;flex-direction:column"><div class="s-head">H</div><div class="upviewer-wrap" style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px"><div class="upviewer" style="width:200px;height:112px"></div></div><div class="vtrans">T</div></section><section class="surface area-compcol"><div class="s-head">C</div><div class="comp-view"><div class="upviewer-wrap"><div class="upviewer" style="width:200px;height:112px"></div></div></div></section><aside class="surface area-insp"><div class="panel" style="display:flex;flex-direction:column;height:100%"><div class="panel-head">I</div><div class="panel-body" style="flex:1;overflow:auto"><div class="section" style="height:80px">S</div></div></div></aside><section class="surface area-timeline"><div class="uptl" style="display:flex;flex-direction:column;height:100%"><div class="uptl-ruler">R</div><div class="uptl-body"><div class="uptl-heads">H</div><div class="uptl-rows">L</div></div><div class="uptl-foot">F</div></div></section></div></main><footer class="status" style="display:flex"><span>A</span><span>B</span></footer></div>`);
@@ -437,6 +535,8 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   if (process.argv.includes("--self-test")) {
     await selfTest(browser);
+  } else if (process.argv.includes("--neg-test")) {
+    await negTest(browser);
   } else {
     const states = ONLY ? STATES.filter((s) => s.id === ONLY || s.id.startsWith(ONLY)) : STATES;
     for (const layout of LAYOUTS) {

@@ -82,18 +82,23 @@ export function measureSpace(config) {
     if (!spec) return { cls: 'X', category: 'unclassified', purpose: 'unclassified residual' };
     if (spec.mode === 'grid') return { cls: spec.cls || 'J', category: spec.category || 'spacing', purpose: spec.purpose };
     if (spec.mode === 'wrap') {
-      return rr.area >= 12000 || rr.w >= 96 || rr.h >= 96
+      // a matte band is waste only when it is large enough to host a
+      // control; sub-control margins are justified spacing
+      const usable = Math.min(rr.w, rr.h) >= 44;
+      return usable && (rr.area >= 12000 || rr.w >= 96 || rr.h >= 96)
         ? { cls: 'W', category: 'blank', purpose: spec.purpose }
         : { cls: 'J', category: 'spacing', purpose: spec.purpose };
     }
     if (spec.mode === 'chrome') {
-      return rr.area >= 16000
+      const usable = Math.min(rr.w, rr.h) >= 44;
+      return usable && rr.area >= 16000
         ? { cls: 'W', category: spec.category || 'oversized-chrome', purpose: spec.purpose }
         : { cls: 'J', category: 'spacing', purpose: spec.purpose };
     }
     const maxChildBottom = childRects.reduce((m, r) => Math.max(m, r.bottom), paneRect.y);
     const trailing = rr.y >= maxChildBottom - 1 && rr.bottom <= paneRect.bottom + 1;
-    if (trailing && rr.area >= 20000) return { cls: 'W', category: 'blank', purpose: spec.purpose };
+    const usable = Math.min(rr.w, rr.h) >= 44;
+    if (trailing && usable && rr.area >= 20000) return { cls: 'W', category: 'blank', purpose: spec.purpose };
     return { cls: 'J', category: 'spacing', purpose: spec.purpose };
   };
   const processPane = (node, el, path) => {

@@ -87,3 +87,13 @@ Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の
 ## 成果物の置き場
 
 測定仕様は本書、実行コードは `scripts/mockups/unified/`、証跡は `docs/verification/` 配下へ置く。比較 report では before / after の全 state・viewport を対応付け、waste mask、面積台帳、操作コスト、能力比較、未達・未検証を同じ directory から参照できるようにする。
+
+## 結果(#518 実施記録)
+
+証跡: `docs/verification/2026-12-13-unified-production-space/`(report.md・states/・masks/・ops/・manifest.json)。
+
+- 採用候補 `?layout=space`(既定)は全 10 state × 3 viewport で `W=0`・`X=0`、台帳誤差 max 0.020%(gate 0.5% 以内)、schemaViolations 0、JS error 0 を達成した
+- baseline `?layout=current` の W 合計は 4K 9.33M / QHD 2.63M / FHD 1.71M px²(各 10 state 合計)。vars 出力列と edit viewer 周囲に集中していた
+- 操作コストは click/key/drag/scroll/scene 切替が全条件で一致。pointer path は +2.2〜5.9%、Fitts mean ID は 4K/QHD で微増・FHD で改善のトレードオフとして report に記録した
+- 負例は `--self-test` と `--neg-test` 6 件で、hidden DOM の不算入・空箱の W 検出・重複の台帳 error 検出・未宣言 surface の U 不算入・用途未検証の X 維持・clip 遮蔽の可視部のみ計上を確認した
+- 未検証: DPR2/scaling、物理 monitor 可読性、rendered 画像の独立評価。採用は SA-05 の最終受入とは分離する
