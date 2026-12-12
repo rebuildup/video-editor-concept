@@ -272,6 +272,14 @@ await page.click("#playbtn");
 after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-play-clock");
 await record(page, "S1-09", "play/pause shared clock", before, after, image);
+
+/* post-pause state — the transport must read stopped and both clocks frozen
+   so the pause is evidenced, not inferred (round17 edit UI-03) */
+await page.waitForTimeout(300);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-paused");
+await record(page, "S1-09b", "paused transport — stopped playhead, frozen clocks", before, after, image);
 before = after;
 
 /* program projection proof — every edit capture so far lives inside the

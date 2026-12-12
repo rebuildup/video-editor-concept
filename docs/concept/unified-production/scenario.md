@@ -39,7 +39,9 @@ Project NOVA
         ├─ accent_color  (color)   #E8FF47 / #FF5A1F
         ├─ product_name  (string)  "NOVA ONE" / "NOVA ONE Pro"
         ├─ tagline       (string)  「音が、形になる。」/ "Sound, made visible."
-        └─ endcard_dur  (number)   4.0 s
+        └─ cta_label     (text)    「詳しく見る」/ "Learn more"
+
+        ※ endcard の長さを変える duration 変数は時間可変 binding(meaning-contract FC-13)が未対応のため、現行 fixture では CTA 文言 `cta_label` を収録する。duration binding は将来の拡張として残す。
 ```
 
 Master_90s の track 概略: V1 カメラ素材、V2 テキスト/カード layer、V3 lower third、V4 adjustment、A1 music_full、A2 VO、A3 効果音、A4 return 送り先。Hero_Title_12s の内部は text 4 layer + null 親 + shape matte + camera null。
