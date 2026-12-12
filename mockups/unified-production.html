@@ -106,27 +106,39 @@ body {
   background: radial-gradient(120% 90% at 50% 30%, #1a2030 0%, #0a0d14 55%, #05060a 100%); }
 .vframe .scan { position: absolute; inset: 0; opacity: .5;
   background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.012) 3px 4px); }
-/* camera 'footage' must read as a frame-filling shot, not a faint gradient —
-   stage_reveal is a lit stage: warm key pool, dark performer mass centre
-   stage, floor line and haze falloff (round12 F1: the old version rendered
-   as a small dim patch and the program monitor looked broken) */
+/* each camera 'shot' gets a distinct composition so a program-out change
+   reads as picture content, not a hue shift — stage = followspot cone +
+   performer mass on a lit stage, drone = aerial blocks with a window
+   field, bts = work light + camera body, macro = product sheen + bokeh
+   (round18 SA05-02) */
 .vframe .art-stage { position:absolute; inset:0;
   background:
-    radial-gradient(46% 30% at 50% 30%, rgba(255,196,110,.30), transparent 62%),
-    radial-gradient(20% 24% at 50% 33%, rgba(6,5,4,.9), transparent 68%),
-    linear-gradient(180deg, #241a12 0%, #171009 52%, #0a0605 78%, #050302 100%); }
+    radial-gradient(30% 42% at 50% -6%, rgba(255,216,150,.42), transparent 68%),
+    radial-gradient(9% 11% at 50% 36%, rgba(5,4,3,.96), transparent 72%),
+    radial-gradient(24% 30% at 50% 66%, rgba(5,4,3,.92), transparent 72%),
+    linear-gradient(180deg, #2a1d10 0%, #171009 52%, #0a0605 78%, #050302 100%); }
 .vframe .art-stage::after { content:''; position:absolute; left:0; right:0; top:72%; height:1px;
   background:linear-gradient(90deg, transparent, rgba(255,205,140,.35) 30%, rgba(255,205,140,.35) 70%, transparent); }
 .vframe .art-drone { position:absolute; inset:0;
-  background: radial-gradient(90% 70% at 50% 110%, rgba(90,140,255,.28), transparent 65%),
-             linear-gradient(180deg,#0a0f1e 0%, #05070d 100%); }
+  background:
+    radial-gradient(circle, rgba(255,214,140,.5) 1.4px, transparent 2.4px) 0 0/29px 25px,
+    linear-gradient(90deg, transparent 0 9%, rgba(4,6,14,.92) 9% 27%, transparent 27% 47%,
+      rgba(4,6,14,.88) 47% 69%, transparent 69% 86%, rgba(4,6,14,.92) 86% 97%, transparent 97%),
+    radial-gradient(130% 62% at 50% 118%, rgba(96,150,255,.34), transparent 62%),
+    linear-gradient(180deg,#0a0f1e 0%, #05070d 62%, #020309 100%); }
 .vframe .art-bts { position:absolute; inset:0;
-  background: linear-gradient(180deg,#10160f 0%, #1a2417 55%, #0d120c 100%); }
+  background:
+    radial-gradient(34% 26% at 16% 10%, rgba(196,255,224,.30), transparent 66%),
+    radial-gradient(11% 11% at 50% 46%, rgba(2,4,3,.95), transparent 70%),
+    linear-gradient(90deg, transparent 0 36%, rgba(4,7,6,.9) 36% 64%, transparent 64%) 0 34%/100% 34% no-repeat,
+    linear-gradient(180deg,#0e1512 0%, #1a2417 55%, #0d120c 100%); }
 .vframe .art-macro { position:absolute; inset:0;
   background:
-    radial-gradient(60% 45% at 62% 40%, rgba(232,255,71,.20), transparent 60%),
-    radial-gradient(40% 30% at 30% 70%, rgba(120,200,255,.16), transparent 65%),
-    linear-gradient(160deg,#141210 0%, #0c0b09 100%); }
+    radial-gradient(30% 24% at 66% 30%, rgba(232,255,71,.36), transparent 64%),
+    radial-gradient(13% 13% at 28% 60%, rgba(140,220,255,.30), transparent 72%),
+    radial-gradient(9% 9% at 80% 72%, rgba(232,255,71,.22), transparent 72%),
+    radial-gradient(5% 5% at 44% 22%, rgba(255,255,255,.20), transparent 70%),
+    linear-gradient(160deg,#1a1510 0%, #0c0b09 100%); }
 .vframe .art-grade { position:absolute; inset:0;
   background:
     repeating-linear-gradient(0deg, transparent 0 119px, rgba(255,255,255,.05) 119px 120px),
@@ -381,19 +393,33 @@ body {
 .clip .fstrip { flex:1; display:flex; gap:2px; min-width:30px; margin:0 2px; }
 .clip .fstrip .thumb { flex:1; height:26px; border-radius:2px; margin:0; min-width:0; }
 .clip.nest .thumb { flex: 0 0 30px; min-width: 30px; }
+/* clip thumbs mirror the viewer shot compositions — a lane's filmstrip and
+   the program monitor must show the same picture identity (round18 SA05-02) */
 .thumb.drone,.vthumb.drone { background:
-  radial-gradient(90% 70% at 50% 110%, rgba(90,140,255,.4), transparent 65%),
-  linear-gradient(180deg,#0a0f1e,#05070d); }
+  radial-gradient(circle, rgba(255,214,140,.5) 1.4px, transparent 2.4px) 0 0/29px 25px,
+  linear-gradient(90deg, transparent 0 9%, rgba(4,6,14,.92) 9% 27%, transparent 27% 47%,
+    rgba(4,6,14,.88) 47% 69%, transparent 69% 86%, rgba(4,6,14,.92) 86% 97%, transparent 97%),
+  radial-gradient(130% 62% at 50% 118%, rgba(96,150,255,.34), transparent 62%),
+  linear-gradient(180deg,#0a0f1e,#05070d 62%,#020309); }
 .thumb.stage,.vthumb.stage { background:
-  radial-gradient(80% 60% at 50% 20%, rgba(255,214,140,.35), transparent 60%),
-  linear-gradient(180deg,#141821,#0b0e15); }
-.thumb.bts,.vthumb.bts { background: linear-gradient(180deg,#10160f,#1a2417 55%,#0d120c); }
+  radial-gradient(30% 42% at 50% -6%, rgba(255,216,150,.42), transparent 68%),
+  radial-gradient(9% 11% at 50% 36%, rgba(5,4,3,.96), transparent 72%),
+  radial-gradient(24% 30% at 50% 66%, rgba(5,4,3,.92), transparent 72%),
+  linear-gradient(180deg,#2a1d10,#171009 52%,#0a0605 78%,#050302); }
+.thumb.bts,.vthumb.bts { background:
+  radial-gradient(34% 26% at 16% 10%, rgba(196,255,224,.30), transparent 66%),
+  radial-gradient(11% 11% at 50% 46%, rgba(2,4,3,.95), transparent 70%),
+  linear-gradient(90deg, transparent 0 36%, rgba(4,7,6,.9) 36% 64%, transparent 64%) 0 34%/100% 34% no-repeat,
+  linear-gradient(180deg,#0e1512,#1a2417 55%,#0d120c); }
 .vthumb .vtl { display:block; font-family:var(--font-mono); font-size:8px;
   color:var(--ink-tertiary); padding:2px 4px; overflow:hidden;
   text-overflow:ellipsis; white-space:nowrap; }
-.thumb.macro { background:
-  radial-gradient(60% 45% at 62% 40%, rgba(232,255,71,.3), transparent 60%),
-  linear-gradient(160deg,#141210,#0c0b09); }
+.thumb.macro,.vthumb.macro { background:
+  radial-gradient(30% 24% at 66% 30%, rgba(232,255,71,.36), transparent 64%),
+  radial-gradient(13% 13% at 28% 60%, rgba(140,220,255,.30), transparent 72%),
+  radial-gradient(9% 9% at 80% 72%, rgba(232,255,71,.22), transparent 72%),
+  radial-gradient(5% 5% at 44% 22%, rgba(255,255,255,.20), transparent 70%),
+  linear-gradient(160deg,#1a1510,#0c0b09); }
 .clip.audio .wave { flex:1; height:16px; opacity:.75; }
 .clip .wave svg { width:100%; height:100%; display:block; }
 .laneempty { position:absolute; inset:0; display:flex; align-items:center; padding-left:12px;
@@ -733,6 +759,20 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   display:flex; align-items:center; padding:0 10px; }
 .autoruler .spacer .rsp { font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); }
 .filmstrip .fspacer { width:var(--aulabel-w,170px); flex:none; }
+/* music waveform on the same master-clock axis as the filmstrip/ruler —
+   automation edits to A1 need the musical event context, not only clip
+   labels (round18 MIX-02). The label spacer mirrors --aulabel-w so the
+   playhead marker aligns with the lane plots and ruler ticks below */
+.awave { flex:none; display:flex; align-items:center; height:30px;
+  border-bottom:1px solid var(--line-hairline); background:var(--bg-sunken);
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary);
+  position:relative; }
+.awave .aws { width:var(--aulabel-w,170px); flex:none; padding:0 10px;
+  border-right:1px solid var(--line-hairline); display:flex; align-items:center;
+  overflow:hidden; white-space:nowrap; }
+.awave .awt { flex:1; min-width:0; height:100%; display:flex; align-items:center; padding:0 4px; }
+.awave .awt svg { width:100%; height:16px; display:block; }
+.awave .awph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); z-index:2; pointer-events:none; }
 /* lane stack + pinned overview — lanes scroll when they exceed the column
    (previously they overflowed into the footer and pushed the overview out
    of view entirely); the overview strip keeps a designed height */
@@ -1233,10 +1273,16 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .dauto { font-size: 11px; }
   .auc-name { font-size: 11px; }
   .auc-clip { font-size: 11px; }
-  .ovrsp, .ovtick { font-size: 10px; }
-  .aulane .ayl { font-size: 11px; }
-  .aulane .alm { font-size: 11px; }
+  .ovrsp, .ovtick { font-size: 11px; }
+  .aulane .ayl { font-size: 12px; }
+  /* FHD lane identity column: the meta line carries @playhead/rng/base —
+     at the 10-11px base it was unreadable next to the 4K captures
+     (round18 MIX-01); the column wraps to two lines inside min-height */
+  .aulane .alabel { font-size: 13px; }
+  .aulane .alabel .alm { font-size: 12px; }
   .autoruler .spacer .rsp { font-size: 11px; }
+  .audot { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  .aunear { font-size: 12px; }
   .chan .fscale em { font-size: 11px; }
   .chan .cnote { font-size: 10px; }
   .chan .panrow .pl, .chan .panrow .pr { font-size: 10px; }
@@ -2518,7 +2564,13 @@ function curvePanelHTML(compName) {
     <span class="cknote num" title="key interpolation — keys join with linear segments; easing/tangent editing is outside this mockup's scope">interp linear</span>
     ${S.curveMode==='speed'?'<span class="cknote num">slope per segment</span>':''}
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
-    <div class="cb-kfhd num">${[...cv.keys].sort((a,b)=>a.t-b.t).map((k,i)=>`k${i+1} ${tcKey(k.t)} ${fmtNum(k.v)}${esc(cv.unit)}`).join(' · ')}</div>
+    ${S.curveMode==='speed'&&spd&&spd.slopes.length
+      /* speed mode lists segment slopes, not position values — a px-valued
+         key strip under a slope plot read as 'the graph disagrees with the
+         mode indicator' in cold review (round18 vars STATE-01) */
+      ? (()=>{const sk=[...cv.keys].sort((a,b)=>a.t-b.t);
+          return `<div class="cb-kfhd num">${sk.slice(0,-1).map((k,i)=>`k${i+1}→k${i+2} ${tcKey(k.t)}–${tcKey(sk[i+1].t)} ${fmtNum(spd.slopes[i])}${esc(cv.unit)}/s`).join(' · ')}</div>`;})()
+      : `<div class="cb-kfhd num">${[...cv.keys].sort((a,b)=>a.t-b.t).map((k,i)=>`k${i+1} ${tcKey(k.t)} ${fmtNum(k.v)}${esc(cv.unit)}`).join(' · ')}</div>`}
     <div class="cb-plot" style="--ckh:${curveCol(compName,curveKey)}"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     ${compGridTimes(dur).map((t,i,arr)=>{const fx=curveFX(t,dur)*100;
       const tr=i===0?'translateX(0)':i===arr.length-1?'translateX(-100%)':'translateX(-50%)';
@@ -3175,6 +3227,7 @@ function mixHTML() {
     <section class="surface area-auto">
       <div class="s-head">Automation — ${S.autoView==='device'?esc(dv.name):'Master_90s'} <span class="where">${S.autoView==='device'?`device scope · ${esc(S.selDev)} · drag keys`:`sequence clock · ${autoTargetLabel()} · drag keys`}</span><span class="seg" style="margin-left:auto"><button data-act="autoview" data-v="track" class="${S.autoView==='track'?'active':''}">track</button><button data-act="autoview" data-v="device" class="${S.autoView==='device'?'active':''}">device</button></span>${S.autoView==='track'?`<span class="seg" title="audio scopes — video lanes carry no automation path"><span class="seg-lbl">audio</span><button data-act="autotarget" data-v="all" class="${(S.autoTarget||'all')==='all'?'active':''}">all</button>${D.sig.channels.filter(c=>!c.vid).map(c=>`<button data-act="autotarget" data-v="${c.id}" class="${S.autoTarget===c.id?'active':''}">${esc(c.name)}</button>`).join('')}</span>`:''}</div>
       <div class="filmstrip">${film}</div>
+      <div class="awave"><span class="aws">A1 music_full · waveform</span><span class="awt">${waveSvg(7,1200,16)}</span><i class="awph" data-live="phm"></i></div>
       <div class="autoruler" data-seek="mix"><div class="spacer"><span class="rsp">param</span></div><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=5){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick${s%15===0?' major':''}" style="left:${(s/90)*100}%;${edge}">${s%15===0?tcShort(s):''}</div>`;}if(S.beat)for(let b=0;b<=180;b++){const s=b*0.5;if(s%5===0)continue;t+=`<div class="tick beat" style="left:${(s/90*100).toFixed(3)}%"></div>`;}return t;})()}</div></div>
       <div class="alwrap">
         <div class="autolanes">${lanes}</div>
