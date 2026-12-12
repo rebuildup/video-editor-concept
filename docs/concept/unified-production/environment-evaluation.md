@@ -6,6 +6,7 @@
 
 - 対象: PR #463 / commit `4220f7f` の `mockups/unified-production.html`
 - 基準 viewport: 3840×2160(DPR1)を主、1920×1080 を縮小構成として確認
+- 4K 証跡の解釈: 3840×2160 capture は 3840 CSS px viewport での実レイアウトであり、type/制御寸法は FHD の約 2.1〜2.4 倍になる。ただし scene ごとの情報集合は同一なので、「4K で情報が増える」ことではなく「同じ作業面が物理的に大きく・読みやすくなる」ことを 4K の効果として評価する。scene 固有の 4K 追加容量(keyframe list 等)は個別に確認する
 - scene: `edit` / `mix` / `vars` を個別画面ではなく、同一 project・同一 store・同一 shared clock の連続した制作行為として評価する
 - 証拠: 操作手順、操作前後の状態、rendered artifact、独立評価の原文、比較対象との対応を残す
 

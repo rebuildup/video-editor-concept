@@ -57,7 +57,14 @@ body {
 }
 .s-head .up-meta { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 .s-head .where { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--ink-disabled); text-transform: none; letter-spacing: 0; font-size: 10px; }
-.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent; }
+/* overlay scrollbars are invisible until scroll — force a classic thin
+   scrollbar on the device pane so clipped param rows read as scrollable */
+.area-dev .scroll::-webkit-scrollbar, .autolanes::-webkit-scrollbar { width: 8px; }
+.area-dev .scroll::-webkit-scrollbar-thumb, .autolanes::-webkit-scrollbar-thumb {
+  background: var(--line-strong); border-radius: 4px; }
+.area-dev .scroll::-webkit-scrollbar-track, .autolanes::-webkit-scrollbar-track { background: transparent; }
 
 /* viewer + program art (same language as unified-ops) */
 .upviewer-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-3); min-height: 0;
@@ -370,10 +377,10 @@ body {
 .cb-plot svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .cpdots { position:absolute; inset:0; pointer-events:none; }
 .ckdot { position:absolute; width:11px; height:11px; margin:-5.5px 0 0 -5.5px; pointer-events:auto;
-  background:var(--bg-panel); border:1.5px solid var(--accent-line); transform:rotate(45deg);
+  background:var(--bg-panel); border:1.5px solid var(--ckh,var(--accent-line)); transform:rotate(45deg);
   border-radius:2px; cursor:grab; z-index:3; }
-.ckdot.sel { background:var(--accent-line); width:14px; height:14px; margin:-7px 0 0 -7px;
-  box-shadow:0 0 0 2px var(--bg-panel), 0 0 0 3.5px var(--accent-line); }
+.ckdot.sel { background:var(--ckh,var(--accent-line)); width:14px; height:14px; margin:-7px 0 0 -7px;
+  box-shadow:0 0 0 2px var(--bg-panel), 0 0 0 3.5px var(--ckh,var(--accent-line)); }
 .ckdot:hover { border-color:var(--ink-primary); }
 /* persistent selected-key readout pinned next to the key diamond — visible
    in end-state captures, not only mid-drag like .ckread */
@@ -382,7 +389,8 @@ body {
   background:var(--bg-panel); border:1px solid var(--accent-line); border-radius:3px;
   padding:1px 6px; white-space:nowrap; }
 .ckgrid { stroke: var(--line-hairline); stroke-width: .5; opacity: .5; vector-effect:non-scaling-stroke; }
-.ckpath { fill: none; stroke: var(--accent-line); stroke-width: 1.6; vector-effect:non-scaling-stroke; }
+.ckpath { fill: none; stroke: var(--ckh,var(--accent-line)); stroke-width: 1.6; vector-effect:non-scaling-stroke; }
+.cknote { font-family:var(--font-mono); font-weight:400; color:var(--ink-disabled); text-transform:none; font-size:9px; }
 
 /* keyframe strip */
 .ktl { flex: none; height: 64px; border-top: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); background: var(--bg-panel); position: relative; }
@@ -519,6 +527,10 @@ body {
    differently and the three "same moment" previews landed at different
    heights, which reads as three unrelated screenshots */
 .outcell .upviewer-wrap { flex:1; padding: var(--space-2); align-items: flex-start; }
+/* the deliverable preview is the vars scene's primary output — cap the
+   per-column timeline stack so the frame itself gets the column's height
+   instead of splitting it with a second full timeline per cell */
+.outcell .ovzone { flex:0 1 auto; max-height:190px; min-height:110px; overflow:hidden; }
 .outcell .upviewer { border-radius: var(--radius-sm); }
 .outmeta { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px;
   border-top:1px solid var(--line-hairline); background:var(--bg-panel);
@@ -585,12 +597,13 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
    (previously they overflowed into the footer and pushed the overview out
    of view entirely); the overview strip keeps a designed height */
 .alwrap { flex:1; display:flex; flex-direction:column; min-height:0; position:relative; }
-/* lanes keep a designed height and stack from the top — with few lanes the
-   sequence overview below absorbs the slack instead of the curves stretching
-   into sparse bands; with many lanes the lane stack scrolls */
-.autolanes { flex:0 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; }
-.alwrap > .ovzone { flex:1 1 auto; min-height:130px; }
-.aulane { position:relative; flex:0 0 auto; height:120px; border-bottom:1px solid var(--line-hairline); }
+/* lanes share the column height equally and grow into slack — with few
+   lanes (device scope) each plot gets real vertical resolution instead of
+   the overview strip absorbing the space; the overview keeps a capped,
+   designed height and the lane stack scrolls only when lanes overflow */
+.autolanes { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
+.alwrap > .ovzone { flex:0 1 auto; min-height:110px; max-height:280px; }
+.aulane { position:relative; flex:1 1 auto; min-height:88px; border-bottom:1px solid var(--line-hairline); }
 .aulane .alabel { position:absolute; left:0; top:0; bottom:0; width:var(--aulabel-w,170px); padding:6px 10px;
   font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary);
   border-right:1px solid var(--line-hairline); background:var(--bg-panel); z-index:4;
@@ -764,8 +777,13 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 /* the out meter is a fixed-width instrument, not a banner — an uncapped flex:1
    bar swallowed ~75% of the mixer band's width and dominated the whole row */
 .mbig { flex:0 1 620px; height:44px; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:3px; position:relative; overflow:hidden; }
-.mbig i { position:absolute; left:0; right:0; bottom:0; height:70%;
+/* stereo pair — L/R bars sit apart with a center gap so the meter reads as
+   two channels, not one gradient banner */
+.mbig .mbl, .mbig .mbr { position:absolute; bottom:0; width:42%; height:70%;
   background:linear-gradient(180deg,#6fd08a,#e8c07a 70%,#e07070); opacity:.72; }
+.mbig .mbl { left:7%; } .mbig .mbr { right:7%; }
+.mbig .mpk { position:absolute; right:6px; top:2px; font-family:var(--font-mono);
+  font-size:9px; color:var(--ink-secondary); pointer-events:none; }
 /* dB scale printed on the master out meter so the level reads quantitatively */
 .mbig .mbscale { position:absolute; left:4px; top:2px; bottom:2px; width:36px; pointer-events:none; }
 .mbig .mbscale em { position:absolute; left:0; transform:translateY(50%);
@@ -793,10 +811,14 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .kfl .kv { color: var(--ink-tertiary); }
 
 .area-dev .s-body { padding: 0 var(--panel-pad) var(--space-2); min-height: 100%; display: flex; flex-direction: column; }
-/* device automation section pins to the bottom of the panel body so the
-   param rows keep their designed spacing and the lane readout owns the
-   remaining height instead of leaving a dead block */
-.area-dev .dauto-sec { margin-top: auto; padding-top: var(--space-2); }
+/* device automation section is a sibling of the param scroller, not a row
+   inside it — the lane readout must stay reachable at every viewport
+   instead of falling below the fold on FHD */
+.area-dev .dauto-sec { flex:none; border-top:1px solid var(--line-hairline);
+  padding: var(--space-2) var(--panel-pad); max-height:34%; overflow-y:auto; }
+/* scroll affordance — an inset shadow marks containers whose content
+   continues below the fold so clipped param rows never look complete */
+.scroll.ovf { box-shadow: inset 0 -16px 12px -12px rgba(0,0,0,.55); }
 .dauto { display:flex; align-items:baseline; gap:8px; padding:4px 0;
   font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); }
 .dauto .dl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -805,7 +827,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 /* device param row — label | range slider | value. The slider fills the
    grid's middle column so the value sits next to its control instead of
    across a ~400px empty trough */
-.dparam { grid-template-columns: var(--prop-affix-w) minmax(72px,170px) 1fr 92px; }
+.dparam { grid-template-columns: var(--prop-affix-w) minmax(72px,170px) 1fr minmax(76px,120px); }
 .dparam .p-value { width:auto; min-width:0; }
 .dpslide { position:relative; height:8px; align-self:center; background:var(--bg-sunken);
   border:1px solid var(--line-hairline); border-radius:4px; }
@@ -857,11 +879,22 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
    dashed/disabled — the value can still be edited but its effect isn't
    visible until a locate brings a target into frame */
 .vrow .vbind.offscr { color:var(--ink-disabled); border:1px dashed var(--line-strong); border-radius:3px; padding:0 4px; }
+.vrow .vbind.unbound { color:var(--ink-disabled); border:1px dashed var(--ink-tertiary); border-radius:3px; padding:0 4px; }
+/* effective value chip — shown when an instance override is live at the
+   shared clock so the row never presents the definition value as truth */
+.vrow .veff { font-family:var(--font-mono); font-size:10px; color:var(--accent-line);
+  border:1px solid var(--accent-line); border-radius:3px; padding:0 5px;
+  white-space:nowrap; flex:none; }
+.bindrow.unbound .bvars { color:var(--ink-disabled); font-style:italic; }
+.bindrow .vloc { flex:none; }
 .vloc.off { color:var(--ink-disabled); border-style:dashed; }
 .bvis { flex:none; font-size:9px; color:var(--ink-disabled); white-space:nowrap; }
 .vph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); pointer-events:none; z-index:2; }
 .vph::before { content:""; position:absolute; top:0; left:-4px; border:4px solid transparent; border-top-color: var(--accent); }
-.mdot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent-line); margin-left:4px; vertical-align:1px; }
+.mdot { display:inline-flex; align-items:center; justify-content:center; min-width:14px; height:14px;
+  padding:0 3px; border-radius:7px; background:var(--accent-line); color:var(--bg-app);
+  font-style:normal; font-family:var(--font-mono); font-size:9px; font-weight:700;
+  margin-left:5px; vertical-align:1px; }
 .vloc { flex:none; margin-left:auto; border:1px solid var(--line-hairline); background:transparent;
   color:var(--ink-tertiary); font-family:var(--font-mono); font-size:9px; padding:1px 6px;
   border-radius:3px; cursor:pointer; }
@@ -900,7 +933,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .ktl { height: 60px; }
   /* five lanes must fit the FHD automation column without scrolling —
      104px each overflowed the ~490px lane area and clipped the bottom lane */
-  .aulane { height: 92px; }
+  .aulane { min-height: 92px; }
   .alwrap > .ovzone { min-height: 110px; }
   .main-mix {
     grid-template-columns: minmax(0,36fr) minmax(0,64fr);
@@ -982,12 +1015,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
     --text-lg: 40px;  --text-lg-lh: 52px;
     --control-h: 40px; --control-h-sm: 32px; --panel-head-h: 46px;
   }
-  /* mix at 4K: lanes get a designed height instead of stretching into
-     sparse curves; the sequence overview absorbs the remaining height;
-     routing nodes and channel strips keep physical sizes */
-  /* 5 lanes × 225px + 170px overview fit the automation column without
-     scrolling; taller lanes pushed the overview strip out of view */
-  .main-mix .aulane { flex: none; height: 225px; }
+  /* mix at 4K: lanes keep physical sizes and grow into slack; routing
+     nodes and channel strips keep physical sizes */
+  /* 4K lanes keep a designed minimum and grow into slack — device scope's
+     two lanes get tall plots instead of the overview absorbing the column */
+  .main-mix .aulane { min-height: 200px; }
   /* at 4K the three-column mix leaves the device column ~80% void — stack
      signal over device on the left (same pattern as FHD) so automation
      keeps primary width and both left panes use their full height */
@@ -1415,7 +1447,7 @@ for (const [seqName, seq] of Object.entries(D.seqs))
   for (const lane of seq.lanes)
     for (const clip of lane.clips)
       if (clip.nest) INSTANCES.push({ seq:seqName, lane:lane.id, clip, inst:clip.inst, comp:clip.nest });
-const overrideFor = (instId) => D.vars.overrides.find((o) => o.inst === instId);
+const overrideFor = (instId) => { const o = D.vars.overrides.find((o) => o.inst === instId); return o && !S.ovrCleared.has(instId) ? o : null; };
 const allClips = () => { const out=[]; for (const [sn,s] of Object.entries(D.seqs)) for (const l of s.lanes) for (const c of l.clips) out.push({seq:sn,lane:l,clip:c}); return out; };
 const clipById = (id) => allClips().find((x) => x.clip.id === id);
 /* effective sequence span: S.spans holds head/tail trim overrides applied by
@@ -1429,11 +1461,13 @@ const S = {
   t: 38.5,                       // shared master seconds
   varMode: 'jp',
   varEdits: {},
+  unbound: new Set(),            // vars: variable keys whose bindings were unbound this session
+  ovrCleared: new Set(),         // vars: instance ids whose override was reset to definition
   sel: { kind:'layer', comp:'Hero_Title_12s', id:'rig' },
   clipMem: {},                     // compName → last explicitly selected nest clip
   trims: { 'hero-1': 0 },
   spans: {},                      // clipId → [in,out] seq-trim override (head/tail drag)
-  beat: false,
+  beat: true,                     // 120 BPM grid on the mix automation ruler (toggleable)
   curveMode: 'value',            // value | speed graph (edit-local view state)
   selKey: null,                  // {curve owner, index} | {lane, index} key sel
   selDev: 'eq',                  // mix-local device selection
@@ -1920,10 +1954,21 @@ const speedStats = (cv) => {
     slopes.push((b.v - a.v) / (b.t - a.t));
   }
   const lo = Math.min(0, ...slopes), hi = Math.max(0, ...slopes);
-  const pad = Math.max(1, (hi - lo) * 0.15);
-  return { a: lo - pad, b: hi + pad, slopes };
+  /* axis range = the slope extrema themselves (no padding) so the axis
+     labels, the stepped path and the header rangeTxt all read the same
+     numbers; a flat curve still gets a unit range instead of /0 */
+  let a = lo, b = hi;
+  if (b - a < 1e-6) { a -= 1; b += 1; }
+  return { a, b, slopes };
 };
 const fmtNum = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
+/* one hue per curve, shared by the curve panel path/dots and the keyframe
+   strip legend so a graphed curve and its strip diamonds always match */
+const CURVE_COLS = ['#e8c07a','#FF5A1F','#8cc8dc','#d08ad0','#9fd8b4','#f2a0a0','#b48aff'];
+const curveCol = (compName, ck) => {
+  const cks = Object.keys(D.comps[compName].curves);
+  return CURVE_COLS[Math.max(0, cks.indexOf(ck)) % CURVE_COLS.length];
+};
 const curveGeom = (cvKey, compName) => {
   const comp = D.comps[compName];
   const cv = comp.curves[cvKey];
@@ -1969,13 +2014,16 @@ function curvePanelHTML(compName) {
     // speed graph: piecewise-constant segment slopes as a stepped path over
     // time-ordered keys (speedStats derives from the same sorted order)
     const skeys=[...cv.keys].sort((a,b)=>a.t-b.t);
-    let d=`M${X(skeys[0].t).toFixed(1)},${Y(spd.slopes[0]).toFixed(1)}`;
-    for(let i=0;i<spd.slopes.length;i++){
-      const b=skeys[i+1];
-      d+=` L${X(b.t).toFixed(1)},${Y(spd.slopes[i]).toFixed(1)}`;
-      if(i+1<spd.slopes.length) d+=` L${X(b.t).toFixed(1)},${Y(spd.slopes[i+1]).toFixed(1)}`;
+    let d='';
+    if (skeys.length>1&&spd.slopes.length){
+      d=`M${X(skeys[0].t).toFixed(1)},${Y(spd.slopes[0]).toFixed(1)}`;
+      for(let i=0;i<spd.slopes.length;i++){
+        const b=skeys[i+1];
+        d+=` L${X(b.t).toFixed(1)},${Y(spd.slopes[i]).toFixed(1)}`;
+        if(i+1<spd.slopes.length) d+=` L${X(b.t).toFixed(1)},${Y(spd.slopes[i+1]).toFixed(1)}`;
+      }
     }
-    path=`<path class="ckpath" d="${d}" fill="none"/>`;
+    path=d?`<path class="ckpath" d="${d}" fill="none"/>`:'';
   }
   // HTML key diamonds — constant px size, clamped inside the plot area.
   // Speed mode shows read-only speed keys (one per curve key, dashed);
@@ -1985,7 +2033,7 @@ function curvePanelHTML(compName) {
     const fy=Math.min(1,Math.max(0,(Y(k.v)/CURVE_H)));
     return `<i class="ckdot${S.selKey&&S.selKey.curve===curveKey&&S.selKey.index===i?' sel':''}" data-curve="${curveKey}" data-ki="${i}" style="left:${(fx*100).toFixed(3)}%;top:${(fy*100).toFixed(3)}%"></i>`;
   }).join(''):spd?(()=>{const sk=[...cv.keys].sort((a,b)=>a.t-b.t);return sk.map((k,i)=>{
-    const sv=i<spd.slopes.length?spd.slopes[i]:spd.slopes[spd.slopes.length-1];
+    const sv=spd.slopes.length?spd.slopes[Math.min(i,spd.slopes.length-1)]:0;
     const fx=Math.min(1,Math.max(0,(X(k.t)/CURVE_W)));
     const fy=Math.min(1,Math.max(0,(Y(sv)/CURVE_H)));
     return `<i class="ckdot spd" style="left:${(fx*100).toFixed(3)}%;top:${(fy*100).toFixed(3)}%"></i>`;
@@ -2017,8 +2065,9 @@ function curvePanelHTML(compName) {
   return `<div class="cb-head">${headTxt}
     <span class="cb-range num">${rangeTxt}</span>
     <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcKey(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
+    ${S.curveMode==='speed'?'<span class="cknote num">slope per segment</span>':''}
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
-    <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
+    <div class="cb-plot" style="--ckh:${curveCol(compName,curveKey)}"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     ${[0,.5,1].map(f=>{const v=rng.a+(rng.b-rng.a)*(1-f);const y=CURVE_PT+f*(CURVE_H-CURVE_PT-CURVE_PB);
       return `<div class="cky" style="top:${((y/CURVE_H)*100).toFixed(2)}%">${fmtNum(v)}${esc(cv.unit)}${spd?' /s':''}</div>`;}).join('')}
     ${spd && spd.a < 0 && spd.b > 0 ? `<div class="ckzr" style="top:${((Y(0)/CURVE_H)*100).toFixed(2)}%">0 ${esc(cv.unit)}/s</div>` : ''}
@@ -2044,9 +2093,8 @@ function keyStripHTML(compName, prefClip) {
   const activeK=activeCurveKey(compName);
   /* each curve owns a hue so a union diamond can't be misread as a key of
      the curve shown in the graph — foreign-curve keys stay dimmed AND tinted */
-  const KCOLS=['#e8c07a','#FF5A1F','#8cc8dc','#d08ad0','#9fd8b4','#f2a0a0','#b48aff'];
   const cks=Object.keys(comp.curves);
-  const kcol=(ck)=>KCOLS[Math.max(0,cks.indexOf(ck))%KCOLS.length];
+  const kcol=(ck)=>curveCol(compName,ck);
   const kDiamonds=kList.map((e,i)=>{
     const off = activeK && !e.labels.includes(activeK);
     const lastCls = i===kList.length-1 ? ' last' : '';
@@ -2190,7 +2238,7 @@ function inspectorHTML() {
       (S.spans[c.id] ? PROP('Seq trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f`)) : '') +
       (c.src ? PROP('Source', pvRead(`${tcShort(c.src[0])}–${tcShort(c.src[1])} · in ${tcShort(a - c.src[0])}`)) : '') +
       (c.nest ? PROP('Nest', pvRead(`${c.nest} · ${D.comps[c.nest].dur}s`)) +
-        PROP('Local ↔ seq', pvRead(`local = seq − ${tcShort(a)}`)) : '')) +
+        PROP('Local ↔ seq', pvRead(`local = seq − ${tcShort(a)}${c.inst && S.trims[c.inst] ? ` + ${S.trims[c.inst]}f src trim` : ''} · clamped ${D.comps[c.nest].dur}s`)) : '')) +
       (c.audio ? SEC('AUDIO',
         PROP('Gain', pvNum('−6.0', 'dB', true)) +
         PROP('Pan', pvNum('−10', '', true)) +
@@ -2198,7 +2246,8 @@ function inspectorHTML() {
       (ovr ? `<div class="section"><div class="s-body"><div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div></div></div>` : '') +
       (c.nest && c.inst ? SEC(`NEST TRIM · instance ${c.inst}`,
         PROP('Source trim', pvNum(`+${S.trims[c.inst] || 0}`, 'f', true)) +
-        PROP('Comp local', pvRead(tcOf(compLocalInfo(c.nest)?.local ?? 0), `data-live="iclo:${c.id}"`)) +
+        PROP('Comp local', pvRead(tcOf(compLocalInfo(c.nest, c)?.local ?? 0), `data-live="iclo:${c.id}"`)) +
+        PROP('Content ends', pvRead((()=>{const tr=(S.trims[c.inst]||0)/D.fps;const end=a+D.comps[c.nest].dur-tr;return tr>0?`seq ${tcShort(end)} → tail pinned ${tcShort(b)}`:'full span live';})())) +
         PROP('Shared', pvRead(tcOf(S.t), 'data-live="sct"')) +
         `<div style="display:flex;gap:6px;padding:2px 0 var(--space-2)"><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="-4">−4 frames</button><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="4">+4 frames</button></div>`) : '');
   } else if (s && s.kind === 'dev') {
@@ -2387,13 +2436,13 @@ function mixHTML() {
     const selK = S.selKey && S.selKey.lane === lane.lid ? S.selKey.key : null;
     const selIdx = selK ? lane.keys.indexOf(selK) : -1;
     const fmtV = (v) => (lane.pan ? panStr(v) : `${v.toFixed(1)}${esc(lane.unit)}`);
-    // label = identity line + one meta line: the live value is prefixed
-    // 'now' and the axis range 'rng' so the three readouts can't be
-    // mistaken for three competing identities
-    const meta = `now ${fmtV(envAt)}` + (selK ? ` · sel k${selIdx + 1} ${selK.t.toFixed(1)}s ${fmtV(selK.v)}` : '')
+    // label = identity line + one meta line: '@playhead' is the automation
+    // curve's effective value at the shared clock (it overrides 'base'
+    // while the playhead sits inside the lane's written range)
+    const meta = `@playhead ${fmtV(envAt)}` + (selK ? ` · sel k${selIdx + 1} ${selK.t.toFixed(1)}s ${fmtV(selK.v)}` : '')
       + ` · rng ${lane.pan ? 'L100–R100' : `${lane.min}–${lane.max}${esc(lane.unit)}`}` + (lane.base ? ` · base ${esc(lane.base)}` : '');
     return `<div class="aulane">
-      <div class="alabel"><span class="aln">${esc(lane.label)}</span><span class="alm num">${meta}</span></div>
+      <div class="alabel" title="@playhead = automation curve value at the shared clock (overrides base while written); base = param value without automation; rng = lane axis"><span class="aln">${esc(lane.label)}</span><span class="alm num">${meta}</span></div>
       <span class="ayl aytop num">${lane.pan?'R100':fmtV(lane.max)}</span><span class="ayl aymid num" style="top:${(Y(lane.zero)/H*100).toFixed(2)}%">${lane.pan?'C':fmtV(lane.zero)}</span><span class="ayl aybot num">${lane.pan?'L100':fmtV(lane.min)}</span>
       <svg class="plot" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-lane-svg="${li}">${gl}<polyline class="aupath" points="${pts}"/></svg>
       <div class="apdots">${dots}</div>
@@ -2416,7 +2465,7 @@ function mixHTML() {
       const base=p?devVal(p):'—';
       const at=curveAt(l.keys,seqLocal('Master_90s'));
       const fv=(v)=>`${v.toFixed(1)}${l.unit}`;
-      return `<div class="dauto"><span class="dl">${esc(l.label)}</span><span class="db">base ${esc(base)}</span><span class="dv num">@ ${fv(at)}</span></div>`;
+      return `<div class="dauto"><span class="dl">${esc(l.label)}</span><span class="db">param ${esc(base)}</span><span class="dv num">@playhead ${fv(at)}</span></div>`;
     }).join('');
     return `<div class="dauto-sec"><div class="sec-title" style="padding:10px 0 4px">AUTOMATION · lanes on this device</div>${rows}</div>`;
   })() : '';
@@ -2452,7 +2501,7 @@ function mixHTML() {
     grid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}" style="stroke:var(--line-strong);stroke-dasharray:4 3"/>`;
     devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<path class="ckpath" d="${path}"/></svg>
       <div class="eqmarks">${dbLbl}${freqLbl}${marks}</div></div>
-      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p))).join('')}${devAutoSec}</div></div>`;
+      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p))).join('')}</div></div>${devAutoSec}`;
   } else if (S.selDev==='comp') {
     // compressor transfer curve + gain-reduction meter — the panel shows what
     // the threshold/ratio numbers mean and how much GR the signal gets now,
@@ -2494,9 +2543,9 @@ function mixHTML() {
       <div class="cmpmarks">${cyLbl}${cxLbl}${cmarks}${cmarks2}</div>
       <div class="grm"><span class="gl">GR</span><div class="gbar"><i style="width:${grPct.toFixed(0)}%"></i></div><span class="gv num">−${gr.toFixed(1)}dB</span></div>
       <div class="gticks num"><span>0</span><span>−6</span><span>−12</span><span>−24</span></div></div>
-      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}${devAutoSec}</div></div>`;
+      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}</div></div>${devAutoSec}`;
   } else {
-    devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}${devAutoSec}</div></div>`;
+    devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}</div></div>${devAutoSec}`;
   }
   // mixer — fixed-width channel strips; video lanes carry no audio path so
   // they get no fader. M/S + automation mode live on each strip; the master
@@ -2546,6 +2595,7 @@ function mixHTML() {
   // master bus — dedicated section with its own fader/meter on the 'mst' lane
   const mst=sig.channels.find(c=>c.master);
   const mlvl=mst?chanLevel('mst'):0, mpct=Math.max(4,Math.min(100,(mlvl+60)/66*100));
+  const mOut=chanMeter('mst');
   const mside=`<div class="m-side">
     <div class="mbus">
       <span class="cn" style="color:var(--accent-line)">${esc(mst.name)}</span>
@@ -2554,7 +2604,7 @@ function mixHTML() {
       <span class="cv num">${mlvl.toFixed(1)}dB</span>
     </div>
     <div class="mout">
-      <div class="mlarge"><span class="mlabel">MASTER out</span><div class="mbig"><i data-live="meter:mst" style="height:${(chanMeter('mst')*100).toFixed(0)}%"></i><span class="mbscale num"><em style="bottom:90.9%">0</em><em style="bottom:54.5%">−12</em><em style="bottom:18.2%">−36</em><em style="bottom:0%">−60</em></span></div></div>
+      <div class="mlarge"><span class="mlabel">MASTER out</span><div class="mbig"><i class="mbl" data-live="meterst:mst" data-k="0.92" style="height:${Math.min(100,mOut*92).toFixed(0)}%"></i><i class="mbr" data-live="meterst:mst" data-k="1.08" style="height:${Math.min(100,mOut*108).toFixed(0)}%"></i><span class="mpk num" data-live="mpeak:mst">pk ${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}</span><span class="mbscale num"><em style="bottom:90.9%">0</em><em style="bottom:54.5%">−12</em><em style="bottom:18.2%">−36</em><em style="bottom:0%">−60</em></span></div></div>
       <div class="monrow"><span class="mlabel">monitor</span>
         ${['dim','mono','stereo'].map(m=>`<button class="tbtn${S.monMode===m?' on':''}" data-act="mon" data-m="${m}">${m}</button>`).join('')}</div>
       <div class="monrow"><span class="mlabel">out</span><span class="mval">limiter −1dBTP</span></div>
@@ -2574,7 +2624,7 @@ function mixHTML() {
     <section class="surface area-auto">
       <div class="s-head">Automation — Master_90s <span class="where">sequence clock · drag keys</span><span class="seg" style="margin-left:auto"><button data-act="autoview" data-v="track" class="${S.autoView==='track'?'active':''}">track</button><button data-act="autoview" data-v="device" class="${S.autoView==='device'?'active':''}">device</button></span></div>
       <div class="filmstrip">${film}</div>
-      <div class="autoruler" data-seek="mix"><div class="spacer"><span class="rsp">param</span></div><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=5){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick${s%10===0?' major':''}" style="left:${(s/90)*100}%;${edge}">${s%10===0?tcShort(s):''}</div>`;}return t;})()}</div></div>
+      <div class="autoruler" data-seek="mix"><div class="spacer"><span class="rsp">param</span></div><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=5){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick${s%10===0?' major':''}" style="left:${(s/90)*100}%;${edge}">${s%10===0?tcShort(s):''}</div>`;}if(S.beat)for(let b=0;b<=180;b++){const s=b*0.5;if(s%5===0)continue;t+=`<div class="tick beat" style="left:${(s/90*100).toFixed(3)}%"></div>`;}return t;})()}</div></div>
       <div class="alwrap">
         <div class="autolanes">${lanes}</div>
         <div class="ovzone">${overviewRowsHTML('Master_90s')}
@@ -2582,7 +2632,7 @@ function mixHTML() {
         </div>
         <div class="auplay" data-live="phm" style="left:${playLeft}"></div>
       </div>
-      <div class="uptl-foot"><span>A1 music_full · 120BPM grid</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span><span style="margin-left:auto">click ruler to seek · drag ○ keys · fader writes track-vol key at playhead</span></div>
+      <div class="uptl-foot"><span>A1 music_full · <button class="tbtn${S.beat?' on':''}" data-act="beat" title="toggle 120 BPM beat grid on the ruler">120BPM grid</button></span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span><span style="margin-left:auto">click ruler to seek · drag ○ keys · fader writes track-vol key at playhead</span></div>
     </section>
     <section class="surface area-dev">
       ${devHead}
@@ -2640,35 +2690,44 @@ function varsHTML() {
   const modeDirty=(m)=>Object.keys(S.varEdits[m]||{}).length;
   const rows=Object.keys(v.modes[S.varMode]).map(k=>{
     const dirty=edited(k);
-    const targets=v.varTargets[k]||{};
+    const unb=S.unbound.has(k);
+    const targets=unb?{}:(v.varTargets[k]||{});
     const nComp=Object.keys(targets).length;
     const val=valOf(k);
     const vtype=v.varTypes[k]||'text';
     const liveN=Object.keys(targets).filter(c=>compLiveSeqs(c).length).length;
     const allOff=nComp>0&&liveN===0;
-    return `<div class="vrow${dirty?' dirty':''}"><span class="vn" title="${esc(k)} · ${esc(vtype)}">${esc(k)}<i class="vtype">${esc(vtype)}</i></span>
+    /* instance override that is live at the shared clock — the VALUES row
+       must show the effective value and its provenance, not just the
+       definition swatch (the preview badge alone was too easy to miss) */
+    const ovr=(()=>{for(const o of v.overrides){if(o.variable!==k||S.ovrCleared.has(o.inst))continue;
+      const inst=INSTANCES.find(i=>i.inst===o.inst);
+      if(inst){const l=seqLocal(inst.seq);const [a,b]=clipSpan(inst.clip);if(l>=a&&l<b)return o;}}return null;})();
+    return `<div class="vrow${dirty?' dirty':''}${ovr?' hasovr':''}"><span class="vn" title="${esc(k)} · ${esc(vtype)}">${esc(k)}<i class="vtype">${esc(vtype)}</i></span>
       <span class="vv">${vtype==='color'?`<span class="sw" style="background:${esc(val)}"></span>`:''}
       <input data-vkey="${esc(k)}" value="${esc(val)}" title="${esc(val)}" spellcheck="false"></span>
-      <span class="vbind${dirty?' edited':''}${allOff?' offscr':''}" title="bound targets: ${Object.entries(targets).map(([c,t])=>`${c}·${t}`).join(', ')}${allOff?' · all targets off screen at shared time — locate from BINDINGS':''}">${nComp} comp${nComp===1?'':'s'}</span>
+      ${ovr?`<span class="veff" title="instance override live at shared time — effective value, definition unchanged">→ ${esc(ovr.value)} @${esc(ovr.inst)}</span>`:''}
+      <span class="vbind${dirty?' edited':''}${allOff?' offscr':''}${unb?' unbound':''}" title="${unb?'bindings unbound this session — definition scope detached':`bound targets: ${Object.entries(targets).map(([c,t])=>`${c}·${t}`).join(', ')}${allOff?' · all targets off screen at shared time — locate from BINDINGS':''}`}">${unb?'unbound':`${nComp} comp${nComp===1?'':'s'}`}</span>
       <button class="vreset" data-act="varreset" data-vkey="${esc(k)}" title="${dirty?'reset to mode value':'clean'}">↺</button></div>`;
   }).join('');
   // BINDINGS lists variable → comp · target, derived from the same
   // varTargets map that drives the per-row "N comps" counts — the scope
   // claim and the list can never disagree
   const binds=Object.entries(v.varTargets).map(([k,comps])=>{
-    const detail=Object.entries(comps).map(([c,t])=>`${c}·${t}`).join('  ');
-    const compNames=[...new Set(Object.keys(comps))];
+    const unb=S.unbound.has(k);
+    const detail=unb?'unbound — targets detached':Object.entries(comps).map(([c,t])=>`${c}·${t}`).join('  ');
+    const compNames=unb?[]:[...new Set(Object.keys(comps))];
     const liveN=compNames.filter(c=>compLiveSeqs(c).length).length;
     const locs=compNames.map(c=>{
       const live=compLiveSeqs(c).length;
       return `<button class="vloc${live?'':' off'}" data-act="varloc" data-comp="${esc(c)}" title="seek shared clock to ${esc(c)}${live?'':' — not on screen at current time'}">${esc(c.length>14?c.slice(0,13)+'…':c)}</button>`;
     }).join('');
-    return `<div class="bindrow" title="${esc(k)} → ${esc(detail)}"><span class="dst">${esc(k)}</span><span class="arrow">→</span><span class="bvars">${esc(detail)}</span><span class="bloc">${locs}</span><span class="bvis">${liveN}/${compNames.length} on screen</span></div>`;
+    return `<div class="bindrow${unb?' unbound':''}" title="${esc(k)} → ${esc(detail)}"><span class="dst">${esc(k)}</span><span class="arrow">→</span><span class="bvars">${esc(detail)}</span><span class="bloc">${locs}</span>${unb?'':`<span class="bvis">${liveN}/${compNames.length} on screen</span>`}<button class="vloc" data-act="varunbind" data-vkey="${esc(k)}" title="${unb?'restore bindings':'detach this variable from its bound targets'}">${unb?'bind':'unbind'}</button></div>`;
   }).join('');
-  const ovr=v.overrides.map(o=>{
+  const ovr=v.overrides.filter(o=>!S.ovrCleared.has(o.inst)).map(o=>{
     const base=v.modes[S.varMode][o.variable];
     const rel=o.value===base?'<span style="color:var(--ink-disabled)">matches mode value — still instance-scoped</span>':`≠ ${esc(base)}`;
-    return `<div class="bindrow"><span class="dst">${esc(o.inst)}</span><span class="arrow">·</span><span class="bvars">${esc(o.variable)}=${esc(o.value)} ${rel} <span style="color:var(--ink-disabled)">· instance scope</span></span><button class="vloc" data-act="varlocinst" data-inst="${esc(o.inst)}" title="seek shared clock to ${esc(o.inst)}">locate</button></div>`;
+    return `<div class="bindrow"><span class="dst">${esc(o.inst)}</span><span class="arrow">·</span><span class="bvars">${esc(o.variable)}=${esc(o.value)} ${rel} <span style="color:var(--ink-disabled)">· instance scope</span></span><button class="vloc" data-act="varlocinst" data-inst="${esc(o.inst)}" title="seek shared clock to ${esc(o.inst)}">locate</button><button class="vloc" data-act="varovrclr" data-inst="${esc(o.inst)}" title="reset this instance override to the definition value">reset</button></div>`;
   }).join('');
   // outputs: master + 2 cutdowns at shared time
   const outs=[['Master_90s','3840×2160 · 16:9'],['Cutdown_15s_916','1080×1920 · 9:16'],['Cutdown_15s_161','1920×1080 · 16:9']];
@@ -2695,7 +2754,7 @@ function varsHTML() {
   }).join('');
   return `<div class="main-vars">
     <section class="surface area-vars">
-      <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}${modeDirty(S.varMode)?` · ${modeDirty(S.varMode)} unsaved`:''}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
+      <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}${modeDirty(S.varMode)?` · ${modeDirty(S.varMode)} unsaved`:''}${['jp','en'].filter(m=>m!==S.varMode&&modeDirty(m)).map(m=>` · ${m.toUpperCase()} ${modeDirty(m)} kept`).join('')}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
       <span class="seg full" style="margin:6px 12px 0"><button data-act="annotate" class="${S.annotate?'active':''}" title="show layer boxes / guides on output previews">edit overlay ${S.annotate?'on':'off'}</button></span>
       <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to ${new Set(Object.values(v.varTargets).flatMap(t=>Object.keys(t))).size} comps</div>${rows}
         <div class="sec-title" style="padding:10px 12px 4px">BINDINGS · definition scope</div>${binds}
@@ -2777,7 +2836,7 @@ function renderAll() {
   document.querySelectorAll('#modeswitch button').forEach(b=>{
     b.classList.toggle('active',b.dataset.m===S.varMode);
     const n=Object.keys((S.varEdits&&S.varEdits[b.dataset.m])||{}).length;
-    const want=b.dataset.m.toUpperCase()+(n?` <i class="mdot" title="${n} unsaved edit(s) in ${b.dataset.m.toUpperCase()}"></i>`:'');
+    const want=b.dataset.m.toUpperCase()+(n?` <i class="mdot" title="${n} unsaved edit(s) in ${b.dataset.m.toUpperCase()}">${n}</i>`:'');
     if(b.dataset.lbl!==want){b.dataset.lbl=want;b.innerHTML=want;}
   });
   $('#playbtn').textContent=S.playing?'❚❚':'▶';
@@ -2785,6 +2844,7 @@ function renderAll() {
   document.querySelectorAll('.pvplay').forEach(b=>{b.textContent=S.playing?'❚❚':'▶';b.classList.toggle('active',S.playing);});
   $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}</span></span><span>var ${S.varMode.toUpperCase()} · trims ${Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k}+${v}f`).join(' ')||'none'}${Object.keys(S.spans).length?` · spans:${Object.keys(S.spans).length}`:''}</span><span class="hint">one store — every surface is a projection</span>`;
   lastCompTarget = S.scene==='edit' ? editCompTarget().compName : null;
+  document.querySelectorAll('.scroll').forEach(s=>s.classList.toggle('ovf',s.scrollHeight>s.clientHeight+2));
   updateLive();
   if (S.scene==='mix') layoutRWires();
   syncFrameWidths();
@@ -2836,6 +2896,8 @@ function updateLive(){
     }
     else if(kind==='progclip'){el.textContent=outClipInfo(arg||'Master_90s');}
     else if(kind==='meter'){el.style.height=`${(chanMeter(arg)*100).toFixed(0)}%`;}
+    else if(kind==='meterst'){const m=chanMeter(arg);el.style.height=`${Math.min(100,m*Number(el.dataset.k||1)*100).toFixed(0)}%`;}
+    else if(kind==='mpeak'){const m=chanMeter(arg);el.textContent=`pk ${(m>0.001?20*Math.log10(m):-60).toFixed(1)}`;}
     else if(kind==='vph'){el.style.left=`${Math.min(99.8,S.t/90*100).toFixed(3)}%`;}
     else if(kind==='oclip'){el.textContent=outClipInfo(arg);el.title=outClipInfo(arg);}
   });
@@ -2911,6 +2973,8 @@ document.addEventListener('click',e=>{
     case 'varresetall': S.varEdits[S.varMode]={}; renderAll(); break;
     case 'varloc': locateComp(actEl.dataset.comp); break;
     case 'varlocinst': locateInst(actEl.dataset.inst); break;
+    case 'varunbind': { const k=actEl.dataset.vkey; if(S.unbound.has(k))S.unbound.delete(k);else S.unbound.add(k); renderAll(); break; }
+    case 'varovrclr': S.ovrCleared.add(actEl.dataset.inst); renderAll(); break;
     case 'curvemode': S.curveMode=actEl.dataset.m; renderAll(); break;
     case 'kflist': { // 4K keyframe list row → select the same key the curve diamond carries
       const tgt=editCompTarget(); const comp=D.comps[tgt.compName];
@@ -2938,6 +3002,7 @@ document.addEventListener('click',e=>{
     case 'chsolo': { const ch=actEl.dataset.ch; S.chanSolo[ch]=!S.chanSolo[ch]; if(S.chanSolo[ch])delete S.chanMute[ch]; renderAll(); break; }
     case 'chanmode': { const ch=actEl.dataset.ch; const i=CHAN_MODES.indexOf(chanMode(ch)); S.chanMode[ch]=CHAN_MODES[(i+1)%CHAN_MODES.length]; renderAll(); break; }
     case 'mon': S.monMode=actEl.dataset.m; renderAll(); break;
+    case 'beat': S.beat=!S.beat; renderAll(); break;
     case 'devedit': beginTextEdit(actEl,v=>{ S.devEdits[actEl.dataset.dev]=S.devEdits[actEl.dataset.dev]||{}; S.devEdits[actEl.dataset.dev][actEl.dataset.param]=v; }); break;
     case 'numedit': beginTextEdit(actEl,v=>{ // rig X nudge → writes curve key at comp-local playhead on the edit target comp
       const tgt=editCompTarget();const comp=D.comps[tgt.compName];
@@ -3004,7 +3069,7 @@ document.addEventListener('pointerdown',e=>{
     // keep the playhead value visible during the drag — replacing it with
     // only the dragged key's readout hid the lane's effective value
     const atV=curveAt(lane.keys,seqLocal('Master_90s'));
-    alm.textContent=`now ${fmtKV(atV)} · k${ki+1}/${lane.keys.length} ${key.t.toFixed(1)}s ${fmtKV(key.v)} Δ${(key.t-startT>=0?'+':'')}${(key.t-startT).toFixed(1)}s/${(key.v-startV>=0?'+':'')}${(key.v-startV).toFixed(1)}${lane.unit}`;
+    alm.textContent=`@playhead ${fmtKV(atV)} · k${ki+1}/${lane.keys.length} ${key.t.toFixed(1)}s ${fmtKV(key.v)} Δ${(key.t-startT>=0?'+':'')}${(key.t-startT).toFixed(1)}s/${(key.v-startV>=0?'+':'')}${(key.v-startV).toFixed(1)}${lane.unit} vs drag start`;
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);renderAll();};
   document.addEventListener('pointermove',move);
