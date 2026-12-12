@@ -1,0 +1,81 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "3d2a27166a470bbfc075111f2a8619d391ed4220",
+  "generatedAt": "2026-12-12T05:44:42.079651+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The images show a coherent shared production environment: Brand edits and JP/EN mode changes update bound text and color in the output previews, while instance accent overrides remain distinct. The strongest gap is that the round-trip evidence does not establish continuity for all the requested state, and the 4K vars layout gives the variable editor a large share of the workspace relative to the output comparison.",
+    "findings": [
+      {
+        "id": "SA05-VARS-01",
+        "severity": "major",
+        "area": "State continuity",
+        "observation": "The vars sequence shows shared time 0:00:42:00 (images 3–6), while the edit/mix/history round trips show 0:00:46:00 (images 7–10). The plain reload returns to 0:00:38:12 (image 11). The reload is a useful negative control, but the images do not show a single continuous state trace explaining the 42-to-46 change. Selection is visible in edit and mix; variable values are visible in vars. Curve mode, device selection, fader state, and local view state are not all evidenced across the return to vars.",
+        "expected": "In-app transitions and history navigation should retain shared time and the specified local state, with any deliberate state change visible in the evidence; the plain reload should remain clearly separate as a reset control.",
+        "impact": "Reviewers can confirm that some state survives navigation, but cannot verify the full SA-05 continuity claim from this image set.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Add a consistent before/after trace at the same shared time showing selection, curve mode, device, fader, variable edits, and local view state through edit→mix→vars→edit and history.back(). Keep the reload result labeled as the negative control."
+      },
+      {
+        "id": "SA05-VARS-02",
+        "severity": "minor",
+        "area": "4K spatial allocation",
+        "observation": "At 3840×2160 (image 1), the variable editor fills the left column, while the Master and vertical output dominate the other columns and the 16:9 cutdown preview is placed below the Master. The previews are legible and simultaneous, but the editor remains a broad mostly empty dark area below its controls. At FHD (image 2), the same information hierarchy is compressed, especially the binding and override text.",
+        "expected": "Workspace area should reflect the active comparison task and preserve readable controls at both viewport sizes; unused editor area should not outweigh the output comparison without a task benefit.",
+        "impact": "The 4K arrangement supports comparison, but spends substantial area on the variable panel after its controls end; FHD makes the scope/binding details harder to scan.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Rebalance the vars workspace so the three output projections and variable controls have more even working space, and improve FHD legibility of bindings and overrides without adding redundant information."
+      },
+      {
+        "id": "SA05-VARS-03",
+        "severity": "note",
+        "area": "Operation-to-result mapping and meaning model",
+        "observation": "Editing product_name to “NOVA ONE Eval” (image 4) visibly updates the Master and cutdown title renders; switching JP→EN (image 5) changes product name, tagline, CTA, and accent, and switching back (image 6) restores the JP text and accent while retaining the product-name edit. The binding list names the layers and comps, and the cyan instance override is labeled as distinct from the mode value. However, the edit view does not show which text layer is being changed at the moment of the variable edit, so the relationship is mainly inferred from the bindings list and preview.",
+        "expected": "A variable edit should make its scope and affected rendered surfaces easy to follow, with mode values and instance overrides distinguishable.",
+        "impact": "The key cause-and-effect is visible and internally consistent; a reviewer can trace the edited title through the output previews and binding list.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Retain the current value, mode, binding, and override cues; consider making the active binding or affected preview easier to identify during an edit."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects — expressions and data-driven animation",
+        "operation_or_layout": "Change a shared text/color value and inspect dependent compositions or layers.",
+        "ours": "A variable editor lists values and bindings, and the previews render the changed values across Master and cutdowns.",
+        "reference_behavior": "Expressions and data-driven properties connect source values to dependent layers; affected compositions are inspected in their own composition viewers.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve — captions and localized graphics",
+        "operation_or_layout": "Switch language or update localized title/caption content while checking the program output.",
+        "ours": "JP/EN mode switches update the project’s brand text and accent together, with multiple output formats shown at once.",
+        "reference_behavior": "Localization is commonly managed through caption or graphics workflows and checked in a program viewer or timeline context; this evidence does not establish a directly equivalent multi-deliverable variable editor.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Template systems — shared brand variables and instance overrides",
+        "operation_or_layout": "Edit a template’s shared brand value while preserving one instance-specific exception.",
+        "ours": "Definition-scope bindings are listed beside instance-scoped cyan accent overrides, and the mode accent changes while the override remains cyan.",
+        "reference_behavior": "Template controls typically expose shared fields and per-instance overrides, with preview feedback for the affected instance or instances.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live / OSC-style parameter binding tools",
+        "operation_or_layout": "Edit a named parameter and observe connected targets or outputs.",
+        "ours": "Named variables show comp/layer bindings and update output projections; override scope is called out separately.",
+        "reference_behavior": "Parameter-binding systems expose mapped sources and destinations, often alongside the control surface or signal path; the comparison here is limited to visible mapping and feedback.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "The images cannot establish exact persistence of curve mode, selected device, fader values, or local scroll/zoom state across every navigation step.",
+      "The images alone cannot establish whether the 16:9 cutdown preview is intentionally repositioned below Master at 4K or whether another workspace arrangement is available.",
+      "No runtime behavior, edit persistence after reload, or actual third-party software operation was inspected."
+    ]
+  }
+}

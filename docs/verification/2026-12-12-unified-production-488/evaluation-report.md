@@ -60,6 +60,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 40 | claude-review-edit-1797049406 / claude-review-mix-1797049864 / claude-review-vars-1797050454 + codex-review-edit-1797049043 / codex-review-mix-1797049133 / codex-review-vars-1797049218 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 1 blocker+4 major / vars 5 major、codex edit 0 major / mix 2 major / vars 1 major | claude-minimax+codex round10(是正は `1a2813e`) |
 | 41 | claude-review-edit-1797051035 / claude-review-mix-1797051315 / claude-review-vars-1797051994 + codex-review-edit-1797050823 / codex-review-mix-1797050904 / codex-review-vars-1797051008 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major / mix 6 major / vars 3 major、codex edit 0 major / mix 2 major / vars 0 major | claude-minimax+codex round11(是正は本 commit) |
 | 42 | claude-review-edit-1797052901 / claude-review-mix-1797053296 / claude-review-vars-1797053844 + codex-review-edit-1797052273 / codex-review-mix-1797052354 / codex-review-vars-1797052457 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 4 major / mix 8 major / vars 4 major、codex edit 0 major / mix 1 major / vars 0 major | claude-minimax+codex round12(是正は `b955bb9`) |
+| 43 | claude-review-edit-1797054407 / claude-review-mix-1797054922 / claude-review-vars-1797055299 + codex-review-edit-1797054126 / codex-review-mix-1797054200 / codex-review-vars-1797054282 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major(F-01)/ mix 7 major(F01–F07)/ vars 4 major(UPE-01〜04)、codex edit 1 major(UP-EVAL-01)/ mix 2 major(MIX-01/02)/ vars 1 major(SA05-VARS-01) | claude-minimax+codex round13(是正は `d85f70b`) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -290,6 +291,38 @@ round11 是正後の再評価。claude mix が `fail`(8 major)、edit/vars は `
 **その他**
 
 - `beginTextEdit` の done() を 1 回化 guard — Enter+blur の二重 commit が `innerHTML` detached-node error を起こしていたのを解消(JS error 0 を全 scene/viewport で確認)。
+
+### round13 の major と是正(43)— claude-minimax + codex 両系統
+
+round12 是正後の再評価。全 6 review が `pass_with_findings`(claude mix の `fail` が解消)。claude edit 1 major / mix 7 major / vars 4 major、codex edit 1 major / mix 2 major / vars 1 major。是正は `d85f70b`、証跡再生成は続く commit に含む。
+
+**edit(claude major F-01、codex major UP-EVAL-01)**
+
+- **F-01 speed ビューが value の微分になっていない**: speed-mode の `.ckdot.spd` を key anchor から segment 中点 `(sk[i].t+sk[i+1].t)/2` の read-only dot へ変更 — 各 segment が固有の傾きを持ち、0:08 の折れ点が見える構成へ。
+- **UP-EVAL-01 FHD で clip label・track controls・ruler・inspector 値が小さすぎる**: `S.tlZoom` を viewport ≤2200px で既定 2× に。FHD `@media (max-width:2200px)` で `.tick`→11px / `.uptl-heads`→230px / `.uptl-head`→12px / `.uptl-foot`→11px、`.ktl`/keyframe-strip chrome を ≥10–11px へ。`.clip.nest .thumb` を狭幅 container で非表示にし `LowerThird_Brand` の名前幅を 66→106px へ回復。ruler 端で scroll 境界を跨ぐ label は実測 bounds で非表示化。
+
+**mix(claude major F01–F07、codex major MIX-01/02)**
+
+- **F01 device panel の readout が divider を越える**: `.prop.dparam` の value cell を単一行 `@playhead` readout + `title` tooltip へ集約(base/range stack を撤去 — pane divider を跨いでいた実害を解消)。
+- **F02 @playhead と sel key の値不整合**: lane header の `@playhead` は `curveAt(keys, seqLocal)` の実効値、`sel k…` は key の保存値として分離表記済みであることを確認。drag/live readout も `tcKey`+`fmtKV` で統一。
+- **F03/FHD・4K 空間配分**: `.main-mix` grid を FHD `24fr/32fr/44fr`・4K `22fr/30fr/48fr` へ(automation を最大 column)、mixer band を FHD 280px/4K 400px へ。`.main-mix .area-dev .s-body` を `justify-content:space-evenly` + `.scroll{flex:1 1 auto}` + 4K `.prop{flex:1 1 0}` で param row が pane 高さを吸収(FHD probe で prop 高さが [22,22,22] に均等化することを確認)。
+- **F04 video lane が mixer/scope に混在**: `.chan.vid` を `flex:0 0 120px`(4K)/150px(FHD)へ縮小し `.cv/.cnote` 非表示、automation scope chips を `c=>!c.vid` で audio-only(`audio all A1 A2 A4 Reverb MASTER`)へ。
+- **F05 MASTER に fader/meter が無い**: MASTER を `.chans` 内の `.chan.mst` strip として再構成(fader+meter+`sum of routed channels` note、M/S 無し)、`.mbus` を廃止し `.m-side` は `.rmon`+`.mout` のみへ。
+- **F06 master meter が decorative**: `.mbig` に peak-hold tick `.mph`(`S.peak` decay map)+ 数値 `.mlv` dB readout を追加し label を `MASTER out · pre-lim` へ — peak が limiter ceiling と矛盾しないよう pre-limiter 明示。
+- **F07 時間表現の混在**: lane header・drag readout・status bar の時刻を `tcKey`/`tcOf`(SMPTE)へ統一、clip chip は `src` 表記を維持。
+- **codex MIX-01(FHD routing/EQ/device の crowding)/ MIX-02(4K routing graph・device editor の死に領域)**: 上記 grid 再配分 + `.rgraph` 列の narrowing + device param row の高さ吸収で対応。4K probe で route 845px / dev 1152px / auto 1843px、FHD で route 461 / dev 614 / auto 845 を確認。
+
+**vars(claude major UPE-01〜04、codex major SA05-VARS-01)**
+
+- **SA05-VARS-01 状態連続性の trace 不足(証跡側)**: status bar に scene 別 `view` state を追加 — edit `curve=… selkey tlz×N`、mix `dev=… auto=… mst=…dB`、vars `annotate=… edits=N ovrs=N`(renderAll で更新)。
+- **UPE-01 range 外 output が badge plate に潰れる**: out-of-range cell でも viewer を常時 render し `heldLocal` で最寄り in-range frame へ clamp、`.upviewer.held` を dim、header `.vstate` に `held — shared … outside window …` を表示。probe で 52s 時点の両 cutdown が held viewer + badge を持つことを確認。
+- **UPE-02 deliverable の scale 開示が無い**: `.oscale` で output ごとの native 対比 `%` readout を追加(`syncOutScales()`、renderAll で更新) — probe で 31%/90%/69% を確認。
+- **UPE-03 overlay toggle が scene 全体に効く**: per-outcell `overlay` toggle を各 `s-head` へ移し output 単位で制御可能に。
+- **UPE-04 annotate off でも override chip が残る**: `.ovrchip` を annotate gate 配下へ移動。
+
+**その他**
+
+- claude edit minor F-02(program/transport 間の無名矩形): 空 filmstrip cell を `.ft:empty` の hatch 表現へ — 意図的 gap として明示。
 
 ## 3. 是正の要約(recheck2〜16)
 
