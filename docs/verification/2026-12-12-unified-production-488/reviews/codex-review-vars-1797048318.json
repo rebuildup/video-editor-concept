@@ -1,0 +1,82 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "6f1b433477572efb1b529e3d3509dfa15f01df3f",
+  "generatedAt": "2026-12-12T04:05:18.956164+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "添付画像では、vars での値編集・JP/EN 切替と3つの出力への反映、edit/mix/vars 間の往復が視覚的に確認できます。4K では値編集と成果物比較の階層が追いやすく、FHD でも3面の比較は成立します。一方、vars から edit に戻った際の共有時刻の変化と、シナリオ上の出力形式との不一致が残り、SA-05 の判断材料として明示が必要です。",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "major",
+        "area": "状態の連続性・共有時刻",
+        "observation": "画像6では shared time が 0:00:40:00。vars から edit に戻った画像7では 0:00:39:23 になっています。さらに画像8〜10も 0:00:39:23 です。画像7〜10では選択対象と +8f trim の表示は保たれていますが、この時刻変化の理由は画像から分かりません。",
+        "expected": "scene 遷移や戻る操作で共有時刻が保たれるなら、vars から edit への往復後も 0:00:40:00 を維持すること。意図的な変更なら、変更操作と結果が確認できること。",
+        "impact": "作業中断後に同じ位置から再開できるか判断しにくく、選択や trim が保持されていても、時刻を戻して同じ出力状態を確認する手間が生じます。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "SA-05 の証拠では、画像6→7の時刻差を説明する操作記録を添えるか、再現をやり直して遷移前後の shared time が一致する画面を示してください。"
+      },
+      {
+        "id": "F2",
+        "severity": "minor",
+        "area": "意味モデル・出力比較",
+        "observation": "画像1・2・3〜6では、Master_90s と Cutdown_15s_916、Cutdown_15s_161 の3面が表示されています。scenario.md の deliverables では Master と 16:9 / 9:16 / 1:1 の3種の cutdown を想定していますが、画像の3番目の出力は 1920×1080・16:9 で、1:1 の比較面は見当たりません。",
+        "expected": "比較対象として掲げる成果物形式がシナリオと一致し、16:9・9:16・1:1 の cutdown を比較する場合は3形式が識別できること。",
+        "impact": "成果物ごとのレイアウト差を検討する比較範囲が、シナリオで示した構成より狭く見えます。現在の画面が意図的に1:1を省いた段階か、形式表示の誤りか判別できません。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "SA-05 の証拠で対象を Master + 2 cutdown とするなら範囲を明記してください。3種の cutdown 比較を主張するなら1:1出力を提示し、形式表示をシナリオに合わせてください。"
+      },
+      {
+        "id": "F3",
+        "severity": "minor",
+        "area": "操作対象と結果の対応・局所状態",
+        "observation": "画像4では product_name を「NOVA ONE Eval」に編集し、Master と横長 cutdown、縦長 cutdown のプレビューに反映されています。画像5で EN に切り替えると「NOVA ONE Pro」等の EN 値になり、画像6で JP に戻すと product_name は「NOVA ONE Eval」のまま、tagline と accent は JP 値に戻ります。入力欄の変更とプレビュー結果の対応は明瞭ですが、JP の未保存編集を保持したことは欄の値や「1 unsaved」表示から読み取る必要があります。",
+        "expected": "mode ごとの値と未保存編集の保持範囲が、切替前後で画面から一貫して判別できること。",
+        "impact": "値が mode 別に保存される挙動を理解するまでは、切替で編集値が失われた、または全 mode に適用されたと誤認する可能性があります。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "SA-05 では画像4→5→6を連続証拠として扱い、EN の値と JP の未保存値が別々に表示される点を明記してください。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects の expression / data-driven animation",
+        "operation_or_layout": "変数値を編集し、テキストや色を複数の出力プレビューに反映して比較する操作。",
+        "ours": "Brand collection の値欄と mode 切替を同じ面に置き、Master と2種類の cutdown を並列プレビューします。画像4〜6では、値と mode の変更結果が複数プレビューに見えます。",
+        "reference_behavior": "After Effects では expression やデータ参照をコンポジション内のプロパティに結び付け、レンダー結果を確認します。画像から確認できる複数成果物の並列比較と値編集の一体性は、この証拠にはありません。",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve の字幕・ローカライズ作業",
+        "operation_or_layout": "言語別の文字列を切り替え、対象コンポジションや出力の見え方を確認する操作。",
+        "ours": "JP/EN を切替え、変数欄と複数の出力プレビューに更新結果を表示します。画像5・6では mode に応じた文字列と accent が確認できます。",
+        "reference_behavior": "字幕・ローカライズの作業は一般に字幕トラックや言語別素材を編集し、プログラム出力で確認します。画像の Brand collection と複数成果物の同時比較とは、操作対象と作業単位が異なります。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "テンプレート / モーショングラフィックスのデータ差し替え",
+        "operation_or_layout": "製品名・tagline・accent をテンプレートの公開値に結び付け、出力を更新する操作。",
+        "ours": "値欄、binding 一覧、instance override を1つの vars 面に置き、定義値と個別 override を区別します。画像4では値の変更がプレビューに反映されます。",
+        "reference_behavior": "テンプレート編集では公開パラメータを編集してグラフィック出力を確認する構成が一般的です。画像の binding scope と3出力の同時比較は、テンプレート差し替えに制作環境全体の文脈を加えた別設計です。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live / OSC 型のパラメータ binding",
+        "operation_or_layout": "名前付きパラメータを編集・切替し、結び付いた複数対象へ値を伝播させる操作。",
+        "ours": "vars の collection 値と binding scope を表示し、3出力へ同時反映します。mix 画面では device・automation・mixer が別の作業面として示されています。",
+        "reference_behavior": "DAW や OSC 型の環境では、パラメータ変更は device、control surface、automation の対象に結び付きます。映像成果物の複数 aspect ratio を並べた比較面は、これらの通常の parameter 操作とは目的が異なります。",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "画像だけでは、edit/mix/vars 遷移時の curve mode、device 選択、fader 値が前後で保持されたかを十分に判定できません。画像8では Compressor と fader 値が見えますが、遷移前後を同条件で比べる証拠がありません。",
+      "画像11の plain ?scene= reload 後は時刻 0:00:38:12、選択が TitleRig に変化し、trim 表示がありません。負例としての初期化は観察できますが、初期状態の全変数・device・view-local 状態との一致は画像だけでは検証できません。",
+      "画像に示された入力・mode 切替の操作結果は視覚的に確認できますが、値の保存タイミング、binding の評価規則、エラー状態、実際の出力ファイル内容は画像からは検証できません。",
+      "画像2はFHD、画像1は4Kです。FHDでは3プレビューを同時に見られますが、細かな binding 行や補助ラベルは縮小表示で読み取りにくくなっています。表示環境や実寸での操作性は画像だけでは確認できません。"
+    ]
+  }
+}

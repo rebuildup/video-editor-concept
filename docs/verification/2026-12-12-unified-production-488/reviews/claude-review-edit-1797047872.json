@@ -1,0 +1,303 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "edit",
+  "headCommit": "6f1b433477572efb1b529e3d3509dfa15f01df3f",
+  "generatedAt": "2026-12-12T03:58:52.945157+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "11 枚の edit scene 証跡(4K baseline / FHD baseline / 素材編集→nest 精密編集→親出力確認の操作列)を 1 つの制作環境として読んだ。強い点は明確で、(a) shared time/selection が program・comp・inspector・timeline・graph の全面で一致し、ruler seek や trim・curve key drag がそれ以外へ伝播している、(b) nest の instance extent・comp local と sequence time の対応が inspector で数式として明示されている、(c) instance override が definition と区別されて.Inspector に赤字で書かれている、(d) clean preview(program)と編集 overlay(comp)の分離が環境規則として一貫している。以上は UP-01/05/06 の要求に thickness のある証跡になっている。問題は主として空間配分と局所可読性側に集中している。comp 列は幅方向には一杯だが高さ方向の半分が死んでおり、その結果として精密編集の主対象である comp が読み取り専用の program 投影より小さいスケールで描画されている。curve 列は 4 列中最も狭く、タイトル 3 行・値域・mode toggle・Δ readout が 1 つのヘッダに競合し、mode toggle はパネル右端で切れている。keyframe strip は legend と自分の時間軸ラベルが重なり、curve plot 末端の key marker は列の境界を越えて inspector に描画されている。trim 系では inspector の Span(秒粒度)と tail −32f(frame 粒度)と Content ends(seq 0:46 → tail pinned)が timeline の実形状(0:44:16)と相互に整合せず、「末尾は切り取られたのか固定されたのか」が読めない。さらに nest trim の操作名が UI では slip(content offset)である一方、正本の scenario O6 は head trim を定義しており、証跡と正本の語彙がずれている。以上より SA-05 受入前に是正を要する visual defect が 4K baseline と操作列の複数フレームに写っているため、verdict は pass_with_findings とする。",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "space-allocation / edit scene 4K・FHD",
+        "observation": "baseline-edit-4k.png と baseline-edit-fhd.png で、comp 列は幅は一杯だが、comp canvas(4K で約 816×470 CSS px、16:9)が列の高さ(約 1027 CSS px)の半分以下しか占めず、上下にそれぞれ数百 px の空白帯が残る。対して program 列の canvas は 4K で約 1517 CSS px 幅。comp  monopoly の実尺(黄バー 等)は program 描画の約半分サイズで、同じ Hero title 内容がprogram 側では大きく見える。",
+        "expected": "精密編集の主対象である comp が、可読・操作に足る面積を持つこと。列高さの余剰は comp の拡大、curve box、timeline へ回流されること。",
+        "impact": "「TitleRig を精密に追い込む」という当該 scene の主題に対して、調べる対象が読み取り専用の program 投影より小さく描かれる。4K という 4K  Delegate の利点が comp 面では兑现されていない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "comp canvas を列高Origins对上まで拡大(または列高を program canvas と同一にして死んだ帯を消す)treatment。column 幅ではなく高さで fit する，并根据所在选择 space 配分。"
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "visual-hierarchy",
+        "observation": "s1-edit-curve-key-drag-live.png / s1-edit-curve-key-drag.png / s1-edit-speed-graph.png / s1-edit-play-clock.png のすべてで、応答するのは graph 列だけである。program の art は frame 間で不変、comp canvas も 1px 未満の変化しか見えない。一方program は常に最大かつ最高コントラスト(NOVA ONE の大きな白)を持ち、「いま触れている面」が視覚的に確定していない。",
+        "expected": "操作対象と結果の面が、そのフレームで視覚的に主となること。読み取り専用の確認面は従属的位置づけにあること。",
+        "impact": "初見のviewer は「program を見ているのか、comp を編集しているのか」を読み取れない。UP-06/UP-04 の action→result mapping の視覚的な担保が失われる。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "編集対象の切替(curve 編集開始時など)で program を縮小/減光し comp を前面化する、あるいは panel header 以外に constant な active-target 表現(枠・ハイライト)を持たせる。layout 面積よりも注意力の signals として扱う。"
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "curve-editor-legibility",
+        "observation": "s1-edit-curve-key-drag-live.png / s1-edit-curve-key-drag.png / s1-edit-speed-graph.png の graph 列(4K で約 596 CSS px)。ヘッダに 3 行の title(HERO_TITLE_12S · TITLERIG · POSITION X)と 940–1060 px / design px の値域、さらに Δt・Δv の readout が同居し、右端の value/speed の mode toggle はパネル境界で切れている(「spee」までしか読めない)。また x 軸の末尾 2 本の時間ラベル(0:10 と 0:12)は 4K では判読不能に連結して見える。",
+        "expected": "値エディタとして価値 editor の mode 切替・値域・基準軸が同時に読めること。4K では 4K の余裕が使われること。",
+        "impact": "UP-04 の\tvalue/speed graph 切替という要求の証跡として、mode の所在が切れていて「どちらの mode なのか」を一目で確定できない。curve 列幅が 4K で相対的に FHD より狭いことも同じ原因。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "graph 列を 4K で他列と同等の相対幅に配分し(現状 program/comp/inspector より相対的に狭い)、mode toggle は列内に収める。x 軸ラベルの間隔は 4K で表示幅から再計算する。"
+      },
+      {
+        "id": "F-04",
+        "severity": "minor",
+        "area": "curve-editor / keyframe strip",
+        "observation": "baseline-edit-fhd.png / baseline-edit-4k.png / s1-edit-curve-key-drag.png の keyframe strip は、strip 自身の時間軸ラベル(0:00 / 0:03:17 / 0:08 / 0:12)と同じ行に legend(local:0:00all curves ◆rig ◆wipe)が重なっている。FHD では「all c」と「0:00」が重なり、4K でも「local:0:00ll curves」と文字が食い合う。",
+        "expected": "legend と軸ラベルは別行に退避し、どちらが strip の時刻軸でどちらが curve 種別の legend かが読み分けられること。",
+        "impact": "「strip の横軸は時間軸か key の一覧か」が曖昧になる。keyframe strip は UP-04 の主要証跡なので読み分け不能は情報設計の欠陥。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "legend を strip の上段(ヘッダ行)へ移し、時刻軸ラベルと重ならないようにする。あわせてヘッダの「axis 0–12s comp local」という記述と、strip に並ぶラベルが key 時刻(0:00/0:03:17/0:08/0:12)であることの矛盾を解消する。"
+      },
+      {
+        "id": "F-05",
+        "severity": "major",
+        "area": "layout-overflow",
+        "observation": "s1-edit-curve-key-drag.png / s1-edit-speed-graph.png / s1-edit-play-clock.png で、graph の最終 key(0:12)の diamond marker が graph 列の右境界を越えて inspector 列の左縁に描画されている(speed graph では画面上 x≈1600、inspector のはじまりは x≈1585)。value/speed の mode toggle も同縁で切れている。",
+        "expected": "plot は自 panel に clip され、marker や toggle が他 panel に乗り出さないこと。",
+        "impact": "境界を越えた描画は inspector の内容と視覚的に衝突し、graph の最終 key が panel の外にあるように見える。layout 全体の整合を損ね、SA-05 の画面証跡として都会被指摘される。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "graph の SVG の描画域を列 content box に合わせ、overflow を hidden にする。右端 key の余白を plot 内側に確保し、mode toggle は列内右上に収める。"
+      },
+      {
+        "id": "F-06",
+        "severity": "major",
+        "area": "state-coherence / trim 数値",
+        "observation": "s1-edit-trim-edge.png(末尾 trim 後)の inspector は、Span「0:34–0:45 @Master_90s」(秒粒度)、Seq trim「head +0f · tail −32f」(frame 粒度)、Content ends「seq 0:46 → tail pinned…」(切り詰め)の 3 つを同時に表示する。一方 s1-edit-timeline-zoom.png の 4x 拡大で確認できる clip の右端は 0:45 ではなく 0:44:16 相当の位置にあり、−32f と整合する。Span 表示の 0:45 とは 8 frame 分ずれる。",
+        "expected": "trim 結果の唯一の正となる frame 精度の span 表示があり、「末尾は除去されたのか保持されたのか」が一意に読めること。",
+        "impact": "Frame 精度の判断が inspector からはできず、「tail pinned」は trim とは逆の意味の挙動を示唆する。UP-06 の nest trim 意味の検証証拠として数值が自己矛盾する。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Span を frame 精度(HH:MM:SS:FF)で表示し、Content ends の文言を実際の挙動(除去か保持か)に合わせて確定させる。秒粒度表示が必要な場合は trim 値と同一の基準で丸め規則を明記する。"
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "operation-vocabulary / 正本整合",
+        "observation": "s1-edit-trim-hero.png / s1-edit-trim-edge.png の inspector は nest trim を「NEST TRIM · INSTANCE HERO-1」配下の「Slip · content offset +8 f」として提示し、操作ボタンは汎用の「−4 frames / +4 frames」になっている。一方 scenario.md O6 は nest trim を「頭を 4 frame 分 trim → source in 点がずれる」と定義し、workspace-editing.md は「clip の trim +Nf badge」という head trim の語彙で記載している。",
+        "expected": "画面上の操作名と正本の操作定義が一致すること(または正本を UI に合わせて更新すること)。",
+        "impact": "証跡は「trim」ではなく「slip」を記録している。owner が operation を見たときに正本と矛盾して見える。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "正本(scenario O6 / workspace-editing.md)の nest trim 定義と UI の語彙を一致させる。UI 側が slip を採用するなら「nest offset(slip)」等、正本側の呼称を明示し、±4f ボタンが head と content のどちらを動かすかもラベルで固定する。"
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "inspector / 4K 密度",
+        "observation": "4K の inspector 列(約 787 CSS px)でも、意味を持つ値が省略記号で切られている:「Local ↔ seq: local = seq − 0:34 + 8…」(s1-edit-trim-hero.png)、「Clip span: unchanged — slip shift…」「Content ends: seq 0:46 → tail pinned…」(s1-edit-trim-edge.png)、「Content 音が、形になる。 V…」(s1-edit-select-lower-text.png)。",
+        "expected": "4K では説明文の value を全文表示できること(少なくとも hover/展開で全文)。",
+        "impact": "時間写像の説明(UP-01 の中核情報)が切れた状態でしか読めず、「4K は同じ構成が使える」という主张に対して情報量が逆に減る箇所になっている。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "value 列を 4K で拡張し、1 行に収まらない説明は折り返すか、説明行を value の下に独立行として置く。truncate される対象を semantic な説明文から数値culate へ変更する。"
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "empty-state / curve 列",
+        "observation": "s1-edit-select-lowerthird.png / s1-edit-select-lower-text.png で、curve 列(4K で約 596×490 CSS px)はほぼ空で、状態に「VALUE GRAPH — NO KEYED PARAMS · LOWERTHIRD_BRAND」、図面に右寄せの 1 行小文字「select a layer with a keyed curve · before instance extent · pinned」があるだけ。下の keyframe strip だけが別区画で残る。",
+        "expected": "空状態は「何も描かれていない」ではなく、読める指示として設計されていること。あるいは列を畳む選択肢があること。",
+        "impact": "keyed curve を持たない選択(実運用では普通)は、画面の 1 割強が無设计上余白として見える。空状態が説明だけの 1 行では、次の操作に Induction がない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "空状態を列中央に十分なサイズで置き、「keyed を持つ layer を選ぶ」だけでなく現在の instance state(pinned / out of extent)への action を提示する。あるいは curve 列を非表示/畳みにできる_panel 構成にする。"
+      },
+      {
+        "id": "F-10",
+        "severity": "minor",
+        "area": "program 列の描画衛生",
+        "observation": "baseline-edit-4k.png / baseline-edit-fhd.png を含む edit scene の全 frame で、program canvas と transport bar の間に小さな角丸の矩形(4K で約 42×26 CSS px)が label なしで浮いている。位置は program 列の左から 41% のinvariant で、意味の説明がない。",
+        "expected": "program 列にあるすべての可視要素が役割を明示していること(または成果物投影が clean であること)。",
+        "impact": "読み手に「これは何の control か」を判断させるノイズになる。selection box の漏れであれば、program を clean に保つという #469 の規則に反する。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "要素を削除するか、意味(水準/マーカー/缩尺 info など)を明示して配置する。理由は assertion できないため、要 DOM での特定。"
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "transport / 状態の可視化",
+        "observation": "transport が 2 箇所にある: ヘッダ右(⏮ ■ ▶ ⏭、s1-edit-play-clock.png で ▶ が active の青)および program 列 footer(⏮ ▶ ⏭)。この 2 つの button 集合は異なり、再生中の active state はヘッダ側にしか示されない。footer 側は 0:00:40:23 edit points: clip boundaries という read-out を担う。",
+        "expected": "同じ操作に対する state 表示が 1 箇所で決定的，并且同一 transport の重複なら control 集合が一致すること。",
+        "impact": "「再生中か」が program を見ている user's 目の前に示されず、program footer は結果表示に徹しているのに操作に見えない。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "transport を 1 箇所(ヘッダ)に集約し、program 列の footer は clip boundary 表示に専念させる。あるいは footer 側に state を持たせるなら同一 button 集合にする。"
+      },
+      {
+        "id": "F-12",
+        "severity": "minor",
+        "area": "inspector / layer 表示",
+        "observation": "LAYERS パネル(s1-edit-select-lower-text.png 等)は各 layer の左に色 swatch を置くが凡例がなく、同じswatch でも text / shape / null / matte / solid の違いが判別できない(例: yellow=accent_bar(shape)、white=product_name(text)、orange=wipe_bar、magenta=shape_luma(matte src))。またヘッダ右の「FG-BG」「RENDERS」の 2 toggle の意味は画面上に説明がない。",
+        "expected": "色 encoding には凡例があり、toggle は何を切り替えるかがPanel 内で分かること。",
+        "impact": "AE の layer type color に似た暗黙知(Token)を要求し、概念成果物としては自己完結していない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "凡例(または type 名の明示)を追加し、FG-BG / RENDERS は何を制御するかの短い label を付ける。"
+      },
+      {
+        "id": "F-13",
+        "severity": "note",
+        "area": "comp art の忠実度",
+        "observation": "s1-edit-select-lowerthird.png / s1-edit-select-lower-text.png の COMP — LOWERTHIRD BRAND canvas には、Hero_Title_12s と同じ題カード art(NOVA ONE / 音が、形になる。)が描かれる。選択した LowerThird_Brand の layer stack(brand_mark / accent_edge / lower_text)とは対応していない。",
+        "expected": "comp viewer は編集中の comp を識別できる描画を持つこと(または placeholder であることを明示)。",
+        "impact": "画面だけからは「今どの comp を編んでいるのか」を絵で判別できず、evidence としては「viewer が対象を識別できること」が弱くなる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "実 art は後段のため、mock 段階でも comp ごとに異なる placeholder(lower third 形状)を当てるか、「placeholder art」と注記する。"
+      },
+      {
+        "id": "F-14",
+        "severity": "note",
+        "area": "comp viewer / selection box",
+        "observation": "s1-edit-select-lower-text.png の lower_text 選択時、comp canvas の selection rectangle が、上 neighbouring の product_name 文字(NOVA ONE)と重なった領域にあり、選択対象の「音が、形になる。」の字面より明らかに広い。",
+        "expected": "selection box は選択 layer に tight に贴合すること。",
+        "impact": "精密合成的面で box が隣接 layer を跨ぐと、選択対象の所在の読み取りを妨げる(ただしこれは F-13 の placeholder art と起因する可能性が高い)。",
+        "confidence": "low",
+        "fix_needed": false,
+        "recommendation": "実 art で box 寸法が正しいか再確認する。placeholder art の間は、判定保留として記録に残す。"
+      },
+      {
+        "id": "F-15",
+        "severity": "note",
+        "area": "timeline / ruler",
+        "observation": "s1-edit-timeline-zoom.png(4x 拡大スクロール後)の ruler 左端で、最初の目盛 label が panel 境界で切れ、「0」だけが残る(0:30 相当の label の一部)。",
+        "expected": "スクロール位置にかかわらず、ruler の label は読めること。",
+        "impact": "小Navigate 時の現在位置把握に必要な左端の時刻が読めない(影響は限定的)。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "端の label は部分描画せず、次の目盛へ寄せるか、端で折り返す。"
+      },
+      {
+        "id": "F-16",
+        "severity": "note",
+        "area": "track model",
+        "observation": "timeline には「V Camera」「V Graphics」「V Titles 2」「A Music」「A VO」「A Reverb Return」の 6 lane があり、「V Titles 2」は常に empty lane である。実際は hero-1 / lt-1 / lt-2 / ec-1 という title・card 系 clip が V Graphics に乗っている。scenario.md の track 概略は V1 camera / V2 text・card / V3 lower third / V4 adjustment / A1-A4 である。",
+        "expected": "lane の名称・並びが正本の track 構造に対応し、空 lane は意図が明示されること(empty lane という注記はある)。",
+        "impact": "空の Titles lane があると、title が Graphics lane に入っている理由が読めず、track model の対応が不明確になる(実害は小さい)。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "lane 名を track の役割(例: V Camera / V Graphics / V Adjustments 等)に合致させ、空 lane には「どの track が空か」の理由(未使用)を明示する。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Premiere Pro",
+        "operation_or_layout": "Program/Source monitor 2 面 + Timeline + Effects Controls",
+        "ours": "program viewer(clean 投影)+ comp viewer(編集対象)+ curve 列 + inspector の 4 段構成。source/out monitor に相当する面はない",
+        "reference_behavior": "Source monitor は素材そのものを、Program monitor は結果を表示し、2 面同時に見るのが既定。Effects Controls は選択 clip のパラメータ面",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro",
+        "operation_or_layout": "project panel / bin による素材一覧",
+        "ours": "edit scene には bin 相当の面が見当たらない(上部タブも edit/mix/vars の 3 種で bin がない)",
+        "reference_behavior": "左パネルに素材一覧・検索・sort を常設し、timeline へ送る起点",
+        "assessment": "worse"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Comp viewer を主 canvas として合成判断する",
+        "ours": "comp は program 投影より小さいスケールで、列高さの半分が余白。program が最大かつ最高コントラスト",
+        "reference_behavior": "合成編集では comp が画面の主役であり、viewer の拡大(full/half) зі 合成結果を直接判断する",
+        "assessment": "worse"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Layers パネルを comp viewer の隣に独立配置",
+        "ours": "対象 comp の layer stack を inspector の下部に内蔵し、選択で inspector 面が切り替わる",
+        "reference_behavior": "layer 一覧は独立パネルで、layer 選択と property 編集を同じ画面で並置できる",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Graph Editor(value/speed 切替・key drag・key 一覧)",
+        "ours": "value/speed の toggle あり。key drag 中は t・値・Δt・Δv の live readout があり、commit 後に key 一覧が更新される(k2 0:03:17 / 1013.8px)",
+        "reference_behavior": "同じ構成。読み出し専用の key property 表がグラフの横に並ぶ",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro",
+        "operation_or_layout": "trim 種別(ripple / roll / slip / slide)の独立した意味論と modifier",
+        "ours": "NEST TRIM 節に汎用の −4 frames / +4 frames と「Slip · content offset」ラベル。edge handle での末尾 trim は別操作として説明されない",
+        "reference_behavior": "どの edit で行うか(ripple/roll 等)が edit tool と modifier で明示され、trim の種類が切り分けられている",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Premiere Pro",
+        "operation_or_layout": "trim 結果の表現(clip の端点形状)",
+        "ours": "clip 内 badge で「slip +8f」「t−32f」を明示(ただし 1x では clip 名 hero-1 Her… が欠ける)",
+        "reference_behavior": "trim は clip の端点形状だけで表現し、badge は置かない",
+        "assessment": "better"
+      },
+      {
+        "reference": "DaVinci Resolve (Edit page)",
+        "operation_or_layout": "Media Pool + Source/Timeline viewer + Timeline + Inspector の panel 構成と workspace 切替",
+        "ours": "上部タブ(edit / mix / vars)で task 別の構成へ in-app 遷移。panel は scene ごとに固定構成",
+        "reference_behavior": "page を切り替えると画面の文脈がまるごと変わり、panel は個別に show/hide できる",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Final Cut Pro",
+        "operation_or_layout": "Magnetic Timeline(Primary Storyline + Connected Clips)",
+        "ours": "track 型 timeline(A1 music / A2 VO / A4 Reverb Return を含む、独立 lane と send/return)",
+        "reference_behavior": "track 概念を捨て、物語の背骨と周辺 clip の包含構造で表す。複雑な音声合成には Secondary Storyline が必要",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Avid Media Composer",
+        "operation_or_layout": "JKL shuttle・frame フィードバック・trim mode",
+        "ours": "transport に ⏮ ▶ ⏭、ruler scrub、frame 付き timecode、edit points 表示。keyboard shuttle や trim mode は描画上確認できない",
+        "reference_behavior": "判断は常に動く映像を JKL で行い、trim は専用 mode が timeline を置き換える",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live",
+        "operation_or_layout": "arrangement 上の send / return track と clip 内 device",
+        "ours": "edit scene の timeline 上で A Reverb Return lane、A1 clip 内の EQ / Comp chip、send-A4 chip が可視",
+        "reference_behavior": "arrangement に return track と send があり、clip に device chain を挿入する",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Figma",
+        "operation_or_layout": "collection の mode と instance override の scope",
+        "ours": "ヘッダに JP/EN mode、inspector に「lt-2.accent = #FF5A1F ≠ #E8FF47 — this instance only · definition unchanged」",
+        "reference_behavior": "mode 切替が bound property へ伝播し、instance 単位の override が definition を壊さない",
+        "assessment": "better"
+      },
+      {
+        "reference": "DaVinci Resolve",
+        "operation_or_layout": "focus mode(選択 panel を拡張)",
+        "ours": "comp 列の上下の余白は拡大に使えず、curve 列も固定幅。panel を拡大する仕組みが画面上ない",
+        "reference_behavior": "必要な panel を 2 倍に拡張でき、作業中の面を最大化的できる",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Premiere Pro (Editing workspace)",
+        "operation_or_layout": "timeline が画面下部の最大面積を持つ",
+        "ours": "timeline は全幅・最下部の最大面積帯(4K で約 38% 高)を持ち、lane 内 63px 相当で clip 内情報を表示",
+        "reference_behavior": "timeline は常に最大面積で、他の面は補助という配分が標準",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "末尾 edge trim が ripple なのか gap を残す trim なのかは、隣接 clip が無いため画面からは判定できない(LOWERTHIRD 側の clip が離Cry しており、連続성이観測されない)",
+      "「−4 frames / +4 frames」ボタンが head を動くのか content をずらすのかについて、UI のラベル以外の挙動は対象外のため未検証",
+      "comp viewer ヘッダの local timecode と inspector の「Comp local」が一致するかは、PNG の解像度では 1 桁(5/6)を判別できず未検証(s1-edit-ruler-seek.png で 0:00:05:07 と読めた場合は inspector の 0:00:06:07 と 1 秒ずれる major となる)",
+      "comp viewer に zoom / fit 制御(100%/50%)が存在するかは描画上確認できない",
+      "curve の Position X が 9.8px 動いた結果、program/comp の描画が変化したかは、描画スケール上 1px 未満のため判定不能",
+      "FG-BG / RENDERS toggle が何を切り替えるか、その表示差が画面上現れない",
+      "program 列の小さな矩形が何を表すか(操作可能な control か描画の残りか)は、hover/label が無いため特定できない",
+      "FHD capture が 4K と同じ 4 カラム構成の縮小版なのか、FHD 固有のレイアウトなのかは 4K/FHD baseline の 2 枚のみからは部分的にしか確認できない",
+      "本次の証跡は edit scene のみのため、mix / vars scene、scene 遷移(in-app)、history.back() による state 保持、reload 負例は本 review の対象外",
+      "keyboard による frame 送り・JKL・undo・snapping 等の操作可能性は rendered 画像から確認できない",
+      "comp 内 AV layer の音声、transition、slip-edit、ripple 等の未実装範囲は本証跡からは評価対象外"
+    ]
+  }
+}

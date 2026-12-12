@@ -56,6 +56,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 36 | claude-review-edit-1797042344 / claude-review-mix-1797042756 / claude-review-vars-1797043493 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 7 major / vars 1 major | claude-minimax round6(是正は本 commit) |
 | 37 | claude-review-edit-1797044256 / claude-review-mix-1797044555 / claude-review-vars-1797045234 | edit/mix/vars | pass_with_findings ×3 | edit 3 major / mix 6 major / vars 5 major | claude-minimax round7(是正は `583d5c6`) |
 | 38 | claude-review-edit-1797045723 / claude-review-mix-1797046544 / claude-review-vars-1797047440 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 6 major / vars 1 major | claude-minimax round8(是正は `f094bd5`) |
+| 39 | claude-review-edit-1797047872 / claude-review-mix-1797048287 / claude-review-vars-1797048300 + codex-review-edit-1797048129 / codex-review-mix-1797048219 / codex-review-vars-1797048318 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 5 major / vars 1 major、codex edit 2 major / mix 1 major / vars 1 major(誤判定→下記) | claude-minimax+codex round9(是正は `d6697ae`) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -173,6 +174,34 @@ round7 是正後の再評価。3 scene 全て `pass_with_findings`。round8 で�
 - **mix F5**: per-lane `.ayl` top/bot scale label(6.0dB/0.0dB/−60dB)が 15 label に衝突 → top/bot label を撤去し `.aymid` zero label のみ残す(range は lane meta が担う)。
 - **mix F6**: automation lane が envelope data に auto-fit しない → `laneRange(lane)`(±25% pad・lane.min/max clamp・pan 除外)を新設し、render と drag handler の双方で `dr.dmin/dr.dmax` を表示 range として使用。`.auzero` は fitted range 内に zero がある時のみ描画、`.aymid` は off-range/edge 衝突時に非表示。
 - **vars F-01**: BINDINGS の variable-name 列が狭く rows 2–4 が truncate、FHD では unbind が panel 外へ押出 → `.bindrow` を `flex-wrap:wrap` 化、`.dst` を `flex:none` で固定、`.bvars` を `flex:1 1 180px`、`.bloc` を wrap 許容に変更。4K/FHD probe で全行 unbind 可視・clip 無しを確認。
+
+### round9 の major と是正(39)— claude-minimax + codex 両系統
+
+round8 是正後、claude-minimax(MiniMax-M3.1-Flash)と codex の 2 系統で cold review を実施。claude mix が `fail`(5 major)、他は `pass_with_findings`。是正は `d6697ae`、証跡再生成(manifest `headCommit=d6697ae`、30 steps / JS error 0)と review JSON・本節の記録は続く commit に含む。
+
+**edit(claude 5 major + codex 2 major)**
+
+- **comp canvas の dead band**: comp column が viewer+strip+curve の縦分割で canvas が列高の半分未満 → `.comp-split` を comp-view(68%)+comp-curve の縦積みへ再構成し、curve pane を comp column 全幅(~1550px@4K、従来 ~596px)へ。kflist は curve の右へ。4K probe: comp viewer 1016×572、curve 1249×346。
+- **curve/key drag の active-target 不在**: drag が graph column 内にしか見えない → drag 中 `.vframe.cklive` で comp frame と program monitor に accent outline を付与し gesture の波及範囲を可視化。
+- **graph column 狭小・mode toggle clip・x label 衝突**: 上記全幅化 + `.cb-head` wrap で解消。
+- **key diamond の panel 越境**: `.cpdots` に `overflow:hidden` を付与し plot 内へ clip。
+- **inspector Span の秒丸め**: `tcShort` → `tcKey`(frame 精度)へ変更、`Content ends` も同様。`tail −32f` との 8f 乖離を解消。
+- **codex majors**(curve column 狭小・selection 後の column 圧縮)は同じ layout 再構成でカバー。
+
+**mix(claude 5 major + codex 1 major)— 最も深い意味論的指摘**
+
+- **M0 3 値矛盾**: device param 編集値(base)・automation lane の `@playhead`・visible key が 1 param に 3 数値 → `devEff(p)`(playhead での curve 実効値)を新設し、device editor は `@playhead X / base Y` の 2 段表示、EQ/comp curve・node sub・dauto row の全てが実効値で一致することを probe で確認(`EQ … 2.5dB · -1.0dB` / `@playhead 2.5dB base +2.0` / lane 一致)。
+- **M1 FHD `.dauto-sec` 消失 + 4K row の両端分離**: `.dauto-sec` を `position:sticky; bottom:0` で常時可視化、`.dl` を `flex:0 1 auto; max-width:42%` で name|value を一体化。
+- **M2 4K の SIGNAL+DEVICE 縦積み vs automation 横長**: `.main-mix` を 4K で `37fr 30fr 33fr` の 3 column(route/dev/automation 横並び)+ mixer 下段へ再設計。FHD は従来の縦積み維持。
+- **M3 program monitor ~400×220 の死に領域**: 4K `.rmon` を 560px へ → 実測 canvas 971×546。
+- **M4 device editor が program monitor の下で選択 node から遠い**: 4K 3 column 化で device pane が routing graph と同じ上段帯へ移動。
+- **codex major**(threshold −18 vs −12 の divergence)は M0 の実効値統一で解消。
+
+**vars(claude 1 major + codex 1 major)**
+
+- **claude F-01 bindings legibility(round8 是正の不十分)**: `.bvars` nowrap+ellipsis が「tagline …」化し chip と衝突、FHD で unbind が clip → `.bindrow` を再構造化: `.bloc` を `flex:1 1 200px` の comp·target chip 列、`.br-acts` で `N/M on screen`+unbind を右端一体化、`.bvars` は wrap 許容、4K は font 15px/chip 12px。override row も `Comp · inst` 自己完結 label + color swatch を追加。両 viewport probe で overflow 0・全 action 可視。
+- **claude F-07( minor)**: lowerthird の灰色 plate が glyph 上に重なる → `.ltlogo` を instance accent 色化 + ltline ellipsis。
+- **codex vars major(時刻 40:00→39:23)は誤判定として棄却**: manifest の step 記録を照合すると、間に S3-04b(seek→52:00)・locate(→1:16:01)・S3-06(seek→39:23)の 3 件の正当な seek が記録されており、選択・trim・mode は全て保持。状態連続性の破壊ではない。claude F-03(同旨、minor)も同じ根拠で説明可能。
 
 ## 3. 是正の要約(recheck2〜16)
 
