@@ -2,7 +2,9 @@
 // mockups/unified-production.html (#464). Captures baseline renders and walks
 // the scenario operations from the #464 evaluation criteria doc, recording
 // state transitions and screenshots under
-// docs/verification/2026-12-12-unified-production-eval/.
+// docs/verification/2026-12-12-unified-production-eval/. It writes only
+// baseline/, interact/ and manifest.json — copy into an issue bundle with
+// publishEnvEval.mts so reviews/report files are never deleted.
 // Requires: playwright + Google Chrome, and `python3 -m http.server 8473 -d mockups`
 // running beforehand. Run: bun scripts/mockups/unified/envEval.mts
 

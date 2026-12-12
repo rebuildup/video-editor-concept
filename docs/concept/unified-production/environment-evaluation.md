@@ -58,7 +58,9 @@
 
 ## 成果物の置き場
 
-評価証跡は `docs/verification/2026-12-12-unified-production-eval/` に置き、操作記録・manifest・rendered artifact・独立評価原文・finding 一覧を同じ directory で参照できるようにする。評価の結論は本書へ追記せず、検証記録と Issue / PR の判断材料として分離する。
+評価証跡は `docs/verification/` 配下に置き、操作記録・manifest・rendered artifact・独立評価原文・finding 一覧を同じ directory で参照できるようにする。初回評価は `2026-12-12-unified-production-eval/`、Issue 別の再評価は `2026-12-12-unified-production-<issue>/` のように分ける。評価の結論は本書へ追記せず、検証記録と Issue / PR の判断材料として分離する。
+
+証跡の生成・同期契約は次で固定する。`envEval.mts` が生成するのは `baseline/`・`interact/`・`manifest.json` のみで、`reviews/`・`evaluation-report.md`・復元来歴は生成物ではない。別 bundle へ写す場合は `bun scripts/mockups/unified/publishEnvEval.mts <srcDir> <dstDir>` を使い、生成 3 種だけを置き換える。`rsync --delete` など directory 全体の同期で review JSON や報告を消してはならない。復元した証跡は `reconstructed: true` 等の来歴を維持する。
 
 ## 是正と再評価(#473)
 

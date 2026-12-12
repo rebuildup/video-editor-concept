@@ -450,8 +450,8 @@ body {
    full .kf4k column instead */
 .cb-kfhd { display:none; }
 @media (max-width:2200px) {
-  .cb-kfhd { display:block; flex:none; padding:3px 12px; font-family:var(--font-mono);
-    font-size:10px; color:var(--ink-tertiary); border-bottom:1px solid var(--line-hairline);
+  .cb-kfhd { display:block; flex:none; padding:4px 12px; font-family:var(--font-mono);
+    font-size:11px; line-height:1.25; color:var(--ink-tertiary); border-bottom:1px solid var(--line-hairline);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 }
 .curvebox .cb-head .seg button { height:20px; padding:0 8px; font-size:10px; font-family:var(--font-mono); }
@@ -511,11 +511,13 @@ body {
 .ktl .kleg.on { color:var(--ink-primary); font-weight:600; }
 .ckph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.55; pointer-events:none; z-index:2; }
 .ckdrag { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.8; pointer-events:none; z-index:2; }
-/* drag readout docks at the plot's lower-right, clear of the header row,
-   the left value-axis labels and the bottom time labels (round15 ID-03) */
-.ckread { position:absolute; bottom:24px; right:8px; font-family:var(--font-mono); font-size:10px;
-  color:var(--ink-primary); background:var(--bg-panel); border:1px solid var(--line-hairline);
-  padding:2px 6px; pointer-events:none; z-index:4; white-space:nowrap; }
+/* drag readout tracks the dragged key in plot pixels — a fixed dock used to
+   sit on the graph's own labels once the FHD plot shrank (round16 R1) */
+.ckread { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-primary);
+  background:var(--bg-panel); border:1px solid var(--accent-line); border-radius:3px;
+  padding:2px 6px; pointer-events:none; z-index:6; white-space:nowrap; }
+.ckread:empty { display:none; }
 .ckdot.spd { pointer-events:none; border-style:dashed; opacity:.8; }
 .ckzr { position:absolute; left:4px; transform:translateY(-50%); pointer-events:none; z-index:2;
   font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); }
@@ -572,7 +574,7 @@ body {
 .comp-curve .curvebox { flex: 1 1 auto; height: auto; min-height: 0; }
 /* narrow comp columns (FHD ~780px) give the curve block a larger share —
    the plot needs ~200px or the precision surface starves */
-@container (max-width: 900px) { .comp-curve { flex-basis: 40%; } }
+@container (max-width: 900px) { .comp-curve { flex-basis: 44%; } }
 .area-insp { grid-area: insp; border-left: 1px solid var(--line-hairline); display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); }
 .area-timeline { grid-area: timeline; display: flex; flex-direction: column; min-height: 0; }
 /* production inspector runs a wider value column than the 100px STRATA
@@ -1154,7 +1156,19 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
       "timeline timeline timeline";
   }
   .curvebox { height: 180px; }
-  .ktl { height: 64px; }
+  /* FHD curve block: the strip keeps tick/diamond/key/caption rows inside
+     56px so the plot below keeps a usable precision height (round16 R1) */
+  .ktl { height: 56px; }
+  .ktl .kticks { height: 14px; }
+  .ktl .ktick { font-size: 10px; }
+  .ktl .kdiamond { top: 18px; }
+  .ktl .kkey .kl { top: 32px; font-size: 10px; }
+  .ktl .kcap { top: 44px; font-size: 10px; }
+  .ktl .kleg { font-size: 9px; }
+  .ktl .kplay { bottom: 14px; }
+  .curvebox .cb-head { font-size: 11px; padding: 4px 12px; }
+  .curvebox .cb-head .cksel { font-size: 10px; }
+  .curvebox .cb-head .seg button { height: 22px; font-size: 11px; }
   /* five lanes must fit the FHD automation column without scrolling —
      104px each overflowed the ~490px lane area and clipped the bottom lane */
   .aulane { min-height: 92px; }
@@ -1201,14 +1215,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      mapping string and axis labels must stay readable at the baseline
      viewport (round13 F-03) */
   .s-head .where { font-size: 11px; }
-  .ktl { height: 76px; }
-  .ktl .kticks { height: 20px; }
-  .ktl .ktick { font-size: 11px; }
-  .ktl .kdiamond { top: 24px; }
-  .ktl .kkey .kl { top: 40px; font-size: 11px; }
-  .ktl .kcap { top: 60px; font-size: 11px; }
-  .ktl .kleg { font-size: 10px; }
-  .cky, .ckxt, .ckzr, .cknote { font-size: 10px; }
+  .cky, .ckxt, .ckzr, .cknote, .ckread, .cknear { font-size: 11px; }
   /* device pane is now full-height — the compact plot sizes were sized for
      the old ~270px stacked strip; the curve flexes to the pane instead */
   /* the program monitor moved into the mixer band beside MASTER out —
@@ -1578,7 +1585,7 @@ const D = {
     ],
     usedBy: {
       Hero_Title_12s: 'text1 · text2 · accent_bar · wipe_bar',
-      LowerThird_Brand: 'lower_text · lt_line2 · accent_edge',
+      LowerThird_Brand: 'product_name · lower_text · lt_line2 · accent_edge',
       EndCard_4s: 'end_text · tagline · cta_label',
     },
     /* variable → comp → bound targets; the per-row "N comps" count and the
@@ -1666,7 +1673,7 @@ const D = {
       nodes: [
         {id:'lt-logo', name:'brand_mark', type:'shape', pos:{l:8,t:55,w:9,h:13}},
         {id:'lt-acc', name:'accent_edge', type:'shape', var:'accent', pos:{l:8,t:69,w:20,h:3}},
-        {id:'lt-ext', name:'lower_text', type:'text', var:'product_name', pos:{l:8,t:74,w:64,h:8}},
+        {id:'lt-ext', name:'product_name · lower_text', type:'text', var:'product_name', pos:{l:8,t:74,w:64,h:8}},
         {id:'lt-l2', name:'lt_line2', type:'text', var:'tagline', pos:{l:8,t:83,w:64,h:6}},
       ]},
     'EndCard_4s': { dur:4, w:3840, h:2160, art:'endcard',
@@ -2479,8 +2486,6 @@ function curvePanelHTML(compName) {
     <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcKey(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     ${S.curveMode==='speed'?'<span class="cknote num">slope per segment</span>':''}
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
-    /* FHD has no room for the 4K keyframe column — a one-line key index keeps
-       every key's time/value readable at the baseline viewport (ID-02) */
     <div class="cb-kfhd num">${[...cv.keys].sort((a,b)=>a.t-b.t).map((k,i)=>`k${i+1} ${tcKey(k.t)} ${fmtNum(k.v)}${esc(cv.unit)}`).join(' · ')}</div>
     <div class="cb-plot" style="--ckh:${curveCol(compName,curveKey)}"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     ${compGridTimes(dur).map((t,i,arr)=>{const fx=curveFX(t,dur)*100;
@@ -3860,6 +3865,21 @@ document.addEventListener('pointerdown',e=>{
     const wc=comp.curves.wipe;
     if(wc){const el=vf.querySelector('.vwipe');if(el)el.style.left=`${(50+curveAt(wc.keys,cl)/3840*100).toFixed(2)}%`;}
   };
+  const readText=()=>`t ${tcKey(key.t)} · ${fmtNum(key.v)} ${cv.unit} · Δt ${fmtNum(key.t-startT)}s · Δv ${fmtNum(key.v-startV)}`;
+  /* key-anchored readout: clamp the bubble inside the plot and flip below
+     the key near the top edge instead of docking over graph labels */
+  const placeRead=()=>{
+    read.textContent=readText();
+    const rw=read.offsetWidth, rh=read.offsetHeight;
+    const kx=(X(key.t)/W)*box.clientWidth;
+    const ky=(Y(key.v)/H)*box.clientHeight;
+    const gap=10;
+    let cy=ky-rh/2-gap;
+    if(cy<rh/2+2 || ky<box.clientHeight*0.32) cy=ky+rh/2+gap;
+    cy=Math.min(box.clientHeight-rh/2-2,Math.max(rh/2+2,cy));
+    const cx=Math.min(box.clientWidth-rw/2-4,Math.max(rw/2+4,kx));
+    read.style.left=`${cx}px`; read.style.top=`${cy}px`;
+  };
   const move=(ev)=>{
     if(!box.isConnected) return;
     const r=box.getBoundingClientRect();
@@ -3880,7 +3900,7 @@ document.addEventListener('pointerdown',e=>{
       stripK.style.left=`${(curveFX(key.t,dur)*100).toFixed(3)}%`;
       const skl=stripK.querySelector('.kl'); if(skl) skl.textContent=tcKey(key.t);
     }
-    read.textContent=`t ${tcKey(key.t)} · ${fmtNum(key.v)} ${cv.unit} · Δt ${fmtNum(key.t-startT)}s · Δv ${fmtNum(key.v-startV)}`;
+    placeRead();
     const near=box.querySelector('.cknear');
     if(near){
       near.style.left=`${Math.min(96,Math.max(4,(X(key.t)/W*100))).toFixed(2)}%`;
@@ -3890,6 +3910,7 @@ document.addEventListener('pointerdown',e=>{
     if(keyRow) keyRow.textContent=keysText();
     syncViewer();
   };
+  placeRead();
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);liveFrames.forEach(f=>f.classList.remove('cklive'));cv.keys.sort((a,b)=>a.t-b.t);if(S.selKey&&S.selKey.curve===cvKey)S.selKey.index=cv.keys.indexOf(key);renderAll();};
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);
 });
