@@ -1,0 +1,215 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "vars",
+  "headCommit": "af7060f3791b1b5bce4750b15871de329a8f41ad",
+  "generatedAt": "2026-12-12T00:15:02.080886+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "vars シーンの変数操作そのものは筋が通っている。JP/EN の mode 切替は VALUES 行・BINDINGS・3 出力 viewer の同時更新として現れ(値・色・文字列の差が全ての出力で一致して変わる)、値編集は inline で 3 出力を同時再描画し、JP→EN→JP で mode 依存値が正しく別 values に戻る。instance override も「≠ 定義値 / 定義値と同一」で定義 scope と instance scope を区別して表示している。状態連続性は良好で、vars→edit→mix→vars と history.back() の間、shared 0:00:39:23 / trims hero-1+8f / var JP / 編集済み値が保たれ、edit 面の program viewer には変数編集結果「NOVA ONE Eval」が反映される(面間の伝播が実際に見えている)。素の ?scene= reload は shared 0:00:38:12 / trims none / NOVA ONE に正しく戻り、curve box も value graph(px)へ戻るため、状態保持は in-app 遷移のみという定義が証跡上成立している。一方で主要 viewport 条件である 4K で、意味の核心である variables panel が 1920 比我較で狭くなり、変数名そのものが ellipsis 化(produ… / tagli… / cta_l…)し、header も折り返すという可視性を失う。加えて vars 面という比較の主役である 3 出力 viewer が zoom 36% / 85% / 51% とバラバラで縦位置も独立centeringのため、4K の約 4 割の面積が空欄のまま、比較対象である型と余白は直接比較できない。edit 面の inspector 値(trim の shared 基準時刻、instance 名、duration)と mix 面の automation lane 名称も 4K で意味に関わる箇所が切られる/潰れる。いずれも意味論の破断ではなく 4K での可読性・空間配分の問題であり、SA-05 の受入材料としては majors を是正してから提示するのが妥当。",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "vars scene / variables panel — 4K information density",
+        "observation": "baseline-vars-4k.png では variables 列が `produ… NOVA ONE` / `tagli… 音が、形になる。` / `cta_l… 詳しく見る` と変数名自体が省略記号で切られ、BINDINGS は `Hero_Title_12s → text · text2…` / `lt-2 · accent=#FF5A1F ≠ #E8FF4…` に切られ、header も `VARIABLES —` / `BRAND` と `value projection ·` / `mode=JP` に折り返す。baseline-vars-fhd.png の同一行は `product_name` / `tagline` / `cta_label` / `Hero_Title_12s → text · text2 · accent_bar · wipe_b…` と全文が読めた。実測で 3840 時の panel 幅は約 509px(幅の 13.3%)、1920 時は約 400px(20.8%)で、panel は 1.27 倍しか広がらないのに字面は約 1.7 倍に大きくなり、識別子列が収まなくなっている。",
+        "expected": "主条件である 4K では変数名・束縛先一覧・mode/override の比較文が省略なく読めること。UP-09 は 4K を「FHD を複雑度の上限にしない」領域としており、4K で情報が減るのは契約に反する。",
+        "impact": "vars scene の主題そのものである変数識別が 4K 証跡で読めず、scope/binding/override の意味確認ができない。運用側では誤った変数行を編集する危険がある(当該行の値自体は見えるため、発見 늦Motsい)。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "variables 列幅を viewport 比で定義し、識別子列を文字幅基準(または 2 行折返し)で確保して ellipsis を廃する。FHD 側が読めて 4K 側が読めないという逆転を潰し、4K baseline を再取得する。"
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "vars scene / output comparison — spatial allocation",
+        "observation": "baseline-vars-4k.png: MASTER_90S は 3840×2160 源を約 36%(約 1392px 幅)、CUTDOWN_15S_916 は 1080×1920 源を約 85%(約 922px 幅)、CUTDOWN_15S_161 は 1920×1080 源を約 51%(約 950px 幅)で描かれ、3 箱とも列内で独立に縦 centering される。三つの『NOVA ONE』はそれぞれ異なる高さに着地し(2000 幅表示で概ね y470 / y385 / y455)、master 箱の上と 161 箱の下に大きな空欄が残る。baseline-vars-fhd.png でも同じ比率差(約 16% / 39% / 22%)能看到。",
+        "expected": "出力比較は同一スケール(または明示された zoom 表示)を前提に、型の大きさ・余白・色が format 間で直接比較できること。UP-05 の『複数出力への反映を比べる』と UP-08/09 の 4K 面積活用の双方不在意。",
+        "impact": "hue と文字列の伝播は確認できるが、大きさ・位置・セーフ-area の差は比較不能で、scene の主張である『3 成果物を同時に見る』价值が半分になる。4K の余白は束縛/override の詳細表示に充てればよかった領域。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "3 viewer を共通の fit 基準(幅基準の % 表示付き)で揃え、上下位置を共通ベースラインに揃えるか『同一 zoom』トグルを用意する。空いた面積は F-01 で切れている binding/override 詳細の展開に使う。"
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "edit scene / inspector + viewer captions — 4K information density",
+        "observation": "s4-edit-roundtrip.png と s4-history-back-edit.png: inspector の `NEST TRIM · INSTANCE HERO-1` 段が `Comp local 0:00:06:07 @ shared 0:…` と shared 基準時刻で切れ、`Nest` 行は `Hero_Title_12s · 12s c…`、section は `LAYERS — HERO_TITLE…` に切られる。program viewer の caption は `Master_90s · program out · Hero_Title_12s · herc`、comp viewer は `comp · Hero_Title_12s · Gr` で末尾が落ちる。",
+        "expected": "trim が乗っている instance 名・duration・shared time の対応 anchor・束縛先 instance 名は scope を切り分ける要なので、4K 条件で全文が見えること。",
+        "impact": "どの nest instance が +8f trim を持ち、shared time とどう対応するかを切れた文字から推測해야になり、連続性物語の中心である trim/instance 対応を証跡から確認できない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "inspector の値列を広げて値を 2 行折返し可にする、または caption 内の重複表現(`program out` 等)を削って余白を作る。FHD 側の edit capture が本証拠セットに無いため 4K 固有かは未確定。"
+      },
+      {
+        "id": "F-04",
+        "severity": "major",
+        "area": "mix scene / automation editor — lane identity legibility",
+        "observation": "s4-mix-roundtrip.png: automation editor の lane 名 column は 2000 幅表示で約 60px(3840 原寸で約 115px)しかなく、5 lane それぞれが `A1 am…` / `music_full` / `· clip vol` / `@playhead` / `-2.0dB` / `sel k3 t` / `28.5s v` / `6.0dB`、および `A1 · track` / `vol` / `@playhead` / `-12.0dB` / `-60–60dB`、`A1 · pan`、`A4 · return vol`、`MST · master` と 5〜8 行に折り返され、隣接 block と分離がつかず読み取れない。device editor 側でも軸ラベルが重なり(`0in dB g0dB`)。",
+        "expected": "automation lane は lane 名・信号対象・playhead 値が 1 行で読めること(Live / Resolve / Ableton はいずれも常に判読可能な lane 名を持つ)。",
+        "impact": "clip vol と track vol と return vol と master の区別(信号経路の意味モデル UP-07)が画面から読めず、key marker がどの lane 属するかも追えない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "lane 名 column に最小幅を与え、lane 名・対象・playhead 値を 1 行に収める(または lane 識別を plot 内左上 overlay に移す)。4K で mix を再取得。"
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "area": "mix scene / mixer — visual hierarchy",
+        "observation": "s4-mix-roundtrip.png: 3 つの channel strip(A1/A2/A4)が mixer 帯の左端約 24% を占めるのに対し、MST は画面右端まで伸びる水平方向の黄→赤グラデーションの meter 帯(約 1500×60px)として描かれる。",
+        "expected": "master meter は strip 群の一員として読める寸法を持ち、progress bar 的に面を支配しないこと。",
+        "impact": "最も操作対象 性 の低い要素に視線が吸われ、channel strip の読み順(左から右へ)が崩れる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "master meter を strip と同じスケール/幅に制約するか、strip 群の先頭にまとめて配置する。"
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "vars scene / selection continuity",
+        "observation": "s3-vars-arrival.png / s3-vars-edit-product-name.png / s4-history-back-vars.png はいずれも `sel Hero_Title_12s · Graphics` を画面最下部の status line にだけ表示する。BINDINGS は Hero_Title_12s / LowerThird_Brand / EndCard_4s を同一の `locate` ボタン付きで並べ、選択中の comp に対応する行を目視できる目印(ハイライト等)が無い。",
+        "expected": "往復後も選択対象が、変数が住む面上でも識別できること(該当する binding 行の表示、または『選択 scope』グループ)。",
+        "impact": "選択自体は保持されているが 12px の status line にしか現れず、往復物語が依拠する binding↔選択 の対応が見えない。『locate』ボタンも方向が不明。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "選択中の binding 行を明示し、ボタンの向き(束縛先へ移動 / comp を選択)をラベルで区別する。"
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "vars scene / dirty・reset affordance と編集の mode scope",
+        "observation": "s3-vars-edit-product-name.png の編集済み値は行内に `NOVA ONE Eval` として inline 表示されるだけで、差分を示すのは行右端の約 12px の glyph のみ(同 glyph が s4-history-back-vars.png の panel header にも現れる)。JP→EN→JP(s3-vars-mode-en.png → s3-vars-mode-back-jp.png)の後、accent/tagline/cta_label は既定値へ戻る一方 product_name は `NOVA ONE Eval` のままで残utters——つまり編集は JP mode の値に対して適用されているが、それを述べる表示が無い。",
+        "expected": "編集済み値が『編集済み(現在 mode)』として明示され、戻せること(Figma は mode 単位で変更値の印を付ける)。",
+        "impact": "行だけ見ても `NOVA ONE Eval` が JP の既定値なのかローカル編集なのか判断できず、どの mode と一緒に移動するかが見えない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "値行に `edited (JP) · revert` 相当の文字/アイコンを添え、reset を行から到達可能にする。little glyph の意味は凡例で明示する。"
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "vars scene / instance override 表示の曖昧さ",
+        "observation": "JP 时( baseline-vars-fhd/4k )の行は `lt-2 · accent=#FF5A1F ≠ #E8FF47 · instance scope`。EN 时(s3-vars-mode-en.png)では `same as …` に縮退し、その後も切れている。すなわち「instance が literal #FF5A1F を持っているが EN の定義値と偶然一致」のか「override が mode に追従」のかが同一表示から区別できない。",
+        "expected": "override は常に instance が保持する literal と現在 mode の定義値との関係を示し、等しい場合も『等しい』という事実ではなく literal を消さないこと。",
+        "impact": "F3 の負例(instance だけ旧値のまま残る)uffle 関連した instance scope の意味が EN mode で読めず、mode に追従する override かどうかが隠れる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "全 mode で literal を表示続け、等しい場合は『同一而非无 override』と明示的に書く。"
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "vars scene / override 伝播の証跡",
+        "observation": "baseline-vars-*, s3-vars-arrival, s3-vars-edit-product-name, s3-vars-mode-en/jp, s4-history-back-vars の全時点で shared time は 0:00:38:12–0:00:39:23 のままで Hero_Title_12s の内部にあり、`accent=#FF5A1F` override を持つ lt-1/lt-2 の lower third はどの出力にも写っていない。override は常に文字主張としてしか現れない。",
+        "expected": "UP-05 / scenario O7 は『片方だけ override した instance が定義値と違う描画になる』実例を求める。",
+        "impact": "本模型的スコープ区別(グローバル preset ではなく instance scope)が rendered 証跡で立証されていない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "lower third の時刻(または lt-2 を含む cutdown)での 1 枚を追加し、橙色 accent の描画と timeline 上の override badge の両方を示す。"
+      },
+      {
+        "id": "F-10",
+        "severity": "note",
+        "area": "vars scene / 操作体系の整合(mode 制御の二重化)",
+        "observation": "s3-vars-mode-en.png で mode は 2 箇所で切替可能: panel 左上の `JP | EN` segment と、右上 transport の `JP EN` 対。どちらも EN が active に同期して見えるが、同じ state に対する別々の control として並んでいる。",
+        "expected": "1 state 1 authoritative control。別 surface は mirror(読取専用)であるべき。",
+        "impact": "どちらが正かが曖昧。collection が増えると両者は乖離しうる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "transport 側を現在 collection の mode の mirror にするか、対象 collection を明示する。"
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "evidence consistency(証跡間の一致)",
+        "observation": "baseline-vars-4k.png は `edit overlay off` control を panel 全幅(2000 幅表示で 0〜255)に描いているが、s3-vars-arrival.png / s4-history-back-vars.png の同一 control は 0〜200 幅で描かれ、baseline 側 header にない小さな glyph が interact 側 header にはある。同一 viewport・同一 scene の 4K 撮影なのに描画が異なる。",
+        "expected": "同一 viewport・同一 scene の capture は同一 build 由来であること。",
+        "impact": "baseline と interact の証跡が diff できず、差を状態変化と誤読する余地がある。",
+        "confidence": "low",
+        "fix_needed": false,
+        "recommendation": "interact と同じ HEAD から 4K vars baseline を再取得する。"
+      },
+      {
+        "id": "F-12",
+        "severity": "note",
+        "area": "state continuity(往復と負例)",
+        "observation": "s3-vars-arrival → s3-vars-edit-product-name → s3-vars-mode-en → s3-vars-mode-back-jp → s4-edit-roundtrip → s4-mix-roundtrip → s4-history-back-edit → s4-history-back-vars の全段階で status line は `shared 0:00:39:23` / `var JP` / `trims hero-1+8f` / `spans:1` を報告し、edit 面の program viewer には変数編集結果 `NOVA ONE Eval` が現れ、mix 面の routing graph では Compressor node が選択され device editor が開いている。s4-reload-negative.png(素の ?scene= reload)は shared 0:00:38:12 / sel TitleRig (Hero_Title_12s) / trims none / NOVA ONE へ正しく戻り、curve box も value graph(px)へ戻る(往復 capture は speed graph(px/s))——in-app 遷移は局所 view state を保持し reload は落とす、という workspace-editing.md の定義と整合する。",
+        "expected": "in-app 遷移は shared clock/selection/trim と scene 局所の view state を保持し、素の ?scene= reload は保持しないこと。",
+        "impact": "UP-01(面間の断絶なし)を支持し、状態保持の成立条件が『in-app 遷移』という限定と切り分けられている。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "本 2 枚を連続性の anchor として残す。vars 突入『前』の edit/mix capture を 1 枚加えると『保持』が推論ではなく before/after として読める。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma variables (collections / modes / applied-to)",
+        "operation_or_layout": "変数 panel に collection 選択と mode 切替を置き、変数行に型と値、そして『その変数が効いている instance リスト』を並べる。mode を切り替えると適用先すべてが同時に描き直される。mode ごとに編集値が別々を持つ。",
+        "ours": "vars scene: `VARIABLES — BRAND` panel に JP|EN segment、VALUES 行(type 値 + 伝播先数 `3 comps` / `1 comp`)、`BINDINGS · definition scope` に comp 別の束縛先と `locate`、`INSTANCE OVERRIDES` に `lt-2 · accent=#FF5A1F ≠ #E8FF47 · instance scope`。右側に 3 出力の deliverable viewer。",
+        "reference_behavior": "Figma は mode 切替で適用先が全て同時に再描画され、値行ごとに mode 単位の編集値と revert 経路を持つ。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Figma(canvas に並べた variant frame の比較)",
+        "operation_or_layout": "同じレイアウトを複数 variant/frame で並べて状態を比較する。",
+        "ours": "3 つの deliverable viewer を横一列に並べるが、zoom が 36% / 85% / 51% とバラバラで、箱の縦位置も列ごとに独立 centering される(4K  Basin)。",
+        "reference_behavior": "置かれた frame は同一 zoom で描かれるため、型の大きさ・余白・色が直接比較できる。",
+        "assessment": "worse"
+      },
+      {
+        "reference": "After Effects Essential Properties",
+        "operation_or_layout": "選択した layer について、その layer に意味のある property だけをTemperativeした短い一覧で in-place 編集する。",
+        "ours": "vars scene は project 全体の collection 単位の global 面。選択 layer の束縛は edit scene の inspector と layer stack で `-product_name` / `-tagline` / `-accent` の chip として見えるが、束縛値の編集はその vars panel 側で行う。",
+        "reference_behavior": "Essential Properties は選択 layer の property を隣で見ながら編集でき、選択が変われば内容も入れ替わる。",
+        "assessment": "cannot_tell"
+      },
+      {
+        "reference": "Fusion comp template / AE master text template(instance ごとの上書き)",
+        "operation_or_layout": "再利用 comp の instance ごとに編集・復元できる input(template input / source text)を持つ。",
+        "ours": "instance override は vars scene で read-only の記述(`lt-2 · accent=#FF5A1F ≠ #E8FF47 · instance scope`)と `locate` ボタンだけで、override の変更・解除の affordance は vars 面には見えない。束縛定義側にも編集 affordance は無い(値はインライン編集可)。",
+        "reference_behavior": "Fusion は instance の入力値を直接編集でき、『元に戻す』戻す操作が instance に残る。",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live — Macro control / macro class tools",
+        "operation_or_layout": "1 つの名前付き control が複数 parameter を同時に駆動し、割当先 target が control の隣に列挙され、scope は rack/track 内。",
+        "ours": "Brand collection が名前付き・型付きの control 集合で、JP/EN の mode を持つ。3 comp と 3 deliverable を横断し、対象は BINDINGS 行(`locate` 付き)に列挙される。",
+        "reference_behavior": "Live の macro scope は rack 内で、mapping 行列が control 隣接に編集可能な状態で残る。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live — automation lane(Arrangement view)",
+        "operation_or_layout": "parameter ごとに 1 本の判読可能な lane を置き、lane 名と対象を常時表示する。",
+        "ours": "5 lane(A1 clip vol / A1 track vol / A1 pan / A4 return vol / MST master)だが、lane 名 column が 4K で約 115px しかなく各 lane の情報が 5〜8 行に折り返され、区別がつかない。",
+        "reference_behavior": "Live の lane 名は常に 1 行で、窓サイズに関係なく読める。",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve Deliver / Premiere export preset(出力の命名と format 表示)",
+        "operation_or_layout": "成果物の名前・format・codec・ファイル名と、どの render 由来かを把握する。",
+        "ours": "各出力列に名前、原 format badge(`3840×2160 · 16:9` / `1080×1920 · 9:16` / `1920×1080 · 16:9`)、local timecode、投射元の instance(`hero-1` / `hero-cut`)、mode、`shared ✓` が並ぶ。",
+        "reference_behavior": "Resolve の Deliver list は queue と format/codec とファイル名を示すが、render ごとに元 sequence との対応は表示しない。",
+        "assessment": "better"
+      },
+      {
+        "reference": "本 repo の NLE baseline(pro-editor-baseline.md §3: viewer は 2 面以上、timeline は画面下部の最大面積)",
+        "operation_or_layout": "編集面は source/program の 2 viewer を横に並べ、timeline に最大面積を与える。",
+        "ours": "vars scene は 3 出力 viewer を上段全面に置き、timeline は最下端の 1 行 ruler に縮小(playhead と shared clock の anchor として機能)。edit/mix scene は 2 monitor + 広い timeline の構成を維持。",
+        "reference_behavior": "NLE では timeline が常に最大面積で、viewer は source/program の 2 面。",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "curve mode(value/speed)が vars 突入『前』から speed だったかは確認できない。往復 capture は px/s の speed graph、reload 負例は px の value graph であり、in-app 遷移での保持という解釈と整合するが、突入前の edit capture が本セットに無い。",
+      "mix 面で Compressor が選択されていたのは唯物証が存在する capture が s4-mix-roundtrip の 1 枚のみで、突入前の選択状態は比較できない(selDev の保持は推論)。",
+      "FHD 版は vars baseline の 2 枚のみで、s3/s4 の interact 手順の FHD 対応が無く、FHD↔4K 比較は baseline 対に限られる。",
+      "instance override が `locate` 後に edit 面の inspector などで編集・解除できるかは、vars 面にその affordance が無いため画像から確認できない。",
+      "mix の automation lane 名 column と device editor 軸ラベルの『重なり』が実レイアウトの衝突か、3840px capture を 2000px へ落とした表示由来の見かけかは確定できない。1:1 切り出しが必要。",
+      "layer 選択時の inspector(After Effects Essential Properties 相当)は本証拠セットに capture が無く、束縛 property の inline 編集が可能かは判断できない。",
+      "variables 行右端と panel header の小さな glyph が dirty 表示か reset ボタンか別の機能かは、凡例も tooltip も capture 解像度では判別できない。",
+      "cutdown の local timecode(0:00:04:12 / 0:00:05:23)は master との −34s 対応で整合するが、その cutdown が master のどの区間に対応するかを示す trim/in-out や source 範囲の badge は vars 面に見えない。",
+      "F-02 の zoom 比率(36% / 85% / 51%、FHD では 16% / 39% / 22%)は 2000 幅表示からの実測概算であり、箱の pixel 境界は 1:1 切り出しで再確認が望ましい。"
+    ]
+  }
+}
