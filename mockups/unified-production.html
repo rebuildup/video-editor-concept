@@ -1122,6 +1122,13 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   font-size:11px; cursor:pointer; border-radius:3px; visibility:hidden; }
 .vrow.dirty .vreset { visibility:visible; }
 .vrow .vreset:hover { color:var(--ink-primary); border-color:var(--ink-secondary); }
+/* the header 'reset all' is a .vreset outside .vrow — without this rule it
+   rendered as a browser-default white button against the dark workspace
+   (round19 vars UP-ENV-04) */
+.s-head .vreset { height:22px; padding:0 10px; font-family:var(--font-mono); font-size:10px;
+  background:transparent; color:var(--ink-tertiary); border:1px solid var(--line-strong);
+  border-radius:var(--radius-xs); }
+.s-head .vreset:hover { color:var(--ink-primary); border-color:var(--ink-secondary); }
 .vrow .vv .sw { width:12px; height:12px; border-radius:2px; flex:none; border:1px solid var(--line-strong); }
 .vrow .vbind { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); flex:none; white-space:nowrap; }
 .vrow .vbind.edited { color: var(--accent-line); }
