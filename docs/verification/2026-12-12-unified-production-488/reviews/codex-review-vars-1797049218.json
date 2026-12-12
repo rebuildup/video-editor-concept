@@ -1,0 +1,81 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "32e49b9fc3f55047c6bc4debae77abedfbe590eb",
+  "generatedAt": "2026-12-12T04:20:18.251520+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The evidence shows a coherent edit→mix→vars workspace: edits and JP/EN mode changes update bound output previews, and the in-app round-trips visibly retain key project state. The main acceptance concern is reduced legibility and useful comparison space at FHD; the evidence also does not establish whether the blue tagline backing is intentional output styling or an overlay.",
+    "findings": [
+      {
+        "id": "SA05-01",
+        "severity": "major",
+        "area": "FHD layout and output comparison",
+        "observation": "In image 2 (baseline-vars-fhd.png), the variables column and preview labels are small, and the three outputs occupy narrow columns. The portrait output consumes most of its column vertically, leaving limited room to inspect landscape outputs and variable controls together at readable size.",
+        "expected": "At FHD, controls and the output comparison should remain legible enough to edit values and compare all deliverables without excessive effort.",
+        "impact": "The core vars task—editing a value and comparing its impact across aspect ratios—is harder to perform and verify at FHD than at 4K.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Rebalance the FHD vars layout or provide a task-focused comparison arrangement that preserves readable controls and output previews."
+      },
+      {
+        "id": "SA05-02",
+        "severity": "minor",
+        "area": "Preview cleanliness and meaning",
+        "observation": "In images 1–6 and 10, the tagline appears over a blue rectangular backing in output previews, including baseline and post-edit/mode states. The images alone do not identify whether this is part of the rendered design or an editing/selection overlay.",
+        "expected": "Deliverable previews should distinguish clean rendered output from editing overlays so reviewers can trust what will appear in the exported result.",
+        "impact": "A reviewer may mistake an editing highlight for part of the designed output, weakening visual comparison of the actual deliverable.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Clarify the backing’s meaning in the rendered evidence; if it is an overlay, remove it from output previews, and if it is designed artwork, show that relationship in the comp/layer context."
+      },
+      {
+        "id": "SA05-03",
+        "severity": "note",
+        "area": "State continuity evidence",
+        "observation": "Images 7–10 show edit→mix→history.back() to edit→history.back() to vars at shared time 0:00:39:23. The edit view shows Hero_Title_12s selected with an +8f trim; the mix view shows the Compressor and automation; the vars history view retains the edited product name “NOVA ONE Eval” and JP text. The screenshots do not show the state of every local view detail before and after each transition.",
+        "expected": "Round-trip evidence should make shared state and scene-local state continuity verifiable for the relevant controls and selections.",
+        "impact": "The visible sequence supports continuity of clock, trim, and variable value, but does not fully establish retention of curve mode, device selection, or all local view state across every transition.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "For SA-05 evidence, include paired before/after captures for curve mode and device selection, or explicitly limit the continuity claim to the states visible here."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects expression/data-driven animation",
+        "operation_or_layout": "Editing a bound text/color value and inspecting its result in the composition preview",
+        "ours": "The vars scene exposes collection values, binding scope, and multiple output projections side by side; changing the product name visibly updates the bound title in image 4.",
+        "reference_behavior": "Data-driven text and expressions can update composition properties, with results inspected in composition views; the property dependency is typically inspected in the composition/layer workflow.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve captions and localization workflows",
+        "operation_or_layout": "Switching JP/EN text variants and checking deliverables",
+        "ours": "JP/EN mode switching visibly changes product name, tagline, and accent across the output projections in images 5–6, while preserving the edit context.",
+        "reference_behavior": "Localization and caption work is generally handled through caption/graphics tools and workspace panels; the supplied research describes task-specific workspaces and page/panel separation.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Template systems for motion graphics",
+        "operation_or_layout": "Changing a reusable brand value and propagating it to multiple compositions/instances",
+        "ours": "The vars panel lists definition bindings and a separate instance override; editing the product name updates multiple bound previews in image 4.",
+        "reference_behavior": "Template controls commonly expose editable parameters and propagate them to linked instances, with override visibility varying by system.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live / OSC-style parameter binding tools",
+        "operation_or_layout": "Inspecting parameter targets and editing a value with a visible downstream result",
+        "ours": "Binding rows expose the variable-to-layer targets and scope, while previews show the resulting artwork; the operation joins parameter editing and deliverable comparison in one workspace.",
+        "reference_behavior": "Parameter binding tools typically show a control surface, mapped targets, and parameter values, but not multiple video deliverables as simultaneous output projections.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "Whether the blue tagline backing in the output previews is authored artwork or an editing overlay; the images do not resolve its meaning.",
+      "Whether curve mode and selected device remain unchanged across every scene transition; the provided round-trip images do not show a complete before/after pair for those local states.",
+      "Whether the selected variable edit persists across a plain reload; image 15 is a negative control at the initial value and does not test reload after editing."
+    ]
+  }
+}

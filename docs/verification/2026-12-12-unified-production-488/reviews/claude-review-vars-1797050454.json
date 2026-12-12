@@ -1,0 +1,264 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "vars",
+  "headCommit": "32e49b9fc3f55047c6bc4debae77abedfbe590eb",
+  "generatedAt": "2026-12-12T04:40:54.902613+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Cold review of 15 rendered frames (2 baselines, 13 interaction steps) as one production environment across edit/mix/vars. What the evidence supports: the three surfaces really are one environment. The vars→edit→mix→edit→vars round trip preserves shared time (0:00:39:23 in every status bar and timecode), the selection (Hero_Title_12s), the curve editor's mode (the same speed/velocity graph and the same key list in the first and second edit visit), the mix scene's device selection (Compressor) and automation lanes, and the variable state itself (edited value NOVA ONE Eval, JP mode, the unsaved marker, the per-row reset, the panel-level reset all, and the LowerThird_Brand lt-2 instance override with accent=#FF5A1F). The plain ?scene= reload behaves as a proper negative control (time back to 0:00:38:12, product_name back to NOVA ONE, trims none, selection TitleRig). The variable→localization semantics are also correct where they are legible: the JP→EN switch changes values and every bound comp and all three outputs, the out-of-range cutdowns correctly report out of derived range with a dashed timecode once the shared clock passes their 15 s extent, and the definition accent (lime #E8FF47) versus instance override accent (orange #FF5A1F) is visibly different on screen at the two LowerThird instances. What the evidence does not support, and what I would not accept for SA-05 without a fix: (1) the vars scene's per-column mini-timelines are not on a common timebase, so the shared-clock claim is asserted by text but contradicted by the picture (the three rulers show 0:00-, 0:40- and 1:20- windows of the same declared master timebase, and at the shared instant the 916 and 161 columns still draw a playhead and a shared checkmark); (2) the instance override that the scenario hinges on is invisible in the edit scene's timeline, where the two LowerThird instances look identical; (3) the inspector's meaning-bearing formulas are clipped mid-string, the layer stack's binding arrow renders as the wrong glyph, and the compressor's Threshold/Release values are clipped; (4) the curve graph shares no time axis with the keyframe strip directly above it and has no time axis at all. Several of these are legible one-line defects rather than design disagreements, so the environment is fixable, but they touch exactly the UP-05/UP-06/UP-09 claims the owner is being asked to accept.",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "vars / shared clock, output columns",
+        "observation": "In every vars frame (baselines 1-2, steps 3, 7, 8, 10, 14) each output column carries its own mini-timeline, and the three rulers show three different windows of the same declared timebase: the master column's ruler starts at 0:00, the 916 column's at 0:40, the 161 column's at 1:20, while the caption under them reads shared clock · master timebase — cutdown columns show local = master − offset (see column heads). At the shared instant 0:00:38:12 (FHD baseline) the instant is already before the 916 column's ruler start and far outside the 161 column's window, yet both columns still draw a blue playhead and a shared ✓ mark. Within the master column the ruler spacing (0:00→0:30 over roughly 340 px, about 11 px/s) and the drawn clip widths are mutually inconsistent: the hero clip is drawn about 55 px wide, which at the edit scene's stated span of 0:34–0:44:16 (about 10.7 s) would require about 5 px/s; and in the 916 column the music_full clip tagged src 0:34 sits at 0:48–1:11 under that column's own ruler. The edit scene, by contrast, gets this right: one 0:00→1:30 ruler with the playhead exactly at 0:39:23.",
+        "expected": "All three output columns present the same shared clock on one master-time axis, or at minimum mark and label the shared instant in every column; a playhead is never drawn outside the visible ruler range of its own column.",
+        "impact": "The vars scene is the single place where the shared-clock claim has to be self-evident, and here the picture contradicts the caption. F7 in the project's own meaning model names cross-window playhead misalignment as the negative case, so as captured the evidence cannot be used to accept it. It also removes the only way to check that the three outputs are sampled at the same instant.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Reuse the edit scene's single master-time strip (same generator, same window) for all three columns, or drop the per-column strips and replace them with a labelled shared-instant marker plus the local timecode already shown. If per-column zoom is kept, add the shared instant as an explicit labelled tick in each column."
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "cross-scene / instance override propagation",
+        "observation": "Steps 11 and 13 (edit scene, session state carrying the LowerThird override) show the Graphics lane with lt-1 Lower… and lt-2 Lower… clips that are visually identical: neither carries an override marker, colour chip, or badge, although the vars panel states LowerThird_Brand · lt-2 · accent=#FF5A1F ≠ #E8FF47 · instance scope (steps 8, 9, 14). The same timeline does render badges for the hero-1 clip (slip +8f, t−32f), so the badge mechanism exists and is simply not applied to the override. workspace-editing.md specifies the override is shown both as the panel box and as a clip badge.",
+        "expected": "The lt-2 clip in the edit timeline carries the same override badge the vars panel shows, so the override is discoverable where the instance actually lives.",
+        "impact": "From the edit timeline the two LowerThird instances are indistinguishable, so the one concept the scenario turns on (O7: same comp, two instances, one overridden) is only visible after navigating to vars. That breaks the one store / every surface is a projection claim exactly where it is being tested.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Add the override badge to the lt-2 clip in the edit timeline, using the same orange swatch and label as the vars panel, and include it in the timeline legend."
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "edit / inspector",
+        "observation": "Steps 11, 13 and 15: the Inspector's value column is clipped by the right edge of the panel. Four meaning-bearing strings end mid-phrase: Span → 0:34–0:44:16 @Master_9…, Local ↔ seq → local = seq − 0:34 + 8…, Clip span → unchanged → slip shift…, Content ends → seq 0:45:16 → tail pin…. The inspector column is roughly 370 CSS px at the FHD scale while the property rows need more, and no expand affordance is present.",
+        "expected": "Complete strings, a wrapping value column, or an explicit reveal control; the local↔seq formula in particular must be readable because it is the operation the whole edit scene is about.",
+        "impact": "The nest-trim and local↔seq semantics (UP-01/UP-06, and fixtures F1/F5) cannot be read, and the reader cannot recompute Comp local 0:00:06:07 or Shared 0:00:39:23 from the visible rules. The inspector is also where a reviewer looks to confirm that the trims seen in the timeline mean what the status bar claims.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Let the value column wrap to two lines or widen the inspector; at minimum give the four clipped rows a tooltip/expansion and stop truncating the local ↔ seq formula."
+      },
+      {
+        "id": "F-04",
+        "severity": "minor",
+        "area": "edit / layer stack, binding direction",
+        "observation": "Steps 11, 13 and 15, LAYERS — HERO_TITLE_12S: both binding rows render the source marker as a digit-like glyph — product_name · text1 | 4TitleRig | →product_name and tagline · text2 | 4TitleRig | →tagline. The right-pointing arrow in the same rows renders correctly, and ↔ renders correctly in the Local ↔ seq row, so the left-arrow character is falling back to a wrong glyph rather than the panel using a different symbol consistently.",
+        "expected": "A correct left arrow, or a documented marker that is rendered identically wherever it appears.",
+        "impact": "The direction of the binding (which layer feeds the variable) is misrepresented in the one list where the reader checks it, next to a correctly rendered opposite arrow in the same row. Cheap to fix, but it is on the display path of the UP-05 binding.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Use a character that is present in the font stack, or draw the source marker as a small SVG chip like the other layer tags."
+      },
+      {
+        "id": "F-05",
+        "severity": "major",
+        "area": "edit / curve editor and keyframe strip",
+        "observation": "Step 13: the keyframe strip's ruler spans 0:00–0:12 over roughly 740 px, while the curve graph immediately below it draws the same four keys (k1 0:00, k2 0:02:22, k3 0:08, k4 0:12, listed at the right of the graph) across roughly 465 px, and the plotted step does not land on the listed times under any linear mapping. The graph carries no time axis at all — only the value axis (22.3px/s, 7.1px/s, 0 px/s). The same offset is visible in step 15 (value graph): the strip's 0:00 and 0:12 sit at about x=833 and x=1560, the graph's k1 and k4 at about x=850 and x=1410.",
+        "expected": "The graph and the strip above it share one time axis, with time labelled on the graph, as in After Effects' graph editor, so that a key dragged in the graph is readable in the strip.",
+        "impact": "Key editing (UP-04 value/speed graph plus key drag) cannot be performed reliably: the horizontal position of a graph key cannot be read as a time, and the two representations of the same key disagree by up to a couple of seconds. The strip also states that it shows all curves while the graph shows one property, which adds a second axis of ambiguity.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Make the graph's X axis the same comp-local axis as the strip (and label it), or reduce the graph to a single-property strip with time ticks. If the graph is deliberately on a different zoom, label its range and its playhead."
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "vars / in-preview override marker",
+        "observation": "Step 8: the master preview carries a small orange-bordered badge in its top-right corner announcing the override; its two lines of text render at roughly five pixels and are unreadable in the 4K capture. The same information is legible in the column footer (LowerThird_Brand · lt-2 · ovr) and in the panel row, so the badge adds a colour cue but no readable statement.",
+        "expected": "An in-preview badge that can actually be read at the capture resolution, or no badge at all in favour of the footer label that already carries it.",
+        "impact": "The frame that is supposed to prove the override is visually distinct only shows an orange smear. A reader has to leave the picture and read the footer to learn why the accent is orange.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Either enlarge the badge to the panel's label size or drop it and rely on the footer token plus the orange swatch in the panel."
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "vars / master column footer",
+        "observation": "The token that follows the local timecode in the master column footer changes identity between frames of the same session: Hero_Title_12s · hero-1 at 0:39:23 (step 3), stage_reveal at 0:52:00 (step 7) — and stage_reveal is a V1 camera clip, not a comp — LowerThird_Brand · lt-2 · ovr at 1:16:01 (step 8), and Hero_Title_12s · hero-1 mode JP in the session frames. In step 7 the footer names a camera clip while the accent actually on screen comes from the LowerThird instance (lt-1), so the frame never names lt-1 anywhere.",
+        "expected": "One declared meaning for this token (the comp whose variable scope resolved at the playhead, or the top clip at the playhead), stated once in a legend, and the same thing reported for every output column.",
+        "impact": "The one place that names the object currently in scope is ambiguous, and it disagrees with the panel in the very frame that is supposed to show the definition-scope instance. The reader cannot tell whether the accent on screen belongs to the hero title or to lt-1.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Pick one rule, apply it to all three columns, and label it (for example, resolved via · LowerThird_Brand · lt-1). Keep the ovr suffix as a separate scope marker rather than appending it to an ambiguous name."
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "vars / spatial allocation of output comparison",
+        "observation": "In all vars frames only the 9:16 column's frame fills its column. The two 16:9 frames (the master and Cutdown_15s_161) occupy only the top third of their columns, leaving roughly half of the output area black — about 520 CSS px per column at FHD and about 1040 CSS px at 4K. The consequence is that the smallest deliverable gets the largest preview: the 1080×1920 cutdown is previewed at roughly 40 percent linear scale in a full-height frame, while the 3840×2160 master is previewed at roughly 25 percent (4K baseline) inside a 960 CSS px frame.",
+        "expected": "Allocation proportional to the comparison task — one content judged across three formats — rather than column height driven by the tallest aspect.",
+        "impact": "The master, the primary deliverable and the one whose typography the variable edits change, is the least legible preview, and a very large area is unused. UP-09 lists 巨大空白 (large blank areas) as one of the insufficiencies to detect at 4K, so this is an owner decision rather than a pure defect.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep the aspect-true fit (workspace-editing.md pre-registers the 9:16-fills-the-height choice) but rebalance so the three frames share a content baseline or the 16:9 outputs are not stranded at the top of a much taller column; record the remaining blank area as a deliberate trade-off for SA-05."
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "vars / variable editor affordance",
+        "observation": "The first control in the vars panel is a full-width centred button labelled edit overlay off (steps 3, 7, 10, 14 and both baselines). It is the most visually prominent element in the panel and it is above the values; its label states a condition rather than an action and it has no on/off affordance beyond the word off.",
+        "expected": "A toggle with a visible state (or a guides icon in the preview header) whose relationship to the clean deliverable previews is obvious.",
+        "impact": "The reader of the output-comparison panel cannot tell what is currently switched on or what the control would change, and the most prominent control in the panel is not one that affects the values being compared.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Move the overlay control next to the output column headers as a guides toggle, or render it as a switch with a clear state and label."
+      },
+      {
+        "id": "F-10",
+        "severity": "major",
+        "area": "mix / device editor",
+        "observation": "Step 12: in DEVICE — COMPRESSOR the parameter value column is clipped by the panel edge. Threshold and Release both render as 0pL… (illegible), while Ratio (2.5 : 1) and Attack (10 ms) fit. The curve annotation prints an unrounded float, thr −12.924987856058548dB, which overlaps the in −26 · out −26.0 dB label beside it.",
+        "expected": "Every device parameter shows a rounded, unit-suffixed value that fits its column; the curve annotation is rounded to the displayed precision.",
+        "impact": "The two parameters most likely to be edited are unreadable, so the mix scene cannot demonstrate editing a device parameter and seeing the result — scenario 2 of the evaluation — through the value readout. The 17-digit float also reads as unpolished raw state.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Widen the device panel or the value column, round the threshold annotation to one decimal, and separate the thr label from the in/out readout."
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "cross-scene / dirty state disclosure",
+        "observation": "The vars panel exposes pending changes clearly (unsaved in the panel header, a reset-all button, and a per-row reset on the edited row — steps 4, 6, 10, 14). The edit scene has no equivalent: the pending nest trim is disclosed only as a small status-bar line (trims hero-1+8f) and as the clip badge slip +8f. Step 15 shows the consequence of a plain reload: the trim is gone (trims none) and product_name is back to NOVA ONE, with no warning having been given.",
+        "expected": "Any surface that can hold unsaved state should carry the same dirty affordance as the vars panel, so the user can tell before navigating or reloading that work would be lost.",
+        "impact": "The continuity guarantee that this evidence set exists to prove is legible in one panel and effectively invisible in another, and the negative control demonstrates silent loss. A reader can easily conclude that the trim was never applied.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Add an unsaved/pending marker to the edit scene's status area and to the clip badge that already shows the trim, using the same token as the vars panel."
+      },
+      {
+        "id": "F-12",
+        "severity": "note",
+        "area": "edit / transport",
+        "observation": "In the edit scene (steps 11, 13, 15) the transport appears twice — in the global top bar and again under the program monitor — and no play or pause state is visible in either group. The mix scene shows only the top-bar transport.",
+        "expected": "One authoritative transport, or two controls with an unambiguous shared state; a visible transport state while playing.",
+        "impact": "Mild ambiguity about which control is live, and no way to confirm from a still whether the session is playing. Neither duplicate renders a state.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Make the program-monitor transport a pure readout of the global transport (state included) or remove it."
+      },
+      {
+        "id": "F-13",
+        "severity": "note",
+        "area": "composition / overlay vs artwork",
+        "observation": "In the comp viewer (steps 11, 13, 15) the matte: shape_luma · shared chip sits on the title's cap line and the selected text chip overlaps the title's baseline. In the deliverable previews the accent shape itself overlaps the first glyph of the title — the lime block covers the N of NOVA in step 7 and the orange block does the same in steps 8 and 9.",
+        "expected": "Overlay chips should sit clear of the artwork, and the accent element in a title card should not sit on top of the first letter.",
+        "impact": "The deliverable's own appearance is partly obscured by exactly the elements this scene exists to judge, and the comp viewer overlays make the title harder to read while describing the matte.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Move the matte and selection chips into a margin strip above the comp frame, and offset the accent shape from the title in the fixture."
+      },
+      {
+        "id": "F-14",
+        "severity": "minor",
+        "area": "vars / deliverable coverage",
+        "observation": "scenario.md declares one master plus three 15 s cutdowns (16:9, 9:16, 1:1). The vars scene compares the master with only two cutdowns (Cutdown_15s_916 and Cutdown_15s_161); no 1:1 deliverable appears in any of the 15 frames.",
+        "expected": "The output comparison covers the declared deliverable set, or the omission is stated on screen.",
+        "impact": "The claim that a variable change propagates consistently across output variations is demonstrated for two aspect ratios only; the square format, where reframing is most likely to break, is untested.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Add the 1:1 cutdown as a fourth column or state in the panel that the square variant is out of scope for this evidence set."
+      },
+      {
+        "id": "F-15",
+        "severity": "note",
+        "area": "mix / automation ruler",
+        "observation": "Step 12: at the right edge of the automation panel's ruler the labels 1:10 and 1:20 overlap each other and the final label is partially clipped by the panel edge.",
+        "expected": "Ruler labels either space to fit or drop the ones that do not fit.",
+        "impact": "Cosmetic, but it sits at the far end of the shared time axis that the panel invites the user to scrub.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Clip or cull colliding ruler labels the way the edit scene's ruler does."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma variables (collection panel, modes, typed values)",
+        "operation_or_layout": "Editing one variable in a collection and seeing every dependent instance update, with the collection's mode tabs next to the values.",
+        "ours": "A VALUES list with type hints (text/color) and inline editing, a JP/EN mode segmented control in the global top-right corner about 1900 px away from the values it changes, a mode=JP token in the panel header, and a separate BINDINGS section listing the dependent comps and layer ids.",
+        "reference_behavior": "Figma puts the mode tabs directly above the variable table, so mode, name, type and value are read in one grid; the value cell is edited in place and the mode switch is never more than one glance away from the values it changes.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Figma variables (alias)",
+        "operation_or_layout": "Showing which objects depend on a variable.",
+        "ours": "A BINDINGS section per variable naming every bound comp and layer (Hero_Title_12s·text1, LowerThird_Brand·lower_text, EndCard_4s·end_text), a live 1/3 on screen count, and an unbind control per binding row.",
+        "reference_behavior": "Figma exposes the alias on the consuming property and has no reverse list of dependents, no on-screen count, and no unbind row.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Figma variables (no instance-scope override)",
+        "operation_or_layout": "Overriding one instance of a shared value.",
+        "ours": "Definition scope and instance scope are separate, labelled sections (BINDINGS · definition scope, INSTANCE OVERRIDES · instance scope), the override row states accent=#FF5A1F ≠ #E8FF47, and each has its own reset.",
+        "reference_behavior": "Figma has no instance-scope override of a collection variable; an override is a property value set on a component instance, and the scope is not surfaced as a first-class concept.",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects Essential Properties / text variables",
+        "operation_or_layout": "Changing the string that appears on a title card and verifying it in context.",
+        "ours": "The value is edited in an abstract side panel; the result is verified by reading three deliverable previews that re-render on change (steps 4, 5, 9).",
+        "reference_behavior": "AE edits Source Text in the Essential Properties panel, immediately beside the comp viewer that renders it; there is no shared-variable propagation to multiple comps, so brand consistency is achieved by copy/paste or expressions.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "After Effects / Premiere (deliverable previews)",
+        "operation_or_layout": "Comparing the same content across several output formats at one instant.",
+        "ours": "Master_90s, Cutdown_15s_916 and Cutdown_15s_161 are previewed simultaneously from one shared clock, each with format, local timecode and mode in its header, and the cutdowns correctly fall out of derived range when the shared clock passes their 15 s extent (steps 7, 8).",
+        "reference_behavior": "Resolve's Deliver page and Premiere's Export show one preset at a time with no live comparison; side-by-side rendition previews are not part of either tool.",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects graph editor",
+        "operation_or_layout": "Editing a property's keys while reading time in the same panel.",
+        "ours": "The keyframe strip and the curve graph are stacked in the same column (as in AE), but the graph carries no time axis and its horizontal scale does not match the strip's (F-05).",
+        "reference_behavior": "AE's graph editor labels both axes, shares the comp's time ruler with the layer panel, and its keys line up vertically with the keyframes in the layer panel, so a key can be dragged in one and read in the other.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Fusion templates (Control panel, unlocked parameters)",
+        "operation_or_layout": "Locking a template parameter at the definition and unlocking it for one instance.",
+        "ours": "The same split is expressed as definition scope versus instance scope rows, with the modified value, the differing definition value and per-row reset in the same row.",
+        "reference_behavior": "Fusion's Controls tab lists the parameters and marks the ones changed for the selected instance inline, in the same list as the locked parameters, so modified and unmodified sit side by side.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live (Macro Controls, Macro Variations)",
+        "operation_or_layout": "Switching a named set of control values as a unit and seeing which control a device is currently bound to.",
+        "ours": "JP/EN switches the whole value set at once, with per-variable scope and override state, a per-row reset and a reset-all, plus the count of how many comps each variable reaches.",
+        "reference_behavior": "Ableton's macro variation switches the set of eight macro values and shows them in a compact strip next to the device; a macro value can be mapped per instance but there is no instance-scope override of a macro and no dependents list.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton Live (device chain and device view)",
+        "operation_or_layout": "Reading the signal chain and editing the selected device's parameters.",
+        "ours": "A routing graph of insert and send nodes with a separate device editor to the right and the mixer as a bottom band; the compressor's Threshold and Release values are clipped at the panel edge (F-10).",
+        "reference_behavior": "Ableton shows the chain as a vertical stack of device slots with the active device expanded directly beneath, and every parameter value is fully readable with its unit.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve / Premiere Pro (workspace conventions)",
+        "operation_or_layout": "Allocating screen area for viewing, time editing and value editing.",
+        "ours": "The edit and mix scenes follow the convention — viewers across the top, timeline as the full-width bottom surface with lane headers and mute/solo, values in a right-hand inspector — while the vars scene departs from it by showing no timeline and leaving roughly half its output area empty (F-08).",
+        "reference_behavior": "Resolve and Premiere give the timeline the largest area at the bottom, keep at least two viewers side by side, and hide panels that the current task does not need.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "Whether the blue fill behind the tagline in the deliverable previews is artwork or a composited selection marker could not be determined: it appears in the master, 916 and 161 previews at 0:39:23 (steps 10, 14) and disappears at 0:52 and 1:16 when the hero title is off screen (steps 7, 8), which is consistent with either reading. The vars panel offers no legend and the edit overlay off control does not state its scope, so the deliverable's appearance cannot be judged unambiguously.",
+      "Exact playhead-to-ruler alignment inside the vars mini-timelines could not be measured at the supplied downscale; F-01 rests on the visible ruler windows (0:00 / 0:40 / 1:20) and on the mismatch between ruler spacing and clip widths, not on a pixel measurement of the playhead.",
+      "Whether the curve graph's horizontal axis is a time axis that is simply scaled differently from the keyframe strip, or an axis of some other quantity, could not be established — no X-axis labels are drawn in any frame.",
+      "Whether the 4TitleRig marker is a font-fallback artifact or an intentional (but undocumented) marker could not be established from the images.",
+      "Whether the dashed outline around the cta_label 1 comp badge in the VALUES list is a semantic marker or a focus/cursor artifact left by the capture tool could not be established; it appears in the identical position in every frame.",
+      "Whether the small dot that appears before EN in the 4K mode switcher is a semantic marker could not be established — it is absent in the FHD baseline, and it may be a downscaling artifact of the chip border.",
+      "The 1:1 deliverable (Cutdown_15s_101) appears in none of the frames, so propagation into a square format was not observed.",
+      "The mix scene's Threshold and Release values could not be read, so whether the device's parameters render correctly when unclipped is unknown; the visible thr −12.924987856058548dB float was legible but unrounded.",
+      "The comp-local time could not be recomputed from the images because the inspector's local ↔ seq formula is truncated at local = seq − 0:34 + 8…, so the agreement between the inspector's Comp local 0:00:06:07 and the keyframe strip's playhead rests on the ruler reading alone.",
+      "The mode switcher's EN chip appeared visually different from the JP chip in the 9:16 output preview in some 4K frames (muted rather than saturated blue) but not in the FHD baseline; this may be a scaling artifact of the reframed output and was not confirmed.",
+      "No frame shows a play or pause state in any transport, so transport state continuity across the round trip could not be assessed."
+    ]
+  }
+}

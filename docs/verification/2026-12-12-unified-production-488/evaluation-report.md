@@ -57,6 +57,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 37 | claude-review-edit-1797044256 / claude-review-mix-1797044555 / claude-review-vars-1797045234 | edit/mix/vars | pass_with_findings ×3 | edit 3 major / mix 6 major / vars 5 major | claude-minimax round7(是正は `583d5c6`) |
 | 38 | claude-review-edit-1797045723 / claude-review-mix-1797046544 / claude-review-vars-1797047440 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 6 major / vars 1 major | claude-minimax round8(是正は `f094bd5`) |
 | 39 | claude-review-edit-1797047872 / claude-review-mix-1797048287 / claude-review-vars-1797048300 + codex-review-edit-1797048129 / codex-review-mix-1797048219 / codex-review-vars-1797048318 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 5 major / vars 1 major、codex edit 2 major / mix 1 major / vars 1 major(誤判定→下記) | claude-minimax+codex round9(是正は `d6697ae`) |
+| 40 | claude-review-edit-1797049406 / claude-review-mix-1797049864 / claude-review-vars-1797050454 + codex-review-edit-1797049043 / codex-review-mix-1797049133 / codex-review-vars-1797049218 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 1 blocker+4 major / vars 5 major、codex edit 0 major / mix 2 major / vars 1 major | claude-minimax+codex round10(是正は `1a2813e`) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -203,6 +204,33 @@ round8 是正後、claude-minimax(MiniMax-M3.1-Flash)と codex の 2 系統で c
 - **claude F-07( minor)**: lowerthird の灰色 plate が glyph 上に重なる → `.ltlogo` を instance accent 色化 + ltline ellipsis。
 - **codex vars major(時刻 40:00→39:23)は誤判定として棄却**: manifest の step 記録を照合すると、間に S3-04b(seek→52:00)・locate(→1:16:01)・S3-06(seek→39:23)の 3 件の正当な seek が記録されており、選択・trim・mode は全て保持。状態連続性の破壊ではない。claude F-03(同旨、minor)も同じ根拠で説明可能。
 
+### round10 の major と是正(40)— claude-minimax + codex 両系統
+
+round9 是正後の再評価。claude mix が再び `fail`(blocker 1 + major 4)、claude edit/vars と codex 3 scene は `pass_with_findings`。是正は `1a2813e`、証跡再生成(manifest `headCommit=1a2813e`、31 steps / JS error 0)は続く commit に含む。
+
+**mix(claude blocker MX-01 + major MX-02〜05、codex major MIX-01/02)**
+
+- **MX-01 blocker FHD device param rows 消失**: FHD 3 column 化後も rows は DOM 上存在したが、高さ ~20px・値が 1 行潰れで「操作不能」と判定された → `.prop.dparam .p-value` を 2 行構成(`@playhead` 主値 + `base` 副値、各 block・右揃え・nowrap)へ変更し行高 ~40px の明確な編集行へ。4K は label/value 列を拡幅(minmax 120–190 / 180–260)して `@playhead −1.0dB`(250px 必要)が ellipsis にならないことを probe で確認。
+- **MX-02 major 値セルの断片化('OpL… b…')**: 上記 2 行化で解消 — effective/base が別行で全文読める。
+- **MX-03 major 未丸め float + panel 越境**: `thr ${thr}dB` を `thr.toFixed(1)` + ratio も `toFixed(2)` 経由へ。`.eqmarks`/`.cmpmarks` に `overflow:hidden` を付与し curve 注記が DEVICE panel 外へ出ないよう clip。
+- **MX-04 major / codex MIX-01 4K の死に領域**: 原因は `.rgraph` の `flex-wrap`+`align-content:flex-start` で flex line が内容高に留まり `space-evenly` が無効だったこと。さらに `justify-content:safe space-evenly` は CSS として不正(`safe` は positional value にのみ有効)で宣言ごと落ちていた → `.rgraph` を grid(`minmax(min-content,1fr) auto` 行)へ変更し serial/branch 列が pane 全高を使いカードを `space-evenly` で分散(probe: card y=129→785/981px)。併せて 4K の eq/cmp svg を 260/240→340/320px へ。
+- **MX-05 major FHD program monitor ~235×130**: `.rmon` を column flex 化し monitor を全幅・info を下段 strip へ → 実測 512×288(vs 目標 ~420×236)。
+- **codex MIX-02 FHD 圧縮**: 上記 FHD monitor/route 再配分 + 既存 3 column で対応。
+
+**vars(claude major F-01/F-02/F-03/F-05/F-10、codex major SA05-01)**
+
+- **F-01 major 3 列 ovzone が別 window**: 各列 ruler の tick を local → **master timecode**(`tcShort(s + sq.in)`)へ統一し spacer を `master` に。window は各 sequence の `[in, in+dur]` のままだが、全列が同一時間軸・同一 playhead で読める。shared instant が range 外の列では `.upph` を描画しない(`inR` 条件、seek は毎回 renderAll するため遷移も正しい)。
+- **F-02 major lt-2 override が timeline で不可視**: badge は `<150px` container query で非表示になる仕様が原因 → clip に `ovr` class を付与し左端 3px の accent stripe(`::before`)を常時表示。badge は広い clip で従来通り。
+- **F-03 major inspector 値列の途中切れ**: `.area-insp .p-value.pv-read` を wrap 許容(`height:auto` + `white-space:normal`)へ — `local = seq − … · clamped …` 等の式が 2 行で全文読める(probe: clipped 0)。
+- **F-05 major graph/strip の time axis 不一致(知覚)**: 実装上は `curveFX` で同一軸だったが graph に時刻 label が無く reviewer が別軸と誤読 → `.cb-plot` 下端 pad に `.ckxt` 時刻 tick(compGridTimes、端は translate 補正)を追加し strip と同じ 0:00–0:12 軸を明示。
+- **F-08 minor / codex SA05-01 FHD output dead band**: `.area-outs` を FHD/4K とも `"m p" / "l p"` grid へ — portrait(高さいっぱい必要)が右列全高、16:9 の master/161 が左列を分割。4K 実測: master 1217×684 / portrait 976×1735 / 161 1329×747(FHD も同構造で全 frame 拡大)。
+- **F-10 major device 値列 clip + thr float**: mix MX-01/03 と同一修正で解消。
+
+**棄却・据置**
+
+- claude vars F-14(1:1 cutdown 不在)は scenario.md の宣言と fixture の既知差分として minor 据置(4K/FHD とも 2 cutdown のみ)。
+- codex vars SA05-02(青背景 badge の意味)は annotate overlay の意図的表現として report §6 の未検証事項に記録。
+
 ## 3. 是正の要約(recheck2〜16)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
@@ -233,10 +261,11 @@ round8 是正後、claude-minimax(MiniMax-M3.1-Flash)と codex の 2 系統で c
 - hover / drag 中 / focus / tooltip の静止画以外の状態、keyboard 操作、undo/redo、accessibility。
 - mix の meter・audio playback の実挙動。
 - agy/codex いずれも単一モデルの cold review であり、見落としの可能性は残る。最終判定は人間受入(SA-05)に委ねる。
+- vars output preview の tagline 下にある青い矩形は annotate/edit overlay の意図的表現(codex SA05-02)。deliverable の clean preview との区別は `edit overlay` toggle と `clean preview — edit overlays off` 表記で示す設計だが、静止画だけでは baked-in artwork との区別が付きにくい点は残る。
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 30 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
+- `manifest.json` — 31 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
 - `interact/s{1,2,3,4}-*.png` — 31 操作 screenshot
 - `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
