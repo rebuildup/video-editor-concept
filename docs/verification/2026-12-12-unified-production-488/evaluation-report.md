@@ -71,6 +71,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 50 | codex-review-edit-1797064605 / codex-review-mix-1797064932 + codex-review-mix-1797065199(重複実行・同結論)/ codex-review-vars-1797065594 | edit/mix/vars | pass_with_findings ×3(codex のみ。mix は script 重複起動で 2 本) | edit 1 major(UP-REVIEW-01)+1 minor / mix 0 major+1 minor(FHD-01)/ vars 1 major(SA05-01、棄却→下記)+1 minor | codex round20(UP-REVIEW-01 は証跡 step 追加 `68d0f14`、SA05-01 は prompt 注記で誤読防止。証跡は `68d0f14`・33 steps で再生成) |
 | 51 | codex-review-edit-1797066051 / codex-review-mix-1797066335 / codex-review-vars-1797066594 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 1 major(SA05-MIX-01)+1 minor / vars 0 major+2 minor | codex round21(是正は `c2d5311`。証跡は `c2d5311`・37 steps で再生成) |
 | 52 | codex-review-edit-1797067170 / codex-review-mix-1797067405 / codex-review-vars-1797067669 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 1 major(UP-VIS-01)+1 minor(UP-VIS-02)/ mix 1 major(MIX-01)/ vars 1 major(SA05-HISTORY-EDIT-CONTEXT、棄却→下記)+1 minor | codex round22(是正は `c436380`。証跡は `c436380`・37 steps で再生成) |
+| 53 | codex-review-edit-1797068319 / codex-review-mix-1797068546 / codex-review-vars-1797068795 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+note のみ / mix 0 major+2 minor(MIX-01/MIX-02)/ vars 1 major(SA05-FHD-TYPE)+1 minor(SA05-BINDING-COUNT) | codex round23(是正は `b67413b`。証跡は `b67413b`・37 steps で再生成) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -503,7 +504,21 @@ round21 是正後の再評価(headCommit `7a10e4b`、新設の FHD state capture
 - 「image 13 と 15 で selection/trim/curve mode が違う」という観測は round17〜20 に続く 5 度目。今回も md5 で **byte 単位一致**を再確認(`6906f7e8…`)。再発防止として review 添付を変更: `s4-history-back-edit.png` の代わりに `s4-edit-roundtrip.png` を**同一ファイルとして 2 回添付**し、prompt に「同一ファイルの重複添付であり差異を報告するな」と明記(codex edit/vars + claude vars の 3 prompt)。証跡本体の `s4-history-back-edit.png` は manifest 記録どおり残す。
 - minor SA05-FHD-VARS-SCANNING(binding chip/override 説明の FHD 密度)は round21 の chip wrap + scope label 是正の範囲。pane hierarchy の再校正は §4 の FHD legibility 残件に集約。
 
-## 3. 是正の要約(recheck2〜22)
+### round23 の判定と disposition(53)— codex
+
+round22 是正後の再評価(headCommit `8b2f9d2`)。codex 3 scene 全て `pass_with_findings`。edit は note のみで major/minor なし — FHD type floor 引き上げが受理された。major は vars SA05-FHD-TYPE、mix は minor 2 件。
+
+**vars(codex major SA05-FHD-TYPE — FHD で title が clip される件を是正)**
+
+- `fitArtText()` は px 単位で fit を計算するが viewport resize で再計算されず、FHD capture 時に 4K 校正の font-size が残って 16:9 output で title が clip されていた。`resize` listener で `fitArtText()` を再実行するよう修正。probe で FHD 遷移後に 3 output 全て `over:false`(frame 内収束、font ~22–27px)を確認。
+- minor SA05-BINDING-COUNT(「N/N bound comps on screen」が output viewer 数と混同される)→ 表示を「N/N bound comps live」へ変更し、count が bound comp の live 数であることを明示。
+
+**mix(minor 2 件)**
+
+- MIX-01(key -12.6dB vs 同一 tc の @playhead -12.9dB)→ automation key の `key.t` が連続値のままだったため、表示 frame と評価位置がずれていた。drag 中の `key.t` を `D.fps`(24fps)の frame へ snap するよう変更 — 実制作 tool と同じ timebase 契約で、seek した frame 上の評価値が key 値と一致する。
+- MIX-02(FHD で sequence overview strip が浅く clip label が読めない)→ `.alwrap > .ovzone` の FHD min-height を 110→150px へ。
+
+## 3. 是正の要約(recheck2〜23)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
 
@@ -540,7 +555,7 @@ round16〜19 で繰り返し minor として残った項目。major 判定の根
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 37 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit `c436380`)
+- `manifest.json` — 37 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit `b67413b`)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
 - `interact/s{1,2,3,4}-*.png` — 38 screenshot(36 step 記録分 + drag 途中の live frame 2 枚)
 - `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
