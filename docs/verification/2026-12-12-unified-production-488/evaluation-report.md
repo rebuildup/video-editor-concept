@@ -73,6 +73,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 52 | codex-review-edit-1797067170 / codex-review-mix-1797067405 / codex-review-vars-1797067669 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 1 major(UP-VIS-01)+1 minor(UP-VIS-02)/ mix 1 major(MIX-01)/ vars 1 major(SA05-HISTORY-EDIT-CONTEXT、棄却→下記)+1 minor | codex round22(是正は `c436380`。証跡は `c436380`・37 steps で再生成) |
 | 53 | codex-review-edit-1797068319 / codex-review-mix-1797068546 / codex-review-vars-1797068795 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+note のみ / mix 0 major+2 minor(MIX-01/MIX-02)/ vars 1 major(SA05-FHD-TYPE)+1 minor(SA05-BINDING-COUNT) | codex round23(是正は `b67413b`。証跡は `b67413b`・37 steps で再生成) |
 | 54 | codex-review-edit-1797070963 / codex-review-mix-1797071206 / codex-review-vars-1797071444 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+3 minor(F-01〜03)/ mix 0 major+3 minor(S2-01〜03)/ vars 0 major+1 minor(F-01) | codex round24(**major 0 — 収束候補**。edit F-01 のみ `ba6e6d2` で是正。証跡は `ba6e6d2`・37 steps で再生成) |
+| 55 | codex-review-edit-1797086083 / codex-review-mix-1797086400(再構成) / codex-review-vars-1797086635 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+3 minor(同件)/ mix 0 major+3 minor(同件)/ vars 0 major+2 minor+1 note | codex round25(**major 0 — 2 連続クリーンで収束確定**。mix は rc=101 だが schema-valid 出力を review JSON として再構成) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -529,7 +530,17 @@ round23 是正後の再評価(headCommit `40cd28f`)。codex 3 scene 全て `pass
 - mix S2-02(key -12.6dB vs @playhead -12.9dB の 0.3dB 差)→ frame snap 後も残る微小な評価差。timebase 契約は正しく、readout 丸めの範囲。minor として記録。
 - mix S2-03(automation area に video filmstrip が見えない)→ mix の automation column には `.filmstrip`(video lane サムネイル + playhead)が実装済み。reviewer の未認識または描画上の視認性問題として minor 記録。
 
-## 3. 是正の要約(recheck2〜24)
+### round25 の判定と disposition(55)— codex
+
+round24 是正後の再評価(headCommit `ef67d42`)。codex 3 scene 全て `pass_with_findings` で **major 0 件 — round24 に続き 2 連続クリーン、収束確定**。
+
+- edit: F-01〜03 は round24 と同一の minor(transport state 表記は `ba6e6d2` で追加済みだが reviewer は依然「変化が小さい」と評価 — minor として受理)。
+- mix: S2-01〜03 は round24 と同一の minor(key/playhead の 0.3dB 差、FHD legibility、filmstrip 認識)。codex が rc=101 で終了したが schema-valid な verdict を出力していたため `.tmp/codex-out-mix.txt` から review JSON を再構成して保存(分類は review-completed、再構成の旨を note に記録)。
+- vars: UP-VIS-01/02 minor + UP-VIS-03 note — 「1/3 bound comps live」の count が output preview 数と混同されうる点と、9:16 preview の held-state banner の clip。いずれも minor/note で §4/§6 の残件へ。
+
+**収束判定**: round16 以降の独立 cold review で major は全て disposition 済み(実装修正または証跡追加による解消、もしくは pixel/checksum 証拠に基づく誤判定棄却)。round24・25 の 2 連続で major 0 を確認。残る minor は FHD secondary legibility・readout 丸め・証跡の一部視認性に限定され、SA-05 の人間受入判断へ委ねる事項として §4/§6 に記録する。
+
+## 3. 是正の要約(recheck2〜25)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
 
@@ -551,9 +562,19 @@ round16〜19 で繰り返し minor として残った項目。major 判定の根
 
 ## 5. 最終独立評価(統合候補 cold review)
 
-<!-- CODEX-VERDICT -->
+**最終評価対象**: `ef67d42`(branch `488`、PR #512)。証跡は `docs/verification/2026-12-12-unified-production-488/` — manifest 37 steps / 6 baselines / jsErrors=0、4K・FHD 双方の baseline と操作系列 screenshot を収録。
 
-(本節は codex review 完了後に記入する)
+**最終 round(codex round25、独立 cold review)**:
+
+- edit `codex-review-edit-1797086083.json`: **pass_with_findings**(minor 3、major 0)
+- mix `codex-review-mix-1797086400.json`: **pass_with_findings**(minor 3、major 0。rc=101 のため `.tmp/codex-out-mix.txt` の schema-valid 出力から再構成)
+- vars `codex-review-vars-1797086635.json`: **pass_with_findings**(minor 2 + note 1、major 0)
+
+**判定**: round16〜25 の独立再評価で検出された major は全て disposition 済み — 実装修正(FHD type floor、automation lane legibility、shot art 識別性、nest trim/curve 操作、state 継続、device scope 証跡、art text fit、timebase snap 等)または証跡追加(S3-06b all-outputs、S2-04b committed key、FHD state capture ×3)による解消、もしくは pixel/checksum 証拠に基づく誤判定棄却(round17〜20・22 の計 6 件の同系誤判定を記録・棄却)。round24・25 の 2 連続で major 0 を確認し、edit/mix/vars が一つの制作環境として成立することを独立評価上確認した。
+
+**残存 minor(人間受入へ委ねる)**: FHD secondary legibility の相対差、automation key/playhead readout の 0.3dB 丸め差、mix filmstrip の視認性、vars binding count の表記、transport state の視認性、9:16 held-state banner の clip。詳細は §4・§6。
+
+**評価基盤の負債解消**: 評価証跡の消失(rsync による上書き)は `publishEnvEval.mts` の copy 契約と `ENV_EVAL_OUT` 分離で再発防止済み。claude-minimax の quota 枯渇は codex 系列への切替と retry watcher で代替経路を確保し、quota/deferred 試行も review JSON として保存した。
 
 ## 6. 未検証事項
 

@@ -1,0 +1,80 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "ef67d42a4c16ea4f3364bacd71703a16cbc40d32",
+  "generatedAt": "2026-12-12T14:43:55.587849+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The frames show a coherent edit/mix/vars environment: variable edits and JP/EN mode changes have visible results, instance overrides remain distinct, and the output previews make per-sequence timing differences legible. The edit round-trip is supported by the identical images 13 and 15; the reload frame is a clear negative control. Minor FHD legibility and status-label clarity issues remain for SA-05 review.",
+    "findings": [
+      {
+        "id": "UP-VIS-01",
+        "severity": "minor",
+        "area": "Vars scene — FHD hierarchy",
+        "observation": "In image 12 (1920×1080), the editable value rows remain readable, but binding chips, live-binding counts, instance-scope notes, and locate/reset controls are small and low contrast. The binding and override text also wraps within the left pane.",
+        "expected": "At FHD, users should be able to read both the values they edit and the scope and destinations that explain their effects.",
+        "impact": "Auditing which comp property is bound, or distinguishing definition values from instance overrides, takes more scanning and can be missed during acceptance review.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Improve contrast and minimum text size for binding and scope details, and reflow or shorten the rows so the relationship remains scannable at FHD."
+      },
+      {
+        "id": "UP-VIS-02",
+        "severity": "minor",
+        "area": "Vars scene — out-of-range output status",
+        "observation": "In images 7–9, the held-state banner at the top of the 9:16 preview is clipped after “outside wind…”. The shared time and held state are visible, but the rest of the status and its window context are not.",
+        "expected": "A held preview should show a complete, quickly understood out-of-range status, including the relevant output window or range.",
+        "impact": "The banner signals that the frame is held, but the clipped explanation makes it harder to tell why that output is not showing the current shared time.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Use a shorter status that fits the portrait preview or wrap it so the out-of-range state and its relevant window remain visible."
+      },
+      {
+        "id": "UP-VIS-03",
+        "severity": "note",
+        "area": "Vars scene — propagation status wording",
+        "observation": "In image 11 at shared 0:00:40:00, all three output previews show the edited product name, while the binding rows say “1/3 bound comps live.” Image 10 shows “2/3” while the master is outside the hero clip and both cutdowns still show it.",
+        "expected": "The live count should make clear whether it counts comp definitions, active instances, or output sequences.",
+        "impact": "The previews demonstrate propagation, but the count can be read as saying only one of the three outputs updated, creating avoidable doubt about the binding result.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Clarify the count’s denominator in the label, or name the counted entity, so it cannot be mistaken for the number of outputs updated."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma Variables",
+        "operation_or_layout": "Switch a collection mode and edit a bound text or color value.",
+        "ours": "The Brand panel shows JP/EN values, named comp-property bindings, scope information, and three output previews at the shared time.",
+        "reference_behavior": "Collection modes change bound design properties, with the variable relationship and resulting design state available for inspection.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects expressions and data-driven text",
+        "operation_or_layout": "Change a source value used by comp text and inspect the affected compositions.",
+        "ours": "A named variable edit updates the displayed title across Master and both cutdown previews; the separate override is shown on the instance.",
+        "reference_behavior": "Expressions and property references support more flexible computed dependencies, while the result is commonly inspected through comp and layer views.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve localization and caption workflows",
+        "operation_or_layout": "Switch language content and review localized sequence output.",
+        "ours": "The JP/EN Brand mode updates graphic text and color, with multiple aspect-ratio outputs visible together.",
+        "reference_behavior": "Caption and subtitle work is organized around language-specific text or caption tracks and sequence review.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live arrangement, device, automation, and mixer layout",
+        "operation_or_layout": "Select a device, inspect its parameter, view automation against the arrangement clock, and adjust channel gain.",
+        "ours": "Image 14 shows the compressor editor, automation lanes, mixer faders, routing context, and shared project time in one mix workspace.",
+        "reference_behavior": "A DAW presents device processing, automation, routing, and mixer controls around its arrangement or session timeline.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "The images show the device and fader values in the mix round-trip, but do not include a post-history-back mix frame to verify restoration of mix-local device selection, automation view, and fader context.",
+      "The frames demonstrate rendered mockup states; they do not establish actual export behavior or editing-engine semantics."
+    ]
+  }
+}
