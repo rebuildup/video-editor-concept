@@ -472,7 +472,7 @@ body {
 .area-seek .seeknote { flex:none; display:flex; align-items:center; padding:0 12px;
   font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); border-left:1px solid var(--line-hairline); white-space:nowrap; }
 .area-vars { grid-area: vars; border-right: 1px solid var(--line-hairline); display:flex; flex-direction:column; min-height:0; background:var(--bg-panel); }
-.area-outs { grid-area: outs; display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:1px; background:var(--line-hairline); min-height:0; }
+.area-outs { grid-area: outs; display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: minmax(0,1fr); gap:1px; background:var(--line-hairline); min-height:0; }
 .outcell { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--bg-app); }
 /* output cells top-align their frames — mixed aspects (16:9 / 9:16) centre
    differently and the three "same moment" previews landed at different
@@ -1696,12 +1696,12 @@ function curvePanelHTML(compName) {
     const k=cv.keys[S.selKey.index];
     const fx=Math.min(96,Math.max(4,(X(k.t)/CURVE_W)*100));
     const fy=Math.min(90,Math.max(12,(Y(k.v)/CURVE_H)*100));
-    return `<div class="cknear" style="left:${fx.toFixed(2)}%;top:${fy.toFixed(2)}%">k${S.selKey.index+1} · ${tcShort(k.t)} · ${fmtNum(k.v)}${esc(cv.unit)}</div>`;
+    return `<div class="cknear" style="left:${fx.toFixed(2)}%;top:${fy.toFixed(2)}%">k${S.selKey.index+1} · ${tcKey(k.t)} · ${fmtNum(k.v)}${esc(cv.unit)}</div>`;
   })() : '';
   const headTxt = (clipCtx?`${esc(compName)} · `:'') + (cv.param.startsWith(nodeName) ? esc(cv.param) : `${esc(nodeName)} · ${esc(cv.param)}`);
   return `<div class="cb-head">${headTxt}
     <span class="cb-range num">${rangeTxt}</span>
-    <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcShort(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
+    <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcKey(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
     <div class="cb-plot"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     ${[0,.5,1].map(f=>{const v=rng.a+(rng.b-rng.a)*(1-f);const y=CURVE_PT+f*(CURVE_H-CURVE_PT-CURVE_PB);
@@ -1813,7 +1813,7 @@ function inspectorHTML() {
         PROP('Parent', pvRead('comp root')) +
         PROP('Children', pvRead('text1 · text2'))) +
       (curve ? SEC(`CURVE · ${curve.param}`,
-        PROP('Keys', pvRead(`${curve.keys.length} @ ${curve.keys.map(k => tcShort(k.t)).join(' ')}`, `data-ckey="${esc(node.curve)}"`))) : '');
+        PROP('Keys', pvRead(`${curve.keys.length} @ ${curve.keys.map(k => tcKey(k.t)).join(' ')}`, `data-ckey="${esc(node.curve)}"`))) : '');
     } else if (node.type === 'text') {
       body = SEC(`TRANSFORM · parent=${node.parent || 'comp root'}`,
           PROP('Position', pvVec('+24', '+18')) +
@@ -2267,6 +2267,7 @@ function varsHTML() {
         <div class="vtime num"><span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'out of range'}</span></div>
       </div></div>
       <div class="outmeta"><span class="on">${esc(sn)}</span><span>local <span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'——'}</span></span><span class="oclip" data-live="oclip:${sn}">${outClipInfo(sn)}</span><span>mode ${S.varMode.toUpperCase()}</span><span style="margin-left:auto">shared ✓</span></div>
+      <div class="ovzone">${overviewRowsHTML(sn)}</div>
     </div>`;
   }).join('');
   return `<div class="main-vars">
@@ -2647,7 +2648,7 @@ document.addEventListener('pointerdown',e=>{
   // with the drag so strip and curve never disagree mid-gesture
   const stripK=document.querySelector(`.ktl .kkey[data-kt="${startT}"]`);
   const vf=comp.art==='hero'?document.querySelector('.area-compcol .vframe'):null;
-  const keysText=()=>`${cv.keys.length} @ ${[...cv.keys].sort((a,b)=>a.t-b.t).map(k=>tcShort(k.t)).join(' ')}`;
+  const keysText=()=>`${cv.keys.length} @ ${[...cv.keys].sort((a,b)=>a.t-b.t).map(k=>tcKey(k.t)).join(' ')}`;
   const syncViewer=()=>{
     if(!vf) return;
     const cl=compLocalInfo(tgt.compName,prefClipForComp(tgt.compName))?.local??0;
@@ -2674,14 +2675,14 @@ document.addEventListener('pointerdown',e=>{
     dragPh.style.left=`${(curveFX(key.t,dur)*100).toFixed(3)}%`;
     if(stripK){
       stripK.style.left=`${(curveFX(key.t,dur)*100).toFixed(3)}%`;
-      const skl=stripK.querySelector('.kl'); if(skl) skl.textContent=tcShort(key.t);
+      const skl=stripK.querySelector('.kl'); if(skl) skl.textContent=tcKey(key.t);
     }
-    read.textContent=`t ${tcOf(key.t)} · ${fmtNum(key.v)} ${cv.unit} · Δt ${fmtNum(key.t-startT)}s · Δv ${fmtNum(key.v-startV)}`;
+    read.textContent=`t ${tcKey(key.t)} · ${fmtNum(key.v)} ${cv.unit} · Δt ${fmtNum(key.t-startT)}s · Δv ${fmtNum(key.v-startV)}`;
     const near=box.querySelector('.cknear');
     if(near){
       near.style.left=`${Math.min(96,Math.max(4,(X(key.t)/W*100))).toFixed(2)}%`;
       near.style.top=`${Math.min(90,Math.max(12,(Y(key.v)/H)*100)).toFixed(2)}%`;
-      near.textContent=`k${ki+1} · ${tcOf(key.t)} · ${fmtNum(key.v)}${cv.unit}`;
+      near.textContent=`k${ki+1} · ${tcKey(key.t)} · ${fmtNum(key.v)}${cv.unit}`;
     }
     if(keyRow) keyRow.textContent=keysText();
     syncViewer();
