@@ -70,6 +70,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 49 | codex-review-edit-1797063457 / codex-review-mix-1797063742 / codex-review-vars-1797064032 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 0 major+1 minor / vars 2 major(UP-ENV-01/02、いずれも棄却→下記)+2 minor | codex round19(UP-ENV-04 のみ `ce4e834` で是正。証跡は `ce4e834` で再生成) |
 | 50 | codex-review-edit-1797064605 / codex-review-mix-1797064932 + codex-review-mix-1797065199(重複実行・同結論)/ codex-review-vars-1797065594 | edit/mix/vars | pass_with_findings ×3(codex のみ。mix は script 重複起動で 2 本) | edit 1 major(UP-REVIEW-01)+1 minor / mix 0 major+1 minor(FHD-01)/ vars 1 major(SA05-01、棄却→下記)+1 minor | codex round20(UP-REVIEW-01 は証跡 step 追加 `68d0f14`、SA05-01 は prompt 注記で誤読防止。証跡は `68d0f14`・33 steps で再生成) |
 | 51 | codex-review-edit-1797066051 / codex-review-mix-1797066335 / codex-review-vars-1797066594 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 1 major(SA05-MIX-01)+1 minor / vars 0 major+2 minor | codex round21(是正は `c2d5311`。証跡は `c2d5311`・37 steps で再生成) |
+| 52 | codex-review-edit-1797067170 / codex-review-mix-1797067405 / codex-review-vars-1797067669 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 1 major(UP-VIS-01)+1 minor(UP-VIS-02)/ mix 1 major(MIX-01)/ vars 1 major(SA05-HISTORY-EDIT-CONTEXT、棄却→下記)+1 minor | codex round22(是正は `c436380`。証跡は `c436380`・37 steps で再生成) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -484,7 +485,25 @@ round20 是正後の再評価(headCommit `26df696`)。codex 3 scene 全て `pass
 - VARS-FHD-01(FHD で accent_color binding chip が「wipe…」に truncate)→ `.bindrow .bloc .vloc` を ellipsis から wrap へ変更。`Hero_Title_12s·accent_bar + wipe_bar` が FHD/4K 双方で全文表示されることを probe で確認(行・panel・document とも overflow なし)。
 - VARS-SCOPE-02(「1/3 on screen」が 3 output 全てに title が見えるのに矛盾して見える)→ 表示を「1/3 bound comps on screen」へ変更し、count が bound comp 数であることを明示。
 
-## 3. 是正の要約(recheck2〜21)
+### round22 の判定と disposition(52)— codex
+
+round21 是正後の再評価(headCommit `7a10e4b`、新設の FHD state capture と S2-04b を含む 37 steps 証跡)。codex 3 scene 全て `pass_with_findings`。major は edit UP-VIS-01・mix MIX-01・vars SA05-HISTORY-EDIT-CONTEXT。
+
+**edit(codex major UP-VIS-01 — FHD secondary type floor を是正)**
+
+- FHD 操期状態の証跡ができたことで、inspector/keyframe strip/curve graph/timeline metadata の 9–11px が major として顕在化。`@media (max-width:2200px)` 内で床を引き上げ: section/panel head 11px、inspector prop 12px、viewer caption 11–12px、status 11px、clip 12px + badges 11px、timeline tick 12px/head 13px/foot 12px、layer row 12px/tag2・key 11px、keyframe strip 11–12px、curve head/axis 12px。wrap/ellipsis の既存契約により extra em は truncate へ退化し、overflow なし(baseline 6 件・manifest で確認)。
+- minor UP-VIS-02(product_name「NOVA ONE Eval」が matte ellipse と title bounds をはみ出す)→ `fitArtText()` を新設: `.vtitle`/`.vtag`/`.vend .et`/`.es`/`.ltline` の bound 文字列が authored frame を超える場合に font-size を縮小して内側へ収める(収まる場合は inline 指定を外して CSS min() clamp に復帰)。probe で「NOVA ONE Eval」が全 viewer で frame 内に収まることを確認。
+
+**mix(codex major MIX-01 — seek 位置が key より 8 frame 手前だった件を是正)**
+
+- S2-04b は正しく device scope を維持していたが、seek 先を固定値 0:40 にしていたため drag された key(0:40:08)より playhead が 8 frame 手前に立ち、`@playhead` が key 値ではなく ramp 途中値(-17.9dB)を表示していた。envEval で commit 済み dot の `left%` から key 時刻を復元して**key 上へ正確に seek** するよう変更し、manifest で `sct=0:00:40:08`(key と一致)を確認。
+
+**vars(codex major SA05-HISTORY-EDIT-CONTEXT — 5 度目の同系誤判定、棄却)**
+
+- 「image 13 と 15 で selection/trim/curve mode が違う」という観測は round17〜20 に続く 5 度目。今回も md5 で **byte 単位一致**を再確認(`6906f7e8…`)。再発防止として review 添付を変更: `s4-history-back-edit.png` の代わりに `s4-edit-roundtrip.png` を**同一ファイルとして 2 回添付**し、prompt に「同一ファイルの重複添付であり差異を報告するな」と明記(codex edit/vars + claude vars の 3 prompt)。証跡本体の `s4-history-back-edit.png` は manifest 記録どおり残す。
+- minor SA05-FHD-VARS-SCANNING(binding chip/override 説明の FHD 密度)は round21 の chip wrap + scope label 是正の範囲。pane hierarchy の再校正は §4 の FHD legibility 残件に集約。
+
+## 3. 是正の要約(recheck2〜22)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
 
@@ -521,7 +540,7 @@ round16〜19 で繰り返し minor として残った項目。major 判定の根
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 37 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit `c2d5311`)
+- `manifest.json` — 37 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit `c436380`)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
 - `interact/s{1,2,3,4}-*.png` — 38 screenshot(36 step 記録分 + drag 途中の live frame 2 枚)
 - `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
