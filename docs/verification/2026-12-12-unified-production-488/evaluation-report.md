@@ -47,8 +47,11 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 27 | claude-review-edit-1797037188 | edit | pass_with_findings | 4 major + 11 minor/note | claude-minimax round3 (`f478562` で是正) |
 | 28 | claude-review-mix-1797037587 | mix | pass_with_findings | 7 major + 10 minor/note | 同上 |
 | 29 | claude-review-vars-1797037858 | vars | pass_with_findings | 2 major + 16 minor/note | 同上(現行 build で再検証済み) |
-| 30 | claude-review-* (round4) | edit/mix/vars | (再評価) | — | §5 |
-| 31 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
+| 30 | claude-review-edit-1797039001 | edit | review-failed | JSON control-char parse error(生出力は .tmp に一部保存、verdict 抽出不能) | round5 で再実施 |
+| 31 | claude-review-mix-1797039522 | mix | fail | 6 major + 10 minor/note | claude-minimax round4 (`3a76f70` で是正) |
+| 32 | claude-review-vars-1797039813 | vars | pass_with_findings | 4 major + 13 minor/note | 同上(`3a76f70`+`fe68341` で是正) |
+| 33 | claude-review-* (round5) | edit/mix/vars | (再評価) | — | §5 |
+| 34 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -84,6 +87,22 @@ round2 是正後の再評価。3 scene 全て `pass_with_findings`。round3 で�
 - **mix MIX-07**: 4K routing card が 720px cap で ~40% 空白 → `max-width:none` で signal column 全幅化。
 - **vars F01/F02**: round3 review は旧証跡を参照。現行 build で `varlocinst` locate → Master_90s cell が `LowerThird_Brand · lt-2 ·ovr` + accent `#FF5A1F` で描画されることを DOM probe で再検証し、`outClipInfo` に override marker(`·ovr`)を追加して scope を全 surface で識別可能にした。
 
+### claude-minimax round4 の major と是正(30–32)
+
+round3 是正後の再評価(`f478562`/`611663d` 時点の証跡)。mix は `fail`、vars は `pass_with_findings`(major 4)、edit は executor 出力の JSON parse error で verdict 抽出不能(round5 で再実施)。round4 で残った major は以下を是正した(`3a76f70`、証跡再生成 `fe68341`):
+
+- **mix MIX-01**: device param(−12dB)と automation lane(@playhead −24dB)が矛盾して見える → device lane fixture の key 振れ幅を base 値近傍へ縮小し、`autoLanes()` が各 lane に param の base 値を載せ、lane range 表記を `min–max unit · base <値>` 化。device panel に AUTOMATION 節(base / @playhead の対表記)を追加し、panel と lane が同一値系を指すことを明示。
+- **mix MIX-02**: compressor transfer curve が threshold/ratio を読み取りにくい → 入力レベル marker(`in −6→−X.X`)と `thr −12dB · 2.5:1` knee label を追加し、信号が実際に乗る位置を曲線上に表示。
+- **mix MIX-03**: FHD SIGNAL chain の node 収まり → DOM probe で clip 無しを確認済み。`.rnode .rs` に ellipsis + `title` で全文到達可能化(保険)。
+- **mix MIX-04**: device panel の params 下 ~220px の空白 → `.dauto-sec` を `margin-top:auto` で panel 下端へ pin し、automation readout が余剰高を所有。
+- **mix MIX-05**: MST strip の単位なし readout("1.1")→ channel/master strip の値に `dB` 単位を付与。
+- **mix MIX-06**: overview clip 名 truncate → `title` 属性で全文、container query で src span 早期非表示 + 狭幅時の font/padding 縮小。
+- **vars F1**: instance override が vars 以外の surface で識別不能 → `compArt` が override 保持 instance に `.ovrchip`(例 `lt-2 · accent override`)を描画、mix overview の `.auc-clip` に `.ovr` badge(edit timeline の `.ovrbadge` と同じ signal)。
+- **vars F2**: `N comps` counter と BINDINGS list が不整合・変数→target の対応が無い → `varComps` を廃し `varTargets`(var→comp→target)へ一本化。counter・title・BINDINGS list が全て同一 map から導出。あわせて `varTypes` を追加し color 変数の swatch 判定を型ベース化。
+- **vars F3**: 単一 ruler が vars panel 下にまたがり anchor 不整合 → 各 output cell の `.ovzone` に per-sequence local ruler(`.ovruler`/`.ovtick`、name 列 offset を `.auc-row` と一致)を追加し、共有 clock ruler は outputs 列のみに grid area を限定。
+- **vars F5(証跡)**: round-trip capture が shared 0:01:16:01 で cutdown 2 面が `out of derived range` → envEval に S3-06(shared clock を全 output 範囲 ~0:00:40 へ戻す)を追加し S4 系 capture を全 deliverable live の状態で取得。
+- **副次 minor**: device lane label の `Comp ·`→`Compressor ·`(composition の comp と区別)、A4 Reverb の命名統一(channel/lane/device で `A4 Reverb`)、drag 中の automation readout が @playhead 値を隠す問題を `· @<env>` 併記で解消、vars の重複 JP/EN seg を撤去し header `#modeswitch` に per-mode dirty dot を集約、変数行に型表示を追加。
+
 ## 3. 是正の要約(recheck2〜16)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
@@ -117,7 +136,7 @@ round2 是正後の再評価。3 scene 全て `pass_with_findings`。round3 で�
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 27 steps / 6 baselines / state snapshot / jsErrors=0
+- `manifest.json` — 28 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=`artifactCommit`=評価対象 commit)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
 - `interact/s{1,2,3,4}-*.png` — 28 操作 screenshot
 - `reviews/agy-review-*.json` — ラウンド別の独立評価原文(構造化)
