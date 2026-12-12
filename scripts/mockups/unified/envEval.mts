@@ -270,6 +270,27 @@ await page.click("#playbtn");
 after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-play-clock");
 await record(page, "S1-09", "play/pause shared clock", before, after, image);
+before = after;
+
+/* program projection proof — every edit capture so far lives inside the
+   Hero comp, so the program frame legitimately looks near-identical; seek
+   the shared clock to a different shot (stage_reveal on V1) and back so
+   the evidence contains an unambiguous program-frame change */
+const seekTl = (frac: number) => page.evaluate((f) => {
+  const el = document.querySelector('.uptl-ruler .ticks');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent('click', { clientX: r.left + r.width * f, clientY: r.top + 8, bubbles: true }));
+}, frac);
+await seekTl(55 / 90);
+await page.waitForTimeout(220);
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-program-stage");
+await record(page, "S1-10", "seek shared clock to stage shot — program projection changes", before, after, image);
+before = after;
+await seekTl(40 / 90);
+await page.waitForTimeout(200);
+after = await page.evaluate(snapshot());
 
 /* ---------- S2: edit -> mix continuity and signal/automation editing ---------- */
 const sctBeforeMix = after.sct;
