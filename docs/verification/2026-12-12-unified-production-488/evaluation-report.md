@@ -59,6 +59,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 39 | claude-review-edit-1797047872 / claude-review-mix-1797048287 / claude-review-vars-1797048300 + codex-review-edit-1797048129 / codex-review-mix-1797048219 / codex-review-vars-1797048318 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 5 major / vars 1 major、codex edit 2 major / mix 1 major / vars 1 major(誤判定→下記) | claude-minimax+codex round9(是正は `d6697ae`) |
 | 40 | claude-review-edit-1797049406 / claude-review-mix-1797049864 / claude-review-vars-1797050454 + codex-review-edit-1797049043 / codex-review-mix-1797049133 / codex-review-vars-1797049218 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 1 blocker+4 major / vars 5 major、codex edit 0 major / mix 2 major / vars 1 major | claude-minimax+codex round10(是正は `1a2813e`) |
 | 41 | claude-review-edit-1797051035 / claude-review-mix-1797051315 / claude-review-vars-1797051994 + codex-review-edit-1797050823 / codex-review-mix-1797050904 / codex-review-vars-1797051008 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major / mix 6 major / vars 3 major、codex edit 0 major / mix 2 major / vars 0 major | claude-minimax+codex round11(是正は本 commit) |
+| 42 | claude-review-edit-1797052901 / claude-review-mix-1797053296 / claude-review-vars-1797053844 + codex-review-edit-1797052273 / codex-review-mix-1797052354 / codex-review-vars-1797052457 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 4 major / mix 8 major / vars 4 major、codex edit 0 major / mix 1 major / vars 0 major | claude-minimax+codex round12(是正は `b955bb9`) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -256,6 +257,39 @@ round10 是正後の再評価。claude edit/mix は `pass_with_findings`、codex
 - **claude F-01 cutdown timeline の clip 断ち + ruler 画面外**: `.ovzone` 内の lane row が flex 圧縮で clip box を細片化していた → `.ovruler` を固定し rows を `.ovrows` scroll 領域へ分離、`.auc-row` に `min-height:24px` + `flex:1 0 auto` で「伸びるが潰れない」配分へ。ruler は常時可視、溢れは scroll。
 - **claude F-02 out-of-range cell が比較領域の ~2/3 を占有**: `!inR` 時は viewer を `.outidle` badge(`out of derived range` + shared/window master timecode + seek 誘導)へ置換し、ovzone の sequence overview は残して shared clock の位置を示す。vars panel 側の空白には `ON SCREEN · shared {tc}` セクションを追加し live instance chip(comp·inst、dedupe、locate 付き)を表示 — 「edit a value → outputs re-render」の具体的参照先を明示。
 - **claude F-03 value-row marker と scope block の矛盾**: `.veff` chip に overrides block と同一比較(`ovr.value === modes[varMode][k]`)由来の `· =mode` / `· ≠mode` suffix を追加 — EN mode で override=mode値の時に row が「異なる」と読める矛盾を解消。
+
+### round12 の major と是正(42)— claude-minimax + codex 両系統
+
+round11 是正後の再評価。claude mix が `fail`(8 major)、edit/vars は `pass_with_findings`。codex は 3 scene とも `pass_with_findings`(mix のみ 1 major)。是正は `b955bb9`、証跡再生成は続く commit に含む。
+
+**edit(claude major F1〜F4)**
+
+- **F1 program monitor の投影が frame を満たさない**: `.art-stage` を lit stage(key light の暖色 pool + performer mass + floor line)へ描き直し、camera clip が program canvas を frame-filling に投影するようにした。
+- **F2 inspector LAYERS が下端で truncate**: layer stack を inspector body 先頭へ移し `.layerstack-sec`(max-height 44% + scroll)で独立 scroll 化 — NEST TRIM block が stack を押し出さない。
+- **F3 speed graph の負値が底辺に張り付く**: `speedRange` に ±12% pad を追加し、下降 segment が axis に flush しないようにした。
+- **F4 LowerThird_Brand の comp art が layer list と無関係**: `lowerthirdArt` を comp の positioned nodes から導出する構成へ rewrite(text node は bind 変数、accent node は instance accent) — reviewer が指摘した stray `</div>` も同時に解消(vars scene の grid 破壊の根本原因でもあった)。
+
+**mix(claude major F-01〜F-08、codex major F1)**
+
+- **F-01/codex F1 空間配分**: `.main-mix` を 4K/FHD とも `30fr/28fr/42fr`(route/dev/automation)へ再配分 — automation が両 viewport で最大 column、route の死に領域を解消。
+- **F-02 scope tab strip の 4K clip**: `.area-auto > .s-head` を `flex-wrap:wrap` 化し MASTER/device tab が折返して全 label が到達可能に。
+- **F-03 fader move が output に反映されない**: `chanMeter('mst')` を max-feed から **全 routed channel の和**へ変更(mute/solo 経路も考慮)、MASTER out に `bus {Σ}dB` readout(`data-live="busdb"`)を追加 — A1 fader −23.3→−12.1dB で bus −11.3→−8.8dB・meter 変化を probe 確認。
+- **F-04 compressor の slider が Threshold のみ**: 原因は linear map で Ratio 2.5:1=8%/Attack 10ms=4% と左端に潰れて「slider 無し」に見えたこと → `log:true` を ratio/time/freq param に付与し log 補間で中央配置へ。
+- **F-05 device param 編集が可視結果を持たない**: automation lane を持つ param の base 編集は lane を mask するため `devedit` commit で **playhead に lane key として write-through**(touch/write automation 相当)— `@playhead`/knee/node/lane が一括で追従することを probe 確認。
+- **F-06 ruler-seek 証跡が 1 frame しか動かない**: envEval S2-06 を「17s へ park → 42s へ seek into Hero range(0:34–0:46)」の 2 段化し、prompt の arrival 時刻記述(0:00:17:23→実測 0:00:39:23)を修正。
+- **F-07 drag 中の @playhead 二重値**: lane header の drag 表記を `drag k3 {t}s {v} · Δ… vs grab {start}` へ分離(@playhead は shared-clock 値専用に)、`.dauto .dv` に加え device param row の `.deff` も `data-deff` で lane に live 追従。
+- **F-08 program monitor と MASTER out が対角**: `.rmon` を route column から `.m-side`(MASTER strip の右)へ移設 — preview と output が同一 band で読める。`.rmoninfo` の残存 CSS を整理。
+
+**vars(claude major F1〜F4、codex major 0)**
+
+- **F1/F2(前半 review F-01/F-02 と重複する指摘)**: 実害は `lowerthirdArt` の stray `</div>` による DOM 破壊 — lowerthird live 中に `.area-seek` と idle outcell が `.main-vars` grid から脱出し page が viewport の ~4 倍に伸びていた(probe で `docH 8108 vs vh 2160` を再現・修正後 2160 を確認)。`.outidle` を header-level badge band 化 + `window contents` 列挙、`.outcell.idle .ovzone` が残り高さを吸収、`.outcell` に `overflow:hidden`、shared-clock note を 11px へ、vars 4K column を `minmax(860px,1120px)` へ拡幅、ON SCREEN chip に resolved override 値(`comp·inst var=val`)を追加。
+- **F2 dirty/mode semantics**: header を per-mode 明示へ — `JP: 1 unsaved edit · EN: clean` 形式で kept/lost の誤読を解消。
+- **F3 override=mode値で scope 分離が見えない**: override literal を `#FF5A1F`(=EN accent)→`#4CC9F0` へ変更し両 mode と区別可能に。`.veff` chip と INSTANCE OVERRIDES block の文言を `matches/differs from mode value` で統一。
+- **F4 cutdown が override instance を含まない**: `lt-cut`(両 cutdown 共有 instance)に同一 override を追加し、envEval S3-06 の seek を 40s→46s(master 0:44–0:48 = lt-cut live)へ — 3 output が同時に override accent を表示することを probe で確認(`rgb(76,201,240)` が両 cutdown cell に出現)。
+
+**その他**
+
+- `beginTextEdit` の done() を 1 回化 guard — Enter+blur の二重 commit が `innerHTML` detached-node error を起こしていたのを解消(JS error 0 を全 scene/viewport で確認)。
 
 ## 3. 是正の要約(recheck2〜16)
 
