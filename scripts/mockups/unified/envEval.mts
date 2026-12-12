@@ -442,6 +442,19 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-seek-outputs");
 await record(page, "S3-06", "seek shared clock into all-output range", before, after, image);
 
+/* boundary complement: at 0:00:46 the master hero clip is already tail-trimmed
+   out while the untrimmed cutdown instance still covers the frame — honest
+   but ambiguous for propagation review (round19 UP-ENV-01, round20
+   UP-REVIEW-01). This step parks the shared clock inside the hero extent
+   where ALL THREE outputs render the edited title, so variable propagation
+   is visible on every deliverable at once */
+await page.click('.area-seek .ticks', { position: { x: (vSeek?.width ?? 600) * (40 / 90), y: 8 } });
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-seek-hero-all");
+await record(page, "S3-06b", "seek shared clock into hero extent covered by all outputs", before, after, image);
+
 /* ---------- S4: vars -> edit -> mix round-trip and history.back ---------- */
 await page.click('.js-scene[data-scene="edit"]');
 await page.waitForTimeout(280);
