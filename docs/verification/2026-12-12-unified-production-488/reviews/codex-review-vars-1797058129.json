@@ -1,0 +1,84 @@
+{
+  "executor": "codex",
+  "model": "codex",
+  "scene": "vars",
+  "headCommit": "5df221a",
+  "reconstructed": true,
+  "generatedAt": "2026-12-12T06:48:49+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The screenshots show a coherent edit/mix/vars environment: editing the Brand value and switching JP/EN visibly update bound output previews, and in-app round trips preserve the shared clock and edited values. The evidence also shows local view context changing on history navigation and a substantial legibility drop in the FHD vars panel. These are concrete SA-05 review findings; the screenshots alone do not establish final acceptance.",
+    "findings": [
+      {
+        "id": "SA05-01",
+        "severity": "minor",
+        "area": "State continuity",
+        "observation": "After vars → edit → mix, s4-edit-roundtrip and s4-mix-roundtrip show shared time 0:00:46:00, Hero_Title_12s selected, and the +8f trim. But history.back() to edit in s4-history-back-edit keeps the time and trim while the selection changes to TitleRig and the curve view changes from speed to value. This may be intentional local-view restoration, but it is not apparent from the screenshots.",
+        "expected": "Scene navigation should preserve or clearly communicate which selection and curve view are being restored, so the user can resume the same work context.",
+        "impact": "A reviewer cannot tell whether history.back() restored an earlier edit context or lost the current one; that weakens the continuity claim for cross-surface production work.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "For SA-05 evidence, show the expected navigation history and document whether popstate restores the prior scene-local selection/curve mode or retains the latest values. If the observed change is unintended, preserve the expected edit context."
+      },
+      {
+        "id": "SA05-02",
+        "severity": "minor",
+        "area": "FHD hierarchy and legibility",
+        "observation": "In baseline-vars-fhd.png, the variable values and three output previews remain visible, but binding chips, instance override details, and some timeline labels are very small and crowded in the left and center columns. The corresponding 4K baseline-vars-4k.png gives these same elements substantially more readable physical size.",
+        "expected": "The FHD configuration should keep the variable-to-binding and override distinctions legible enough to support comparison and editing, while retaining the three output previews.",
+        "impact": "At FHD, users may struggle to identify which comp or instance a binding/override refers to, even though the primary values and output results remain understandable.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Rebalance or simplify secondary binding and override detail at FHD, then capture a revised FHD vars view showing that scope cues remain readable without sacrificing the simultaneous output comparison."
+      },
+      {
+        "id": "SA05-03",
+        "severity": "note",
+        "area": "Operation mapping and preview semantics",
+        "observation": "s3-vars-edit-product-name.png changes product_name to “NOVA ONE Eval”; the master and vertical output previews show the new title. s3-vars-mode-en.png changes the Brand values to English and changes the accent to orange; the visible master and vertical output reflect those changes. The controls and result are adjacent enough to make the cause and effect understandable. However, these frames do not demonstrate all three output previews updating together for each operation.",
+        "expected": "The variable edit and mode switch should visibly map to all bound comps and all three outputs, with the selected mode and resulting values clear.",
+        "impact": "The demonstrated operation is understandable, but the submitted evidence does not fully prove the stated three-output propagation for both operations.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "For SA-05 evidence, include a single before/after capture or paired captures showing all three outputs after a variable edit and after a mode switch."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects — expressions and data-driven animation",
+        "operation_or_layout": "Change a shared text/color value and inspect its use across comps or instances.",
+        "ours": "Vars view exposes Brand values, binding destinations, instance overrides, and multiple output previews together. Editing product_name visibly changes the master and vertical previews.",
+        "reference_behavior": "After Effects supports expression-driven links and reusable templates, with the source control and affected composition context generally spread across project, composition, and property panels.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve — captions, graphics, and localization workflows",
+        "operation_or_layout": "Switch language or update localized graphic content while checking sequence output.",
+        "ours": "A JP/EN Brand mode switch updates localized text and accent styling while the output previews remain side by side.",
+        "reference_behavior": "Localization and captions are handled through caption/graphic assets and workspace panels; simultaneous multi-format output comparison is not the typical editing layout.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Figma Variables — mode switching and variable bindings",
+        "operation_or_layout": "Switch a variable collection mode and observe bound instances update.",
+        "ours": "The Brand mode toggle updates text and color in the visible production outputs and exposes comp bindings and instance-scoped differences in the same surface.",
+        "reference_behavior": "Figma makes collection modes and bound design instances directly inspectable, but it does not project those variables through a shared video timeline and multiple deliverable previews.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live — device parameters, mixer, and automation",
+        "operation_or_layout": "Edit a device parameter or fader while following automation against shared time.",
+        "ours": "s4-mix-roundtrip.png retains the shared 0:00:46:00 clock and selected Compressor after the edit round trip; the automation view and mixer are presented with the video production context.",
+        "reference_behavior": "Ableton keeps device, mixer, and automation work tightly related in a music-oriented timeline, with a mature automation editing surface.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "The images do not establish whether the selection and curve-view change on history.back() is intended scene-local restoration or lost context.",
+      "The images do not show an all-three-output before/after capture for both variable editing and JP/EN mode switching.",
+      "The images are static evidence and cannot verify input behavior, persistence across a browser reload, or live update timing beyond the visible resulting states.",
+      "No direct capture of After Effects, Premiere Pro, Resolve, Figma, or Ableton was supplied; comparisons use the named operation classes and the allowed project research context."
+    ]
+  }
+}

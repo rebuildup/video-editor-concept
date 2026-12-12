@@ -1,0 +1,200 @@
+{
+  "comparisons": [
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Editing exposed text/colour in context of the parent comp with the result in the same viewer, and per-instance overrides",
+      "ours": "A single variables panel with 4 values, a bindings list and an instance-override line. A value edit re-renders three output comps (Master, 9:16, 16:9). Bound layers carry preview chips and faint edit-inspector markers.",
+      "reference": "After Effects Essential Properties / Master Properties (nested comp parameter exposure, MOGRT-style)",
+      "reference_behavior": "Fields are real controls with modified state and reset; overrides sit with the instance in the timeline/Effect Controls; the result is seen in the parent comp."
+    },
+    {
+      "assessment": "different_by_design",
+      "operation_or_layout": "Binding a layer property to a data row and switching the row to localize",
+      "ours": "A mode toggle (JP/EN) switches a whole variable set, and text/colour update across all outputs at once. No data source, no binding expression, no invalid or missing-value state is visible.",
+      "reference": "After Effects expressions / data-driven animation (JSON/CSV-linked Source Text, pickwhip expressions)",
+      "reference_behavior": "The binding path or expression is inspectable on the property, and errors are shown; switching the data row is separate from the comp."
+    },
+    {
+      "assessment": "different_by_design",
+      "operation_or_layout": "Localized text versions of one title and their review",
+      "ours": "Locale and brand colour change together under one JP|EN toggle. Outputs are aspect variants of one locale; the EN result replaces the JP result.",
+      "reference": "Premiere Pro Essential Graphics / captions and subtitle tracks (localized variants)",
+      "reference_behavior": "Separate sequences or caption tracks per language, with Essential Graphics fields for editing, and a duplicate sequence for reframes (Auto Reframe)."
+    },
+    {
+      "assessment": "better",
+      "operation_or_layout": "Editing a template control and viewing the result across deliverables",
+      "ours": "All three deliverables are visible together in one vars scene. Value editing and overrides are in one panel; the edit scene keeps the layer list with bindings.",
+      "reference": "DaVinci Resolve Fusion title template / Edit-page Inspector (published controls) and Subtitle tracks",
+      "reference_behavior": "Published controls in the Inspector with direct field editing; deliverables are separate timelines or deliver-page renders, not simultaneous."
+    },
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Mode switching and inspecting bound variables",
+      "ours": "A segmented mode switch with one mode's values shown at a time. Bound layers are labelled in the previews, and the 'N comps' counts are inconsistent with the bindings list.",
+      "reference": "Figma variables (collections and modes)",
+      "reference_behavior": "A variable table with every mode as a column (all values visible at once), a mode assignable per frame, and layer fields showing the bound variable name chip."
+    },
+    {
+      "assessment": "worse",
+      "operation_or_layout": "Binding visibility and value range",
+      "ours": "A static list of comp ← slot names with no direction, range or interaction. The compressor device parameters in mix are separate from variables.",
+      "reference": "Ableton Live Macro / MIDI-OSC map mode (parameter binding)",
+      "reference_behavior": "A mapping table with min/max per binding, a visible link on each mapped control, and direct 'map' interaction."
+    },
+    {
+      "assessment": "better",
+      "operation_or_layout": "Shared clock, selection and view state across edit, mix and vars, and history.back()",
+      "ours": "39:23, selection, trim +8f, mode JP and the product_name edit persist across edit, mix, vars and history.back(). Reload resets (negative control). The speed curve strip is empty after the round trip (F7).",
+      "reference": "Ableton/Premiere style shared transport and continuity across views",
+      "reference_behavior": "A single playhead and selection across editing surfaces; view-local state such as zoom is kept per view."
+    }
+  ],
+  "findings": [
+    {
+      "area": "action→result mapping (variable edit)",
+      "confidence": "medium",
+      "expected": "The edited row is visibly distinguished (dirty state, reset-to-mode-default), and the edit cause is visible next to the result. AE Essential Properties and Figma variables show the field state, and Figma and Resolve inspectors show a modified/reset affordance.",
+      "fix_needed": true,
+      "id": "F1",
+      "impact": "The reviewer or user cannot tell from the evidence that a typed edit happened, only that a value differs. There is also no way to audit what changed or revert it. This weakens the 'edit value → preview update' mapping for SA-05.",
+      "observation": "The VALUES rows in the vars panel (product_name, tagline, accent, cta_label) render as plain text. Image 3 (arrival) and image 4 (edit-product-name) differ only in the text 'NOVA ONE' → 'NOVA ONE Eval'. There is no input boundary, caret or focus ring, no changed/dirty marker, no original-vs-current value (the original 'NOVA ONE' is not shown after the edit), no per-row undo/reset, and no indication of which row was edited. The only explanation is a ~6px gray hint line ('edit a value → all bound comps + outputs re-render').",
+      "recommendation": "Add field affordance and a modified/reset marker to value rows, and capture a mid-edit (focused) frame as evidence in addition to the post-edit state.",
+      "severity": "major"
+    },
+    {
+      "area": "action→result mapping (propagation visibility)",
+      "confidence": "high",
+      "expected": "Every variable row gets a visible consequence, either a thumbnail of each bound comp instance, a jump-to-binding-site control, or a time marker for where it renders. In AE this is the Essential Properties comp preview; in Premiere it is Essential Graphics in context.",
+      "fix_needed": true,
+      "id": "F2",
+      "impact": "For the variables that do not render in the current frame, cause and effect cannot be verified. The claim that outputs are the comparison for instance-override scope (lt-2) cannot be seen.",
+      "observation": "In images 1–6 the three output previews (Master_90s, Cutdown_15s_916, Cutdown_15s_161) show only the Hero_Title composition at 38:12 / 39:23. cta_label, lower_text, end_text and the lt-2 override (LowerThird/EndCard) belong to other time ranges and appear nowhere. Editing them would produce no visible change in any frame on this screen. In image 5 (EN) the 'Learn more' and 'Sound, made visible.' rows change in the panel, but only tagline and product_name are visible in the previews.",
+      "recommendation": "Show per-binding-site mini previews or 'go to' chips (time and comp) for each variable. Alternatively, seek or park the preview at a time where the edited variable renders.",
+      "severity": "major"
+    },
+    {
+      "area": "meaning-model consistency (counts and override glyph)",
+      "confidence": "high",
+      "expected": "Per-variable counts derived from bindings, binding rows keyed by variable, and override status that follows the mode (equal → 'same as mode value' or 'redundant').",
+      "fix_needed": true,
+      "id": "F3",
+      "impact": "The panel misleads about the reach of each edit. The EN override line is a logical contradiction and undermines the 'instance override stays instance-scoped' claim shown in the same panel. Reproduce with image 5 against images 4 and 6.",
+      "observation": "All four variables show '3 comps', and the header says 'propagates to 3 comps'. The BINDINGS list under it shows cta_label only under EndCard_4s, accent under Hero_Title_12s and LowerThird_Brand, and tagline under Hero_Title_12s (text2) and EndCard_4s. The bindings are given as comp ← layer-slot names (text1, text2, lower_text, end_text), so the variable→slot mapping is not stated. A second '3' (three output comps: Master and two cutdowns) sits in the same view, so 'comps' means bound comps in one place and output comps in another. In EN mode (image 5), INSTANCE OVERRIDES reads 'lt-2 · accent=#FF5A1F ≠ #FF5A1F'. The ≠ glyph is retained although the override equals the mode value (the JP lines in images 3, 4 and 6 read '≠ #E8FF47').",
+      "recommendation": "Derive the counts from the bind edges and list variable → comp/slot. Update the override line with the mode, or mark it as no-op when equal.",
+      "severity": "major"
+    },
+    {
+      "area": "visual hierarchy: output fidelity",
+      "confidence": "high",
+      "expected": "Output previews are clean frames, with overlays on selection or by toggle (AE comp viewer with selection handles only, Resolve overlay toggle).",
+      "fix_needed": true,
+      "id": "F4",
+      "impact": "The deliverable cannot be judged as a deliverable, and the localized text is partly hidden. The relation between preview and variable is carried by clutter instead of one clear mapping.",
+      "observation": "The output previews carry always-on debug overlays: label chips (product_name · text1, tagline · t…, TitleRig (parent) · selected, accent_bar · matte src, wipe_bar), selection boxes, and the matte ellipse with its 'matte: shape_luma · shared' caption. The overlays overlap each other and the content. Examples: in the FHD baseline (image 2) the 'product_name · text1' chip sits over the top of 'NOVA ONE' in Master and in the 16:9 cutdown. 'tagli' is clipped by the 'TitleRig (parent) · selected' chip. The caption 'Cutdown_15s_161 · output' collides with 'matte: shape_luma · shared'. In the 4K images (3–6) the chip covers the 'O' in 'NOVA' (reads 'NOvA').",
+      "recommendation": "Default the previews to a clean render. Show binding chips only on hover or selection, or from a legend or toggle. Prevent chip collisions.",
+      "severity": "major"
+    },
+    {
+      "area": "spatial allocation at 4K and FHD (vars scene)",
+      "confidence": "high",
+      "expected": "One clear primary preview and a compact comparison of the others. At 4K, controls and previews scale with the viewport rather than keeping FHD pixel sizes. The 16:9 outputs could be stacked beside the 9:16 one to use the vertical space.",
+      "fix_needed": true,
+      "id": "F5",
+      "impact": "Comparing outputs for the same edit is harder than needed, and the edit area is tiny at 4K. The empty space reads as unspent area, not intentional rest.",
+      "observation": "The vars scene has a 3-column layout of mixed aspect ratios (a 16:9 Master, a 9:16 cutdown, a 16:9 cutdown). At 4K (image 1) the Master and 16:9 previews are roughly 585px wide and 330px tall on a ~1125px-tall canvas (at the review image's scale). That is about 29% of the column height, with the rest empty black. The 9:16 cutdown takes about 95% of the height. The variable panel (the primary control) is about 11% of the width. Its type is tiny, and its lower ~80% is empty. At FHD (image 2) the same structure holds: the left panel ends at y≈450 of 1080 and the 16:9 previews are about 510×285. The primary deliverable (Master) is the smallest preview and the 9:16 dominates.",
+      "recommendation": "Re-allocate the area (stack the 16:9 outputs, enlarge the panel and text at 4K, tighten the column widths to the aspect ratios).",
+      "severity": "major"
+    },
+    {
+      "area": "meaning model: locale vs brand mode",
+      "confidence": "medium",
+      "expected": "A locale/mode semantic that is stated, with per-comp or global scope shown. Figma variable modes show all modes as columns and allow per-frame mode assignment.",
+      "fix_needed": false,
+      "id": "F6",
+      "impact": "Mixing language and brand colour under one axis can surprise a user who only wants to change language. The global toggle looks like the application language.",
+      "observation": "The panel is headed 'VARIABLES — BRAND' with JP|EN as the mode. Switching to EN (image 5) changes the language and also product_name ('NOVA ONE Pro'), accent (yellow #E8FF47 → orange #FF5A1F) and the wipe_bar colour. A JP edit ('Eval') does not carry to EN. The same JP|EN toggle is also in the global transport cluster at top-right, so a second control for the same state sits in two places with no indication of scope (global vs this comp). The per-comp footers show 'mode JP/EN', which suggests comp-level modes, but the toggles are global.",
+      "recommendation": "Either split locale and brand mode, or state the scope. Label the top-right toggle for what it switches.",
+      "severity": "minor"
+    },
+    {
+      "area": "state continuity: curve strip",
+      "confidence": "high",
+      "expected": "The preserved curve mode shows its data (non-zero speed segments between keys) or states that none exists.",
+      "fix_needed": true,
+      "id": "F7",
+      "impact": "The 'curve mode preserved' evidence reads as success but shows a blank panel. It is a visible discontinuity of rendered content. The range label '940–1060 px/s' was not updated for the speed unit.",
+      "observation": "After the round trip (images 7 and 9, edit) the curve strip header reads 'TITLERIG · TITLERIG · POSITION X 940–1060 px/s' with the 'speed' toggle active, but the plot area is empty. Only the playhead and keyframe diamonds below it appear. In the plain-reload negative control (image 11) the 'value' mode plots a clear piecewise-linear curve ('940–1060 px'). Speed mode is retained as view state, but the speed graph is not drawn.",
+      "recommendation": "Draw the speed curve or fix the empty-render bug, and re-capture the image as SA-05 evidence.",
+      "severity": "major"
+    },
+    {
+      "area": "time mapping consistency across surfaces",
+      "confidence": "low",
+      "expected": "Local-time mapping is explained, or the cutdowns are visibly different comps. The same instance gets the same local time.",
+      "fix_needed": false,
+      "id": "F8",
+      "impact": "Trust in the shared-clock model is weakened, but only for readers who compare footers.",
+      "observation": "At shared 39:23 the vars cutdown footers show 'local 0:00:05:23' and the Master footer 'local 0:00:39:23'. The edit nest viewer shows 'comp local 0:00:06:07' (image 7, with trim +8f). The cutdown local time is shared − 34:00 without trim, and the hero comp local is 6:07 with +8f. The same shared time maps to different local times for what appear to be the same hero content, with no explanation. In image 1 (38:12) the cutdowns show 4:12 and the status line has 'trim +0f'; in image 3 the status line has '+8f'. The trim change itself is not visible in the evidence between the baseline and the arrival.",
+      "recommendation": "Label how each comp maps to shared time, or show the trim in the vars footers.",
+      "severity": "minor"
+    },
+    {
+      "area": "binding visibility in edit scene",
+      "confidence": "medium",
+      "expected": "Bound layers carry a visible, consistent binding marker that links to the variable. Binding state and value are visible in edit.",
+      "fix_needed": false,
+      "id": "F9",
+      "impact": "The edit/vars relation depends on the reader knowing the binding. wipe_bar looks unbound.",
+      "observation": "In the edit inspector layer list (images 7 and 9; image 11 is the same layout), product_name, tagline and accent_bar show faint right-aligned markers (→product_name, →tagline, →accent), but wipe_bar shows only '◆curve' and a red-orange swatch. The vars BINDINGS line lists 'wipe' as bound for Hero_Title_12s, and in EN the wipe bar turns orange. The swatch is orange while the JP output renders it yellow-green. Text for the bindings is ~6px and low contrast. The edit scene has no link or jump from a layer to the variable that drives it, and no sign that product_name has been edited away from its default.",
+      "recommendation": "Make the binding marker consistent and larger, and add a jump to the variable (and a modified indicator).",
+      "severity": "minor"
+    },
+    {
+      "area": "mix scene meaning and layout (context for continuity)",
+      "confidence": "low",
+      "expected": "Gain stages that add up or are labelled (clip gain + automation + fader), as in Ableton/Resolve mixers.",
+      "fix_needed": false,
+      "id": "F10",
+      "impact": "It is unclear what the fader value represents. Not about vars, but part of the single-environment evaluation.",
+      "observation": "In image 8 (mix roundtrip) the numbers for A1 do not reconcile: the chain card says 'gain −6dB', the automation lane '@playhead −4.9dB', and the mixer fader reads −11.8. The signal chain, device panel (4 parameters) and automation lanes leave large areas empty at 4K, and the Compressor device parameters sit flush against the right edge. Shared time (39:23) and selection are preserved.",
+      "recommendation": "Label the gain stages or show the sum.",
+      "severity": "minor"
+    },
+    {
+      "area": "preview comparison design",
+      "confidence": "medium",
+      "expected": "A localization workflow usually wants a locale × aspect grid, or at least a pinned reference.",
+      "fix_needed": false,
+      "id": "F11",
+      "impact": "Localization QA by toggling relies on memory.",
+      "observation": "The three previews compare aspect ratios of one locale. Locales are compared only by toggling the global mode, and the previous mode's result disappears. The previews do not show JP and EN together.",
+      "recommendation": "Consider a pinned compare of modes in the design, or record it as a deliberate choice.",
+      "severity": "note"
+    },
+    {
+      "area": "copy/label glitches",
+      "confidence": "high",
+      "expected": "Consistent names and labels.",
+      "fix_needed": false,
+      "id": "F12",
+      "impact": "Minor polish.",
+      "observation": "The program monitor reads '0:00:39:23 frame frame 959/2160' (duplicated word). The third cutdown is named 'Cutdown_15s_161' beside '1920×1080 · 16:9', while the other is '…916 · 9:16', so '161' reads as unclear.",
+      "recommendation": "Fix the label text and name.",
+      "severity": "note"
+    }
+  ],
+  "summary": "The shared state holds across edit, mix and vars. Shared time 0:00:39:23, the Hero_Title_12s clip selection, the JP mode, the \"var JP · trim +8f\" status line and the product_name=\"NOVA ONE Eval\" edit all survive the vars→edit→mix round trip and both history.back() steps (images 7–10). The plain-reload negative control (image 11) correctly resets to 38:12, \"NOVA ONE\" and the rig selection. The JP/EN switch gives a clear action→result: the panel toggle, the top-right toggle, the per-comp footers (\"mode EN\") and the status bar agree, and text and accent colour change in all three outputs (images 5–6). The vars scene itself is weak as a production tool, though.\n\n1. The value rows show no editable state. There is no input box, no caret or focus, and no dirty or default marker.\n2. At the captured time the outputs show only the Hero title, so edits to cta_label, lower_text or the lt-2 override produce no visible result.\n3. The panel's own counts and glyphs contradict each other (\"3 comps\" on every variable; the lt-2 override line reads \"#FF5A1F ≠ #FF5A1F\" in EN).\n4. Debug and selection overlays in the previews collide with and cover the output glyphs.\n5. The space is badly spent. The previews sit in a 3-column layout of mixed aspect ratios, which leaves most of each column empty. The Master and 16:9 previews are small. At 4K the variable panel is about 11% of the width, and its lower half is empty.\n6. The edit scene's speed curve is blank after the round trip.\n\nSeveral continuity claims could not be checked from the images (see unverified). SA-05 evidence is usable for state continuity. The vars operation evidence should be fixed or supplemented before it is cited as showing a coherent variable/localization workflow.",
+  "unverified": [
+    "Whether value rows are actually editable inputs (focus, caret, commit and cancel behaviour, validation). Only post-edit frames exist, so the affordance cannot be seen.",
+    "Whether the label chips and selection boxes in previews can be toggled off, and whether the rendering is intentional diagnostic overlay or output.",
+    "State continuity for mix-specific items. Fader values, device selection and automation lane state before and after the round trip cannot be compared: there is a single post-return mix frame (image 8) and no mix-before image.",
+    "Trim +8f continuity and the cutdown local-time mapping across scenes. The baseline shows '+0f' and 38:12, while the interaction series starts at 39:23 with '+8f', so the change cannot be tied to an operation.",
+    "Whether the JP edit ('Eval') is kept in the EN mode values or whether product_name is mode-scoped by design. EN shows 'NOVA ONE Pro' before and after, but the pre-edit EN value is not shown.",
+    "What the URL/history entries are after each step. The images show state only, so the history.back() sequence is consistent but the entry order cannot be verified.",
+    "Physical legibility on real 4K and FHD displays. The 4K review image was downscaled to ~2000px wide, so exact font sizes and hit targets are inferred.",
+    "Whether LowerThird/EndCard bindings render the edited variables at their own times (no frame at those times was provided).",
+    "Whether the 'shared ✓' footers or the per-comp 'mode' labels are interactive."
+  ],
+  "verdict": "pass_with_findings"
+}

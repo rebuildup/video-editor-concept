@@ -62,6 +62,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 42 | claude-review-edit-1797052901 / claude-review-mix-1797053296 / claude-review-vars-1797053844 + codex-review-edit-1797052273 / codex-review-mix-1797052354 / codex-review-vars-1797052457 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 4 major / mix 8 major / vars 4 major、codex edit 0 major / mix 1 major / vars 0 major | claude-minimax+codex round12(是正は `b955bb9`) |
 | 43 | claude-review-edit-1797054407 / claude-review-mix-1797054922 / claude-review-vars-1797055299 + codex-review-edit-1797054126 / codex-review-mix-1797054200 / codex-review-vars-1797054282 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major(F-01)/ mix 7 major(F01–F07)/ vars 4 major(UPE-01〜04)、codex edit 1 major(UP-EVAL-01)/ mix 2 major(MIX-01/02)/ vars 1 major(SA05-VARS-01) | claude-minimax+codex round13(是正は `d85f70b`) |
 | 44 | claude-review-edit-1797056450 / claude-review-mix-1797057164 / claude-review-vars-1797057479 + codex-review-edit-1797055987 / codex-review-mix-1797056055 / codex-review-vars-1797056146 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major / mix 4 major / vars 2 major、codex edit 2 major / mix 0 major / vars 1 major(誤判定→下記) | claude-minimax+codex round14(是正は `a5ab3ed`) |
+| 45 | claude-review-edit-1797058391 / claude-review-mix-1797058828 / claude-review-vars-1797059041 + codex-review-edit-1797057961 / codex-review-mix-1797058042 / codex-review-vars-1797058129 | edit/mix/vars | claude: pass_with_findings(edit)/ review-failed(mix・vars、429 Token Plan quota)/ codex: pass_with_findings ×3 | claude edit 4 major(ID-01〜04)、codex edit 1 major(F-01)/ mix 2 major(SA05-MIX-01/02)/ vars 0 major | claude-minimax+codex round15(是正は `cd312e7`。claude mix/vars は quota retry watcher で再試行中) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -347,6 +348,26 @@ round13 是正後の再評価。全 6 review が `pass_with_findings` を維持�
 - **F-01 'no video at local 0:46' が timeline と矛盾して見える**: gap は fixture 上の実在区間(hero 44:16 端 ~ stage 50s 開始)であり投影は正しいが、空状態が layer を名指さなかった → `seqArt` の empty state を `no video at local … — Camera · Graphics · Titles 2 idle at this frame` へ変更し、どの track が空かを明示。
 - **F-02 ON SCREEN chip が deliverable を名指さない**: chip key を `seq:inst` へ変更し label に output tag(`M90`/`916`/`161`)を付与 — hero-cut が 916/161 両方で live な時に per-output 帰属が読める(probe で `M90 Hero_Title_12s·hero-1` / `916 …·hero-cut` / `161 …·hero-cut` を確認)。
 - **codex SA05-VARS-01('NOVA ONE Eval' が Cutdown_15s_916 に反映されない)**: **誤判定として棄却**。同一手順(fill→change→240ms 待機→shared 42s)を Playwright で再現したところ 3 output 全てが `NOVA ONE Eval` を描画することを確認。縮小 screenshot での読み違いと判断し、probe 結果を本節に記録する。
+
+### round15 の major と是正(45)— claude-minimax + codex 両系統
+
+round14 是正後の再評価。claude edit `pass_with_findings`(4 major)、claude mix/vars は 429 Token Plan quota で `review-failed`(retry watcher が quota 回復を監視し再試行する)、codex は 3 scene 全て `pass_with_findings`(edit 1 / mix 2 / vars 0 major)。是正は `cd312e7`、証跡再生成は続く commit に含む。なお round15 の review JSON 6 件は証跡同期(`rsync --delete`)で一時失われたため `.tmp/*-out-*.txt` の raw 出力から同一 wrapper 手順で再構成し、`reconstructed: true` を付記して保存した。
+
+**edit(claude major ID-01〜ID-04、codex major F-01)**
+
+- **ID-01 LAYERS 一覧が常に途中で切れる**: `.layerstack` に scroll-snap を導入し行単位で止まるように + 可視 scrollbar、FHD の `.lrow` を 26px/11px へ引き締めて一覧の見通しを改善。
+- **ID-02 FHD で curve key table が消える**: 4K の kflist は comp column へ移設済みだが FHD では非表示だった → `.cb-kfhd` の one-line key index を FHD のみ表示(4K では従来の kflist を維持)。
+- **ID-03 drag readout が graph header/選択 segment に重なる**: `.ckread` を `bottom:24px right:8px` に dock し header・軸・zero rule と干渉しない位置へ固定。speed mode で `.ckzr` zero rule がある時は mid-axis label を抑制。
+- **ID-04 inspector 主要ラベルの途中省略**: `.area-insp .prop .p-label` を `white-space:normal` で wrap 許容へ — `Sequence clip span` / `Content offset (slip)` / `Instance edge trim` / `Nest instance span 12s comp` の各行が truncate せず読める(probe で truncated label 0 を確認)。
+- **codex F-01 comp viewer の guide 多重表示**: 選択 layer の ancestor/descendant chain のみ bright を維持し、無関係な `.vbox` へ `.vbox.far`(faint・tag 無し)を付与 — `byId`/`byName` の 2 段解決で `n.parent` の node NAME('TitleRig')と id('rig')の不一致を吸収。probe で `sel`+`dim`+`far` の 3 層分離を確認。
+
+**mix(codex major SA05-MIX-01/02)**
+
+- **FHD/4K の grid 再配分**: `.main-mix` を FHD `26fr/34fr/40fr`(route/dev/auto)、4K `24fr/32fr/44fr` へ — automation の巨大化を抑え routing・device editor・mixer band の実用幅を回復。band 高さは FHD 300px / 4K 400px。probe で FHD `[499,768,653,1920]` / 4K `[922,1690,1229,3840]` の column 幅を確認。
+
+**vars(codex major 0)**
+
+- round15 の codex vars review は major 0 で `pass_with_findings`。claude vars は quota により未評価のため retry 待ち。
 
 ## 3. 是正の要約(recheck2〜16)
 
