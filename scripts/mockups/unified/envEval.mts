@@ -365,8 +365,19 @@ const autoTicksW = await page.evaluate(() => document.querySelector('.autoruler 
    selected at S2-02 and devsel switches autoView), but the next fader move
    flips the lane set back to track scope — so the committed device key was
    never re-shown with its evaluated @playhead value (round21 SA05-MIX-01).
-   Seek onto the dragged key's time while the device scope is still active */
-await page.click('.autoruler .ticks', { position: { x: autoTicksW * (40 / 90), y: 12 } });
+   Seek ONTO the dragged key's own time (lane 0 = Compressor · Threshold,
+   ki=2 was the dot under the pointer) while device scope is still active —
+   a nearby-but-early seek left @playhead showing the pre-key ramp value and
+   read as a time/key mismatch (round22 MIX-01) */
+const keyT = await page.evaluate(() => {
+  /* autoLanes() is script-scoped, not on window — recover the committed key
+     time from its rendered dot instead: .audot left% = t/90*100 (lane 0 =
+     Compressor · Threshold, ki=2 is the dot that was dragged) */
+  const dot = document.querySelectorAll('.aulane')[0]?.querySelectorAll('.audot')[2] as HTMLElement | undefined;
+  const left = dot ? parseFloat(dot.style.left) : NaN;
+  return isNaN(left) ? 40 : (left / 100) * 90;
+});
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (keyT / 90), y: 12 } });
 await page.waitForTimeout(200);
 before = after;
 after = await page.evaluate(snapshot());

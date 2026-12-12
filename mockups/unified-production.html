@@ -1214,15 +1214,15 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      56px so the plot below keeps a usable precision height (round16 R1) */
   .ktl { height: 56px; }
   .ktl .kticks { height: 14px; }
-  .ktl .ktick { font-size: 10px; }
+  .ktl .ktick { font-size: 11px; }
   .ktl .kdiamond { top: 18px; }
-  .ktl .kkey .kl { top: 32px; font-size: 10px; }
-  .ktl .kcap { top: 44px; font-size: 10px; }
-  .ktl .kleg { font-size: 9px; }
+  .ktl .kkey .kl { top: 32px; font-size: 11px; }
+  .ktl .kcap { top: 44px; font-size: 11px; }
+  .ktl .kleg { font-size: 11px; }
   .ktl .kplay { bottom: 14px; }
-  .curvebox .cb-head { font-size: 11px; padding: 4px 12px; }
-  .curvebox .cb-head .cksel { font-size: 10px; }
-  .curvebox .cb-head .seg button { height: 22px; font-size: 11px; }
+  .curvebox .cb-head { font-size: 12px; padding: 4px 12px; }
+  .curvebox .cb-head .cksel { font-size: 11px; }
+  .curvebox .cb-head .seg button { height: 24px; font-size: 12px; }
   /* five lanes must fit the FHD automation column without scrolling —
      104px each overflowed the ~490px lane area and clipped the bottom lane */
   .aulane { min-height: 92px; }
@@ -1259,20 +1259,21 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      the 9-10px ruler/head/footer chrome fell below readable size; default
      2× zoom (S.tlZoom) doubles every clip while these bumps cover the
      fixed chrome that zoom cannot reach */
-  .tick { font-size: 11px; }
+  .tick { font-size: 12px; }
   .uptl-heads { width: 230px; }
-  .uptl-head { font-size: 12px; }
-  .uptl-head .hctl button { width: 19px; height: 19px; font-size: 10px; }
-  .uptl-foot { font-size: 11px; }
+  .uptl-head { font-size: 13px; }
+  .uptl-head .hctl button { width: 20px; height: 20px; font-size: 11px; }
+  .uptl-foot { font-size: 12px; }
   /* FHD layer stack: 7 rows must fit the capped section without a mid-row
      clip reading as truncation — tighten rows and let tags ellipsize */
-  .lrow { height: 26px; font-size: 11px; }
-  .lrow .tag2 { font-size: 9px; }
+  .lrow { height: 28px; font-size: 12px; }
+  .lrow .tag2 { font-size: 11px; }
+  .lrow .key { font-size: 11px; }
   /* comp-column provenance/curve chrome was 8-9px at FHD — the local↔seq
      mapping string and axis labels must stay readable at the baseline
      viewport (round13 F-03) */
   .s-head .where { font-size: 11px; }
-  .cky, .ckxt, .ckzr, .cknote, .ckread, .cknear { font-size: 11px; }
+  .cky, .ckxt, .ckzr, .cknote, .ckread, .cknear { font-size: 12px; }
   /* device pane is now full-height — the compact plot sizes were sized for
      the old ~270px stacked strip; the curve flexes to the pane instead */
   /* the program monitor moved into the mixer band beside MASTER out —
@@ -1354,6 +1355,21 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      inner param scroller + sticky automation footer used at 4K */
   /* FHD comp column stacks the same way as 4K — viewer+strip over the
      curve pane; the stacked curve gets the column's full width */
+
+  /* round22 codex UP-VIS-01: the remaining FHD secondary text still sat at
+     9-11px — section/panel heads, inspector props, clip badges, viewer
+     captions, status bar and the keyframe list. Raise the floor to a
+     consistent ~11-13px; rows already wrap or ellipsize by contract so the
+     extra ems degrade into truncation, not layout breakage */
+  .s-head, .panel-head .title, .section > .s-head .title { font-size: 11px; }
+  .area-insp .prop .p-label, .area-insp .prop .p-value { font-size: 12px; }
+  .vstate, .vcomp { font-size: 11px; }
+  .vtime { font-size: 12px; }
+  .status { font-size: 11px; }
+  .clip { font-size: 12px; }
+  .clip .instbadge, .clip .trimtag, .clip .fxchip, .clip .send, .clip .srcspan { font-size: 11px; }
+  .kfl { font-size: 12px; }
+  .kfl .kno { width: 32px; font-size: 11px; }
 }
 
 /* ---------- 4K density ----------
@@ -3515,6 +3531,28 @@ function renderAll() {
   syncFrameWidths();
   syncOutScales();
   syncTlFades();
+  fitArtText();
+}
+/* bound strings that outgrow their authored frame shrink to fit instead of
+   spilling past the matte/title geometry — a longer variable value must
+   stay inside the treatment it drives (round22 UP-VIS-02). The fit targets
+   the matte ellipse's inner width for the hero title and a generous frame
+   share for the endcard lines; clearing the inline size restores the CSS
+   min() clamp whenever the value fits again */
+function fitArtText(){
+  const jobs=[['.vframe .vtitle',0.44],['.vframe .vtag',0.5],['.vframe .vend .et',0.8],['.vframe .vend .es',0.6],['.vframe .ltline',0.9]];
+  for(const [sel,share] of jobs){
+    document.querySelectorAll(sel).forEach(el=>{
+      const frame=el.closest('.vframe');
+      if(!frame||!el.textContent.trim()) return;
+      el.style.fontSize='';
+      const avail=frame.clientWidth*share;
+      if(el.scrollWidth>avail){
+        const base=parseFloat(getComputedStyle(el).fontSize)||16;
+        el.style.fontSize=Math.max(10,base*avail/el.scrollWidth).toFixed(1)+'px';
+      }
+    });
+  }
 }
 /* vars outputs: per-deliverable display scale vs native resolution — the
    three previews sit at very different fit ratios and the headers only
