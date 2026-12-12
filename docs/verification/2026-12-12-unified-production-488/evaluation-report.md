@@ -58,6 +58,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 38 | claude-review-edit-1797045723 / claude-review-mix-1797046544 / claude-review-vars-1797047440 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 6 major / vars 1 major | claude-minimax round8(是正は `f094bd5`) |
 | 39 | claude-review-edit-1797047872 / claude-review-mix-1797048287 / claude-review-vars-1797048300 + codex-review-edit-1797048129 / codex-review-mix-1797048219 / codex-review-vars-1797048318 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 5 major / vars 1 major、codex edit 2 major / mix 1 major / vars 1 major(誤判定→下記) | claude-minimax+codex round9(是正は `d6697ae`) |
 | 40 | claude-review-edit-1797049406 / claude-review-mix-1797049864 / claude-review-vars-1797050454 + codex-review-edit-1797049043 / codex-review-mix-1797049133 / codex-review-vars-1797049218 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 5 major / mix 1 blocker+4 major / vars 5 major、codex edit 0 major / mix 2 major / vars 1 major | claude-minimax+codex round10(是正は `1a2813e`) |
+| 41 | claude-review-edit-1797051035 / claude-review-mix-1797051315 / claude-review-vars-1797051994 + codex-review-edit-1797050823 / codex-review-mix-1797050904 / codex-review-vars-1797051008 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major / mix 6 major / vars 3 major、codex edit 0 major / mix 2 major / vars 0 major | claude-minimax+codex round11(是正は本 commit) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -230,6 +231,31 @@ round9 是正後の再評価。claude mix が再び `fail`(blocker 1 + major 4)�
 
 - claude vars F-14(1:1 cutdown 不在)は scenario.md の宣言と fixture の既知差分として minor 据置(4K/FHD とも 2 cutdown のみ)。
 - codex vars SA05-02(青背景 badge の意味)は annotate overlay の意図的表現として report §6 の未検証事項に記録。
+
+### round11 の major と是正(41)— claude-minimax + codex 両系統
+
+round10 是正後の再評価。claude edit/mix は `pass_with_findings`、codex 3 scene は `pass_with_findings`。是正は本 commit、証跡再生成は続く commit に含む。
+
+**edit(claude major UP09-01)**
+
+- **comp artwork が program の ~64%**: comp-view が 68% の高さを viewer+key strip で分け合い、16:9 art が高さ制約で ~1016px に留まっていた → `.ktl` を `.comp-view` から `.comp-curve` 内へ移し、viewer が curve block(37%/FHD 40%)以外の全高を使う構成へ。4K comp art 1016→1169px(program 1525 の ~77%)、FHD 456→563px(program 755 の ~75%)。curve block は ktl(4K 120px に slim)+plot+4K keyframe list の縦積みで plot 高は 4K ~280px / FHD ~167px を維持。
+
+**mix(claude major F-01〜F-06、codex major MIX-01/02)**
+
+- **codex MIX-01 ruler 混雑 + gutter 狭小 + route 死に領域**: autoruler の major tick を 10s→15s 周期へ(7 label)、FHD `--aulabel-w` を 170→210px、grid 配分を 4K 20/48/32・FHD 26/26/48 へ再配分し automation column を拡幅。
+- **codex MIX-02 lane scale 不明瞭**: `.alm` の `rng` を宣言 domain(−60–6dB)から **fitted display range**(`laneRange` の dmin/dmax)へ変更し、plot 両端に `.aytop`/`.aybot` の実 scale label を追加 — gutter・edge label・plot が同一の数値を名指す。0dB 基準線は従来通り display range 内のみ描画(A1 系 lane では非描画を probe 確認)。
+- **claude F-01 device readout chip の 4K clip**: `.prop.dparam` の value 列を `max-content` 化(固定 cap 撤廃)し `@playhead −14.0dB` 等が glyph 途中で切れないことを両 viewport で確認。
+- **claude F-02 panel identity**: automation panel の head を mode/target 連動へ — device scope は `Automation — {device.name}` + `device scope · {selDev}`、track scope は `sequence clock · {target} · drag keys`。
+- **claude F-03 curve axis label の panel 縁切断**: `.eqlbl` の上下端 label を `clampY(10–90%)` へ — ±12dB・freq 帯が枠で半分切れていたのを plot 内へ。
+- **claude F-04 device column の空白帯**: `.eqwrap`/`.cmpwrap` を `flex:1` 化し curve が pane の slack を吸収(FHD svg 200→379px、4K 340→792px)、`.area-dev .scroll` を content 高化 + `.s-body` の space-evenly 撤去で param row の ~119px 間隔を解消。value cell に `min–max` の第 3 行 `.drange` を追加し slider↔readout の対応を明示、`.dpslide` は右寄せ max-width 420px で control+readout を一 cluster 化。
+- **claude F-05 routing caption の pan 途切れ**: `.rnode .rs` を 2 行 wrap(line-clamp)へ — FHD で `L45`→`L` に truncate されていた数値を保持。
+- **claude F-06 automation target が固定 5 lane**: track scope に channel chooser seg(`all|A1|A2|V1|V2|A4|MASTER`)を追加。`S.autoTarget` で lane set を filter し、written automation を持たない channel には static trim 由来の flat lane(`staticDb`、meta に `· static trim` 表記)を生成 — fader write は従来の no-lane static trim 経路で `ch.db` に流れ lane 表示も追従。A2 選択で `A2 · track vol` lane が出ることを probe 確認。
+
+**vars(claude major F-01/F-02/F-03、codex major 0)**
+
+- **claude F-01 cutdown timeline の clip 断ち + ruler 画面外**: `.ovzone` 内の lane row が flex 圧縮で clip box を細片化していた → `.ovruler` を固定し rows を `.ovrows` scroll 領域へ分離、`.auc-row` に `min-height:24px` + `flex:1 0 auto` で「伸びるが潰れない」配分へ。ruler は常時可視、溢れは scroll。
+- **claude F-02 out-of-range cell が比較領域の ~2/3 を占有**: `!inR` 時は viewer を `.outidle` badge(`out of derived range` + shared/window master timecode + seek 誘導)へ置換し、ovzone の sequence overview は残して shared clock の位置を示す。vars panel 側の空白には `ON SCREEN · shared {tc}` セクションを追加し live instance chip(comp·inst、dedupe、locate 付き)を表示 — 「edit a value → outputs re-render」の具体的参照先を明示。
+- **claude F-03 value-row marker と scope block の矛盾**: `.veff` chip に overrides block と同一比較(`ovr.value === modes[varMode][k]`)由来の `· =mode` / `· ≠mode` suffix を追加 — EN mode で override=mode値の時に row が「異なる」と読める矛盾を解消。
 
 ## 3. 是正の要約(recheck2〜16)
 

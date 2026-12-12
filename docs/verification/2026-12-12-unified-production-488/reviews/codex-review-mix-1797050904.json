@@ -1,0 +1,104 @@
+{
+  "executor": "codex",
+  "scene": "mix",
+  "headCommit": "d3e293de56e2d9dea363095b5e0e0ac78dd2d699",
+  "generatedAt": "2026-12-12T04:48:24.526775+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The mix workflow reads as one environment: routing, device editing, automation, faders, output monitoring, and the shared clock remain visible together, and the interaction states show clear cause and effect. The main acceptance concern is the automation timeline’s crowded ruler and ambiguous scale/readout, especially at FHD; several labels and device value fields also become difficult to read or appear clipped. These images support review of the mix portion of SA-05, but do not establish overall SA-05 acceptance.",
+    "findings": [
+      {
+        "id": "MIX-01",
+        "severity": "major",
+        "area": "Automation editor / spatial allocation",
+        "observation": "In baseline-mix-fhd.png, ruler labels and tick marks crowd together and overlap across the visible time range; the parameter gutter is narrow and wraps range/readout text. In the 4K states, ruler labels also collide near the right edge. The five automation lanes consume most of the upper-right region while leaving substantial unused area in the routing panel.",
+        "expected": "A legible shared ruler with a clear visible range and comfortably readable lane labels/key values at both target sizes, with space weighted toward the work area that needs precision.",
+        "impact": "It is difficult to locate a key precisely or read its time/value context, weakening the automation-to-video-time relationship central to the mix workflow.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Revise ruler density/label cadence and the automation label gutter; rebalance the routing/automation split. Capture the same operation at FHD and 4K after adjustment for SA-05 evidence."
+      },
+      {
+        "id": "MIX-02",
+        "severity": "major",
+        "area": "Automation value semantics",
+        "observation": "In s2-mix-automation-drag-live.png and s2-mix-automation-drag.png, the A1 track-volume lane is shown with a horizontal 0 dB reference, while its readouts/points span values such as −23.3 dB and −12.9 dB. The drag readout reports a key at 44.6s and −13.4 dB, but the rendered curve does not make its mapping to the displayed lane range immediately clear. The parameter labels use wrapped shorthand such as “rng −60—6dB.”",
+        "expected": "The lane’s plotted scale, unit, range, and selected key value should agree visibly and be interpretable without inferring a hidden mapping.",
+        "impact": "A user may misread the automation curve or key movement, making it hard to trust the edit’s magnitude and relationship to the channel fader.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Make each lane’s scale/range explicit and consistent with the parameter’s actual domain; show complete units and values in the gutter and selected-key readout."
+      },
+      {
+        "id": "MIX-03",
+        "severity": "minor",
+        "area": "Device editor / control legibility",
+        "observation": "In s2-mix-device-edit.png, the Compressor threshold value field visibly truncates the live value (“@playhead −14…”) while a nearby automation summary shows −14.0 dB; after editing, s2-mix-automation-drag.png shows −12.9 dB in the routing node and lane context but the device field remains clipped. At FHD, the device and automation labels are notably small.",
+        "expected": "The edited parameter value should be fully readable in its control and agree with other projections of the same device state.",
+        "impact": "The user has to cross-check other regions to confirm the value and may not know whether the field is displaying the base value or the playhead-evaluated value.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Provide enough value-field width or a more compact label/value arrangement, and distinguish base from playhead-evaluated values without truncation."
+      },
+      {
+        "id": "MIX-04",
+        "severity": "minor",
+        "area": "Shared time / timeline consistency",
+        "observation": "The seek sequence shows the clock changing from 0:00:39:23 to 0:00:39:22 in s2-mix-ruler-seek-hero.png, while the other interaction images show 0:00:39:23. The displayed shared ruler is labeled in elapsed seconds/minutes, while the header and monitor use frame timecode; no frame tick or direct timecode ruler correspondence is apparent in these captures.",
+        "expected": "The displayed time representation should make the mapping between shared sequence timecode and automation position apparent, and operation snapshots should consistently identify their resulting clock state.",
+        "impact": "The one-frame discrepancy makes state continuity harder to verify, and second-based ruler labels alone do not demonstrate frame-accurate alignment with the edit scene.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Clarify ruler-to-timecode mapping and frame precision, and capture a stable post-seek state with matching clock readouts for acceptance evidence."
+      },
+      {
+        "id": "MIX-05",
+        "severity": "minor",
+        "area": "Visual hierarchy / output area",
+        "observation": "The routing graph occupies a large left region but its nodes are widely separated vertically, while the monitor is compressed into a lower-left inset. The master/output section spans the bottom but has very small labels and meters relative to the canvas. At FHD, the signal graph, monitor, and master-output details are all reduced to small regions.",
+        "expected": "Routing, automation, device controls, and output monitoring should each receive space proportional to the precision and judgment tasks they serve, with the primary work area obvious at both viewports.",
+        "impact": "The layout presents the whole system, but the user’s attention is split across a large graph, a dense automation area, and a comparatively weak output monitor; the rendered hierarchy does not make the primary task area consistently obvious.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Rebalance the routing and monitor areas, and improve FHD grouping/readability while retaining the simultaneous context that makes this unified environment useful."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Ableton Live / DAW mixer and automation",
+        "operation_or_layout": "Selecting a compressor, editing threshold, dragging an automation point, and adjusting a channel fader while viewing the arrangement clock.",
+        "ours": "These operations and the signal path are presented together with video timeline clips, shared time display, and master output.",
+        "reference_behavior": "Comparable operations are commonly available across device, arrangement automation, mixer, and master sections, with domain-specific layouts optimized for editing and mixing.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Pro Tools / channel insert and automation editing",
+        "operation_or_layout": "Inspecting an insert chain and editing a volume automation breakpoint against session time.",
+        "ours": "Routing graph selection links to a device editor, while automation is drawn in the same persistent workspace as the video sequence overview.",
+        "reference_behavior": "Insert/channel context and automation editing are established workflows; dedicated track lanes and mixer surfaces make channel identity and automation scale important for precision.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlight / mixer and timeline automation",
+        "operation_or_layout": "Adjusting channel processing and level automation while monitoring program output.",
+        "ours": "Keeps the routing graph, device editor, automation lanes, video clips, and master output concurrently visible, with evidence of live and committed parameter changes.",
+        "reference_behavior": "Fairlight separates audio mixing tools and timeline work within a dedicated page/workspace, typically giving the mixer and audio timeline more focused room.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Logic Pro / plugin parameter and automation lane",
+        "operation_or_layout": "Selecting a device parameter and editing a value over the project timeline.",
+        "ours": "Device value edits are presented alongside a common automation editor, but the compressor value field is clipped and the automation ruler/scale is crowded.",
+        "reference_behavior": "Plugin controls and automation are familiar separate or linked views where readable parameter values and precise time-scale navigation are essential.",
+        "assessment": "worse"
+      }
+    ],
+    "unverified": [
+      "Only the mix scene evidence is attached; edit→mix navigation and preservation of selection/time across scene changes cannot be evaluated from these images.",
+      "The images cannot verify the underlying store values, actual hit targets, keyboard access, undo behavior, or whether live and committed changes persist after navigation/reload.",
+      "No evidence is provided for variables, multiple deliverable comparison, or the complete integrated SA-05 scenario; this review does not determine final owner acceptance.",
+      "The allowed baseline research document does not provide detailed, version-specific comparison evidence for Pro Tools, Ableton Live, Logic Pro, or Fairlight layouts; comparisons are limited to broad operation/layout classes."
+    ]
+  }
+}
