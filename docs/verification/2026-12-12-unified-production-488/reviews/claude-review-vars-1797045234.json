@@ -1,0 +1,216 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "vars",
+  "headCommit": "cca6a071e56db078d67f17b210157b3620af6e72",
+  "generatedAt": "2026-12-12T03:13:54.504422+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "15 枚の画像を 1 本の連続 session として読んだ。edit→mix→vars→edit と history.back() の往復では、shared clock・selection・nest trim(hero-1 +8f)・curve mode・comp 内 layer 一覧・program/comp 表示のいずれも維持されており、変数の編集(NOVA ONE Eval)と mode 切替(JP/EN)は 3 出力・edit program/comp・timeline column head へ一貫して伝播している。素の ?scene= reload が既定値と既定 selection へ戻る負例も機能し、in-app navigation による状態保持という主張は画像で支持される。一方、変数 scene の中核は「実効値の可視化」と「比較面の配分」が弱い: lt-2 override が実効しているフレーム(image 8)でも変数リストは定義値 #E8FF47 のままで、実効値を示すのは preview 枠右上のごく小さい橙バッジだけである。また vars scene は画面下半分を 3 列の重複した time editor に渡し、4K master 出力は 25% スケールに squeezed される。4K capture は FHD と同一 information set の約 2.1〜2.4 倍拡大で、UP-09 が求める『4K で同時に増える情報/作業面積』が見えていない。重大 4 件(major)を含むが、ブロック要因はないため pass_with_findings とする。",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "vars / 変数 editor — instance override の実効表示",
+        "observation": "image 8(shared 0:01:16:01)の master timeline head は『Master_90s local 0:01:16:01 LowerThird_Brand · lt-2 · ovr mode JP』で、lt-2 の extent 内を指している。しかし左の VARIABLES パネルでは VALUES の accent 行が定義値 #E8FF47(黄緑 swatch)のままで、override 適用中の行印・別色表示・実効値の併記が一切ない。override の存在を示すのは MASTER preview 枠右上にある 5px 程度の橙バッジ『lt-2 · accent override』だけで、panel 内の INSTANCE OVERRIDES 行も read-only 文字列『lt-2 · accent=#FF5A1F ≠ #E8FF47 · instance scope』である。定義値 #E8FF47 の swatch が実効値でないことを知らせる識別子が panel 側に存在しない。",
+        "expected": "UP-05 と workspace-editing.md の『instance override は definition を変えず該当 instance のみに効くことを .ovrbox と clip badge の両方で示す』に従い、変数 editor 側でも実効値と出所(definition / instance override / 適用中の instance 名)が読み取れること。少なくとも、playhead が override instance の extent にあるとき VALUES 行が実効値を长大的表示を持つこと。",
+        "impact": "変数 scene は scope 差分を確認する面であり、override が適用されている証拠が出力 preview の微小バッジに依存すると、実画像から『定義は変わらず instance だけ効く』を検証できない。SA-05 の受入材料として variable scope の主張が部分的に実証不能になる。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "VALUES 行に実効値と出所を併記する(例: accent [#E8FF47 → #FF5A1F を lt-2 に適用中])。override 行を選択中・実効中であることが行の左マーカーまたは chip で判るようにし、この情報を preview バッジだけでなく panel 側にも出す。preview バッジは补助情報として残す。"
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "vars / 空間配分 — 出力比較 task と time editor の比重",
+        "observation": "baseline 4K(image 1)も FHD(image 2)も、MASTER 列の preview は 16:9 で上端に寄せられ、その下(image 1 では表示座標 y=352〜555、列幅の約 508)中が空白的である。CUTDOWN_15S_161 も同じ高さを占めて下半分が空白、縦長の 9:16 だけが列高をほぼ使い切る。Variables パネルも内容が y=400 付近で終わり、以後 1050 まで空白。画面下半分(y=560〜1040)は master と cutdown 3 列のほぼ同一内容の track スタックである。",
+        "expected": "『変数変更×複数成果物比較』という task には、比較対象である出力の面積と可読性(特に 3840×2160 の master の typographic 品質)が優先され、時刻編集は従属する配分が望ましい。vars scene では時刻列は fraction(fraction 尺・1 列)に畳むのが自然。",
+        "impact": "4K 作品である master 出力が表示上 25% スケール(実 px 換算 約 975×530)で、NOVA ONE Eval の級数・字間・CTR 面の収まりを判断しにくい。変数変更の主目的(タイトル文字列の出来 judging)が最も重要な出力で読めない。とくに下半分 3 列は master 内容を重複表示するだけで比較には寄与せず、面積の 3 分の 1 を空費している。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "vars scene の配分を見直す。出力比較を主軸に master preview を最大化し、時刻列は 1 列 + fraction 尺に縮小するか vars scene から時刻列を省いてサマリ尺へ差し替える。4K では出力面の実寸拡大と binding 一覧の同時表示が Increase する構成を目指す。"
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "4K / FHD — 4K evidence の情報密度",
+        "observation": "image 1(3840×2160)と image 2(1920×1080)は同一 topology で、同一 information set(変数 4、binding 4、出力 3、timeline 3 列、lane 7)を表示している。実 px で UI type は 4K が FHD の約 2.1〜2.4 倍(パネル見出し『VALUES · Brand · propagates to 3 comps』の文字幅 4K 約 588 px 対 FHD 約 276 px、出力 preview 枠幅 4K 約 975 px 対 FHD 約 470 px)。つまり 4K capture は FHD 構成を約 2 倍に拡大したものであり、同一画面数・同一行数しか出ない。",
+        "expected": "UP-09 の主比較は『native 3840×2160 CSS viewport/DPR1 の実寸 capture』であり、4K では FHD に無い面・行・情報(出力 viewer の実寸拡大、binding と automation の同時表示など)が入ることを示す。evaluation.md も 1920 logical(DPR2 の 4K 物理表示相当)を secondary 構成と位置づけているため、primary 4K evidence がその再構成であるなら区別明記が必要。",
+        "impact": "FHD 側の結論(同じ構成が使えるが情報量と精密編集の余裕が減る)は画像で支持できるが、4K 側は『情報が同じまま拡大』であり、UP-09 が明示的に失敗と呼ぶ『1600/1920 の絵を 4K へ upscale』に近い状態。SA-03/SA-05 の 4K 主張の根拠が『的字が読めた』 凡 새로、水晶.Mockup の 4K 主張が実像として裏付けられない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "4K capture が 3840 CSS px viewport で reflow して誤謄(SIM 情報の増加)を実演するか、evaluation.md に『4K capture = 1920 logical の DPR2 物理表示相当(縮小構成の対)』である旨を明記して UP-09 の主比較を別 evidence で満たす。判定は実 DOM 計測を要するため次回評価で probe 側の計測を併用する。"
+      },
+      {
+        "id": "F-04",
+        "severity": "major",
+        "area": "vars / 意味モデル — mode ごとの局所編集の不可視",
+        "observation": "image 4(JP)で product_name を NOVA ONE Eval にすると、行に reset アイコン、panel header に『1 unsaved』と『reset all』が出る。image 5 で EN に切ると product_name は collection 既定の NOVA ONE Pro に戻り、header の unsaved 表示も消える。image 6 で JP に戻すと NOVA ONE Eval と『1 unsaved』が復活する。すなわち編集は mode ごとに保持されるが、他 mode に局所編集が存在することを示す表示は一切ない(EN 画面の値行・mode チップに印はない)。",
+        "expected": "mode ごとにローカル値を持つなら、他 mode に未保存・差分があることが mode 切替点上または mode チップで判できること。あるいは切替時に『他 mode の編集は保持されます』という通知で『値が別になる』と『編集が消えた』を区別できること。",
+        "impact": "EN 画面を見たユーザーは JP の編集が失われた/元に戻ったと誤認しうる。実挙動は mode ごとに独立した値(Figma variables と同じ)だが、本 mockup は reset/unsaved の語彙を持つ分だけ利用者が判断材料を要求する。UP-05 の『mode/override で行き先が変わる』の読み取りを弱める。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "mode 切替点上か mode チップに他 mode の差分件数(例: EN チップに点、tooltip で『JP に未保存 1 件』)を表示する。あるいは切替時に 1 行の通知(『JP の編集は保持されます』)を出す。"
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "area": "vars / 視覚階層 — 状態注記の配置",
+        "observation": "vars scene の全 frame(image 1〜10)で、VARIABLES パネル header の直下に全幅の『edit overlay off』バーがあり、VALUES 節より前に置かれる。このバーは panel 内で最も独立して widest な要素で、値群より上位に読める。override を on にする操作は vars panel 内に見当たらない(mix scene では program monitor 下の『clean preview — edit overlay off』という注記として現れる)。",
+        "expected": "状態注記は操作 affordance を伴い、主読対象(値)より下に置かれるか、header 内の小 chip に畳まれること。",
+        "impact": "変数 editor の最初に見る要素が『overlay が出ないこと』の説明で、値の読解が panel 下方の小さな type に追いやられる。documented design(clean preview 既定)は妥当だが、表示の優先順位が逆。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "『edit overlay off』を panel header 内のトグル付き chip に移し、値表を第一段の読対象にする。"
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "vars / FHD 縮小構成の情報階層",
+        "observation": "FHD baseline(image 2)で BINDINGS の chip は『LowerThird_Br…』と途中切断され、『1/3 on screen』『0/1 on screen』の小 chip は列端まで詰まる。UP-09 は『FHD を複雑度の上限にしない』『縮小構成として確認』を要求し、workspace-editing.md も『FHD の情報階層(clip 内副次情報・inspector 密度)は要再校正』と既知 limitation として記録している。",
+        "expected": "縮小構成でも、束縛先 comp と on-screen 数が文字として読め、識別子上限が崩れないこと。",
+        "impact": "UP-05 の判別点(どの comp に束縛されているか・今画面にあるか)が FHD で最初に落ちる。縮小構成は機能消失ではなく階層再校正の対象(KEY 受け入れの記録材料)。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "既知 limitation として記録したうえで、chip は hover/focus でフル名と個数を出す、format は 9:16/16:9 ではなく縦/横記号で縮約する等の再校正を次 Issue へ送る。"
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "vars / 操作→結果 — locate が比較面を殺す",
+        "observation": "image 7(0:52)と image 8(1:16)は、lt-1/lt-2 の extent に shared clock を合わせた結果で、CUTDOWN_15S_916 と CUTDOWN_15S_161 がともに『out of derived range』と dashed timecode placeholder になる。override の実効が判るのは MASTER 1 面だけ。empty state の文言自体は明快だが、override を確認するという最关键的操作のたびに比較面の 2 面が死に、縦長 916 面の大きな領域が空白になる。",
+        "expected": "instance の位置を示しつつ 3 出力比較を維持する、または比較が成立しない範囲を cell ごとに明示したうえで、有効な面(MASTER)を拡大する。",
+        "impact": "scope 確認のたびに比較面の大半が失われ、evidence としては『override が 1 output にしか効いていない』ように見える。空状態の表現は評価できる点だが、面積配分が判断の obstacle になっている。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "locate 時に instance 所在的 comp に対応する出力だけを拡大表示する(あるいは 916/161 の空欄を縮めて MASTER を大きくする)、または override 確認専用の instance 単体の preview を提供する。"
+      },
+      {
+        "id": "F-08",
+        "severity": "major",
+        "area": "vars / 意味モデル — override と unbind の操作 affordance",
+        "observation": "INSTANCE OVERRIDES は『lt-2 · accent=#FF5A1F ≠ #E8FF47 · instance scope』を read-only 文字列で提示し、可能な操作は『locate』のみ。override 値の変更・解除、binding の解除(unbind)、未解決 binding の invalid 表示は vars frame のいずれにも存在しない。逆向きの対応は edit 面にのみある(layer 一覧の driven tag『-accent』『-product_name』『-tagline』、image 11/13/15)。",
+        "expected": "UP-05『変数管理・参照元/依存先・解除/復元・エラー状態を設計』。override の作成/変更/解除、binding の解除、型不一致や未解決の invalid 状態が変数 editor に示されること。",
+        "impact": "環境評価シナリオ 3 は override の範囲が fixture から一貫して変わることを確認する観察までであり操作までは求めないが、『override が definition とは別の scope として管理できる』という価値主張は観察に留まる。解除/復元/エラー状態が vars 面から観測できないため、SA-05 の判断材料としては scope を明示する程度にとどまる。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "記録(SA-05 判断材料)とし、override 行に『編集/解除』、binding 行に『解除』 affordance を追加するかしないかを scope 決定として明記する。invalid binding の表示(未解決なら空文字でなく明示)は UP-05 の負例要件として優先度が高い。"
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "vars / 出力命名と成果物網羅",
+        "observation": "出力 viewer の見出しは『CUTDOWN_15S_916 / 1080x1920 / 9:16』『CUTDOWN_15S_161 / 1920x1080 / 16:9』。scenario.md の成果物は 16:9 / 9:16 / 1:1 の 3 cutdown(Cutdown_15s_161 / 916 / 101)で、variables 面は master Passive 和高々 2 cutdown しか並べていない。『_161』が 1.61:1 を指すのか 16:9 を指すのか、viewer 内からは判別できない。",
+        "expected": "deliverable 名称と表示 form が一致し、出力比較面が成果物を網羅するか、比較対象外が UI で明示されること。",
+        "impact": "『変数変更が master と 3 cutdown に一貫して反映』という主張を画面から裏づけられない。名称と form の不整合は出力 identity の信頼性を下げる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "出力 viewer 見出しに成果物 ID と form の対応(例: Cutdown_15s_161 — 1.61:1 / 1920×1192)を明示する。1:1 を追加するか、比較対象が master + 2 cutdown であることを UI に書く。"
+      },
+      {
+        "id": "F-10",
+        "severity": "minor",
+        "area": "vars / 出力 projection の帰属表示",
+        "observation": "image 3/10(0:40、0:39:23)の MASTER は大きな中央配置の NOVA ONE Eval と 2 本の rules。image 7/8/9(0:52、1:16)では同じ product_name/tagline が小さい左寄せ lockup になり、先端に灰色の四角が重なる。viewer 内には『どの comp/instance の render か』の表示がなく、timeline head(『stage_reveal』/『LowerThird_Brand · lt-2 · ovr』)を見urusyad はないと帰属が読めない。",
+        "expected": "出力 projection が何を映しているかが viewer 内で読めること(例: preview 枠 badge に active comp / instance 名)。",
+        "impact": "『bound comp が更新された』ことを pixel だけで確認するには timeline head との突き合わせが要り、出力面単独では判定しづらい。evidence の読みやすさが下がる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "出力 viewer の badge(既に『lt-2 · accent override』がある位置)に active comp / instance 名を併記する。"
+      },
+      {
+        "id": "F-11",
+        "severity": "note",
+        "area": "全 scene / 状態連続性 — shared clock の 1 frame ずれ",
+        "observation": "mix roundtrip(image 12)と edit roundtrip(image 11)は 0:00:39:23、history.back 2 枚(image 13/14)も 0:00:39:23 だが、vars arrival(image 3)は 0:00:40:00。24fps で 39:23 は frame 959、40:00 は frame 960。",
+        "expected": "scene 遷移で shared clock が同一 frame を保持すること。",
+        "impact": "『shared clock 保持』は ±1 frame で成立する。判断材料としては些細だが、frame 精度で保持を主張するなら明示才好。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "capture 手順で遷移直後の frame を記録するか、保持を frame 単位で主張する形に文言を揃える。"
+      },
+      {
+        "id": "F-12",
+        "severity": "minor",
+        "area": "vars / dirty・reset 語彙の一貫性",
+        "observation": "image 4 では、product_name の編集と同時に 3 出力が再描画(すでに反映済み)される一方、panel header には『1 unsaved』、行に reset アイコン、右上に『reset all』が出る。素の reload(image 15)では既定値 NOVA ONE に戻る。保存/確定の操作はどの frame にも存在しない。",
+        "expected": "live 伝播(Figma/AE 型)と draft 型(保存待ち)のどちらかを語彙として選ぶ。live 適用なら unsaved 表示は外し、reset を『既定値へ戻す』と明示する。draft なら『適用/破棄』を明示する。",
+        "impact": "『未保存』と『すでに反映済み』が同時に画面に出て、『保存しないと反映されない』と誤認しうる(実際は反映済み)。実運用の判断を誤らせる可能性のある食い違い。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "『1 unsaved』を『JP に 1 件のローカル差分』等へ改め、reset を『既定値へ戻す』として明示するか、draft モデルを採用して『適用/破棄』の 2 操作を vars 面に出して save model を閉じさせる。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects — テキスト layer の Source Text 編集と Custom Property(スライダー)による多 comp 共通化",
+        "operation_or_layout": "1 か所で値を編集すると、その値を参照する layer/comp 全部が更新される(expression ベースの伝播)。多 comp の結果を確認するには comp を 1 つずつ開くか、A/B 用の 2 viewer を並べる。",
+        "ours": "vars scene に collection(Brand)の値表・binding 一覧・mode(JP/EN)・instance override を持ち、master と 2 cutdown の出力が同一 shared time・同一 mode で 3 面並列表示され、編集の場で全成果物が同時に更新される(image 4→3 出力同时更新)。",
+        "reference_behavior": "AE は expression の評価は layer 単位。override は comp 側の layer ごとに別値にする。prop 行を見ないと、どの property が driver かは分からない。",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects — layer の Text props における値と参照源の併記",
+        "operation_or_layout": "値と expression ソースが同じ行に並び、対象ごとに『何がこれを動かしているか』がすぐ読める。",
+        "ours": "binding は中央一覧に集約され、edit 面の layer 一覧に『-product_name』『-accent』『-tagline』の driven tag が付く(image 11/13/15)。ただし実効値(override 適用中)は変数 panel に行内表示されない(F-01)。",
+        "reference_behavior": "AE は対象行に値と参照元が同居し、override された layer は自分の行の値が変わる。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Figma variables — collection / mode / typed value / object ごとの local override",
+        "operation_or_layout": "mode は canvas 上部の dropdown、値は左 variables panel。object ごとに override 可能で、override した object だけが mode 切替時に別値になる。値ごとに revert がある。",
+        "ours": "同じ collection/mode/value model。mode 切替は上部 transport の JP/EN、値は vars scene の値表、override は INSTANCE OVERRIDES 行にScope 記述。per-mode の差分が他 mode から見えない(F-04)。",
+        "reference_behavior": "Figma は mode 切替で canvas 全体がその mode の値で再描画され、他 mode の値は独立。revert は値ごと。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Fusion — Template Variables と instance override (Set Instance Values)",
+        "operation_or_layout": "template 変数を 1 か所で編集すると全 instance が更新し、instance 単位で値を override できる。",
+        "ours": "Brand collection の値は bound comp 全件へ伝播し、lt-2 だけが instance scope で #FF5A1F を持つ。override の実効は preview の小バッジと中央一覧に分散している(F-01/F-08)。",
+        "reference_behavior": "Fusion は instance 面板に override 済みの印が付き、値は instance の inspector から直接編集できる。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live — Macro Control と Device の Macro Mappings / takeover",
+        "operation_or_layout": "1 つの macro を複数 device parameter に束ね、signal chain と device と fader を左から右へ読ませる。束ね先は device 側(panel 内)で『どの macro が駆動しているか』が見える。",
+        "ours": "mix scene は routing graph(SIGNAL)→device editor(DEVICE)→mixer と左から右(image 12)。variables は macro の束ねに相当し、binding 一覧が mapping 表。ただし束ね先は edit 面の layer tag のみで、vars scene からは参照方向が見えない。",
+        "reference_behavior": "Ableton は destination device 側で macro mapping を確認し、takeover ルールが明示される。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve Deliver ページ / 一般の書き出しワークフロー — 複数成果物の確認",
+        "operation_or_layout": "出力は 1 本ずつ render して queue/ファイルを確認する。同一時刻の複数 format を並べた比較 rarely はない。",
+        "ours": "3 出力 preview を同一 shared time・同一 mode で並列に置き、各 cell に format・local timecode・mode を併記(image 3/4/10)。",
+        "reference_behavior": "Resolve は 1 timeline viewer と render queue で逐次確認する。",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects / Figma — 作品プレビューを最大面積で",
+        "operation_or_layout": "comp viewer(AE)/canvas(Figma)が画面最大で、他のパネルはそのために狭められる。出力の文字組みは実寸・拡大で確認する。",
+        "ours": "vars scene では master 出力が 3 output 中最小(実 px 約 975×530、作品の 25%)で、画面下半分は 3 列の重複 time editor(image 1/2)。",
+        "reference_behavior": "AE は comp viewer が最優先領域で、Proxy/Effect Controls を狭めて viewer を確保する。",
+        "assessment": "worse"
+      },
+      {
+        "reference": "After Effects / Premiere — 成果物・comp 命名への form 埋め込み",
+        "operation_or_layout": "sequence 名に format 相当の識別子を埋め、viewer でも同じ名前と form を併記する。",
+        "ours": "出力 viewer は『CUTDOWN_15S_916 / 1080x1920 / 9:16』『CUTDOWN_15S_161 / 1920x1080 / 16:9』。名称が指す ratio(1.61:1 か 16:9 か)が判別できない(F-09)。",
+        "reference_behavior": "AE/Premiere は comp 名に horizontal/vertical を書き込み、viewer 見出しと一致させる。",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "image 8 の master preview にあるaccent バー(「NOVA」の下数十 px 幅の細線)の実色が override 値 #FF5A1F なのか定義値 #E8FF47 なのかは、提示解像度では信頼できる判定ができなかった。提供された 3840px 幅の downsampled render では stub が 30px 幅・4px 高の高さであり、override の可視適用はこの一点の測定に依存する。Variables panel 側が定義値を示し続けるという観察(F-01)は、preview 側の色とは独立に成立する。",
+      "4K capture が『3840 CSS px viewport + スケーリング根書体』なのか『1920 logical を DPR2 で物理表示』なのかは両者同一の pixel になるため画像から区別できない。F-03 の判定は実 DOM 計測(px/font-size/カラム幅)を要し、evidence image だけでは確定できない。",
+      "変数の未保存編集を保存する操作が仕様上存在するのか(IEEE)。『1 unsaved』『reset all』以外の確定 button は 15 frame に一切現れず、reload(image 15)で既定値へ戻る。draft 保存 model の有無は未確認。",
+      "mix scene は image 12 の 1 枚しか無く、device 選択(compressor)・fader 位置・EQ/comp パラメータの scene 遷移保持は画像で検証できない。curve mode は edit 2 枚(image 11 と 13)の比較で同一(speed graph・同一 keyframe 列)で保持は確認できたが、mix/vars 面での保持は未確認。",
+      "variables 面の binding chip の『1/3 on screen』『0/1 on screen』相当の on-screen 数标识が playhead に追従して更新されるかは、baseline(静止 time)のみしか無いため未確認。",
+      "image 7(0:52)の master にタイトル文字列が出るのは、0:34〜0:46 の hero nest 外だが V2 lane に別の要素がある(mockup の合成 art)ためか、あるいは binding が常に可視という状態表示なのかを、render 仕様なしには区別できない。",
+      "image 7〜9 でタイトル左端に重なる灰色の四角(小RECT)の意味(layer box / 代替 art / matte プレースホルダ)を特定できない。",
+      "Cutdown_15s_101(1:1)が fixture に存在し意図的に比較面から除外されているのか、workspace-editing.md が 3 viewer 構成として定義しているだけなのかは、画像からは判断できない(F-09 の前提)。",
+      "mode 切替が edit/mix 面の program monitor にも伝播するかは[edit/mix frame が全て JP](images 11/12/13/15)で、EN 側の edit/mix 画像が無いため未確認(footer に『var JP』の表記のみ)。",
+      "evidence の 15 frame は同一 session の連続であることを前提に読んでいるが、frame 間の操作列そのものは operation log なしには照合できない(位置づけは提示の順序に従った)。"
+    ]
+  }
+}
