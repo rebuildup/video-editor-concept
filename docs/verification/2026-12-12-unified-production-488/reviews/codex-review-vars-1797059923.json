@@ -1,0 +1,104 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "5e083339ee313b83fd5dbc0a49cbdf5ea5aa094d",
+  "generatedAt": "2026-12-12T07:18:43.183860+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The evidence shows a coherent edit/mix/vars environment: variable edits and JP/EN switching update the displayed outputs, and in-app round-trips retain visible shared time and trim state. The vars comparison works at both sizes, though FHD reduces output text legibility and the evidence does not establish every part of state continuity. Findings below should be considered in SA-05 acceptance.",
+    "findings": [
+      {
+        "id": "UP-EVAL-01",
+        "severity": "minor",
+        "area": "Vars scene hierarchy and FHD legibility",
+        "observation": "In baseline-vars-fhd.png, the 3 output previews remain side by side, but the landscape previews are narrow and their titles and taglines are small; the vertical preview takes much of the available height. In baseline-vars-4k.png, the same outputs and variable controls are substantially easier to read, with room for the third output beneath the master preview.",
+        "expected": "Keep all deliverables comparable while making preview text legible enough to judge localization and layout at the supported FHD viewport.",
+        "impact": "At FHD, users can compare broad composition and aspect ratio, but may have difficulty catching text wrapping, sizing, or smaller differences. This weakens the value of the comparison for localization review.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "For SA-05, assess whether FHD needs a deliberate preview scale or focus control that preserves simultaneous comparison while making text legible. The 4K arrangement is a useful reference, not evidence that FHD has the same review fidelity."
+      },
+      {
+        "id": "UP-EVAL-02",
+        "severity": "minor",
+        "area": "Round-trip state continuity",
+        "observation": "The round-trip evidence shows shared time 0:00:46:00 in s4-edit-roundtrip.png, s4-mix-roundtrip.png, and s4-history-back-edit.png, and the edit view visibly retains the +8f nest slip. The vars history-back image also shows 0:00:46:00 and the trim status. However, the screenshots do not visibly establish that the edit curve mode, mix device selection, and mixer/fader state are all restored after each transition; some are only visible in one scene or are changed by the currently selected object.",
+        "expected": "Show which state is shared across scenes and which is scene-local, with enough before-and-after evidence to confirm both survive navigation and history.back().",
+        "impact": "A reviewer cannot distinguish a retained device/curve state from a fresh default or a selection-dependent display. That leaves part of the continuity claim unverified.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Add paired before/after evidence for curve mode and selected device/fader state across edit→mix→vars→edit and history.back(), or explicitly document that a state is scene-local and show its restored value on return."
+      },
+      {
+        "id": "UP-EVAL-03",
+        "severity": "note",
+        "area": "Localization action-to-result mapping",
+        "observation": "In s3-vars-edit-product-name.png, product_name reads “NOVA ONE Eval” and that text appears in the Master and vertical output previews. In s3-vars-mode-en.png, the English values and previews show “NOVA ONE Pro,” “Sound, made visible.”, and the orange accent. In s3-vars-mode-back-jp.png, Japanese tagline and lime accent return while the edited Japanese product name remains “NOVA ONE Eval.”",
+        "expected": "Make the edited locale, active mode, and resulting preview values easy to associate.",
+        "impact": "The variable list, mode indicator, and rendered previews provide a clear action→result path across the shown operations. This is positive evidence for SA-05 rather than a defect.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Retain this operation sequence as acceptance evidence; it demonstrates locale-specific values persisting through a mode round-trip and updating multiple outputs."
+      },
+      {
+        "id": "UP-EVAL-04",
+        "severity": "note",
+        "area": "Meaning model and output comparison",
+        "observation": "The vars bindings list names product_name, tagline, and accent and associates them with named comp text and graphic layers. The outputs render the corresponding title, tagline, and accent treatments. The override list distinguishes LowerThird_Brand instance overrides from the Brand definition value; the locate screenshot highlights the differing override and corresponding lower-third on the master output.",
+        "expected": "Keep variable definitions, bindings, instance overrides, and rendered results semantically connected and distinguishable.",
+        "impact": "The evidence supports a consistent meaning model: definition values propagate to bound content while the identified instance override remains scoped. The user can compare output formats and inspect the exception without confusing it with the definition.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep the definition-scope and instance-scope distinction visible in SA-05 evidence, including the override locate state."
+      },
+      {
+        "id": "UP-EVAL-05",
+        "severity": "note",
+        "area": "Reload negative control",
+        "observation": "s4-reload-negative.png returns to 0:00:38:12 with the baseline title and trim status, while the in-app and history round-trip images show 0:00:46:00 and +8f. The screenshot therefore illustrates that a plain scene reload does not carry the same view and edit context.",
+        "expected": "Distinguish in-app navigation continuity from reload behavior when claiming retained state.",
+        "impact": "The negative control makes the boundary of the continuity claim understandable and avoids treating a reload as a successful round-trip.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep the reload case explicitly labeled as a negative control; do not use it as evidence for in-app continuity."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects expressions and data-driven animation",
+        "operation_or_layout": "Change a source value and inspect dependent text/graphics in a composition preview.",
+        "ours": "The vars panel lists values and named bindings beside simultaneous master and cutdown previews; the edited product name is visible in the corresponding previews.",
+        "reference_behavior": "Expressions and data-driven workflows connect source properties to dependent layers, commonly edited through layer/property panels and a composition viewer.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve captions and localization workflows",
+        "operation_or_layout": "Switch language or revise localized text and review the result in a sequence/program output.",
+        "ours": "JP/EN mode changes project-wide Brand values and updates the displayed output previews together, with locale values visible beside the previews.",
+        "reference_behavior": "Localized captions or text are commonly managed as caption tracks, graphics, or language-specific assets within a timeline and reviewed in a program viewer; the evidence here does not show a full caption-track workflow.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Template systems for branded graphics",
+        "operation_or_layout": "Edit shared brand fields and inspect an instance-specific exception across deliverables.",
+        "ours": "Definition values, comp bindings, and LowerThird_Brand instance overrides are shown together, with a locate action for the override.",
+        "reference_behavior": "Templates typically expose editable fields and render dependent compositions; instance exceptions may be available but are not necessarily surfaced beside all bindings and outputs.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live / OSC-style parameter binding tools",
+        "operation_or_layout": "Change a named parameter and observe bound controls or outputs.",
+        "ours": "Variables expose named values and bindings to graphic layers, while previews demonstrate visual propagation across outputs.",
+        "reference_behavior": "Parameter-binding tools commonly connect named controls to devices or mapped endpoints, with feedback shown in the target control or device context.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "Whether curve mode, selected mix device, and fader values survive every scene transition and history.back(); the attached screenshots do not show complete before-and-after pairs for all three.",
+      "Whether FHD preview text is sufficiently legible for detailed localization proof on the intended display; only the supplied screenshot can be assessed here.",
+      "Exact interaction behavior for editing, saving, undoing, or resetting values beyond the visible states.",
+      "Runtime performance and rendered output behavior between the captured frames."
+    ]
+  }
+}

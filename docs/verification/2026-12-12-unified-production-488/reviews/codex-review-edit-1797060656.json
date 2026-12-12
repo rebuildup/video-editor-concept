@@ -1,0 +1,76 @@
+{
+  "executor": "codex",
+  "scene": "edit",
+  "headCommit": "41c4244d27185e7ebd3934709a8e01d5595364e4",
+  "generatedAt": "2026-12-12T07:30:56.107951+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Within the edit scene, selection, nested-comp context, trim, curve edits, and shared time read as one coherent workspace. The 4K evidence is strong; FHD hierarchy and curve-edit affordances need follow-up, and the images do not establish owner acceptance or continuity across edit, mix, and vars.",
+    "findings": [
+      {
+        "id": "UI-01",
+        "severity": "minor",
+        "area": "FHD readability and hierarchy",
+        "observation": "Image 2 (baseline-edit-fhd.png) fits the full workspace, but the inspector's layer rows, key list, and parameter labels are very small in its narrow column; timeline clip names and badges are also difficult to scan. The interaction captures are 4K only.",
+        "expected": "At FHD, keep the active clip, parameter, and edit state easy to identify, even if secondary metadata receives less emphasis. The workspace-editing document records FHD information hierarchy as needing recalibration.",
+        "impact": "Users may need extra effort to identify the target clip or confirm a parameter change, and these images do not show whether the demonstrated operations remain clear at FHD.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Recheck active selection, trim, and curve states at FHD; prioritize active-object labels and values over secondary clip metadata."
+      },
+      {
+        "id": "UI-02",
+        "severity": "minor",
+        "area": "Curve editing affordances",
+        "observation": "Images 9–12 show a clear key drag: the live readout reports time and value deltas, the committed state shows the moved key, and the value/speed graph switch is visible. No interpolation, easing, or tangent control is visible around the selected key in these states.",
+        "expected": "For the documented curve-editing scope, make it clear how a user controls interpolation between keys, or state that the shown edit is limited to key time and value.",
+        "impact": "The user can judge the key's time and value change, but cannot tell from this evidence how to shape the motion between keys or what interpolation the displayed segments use.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Show the selected key's interpolation or easing control in the curve-edit state, or explicitly mark interpolation editing as outside this mockup's demonstrated scope."
+      },
+      {
+        "id": "UI-03",
+        "severity": "note",
+        "area": "Transport evidence",
+        "observation": "Image 13 (s1-edit-play-clock.png) shows the play control active and the shared clock advanced to 0:00:40:23 from 0:00:39:23 in image 8. No capture shows the paused state after playback is stopped.",
+        "expected": "A pause result should visibly show the inactive play state and a stable shared clock, with the corresponding comp-local time remaining coherent.",
+        "impact": "Playback start and clock progression are evidenced, but pause behavior cannot be assessed from the supplied images.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Add a post-pause capture showing the stopped transport and frozen shared and comp-local times."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Adobe Premiere Pro class editing workspace",
+        "operation_or_layout": "Select and trim the Hero_Title_12s nested sequence while checking the parent output.",
+        "ours": "The parent Program viewer and nested Comp viewer remain side by side; the timeline and inspector show the sequence span, local-time mapping, slip, and tail trim.",
+        "reference_behavior": "Premiere's Editing workspace centers Source/Program monitors and a timeline in configurable panels; nested-sequence editing is presented through sequence/timeline context.",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects Graph Editor",
+        "operation_or_layout": "Drag a TitleRig Position X key and switch between value and speed graphs.",
+        "ours": "The key drag has a quantitative live readout and committed selection, with the parent Program viewer still visible; no interpolation or tangent control is shown.",
+        "reference_behavior": "The Graph Editor presents animated property curves and exposes graph-editing controls for shaping motion between keys.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Final Cut Pro class timeline and Inspector",
+        "operation_or_layout": "Trim the tail of a selected graphics nest while retaining parent-sequence context.",
+        "ours": "The explicit track timeline and inspector report the changed sequence span and tail trim while the parent Program viewer remains visible.",
+        "reference_behavior": "Final Cut Pro uses a magnetic timeline with a primary storyline and connected clips, with clip adjustments available through the Inspector.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "Selection, time, and local view state continuity through edit → mix → vars → edit is not shown; all supplied interaction captures are from edit.",
+      "FHD interaction states are not supplied; only the baseline layout can be assessed at that viewport.",
+      "A paused transport state is not shown.",
+      "The images show the curve key's time and value changing, but do not establish interpolation or tangent editing behavior.",
+      "Whether the product owner accepts the visual direction and value, as required by SA-05, cannot be determined from these images."
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "41c4244d27185e7ebd3934709a8e01d5595364e4",
+  "generatedAt": "2026-12-12T07:43:14.467130+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The images show a coherent shared project: editing product_name and switching JP/EN update all three output previews, and the cyan instance override remains distinct from the collection value. Shared time and variable edits mostly survive scene round-trips. SA-05 evidence still has gaps: edit curve mode differs after history.back(), selection labels shift between scenes, FHD binding details are very small, a displayed variable differs from the declared fixture, and the arrival time does not match its description.",
+    "findings": [
+      {
+        "id": "STATE-01",
+        "severity": "major",
+        "area": "Cross-scene local state",
+        "observation": "In s4-edit-roundtrip.png at shared 0:00:46:00, edit shows the TitleRig Position X graph in speed mode. After edit → mix → history.back(), s4-history-back-edit.png shows the same time and comp context but the Position X graph and footer are in value mode. No intervening graph-mode action is identified in the supplied sequence.",
+        "expected": "Returning to edit through browser history should restore its scene-local curveMode, as specified for scene transitions.",
+        "impact": "The graph’s vertical axis changes meaning without a visible action, disrupting editing context and risking confusion between position and speed.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Preserve the edit view’s curve mode through popstate, or document and capture an intentional mode change. This needs resolution or clearer evidence before SA-05 acceptance."
+      },
+      {
+        "id": "STATE-02",
+        "severity": "minor",
+        "area": "Selection continuity",
+        "observation": "At shared 0:00:46:00, s4-edit-roundtrip.png identifies the selection as TitleRig (Hero_Title_12s), while s4-mix-roundtrip.png and s4-history-back-vars.png identify it as Hero_Title_12s · Graphics. Returning through history restores the TitleRig label in edit, then the outer Graphics clip label in vars.",
+        "expected": "The shared selection should remain identifiable across surfaces, or the UI should distinguish a shared project selection from a scene-local editing focus.",
+        "impact": "It is unclear whether the selected target changed or each scene is reporting a different selection scope; that ambiguity affects which object users expect operations to target.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Clarify the shared-selection versus local-focus semantics and capture a round-trip showing the intended behavior. This ambiguity should be resolved for SA-05 acceptance evidence."
+      },
+      {
+        "id": "LAYOUT-01",
+        "severity": "minor",
+        "area": "FHD hierarchy and legibility",
+        "observation": "In baseline-vars-fhd.png, the variable names and values are readable, but binding paths, scope labels, and override descriptions are rendered in very small text and crowded chips. The three output previews remain visible.",
+        "expected": "At 1920×1080, binding targets and override scope should be legible enough to verify what each value affects without sacrificing the three-output comparison.",
+        "impact": "The primary edit-result mapping remains visible, but the supporting information needed to inspect bindings and exceptions is difficult to read.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Rework secondary metadata hierarchy or its disclosure at FHD while retaining the three previews. This needs visual review before SA-05 acceptance."
+      },
+      {
+        "id": "MEANING-01",
+        "severity": "minor",
+        "area": "Fixture and variable semantics",
+        "observation": "The vars screenshots show an accent color field and a cta_label text field. The allowed representative scenario declares accent_color and endcard_dur as the Brand collection fields. product_name, tagline, and JP/EN modes match; the numeric duration field and its binding are not shown.",
+        "expected": "The screen should match the declared fixture’s variable names and types, or the accepted fixture should document the change.",
+        "impact": "The images demonstrate text and color propagation, but cannot establish behavior for the declared endcard_dur variable; cta_label has different meaning and type.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Reconcile the UI and scenario or record the approved fixture change, then use the reconciled names and bindings in SA-05 evidence."
+      },
+      {
+        "id": "EVIDENCE-01",
+        "severity": "note",
+        "area": "Evidence chronology",
+        "observation": "The supplied description says s3-vars-arrival.png follows the mix scene at shared time 0:00:39:23, but the screenshot’s visible shared clock reads 0:00:42:00.",
+        "expected": "The caption or capture should agree with the visible time so the handoff state can be verified.",
+        "impact": "The image supports continuity at 0:00:42:00, but not the described arrival at 0:00:39:23.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Correct the step description or recapture the stated handoff time before using this transition as SA-05 acceptance evidence."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "[After Effects Essential Properties](https://helpx.adobe.com/after-effects/desktop/motion-graphics/essential-properties/essential-properties.html) and [text-property expressions](https://helpx.adobe.com/after-effects/desktop/work-with-expressions/expressions-to-edit-and-access-text-properties/expressions-text-properties.html)",
+        "operation_or_layout": "Edit nested title text or color, then inspect the rendered comp and an instance override.",
+        "ours": "The Brand panel edits shared text and accent values, lists their comp bindings, and shows three output renders at once; the lower-third override is called out separately.",
+        "reference_behavior": "Essential Properties expose nested comp properties and support per-instance overrides; expressions can link text properties across layers. These controls are centered on comp/timeline properties.",
+        "assessment": "better"
+      },
+      {
+        "reference": "[Figma variable collections and modes](https://help.figma.com/hc/en-us/articles/14506821864087-Overview-of-variables-collections-and-modes)",
+        "operation_or_layout": "Switch a collection mode to change language or theme values on bound layers.",
+        "ours": "JP/EN switches update text and accent values in Master and both cutdown previews; editing product_name also visibly propagates to all three.",
+        "reference_behavior": "Figma modes hold per-variable values and update bound design properties when the mode changes.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "[Premiere Motion Graphics template properties](https://helpx.adobe.com/premiere/desktop/add-text-images/use-motion-graphics-templates/customize-motion-graphics-templates.html)",
+        "operation_or_layout": "Select a template clip and edit exposed text, color, or animation properties in the Properties panel.",
+        "ours": "The vars view edits a collection-level value and shows its bindings plus multiple deliverable previews, rather than focusing on one selected template clip.",
+        "reference_behavior": "Premiere exposes template-authored controls for the selected timeline template and adjusts its duration by trimming the clip.",
+        "assessment": "better"
+      },
+      {
+        "reference": "[DaVinci Resolve subtitle and transcription settings](https://documents.blackmagicdesign.com/UserManuals/DaVinciResolveReferenceManual.pdf?_v=1783666810000#page=160)",
+        "operation_or_layout": "Manage timed subtitle clips and language-specific caption content on subtitle tracks.",
+        "ours": "The JP/EN control changes brand copy and accent values in title comps; the screenshots do not show subtitle clips or caption timing.",
+        "reference_behavior": "Resolve treats subtitles as timed timeline items with duration and character-rate constraints.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "[Ableton Live Arrangement View and automation](https://www.ableton.com/en/live-manual/12/automation/)",
+        "operation_or_layout": "View automation envelopes alongside tracks and select mixer or device parameters to inspect their values over time.",
+        "ours": "The mix view places device controls, automation lanes, and mixer faders in one scene; edit and vars share the project clock with it.",
+        "reference_behavior": "Live represents automation as breakpoint envelopes in track lanes and links them to device and mixer controls.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "Whether the compressor selection and mixer fader values shown in s4-mix-roundtrip.png survive a later history return to mix; no post-history mix screenshot is supplied.",
+      "Whether the variable edits are saved to persistent project state; the screenshots show an unsaved edit and a reload negative control, not a save operation.",
+      "Keyboard and accessibility behavior, and the actual playback transition between captured states, cannot be established from still images."
+    ]
+  }
+}

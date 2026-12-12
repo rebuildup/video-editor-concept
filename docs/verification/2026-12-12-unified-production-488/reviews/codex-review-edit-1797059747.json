@@ -1,0 +1,100 @@
+{
+  "executor": "codex",
+  "scene": "edit",
+  "headCommit": "5e083339ee313b83fd5dbc0a49cbdf5ea5aa094d",
+  "generatedAt": "2026-12-12T07:15:47.701528+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "操作対象と結果の対応は、selection、nest trim、curve key drag、speed graph、transport の各段階で画面上から追えます。共有時刻と comp-local time の違いも表示され、選択した clip が範囲外にある場合は pinned と示されています。一方、FHD では curve の説明文とグラフが窮屈で、テキストレイヤー名と変数バインディングの意味も直感的に一致しません。画像だけを根拠にすると、SA-05 の全面的な合格を支持するには改善点が残ります。",
+    "findings": [
+      {
+        "id": "R1",
+        "severity": "major",
+        "area": "FHD 空間配分・curve 操作",
+        "observation": "画像2と画像9〜12では、curve graph の説明文がグラフ領域を大きく占め、キー一覧や軸ラベルも小さく詰まっています。キーをドラッグした画像10〜11では、説明文とライブ値表示が同じ狭い領域に重なって見え、調整結果を読み取る余裕が乏しいです。",
+        "expected": "FHD でもキー位置・値・グラフの変化を視線移動や重なりなく確認でき、編集結果が読み取れること。",
+        "impact": "カーブ調整の精度を視覚的に判断しにくくなり、drag の結果確認が遅れたり誤認につながったりします。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "FHD では長い説明文を折りたたむか簡潔な補助表示へ移し、グラフとキー値一覧に実用的な高さを確保してください。ドラッグ中の値表示もグラフの操作点やキー一覧と競合しない位置に置いてください。SA-05 の受入証拠として FHD の再確認が必要です。"
+      },
+      {
+        "id": "R2",
+        "severity": "minor",
+        "area": "意味モデル・レイヤー命名",
+        "observation": "画像5で選択中のレイヤーは `lower_text`、その右のバインディングは `product_name`、表示内容は `NOVA ONE` です。名前だけでは、このテキストが製品名であることや、lower third 内での役割を一意に理解しにくいです。",
+        "expected": "レイヤー名とバインディング名から、対象の役割と編集対象が一貫して把握できること。",
+        "impact": "同じコンポ内の複数テキストを編集するとき、意図したテキストと変数の対応を取り違えるおそれがあります。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "レイヤー名または表示する役割ラベルを調整し、`product_name` との対応を明示してください。SA-05 の意味モデル評価で再確認してください。"
+      },
+      {
+        "id": "R3",
+        "severity": "minor",
+        "area": "4K・視覚階層",
+        "observation": "画像1では画面上部の viewer 群と下部 timeline の両方が大きく、選択中の nest の精密編集領域は comp viewer の下に比較的小さく収まっています。timeline は視覚的に強い一方、タイトルの編集判断に必要な curve 操作領域は4Kでも相対的に控えめです。",
+        "expected": "現在の作業である nest 内の精密編集に必要な viewer、curve、timeline の優先度が画面配分に反映されること。",
+        "impact": "選択中の comp の曲線編集が主作業でも、視線と面積が sequence timeline に引かれ、細かな編集への集中が弱まります。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "選択対象や編集行為に応じて curve 領域を広げられる配置を検討し、timeline と viewer の面積が固定的に競合しないことを4K・FHD両方で確認してください。SA-05 の画面配分判断に関わります。"
+      },
+      {
+        "id": "R4",
+        "severity": "note",
+        "area": "selection・共有時刻の連続性",
+        "observation": "画像4〜5では sequence 時刻が 0:00:38:12 のまま、選択した LowerThird_Brand の sequence span は 1:16–1:20 と表示され、comp は `before instance extent` / `pinned` と示されています。画像6〜7では Hero_Title_12s の trim/slip が inspector、timeline badge、comp-local time に反映されています。画像8、13〜14では seek と play に応じて共有時刻と program 出力が変化し、選択中 comp が範囲外のときも `pinned` が表示されます。",
+        "expected": "選択・時間移動・nest 操作の結果が関連する面で追え、範囲外表示が現在時刻との関係を誤認させないこと。",
+        "impact": "pinned 表示のおかげで範囲外の comp 内容を現在の program 出力と誤認しにくく、操作列の因果関係は概ね追えます。下流の受入では、意図的な選択状態と再生状態が継続する実作業でも同じ明瞭さが保たれるか確認が必要です。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "この画像列では連続性は概ね成立しています。SA-05 の総合判定では、後続の mix/vars 遷移を含む状態保持についても別途証拠を確認してください。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Premiere Pro / DaVinci Resolve 級の NLE Editing ワークスペース",
+        "operation_or_layout": "sequence clip を選択し、Program/Comp Viewer、timeline、Inspector を見ながら trim や再生位置を確認する配置",
+        "ours": "親 sequence の program viewer、nest の comp viewer、timeline、選択対象に追従する inspector が同時に見え、nest local と sequence 時刻も併記されています。",
+        "reference_behavior": "一般的な NLE ワークスペースでは program viewer、timeline、選択対象の Inspector/Effect Controls が並びます。ソフトや workspace により source viewer やパネル配置は異なります。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "After Effects 級のコンポジティング編集",
+        "operation_or_layout": "レイヤーを選択し、comp viewer 上の編集ガイドとキーフレームカーブを操作する",
+        "ours": "comp 内レイヤー選択と matte 表示を viewer に重ね、value/speed graph とキー一覧を同じ作業面に置いています。画像10のドラッグ中の値変化も見えます。",
+        "reference_behavior": "コンポジティング環境でも comp viewer、レイヤー/プロパティ、時間軸または graph editor を使って keyframe を調整します。通常は編集面積をパネル配置や graph editor 表示で調整できます。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve 級の NLE",
+        "operation_or_layout": "クリップ端をドラッグして終端を trim する",
+        "ours": "画像7で Hero clip の終端が32フレーム短くなり、Inspector に `head +0f / tail -32f`、timeline に `t-32f` が出ています。",
+        "reference_behavior": "一般的な NLE では端点のドラッグで clip の in/out や duration が変わり、周辺編集は trim mode や ripple/roll 等の選択に従います。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve 級の NLE",
+        "operation_or_layout": "ruler seek 後に再生し、playhead と program 出力を確認する",
+        "ours": "画像8で shared clock が進み、画像13〜14で再生中の時刻と program 出力が変化します。選択 nest の comp が範囲外になると pinned/out-of-extent が示されます。",
+        "reference_behavior": "NLE の playhead は timeline、viewer、選択 clip の時間文脈を同期し、再生中は program viewer が現在の sequence 出力を表示します。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Final Cut Pro 級の Magnetic Timeline",
+        "operation_or_layout": "クリップ配置と隣接関係を編集する timeline",
+        "ours": "明示的な Camera、Graphics、Titles、Music、VO などのレーンにクリップを配置し、nest を sequence clip として示しています。",
+        "reference_behavior": "Final Cut Pro は primary storyline と connected clips の包含関係を中心にし、通常の固定トラック行列とは異なる配置意味を持ちます。",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "添付画像は edit scene のみです。mix、vars、scene 間遷移、変数変更後の成果物比較、音声 automation の連続性は確認できません。",
+      "画像から実際のポインター操作、ドラッグの精度、undo/redo、再生の滑らかさ、選択状態の永続性は確認できません。",
+      "実ソフトとの比較は、許可された研究資料と画像上で見える操作・配置に基づく概念比較です。各製品の現行版を実機操作して直接比較していません。",
+      "SA-05 の最終受入基準全体、特に画像列に含まれない操作シナリオの達成状況は未確認です。"
+    ]
+  }
+}

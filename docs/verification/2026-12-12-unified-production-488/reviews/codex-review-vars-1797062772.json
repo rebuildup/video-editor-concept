@@ -1,0 +1,58 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "cf10157b3fea9426bdad698c0f1cadbaa397b6ae",
+  "generatedAt": "2026-12-12T08:06:12.270550+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The renders clearly map Brand value edits and JP/EN mode changes to updated previews, distinguish definition values from the lt-2 instance override, and show shared time across edit, mix, and vars. One visible inconsistency between the curve display and its mode indicator weakens the evidence for local-view continuity and should be resolved for SA-05 acceptance.",
+    "findings": [
+      {
+        "id": "STATE-01",
+        "severity": "minor",
+        "area": "State continuity · curve mode",
+        "observation": "Compare image 11 (vars→edit) with image 13 (history.back to edit): the curve graph changes from a speed plot labeled in px/s to a Position X plot labeled in design px (940–1060 px), while the footer in image 13 still says `view curve=speed`. The shared time remains 0:00:46:00 and the same Hero_Title_12s context is shown.",
+        "expected": "After history navigation, the graph and its mode indicator should agree and show the intended local curve mode.",
+        "impact": "The display can be read as speed while showing position values, making animation edits ambiguous and weakening the claim that local view state survives round-trips.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Restore the prior curve mode on history navigation, or update the indicator whenever the displayed curve changes. Capture a corrected history-back render for SA-05 evidence."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects expression-driven text / data-driven graphics",
+        "operation_or_layout": "Edit a shared product-name value and inspect its bindings across comp uses and output formats.",
+        "ours": "The vars surface lists named bindings and shows the edited value in the three output previews, including different aspect ratios.",
+        "reference_behavior": "After Effects can drive text from expressions or exposed template controls, typically inspected through a selected composition and its properties.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve localization and caption workflows",
+        "operation_or_layout": "Switch JP/EN brand content while retaining an instance-specific graphic override.",
+        "ours": "A single Brand mode switch updates shared text and color across previews; the lt-2 cyan override remains distinct from the mode value.",
+        "reference_behavior": "Localization commonly uses language-specific captions, graphics, or sequence variants, which can support separate timing and content per language.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Template systems with variable modes and component instance overrides",
+        "operation_or_layout": "Change a collection mode, then inspect a local override on one instance.",
+        "ours": "The global value, bindings, override scope, and rendered outputs are visible together, including the mode value versus #4CC9F0 override.",
+        "reference_behavior": "Design-template tools commonly expose modes and instance overrides within a canvas or selected component; this evidence emphasizes timeline instances and delivery previews.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live / parameter-binding and automation tools",
+        "operation_or_layout": "Select a compressor parameter and view automation alongside routing and mixer levels at the shared playhead.",
+        "ours": "The mix scene presents device controls, routing, automation lanes, mixer levels, and the project clock in one workspace.",
+        "reference_behavior": "Audio production tools similarly pair device parameters, automation curves, routing, and mixer controls around transport position.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "Whether device and fader values are unchanged across the round-trip: the images show the values after navigation but do not provide a matching pre-navigation mix capture.",
+      "Behavior for aliases, unresolved bindings, type errors, or other invalid variable states is not shown in these screenshots."
+    ]
+  }
+}

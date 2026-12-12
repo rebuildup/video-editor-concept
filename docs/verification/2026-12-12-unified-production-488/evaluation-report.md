@@ -4,12 +4,13 @@
 
 経緯: PR #465 の独立評価(docs/verification/2026-12-12-unified-production-eval/)で edit/mix が fail、vars が pass_with_findings と判定され、#466〜#472 として Issue 化。本 Issue #488 は recheck2 で残った Major の是正と、統合候補への独立 cold review 再実施を担う。
 
-証跡: 本 directory。`manifest.json` は envEval 27 steps / 6 baseline / JS error 0。`baseline/` 6 枚 + `interact/` 28 枚。評価者には rendered PNG と正本(environment-evaluation.md / workspace-editing.md / meaning-contract.md / spec.md / scenario.md / research 2 件)のみを渡し、実装コンテキストを与えない cold review とした。
+証跡: 本 directory。`manifest.json` は envEval 32 steps / 6 baseline / JS error 0。`baseline/` 6 枚 + `interact/` 33 枚。評価者には rendered PNG と正本(environment-evaluation.md / workspace-editing.md / meaning-contract.md / spec.md / scenario.md / research 2 件)のみを渡し、実装コンテキストを与えない cold review とした。
 
 ## 1. 評価主体と方法
 
-- 第1〜16ラウンド: agy(Antigravity CLI)`claude-sonnet-5-5` による cold review。生出力は `reviews/agy-review-*.json`(verdict/finding/comparison/unverified を構造化保存)。
-- 最終ラウンド: codex CLI(`codex exec --output-schema`)。agy の weekly quota 枯渇(Gemini / Claude+GPT とも 0%)と Claude CLI 認証切れのため executor を切替えた。生出力は `reviews/codex-review-*.json`。
+- 第1〜20ラウンド: agy(Antigravity CLI)`claude-sonnet-5-5` による cold review。生出力は `reviews/agy-review-*.json`(verdict/finding/comparison/unverified を構造化保存)。
+- 第21〜45ラウンド: claude-minimax(MiniMax-M3.1-Flash、Anthropic 互換 gateway)による cold review。生出力は `reviews/claude-review-*.json`。round15 以降 429 Token Plan quota が継続し、以降のラウンドは codex のみで実施(retry watcher が quota 回復を監視)。
+- round9 以降: codex CLI(`codex exec --output-schema`)。agy の weekly quota 枯渇(Gemini / Claude+GPT とも 0%)と Claude CLI 認証切れのため executor を切替えた。生出力は `reviews/codex-review-*.json`。
 - 各ラウンドで envEval を再実行し、証跡を評価対象 commit に一致させてから review した。4K 証跡は dsf 0.5 capture(ネイティブ 4K raster の半分解像度)で、レビュー側の縮小表示と条件を揃えた。
 
 ## 2. ラウンド履歴
@@ -63,6 +64,10 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 43 | claude-review-edit-1797054407 / claude-review-mix-1797054922 / claude-review-vars-1797055299 + codex-review-edit-1797054126 / codex-review-mix-1797054200 / codex-review-vars-1797054282 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major(F-01)/ mix 7 major(F01–F07)/ vars 4 major(UPE-01〜04)、codex edit 1 major(UP-EVAL-01)/ mix 2 major(MIX-01/02)/ vars 1 major(SA05-VARS-01) | claude-minimax+codex round13(是正は `d85f70b`) |
 | 44 | claude-review-edit-1797056450 / claude-review-mix-1797057164 / claude-review-vars-1797057479 + codex-review-edit-1797055987 / codex-review-mix-1797056055 / codex-review-vars-1797056146 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major / mix 4 major / vars 2 major、codex edit 2 major / mix 0 major / vars 1 major(誤判定→下記) | claude-minimax+codex round14(是正は `a5ab3ed`) |
 | 45 | claude-review-edit-1797058391 / claude-review-mix-1797058828 / claude-review-vars-1797059041 + codex-review-edit-1797057961 / codex-review-mix-1797058042 / codex-review-vars-1797058129 | edit/mix/vars | claude: pass_with_findings(edit)/ review-failed(mix・vars、429 Token Plan quota)/ codex: pass_with_findings ×3 | claude edit 4 major(ID-01〜04)、codex edit 1 major(F-01)/ mix 2 major(SA05-MIX-01/02)/ vars 0 major | claude-minimax+codex round15(是正は `cd312e7`。claude mix/vars は quota retry watcher で再試行中) |
+| 46 | codex-review-edit-1797059747 / codex-review-mix-1797059833 / codex-review-vars-1797059923 | edit/mix/vars | pass_with_findings ×3(codex のみ。claude-minimax は quota 枯渇で未実施) | edit 1 major(R1)/ mix 0 major / vars 0 major | codex round16(是正は `41c4244`) |
+| 47 | codex-review-edit-1797060656 / codex-review-mix-1797060870 / codex-review-vars-1797061394 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major / mix 1 major(F01)/ vars 1 major(STATE-01、誤判定→下記) | codex round17(是正は `cf10157`) |
+| 48 | codex-review-edit-1797062003 / codex-review-mix-1797062273 / codex-review-vars-1797062772 | edit/mix/vars | edit: **unverified** / mix・vars: pass_with_findings(codex のみ) | edit 2 major(SA05-01/02)+1 minor / mix 1 major(MIX-01)+1 minor(MIX-02)/ vars 0 major+1 minor(STATE-01) | codex round18(是正は `662f5ef`) |
+| 49 | codex-review-edit-1797063457 / codex-review-mix-1797063742 / codex-review-vars-1797064032 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 0 major+1 minor / vars 2 major(UP-ENV-01/02、いずれも棄却→下記)+2 minor | codex round19(UP-ENV-04 のみ `ce4e834` で是正。証跡は `ce4e834` で再生成) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -369,7 +374,81 @@ round14 是正後の再評価。claude edit `pass_with_findings`(4 major)、clau
 
 - round15 の codex vars review は major 0 で `pass_with_findings`。claude vars は quota により未評価のため retry 待ち。
 
-## 3. 是正の要約(recheck2〜16)
+### round16 の major と是正(46)— codex
+
+round15 是正後の再評価(headCommit `5e08333`)。codex 3 scene 全て `pass_with_findings`。claude-minimax は 429 Token Plan quota 枯渇が継続し未実施(retry watcher が監視中)。edit に major 1、mix/vars は major 0。是正は `41c4244`。
+
+**edit(codex major R1、minor R2/R3)**
+
+- **R1 FHD curve pane の密度と drag readout 競合**: 根本原因は 2 点 — curve head に JS comment 由来の長い説明文が残り plot 領域を圧迫していたこと、および `.ckread` が `bottom:24px;right:8px` の固定 dock で key・軸・header と衝突し得たこと。是正: 説明文を除去、`.cb-kfhd` key index を FHD で 11px/4px padding へ、`.ckread` を drag 対象 key に anchor する `placeRead()`(plot 内 clamp・上端近くでは key の下へ flip)へ変更、狭い comp column の curve share を 40%→44%、FHD `.ktl` を 76→56px。FHD probe で plot 111.7px / kfhd 22.8px / readout (864.5,504.4) が dot・head・kfhd と非重複であることを確認。4K は無変更(plot 233px)。
+- **R2 `lower_text` vs `product_name` の命名**: LowerThird_Brand node を `product_name · lower_text` へ改名し、bind 変数と役割が一意に読めるようにした。
+- **R3 4K comp viewer の相対的な小ささ(minor)**: narrow container の curve share 改善で部分的に対応。4K の面積配分そのものは次ラウンドの評価に委ねる。
+
+**評価証跡の永続化契約(技術的負債の解消)**
+
+- round15 で `rsync --delete` 同期が review JSON を消失させた件の再発防止: `envEval.mts` は `baseline/` `interact/` `manifest.json` のみを書き、`scripts/mockups/unified/publishEnvEval.mts <srcDir> <dstDir>` がその 3 者だけを issue bundle へ copy する契約を `environment-evaluation.md` に明記。bundle への `rsync --delete` を禁止し、再構成した証跡は `reconstructed: true` の来歴を維持する。publish の実動作を `-488-publish-test` で検証済み。
+
+### round17 の major と是正(47)— codex
+
+round16 是正後の再評価(headCommit `41c4244`、manifest `headCommit`/`artifactCommit` 一致、31 steps、JS error 0)。codex 3 scene 全て `pass_with_findings`。mix F01 と vars STATE-01 が major。是正は `cf10157`。
+
+**mix(codex major F01、minor F02 — round16 SA05-MIX-01/02 の再指摘を含む)**
+
+- **F01 FHD layout/legibility**: レビューは `workspace-editing.md` §4 の記述(FHD は routing+device を上下 2 段、automation を最広域に残す)との差異を指摘。実装を文書どおりの stacked topology へ戻した: `.main-mix` FHD を `34fr/66fr` 2 列・`route automation` / `dev automation` / `mixer` の 3 行へ。automation は 720px→1267px・全高 718px に拡大。device pane が ~430px しか取れず EQ/comp の response curve + param rows + sticky footer で param scroller が 0px に潰れる問題を probe で検出し、`.eqwrap/.cmpwrap` を FHD で `flex:0 0 auto` + svg 96px 固定へ compact 化して scroll 領域 ~193px を確保。route pane は内側 scroll で対応。FHD probe: route 653×287 / dev 653×431 / auto 1267×718 / mixer 280、JS error 0・overflow なし。4K は無変更。
+- **F02 time-to-picture context(minor、round16 SA05-MIX-01 の継続)**: automation 上部の filmstrip が時刻対応を持たなかった → 共有 playhead を含む 3s cell に `.hot` を付与し、全 cell に clip 名 + 時刻範囲の title を付与。
+
+**vars(codex major STATE-01=誤判定、minor STATE-02/LAYOUT-01/MEANING-01/EVIDENCE-01)**
+
+- **STATE-01 curve mode が history.back() で失われる(誤判定として棄却)**: manifest の S4-03 `after.curveMode='speed'`・`speedOn=true` が S4-01 と一致すること、および同一手順の Playwright probe(`.tmp/probe-state01.mts`)で edit→mix→vars→edit→mix→back→back を再現して speed mode が保持されることを確認。`stashView`/`applyView` が scene-local view state を正しく退避・復元しており、reviewer は小さい value/speed seg を誤読したと判断(round9/round14 の codex 誤判定棄却と同じ扱い)。
+- **STATE-02 selection 表記の揺れ(minor)**: 共有選択は clip(`Hero_Title_12s · Graphics`)で一貫しているが、edit 側だけ comp-local の curve 対象(TitleRig)が見えるため別選択に見えた → `selNote()` を追加し、nest clip 選択時に mix s-head と status bar へ ` · edit curve→TitleRig` を明示。
+- **LAYOUT-01 FHD binding/scope/override の可読性(minor、round16 UP-EVAL-01 の継続)**: `.bindrow` 12px、`.vrow .vbind`/`.veff` 11px、`.vtype` 9px、`.ovrbox` 11px 等へ FHD floor を引き上げ。3 出力同時比較 layout は不変。
+- **MEANING-01 fixture と scenario の不一致(minor)**: scenario.md の Brand collection は `accent_color`/`endcard_dur` だが実装は `accent`/`cta_label` だった → 変数 key を `accent_color` へ統一(rename は modes/overrides/varTargets/varTypes/node.var/valOf/判定式の全参照を probe 確認済み)、EndCard の `brand_mark` に `var:'accent_color'` を付与して binding を実態に一致、scenario.md を `cta_label` 収録へ更新し duration binding は FC-13 未対応として将来拡張に明記。
+- **EVIDENCE-01 step description の時刻不整合(note)**: review prompt が s3-vars-arrival を 0:00:39:23 と記述していたが実際は S2-06 seek 後の 0:00:42:00 → `.tmp/codex-prompt-vars.txt`/`.tmp/claude-prompt-vars.txt` を 0:00:42:00 へ修正し、併せて override accent の色表記(#FF5A1F→#4CC9F0)と vars 画像一覧の欠落 4 枚を補完。
+
+**edit(codex minor UI-01/UI-02/UI-03)**
+
+- **UI-02 補間制御の不在**: curve header に `interp linear` を明示(title で「easing/tangent 編集は本 mockup の範囲外」と注記)。
+- **UI-03 pause 後 capture の欠如**: envEval に S1-09b(paused transport、停止 playhead・凍結 clock)を追加し `s1-edit-paused.png` を証跡化。
+- **UI-01 FHD readability(minor)**: 既存の FHD type floor を維持。さらなる階層再校正は最終評価の判断に委ねる。
+
+### round18 の major と是正(48)— codex
+
+round17 是正後の再評価(headCommit `cf10157`、32 steps、JS error 0)。codex 3 scene 実施。edit は `unverified`(証拠範囲の指摘)、mix/vars は `pass_with_findings`。major は edit SA05-01/02 と mix MIX-01。是正は `662f5ef`。
+
+**edit(codex major SA05-01/SA05-02、minor SA05-03)**
+
+- **SA05-01 統合環境の証拠範囲(major)**: edit review に edit scene の画像しか添付されず、scene 間の状態連続性を評価できないと判定 → edit prompt の画像一覧へ round-trip 証跡 5 枚(s3-vars-arrival / s3-vars-seek-outputs / s4-edit-roundtrip / s4-mix-roundtrip / s4-history-back-edit)を追加し、各画像の時刻・選択の記述を manifest と照合して明記。判定材料の欠落であり mockup の機能不具合ではないが、完了根拠として scene 横断証拠を edit 評価にも供給する形に是正。
+- **SA05-02 program viewer の映像識別性(major)**: stage_reveal での program out が「一様な琥珀色グラデーション」にしか見えず、shot 切替を絵として判断できない指摘は正当 — `.art-*` が抽象 gradient のみだった。是正: 4 種の camera shot それぞれに構造的 composition を付与(stage = followspot cone + performer silhouette + floor line、drone = aerial blocks + window field、bts = work light + camera body、macro = product sheen + bokeh)。`.thumb.*`/`.vthumb.*` も同一 composition に揃え、filmstrip・lane thumb・program monitor の絵が一致するようにした。`?t=55` probe で `.art-stage` の新 gradient 描画と JS error 0 を確認。
+- **SA05-03 FHD 補助情報の可読性(minor)**: round16 R1 / round17 UI-01 の継続。既存 FHD floor を維持し、最終評価で再判定する。
+
+**mix(codex major MIX-01、minor MIX-02)**
+
+- **MIX-01 FHD automation の可読性(major、round17 F01 の残存側面)**: layout topology は round17 で文書どおり是正済みだが、lane label(10px)と `@playhead/rng` meta(9px)が 4K 比で依然小さい指摘 → FHD で `.alabel` 13px / `.alm` 12px / `.ayl` 12px / `.audot` 20px / `.aunear` 12px / `.ovrsp,.ovtick` 11px へ引き上げ。label 列は meta が 2 行 wrap するが `min-height:92px` 内に収まることを probe で確認(alabel computed 13px)。
+- **MIX-02 音楽・絵コンテの時間文脈(minor、round17 F02 の残存側面)**: filmstrip の clip 名・hot cell に加え、automation column に `A1 music_full · waveform` strip を追加 — filmstrip/ruler/lane plot と同一の master clock 軸・`--aulabel-w` spacer・`data-live="phm"` playhead marker で整列。音楽イベントと key 位置の対応を絵で判断できる。
+
+**vars(codex minor STATE-01 — round17 誤判定の残存曖昧性を是正)**
+
+- round17 で「curveMode が失われた」と誤判定された件は manifest/probe で棄却済みだが、round18 では「speed plot の下に px 値の key strip(cb-kfhd)が残り、graph と mode 表示が矛盾して見える」という**実在の表示曖昧性**が minor として再指摘された → speed mode では cb-kfhd を位置 key ではなく segment slope 表記(`k1→k2 0:00–0:02 22px/s`)へ変更。value mode は従来どおり key 一覧。表示と mode indicator が常に一致する。
+
+### round19 の判定と disposition(49)— codex
+
+round18 是正後の再評価(headCommit `662f5ef`)。codex 3 scene 全て `pass_with_findings`。vars に major 2 が出たが、両件とも証拠との照合で**誤判定/正しい動作**と判定し棄却。minor の UP-ENV-04(白い reset all ボタン)のみ `ce4e834` で是正し、証跡を `ce4e834` で再生成した。
+
+**vars(codex major UP-ENV-01/UP-ENV-02 — 棄却)**
+
+- **UP-ENV-01 0:00:46 で Master が no video・cutdown が title(棄却・正しい動作)**: manifest の `outFrames`/`outMeta` を照合すると、Master_90s の `n-hero` clip は S1-05b の tail trim(−32f)で実効 span が ~0:34–0:44:40 に短縮されており、0:46 では V1/V2/V3 全 lane が idle → "no video at local 0:46 — Titles 2 · Graphics · Camera idle at this frame" は**正直な状態投影**。一方 cutdown の `n-hero-c`(inst `hero-cut`)は別 clip・別 instance で trim 対象外のため local 0–12(=master 0:34–0:46)を表示し続ける。NLE の実動作でも sequence 間の clip は独立 edit であり、derived 関係は共有 clock の整合のみを意味する — outMeta の `local 0:00:12:00` / `shared ✓` がその対応を示している。共有時刻の整合は正しく、blank は故意の gap + idle lane 明示で誤読の余地は残るが機能不具合ではない。edit 側の同旨 minor(UP-488-R1)も同根拠で棄却。
+- **UP-ENV-02 history.back() で curve/trim が失われる(棄却・ピクセル一致の反証)**: round17/18 に続く 3 度目の同系誤判定。決定的な反証として `s4-edit-roundtrip.png` と `s4-history-back-edit.png` を pixel diff したところ **bbox=null・max diff=0 の完全一致** — 2 枚は同一画像であり「image 11 と image 13 が違う」という観測自体が成立しない。補強として manifest でも S4-01 と S4-03 の `curveMode=speed`・`ckpath`(speed stepped path)・`trimtags=['slip +8f','t−32f']` が完全一致。さらに status bar 全文を tab 遷移と history.back の両経路で probe 比較し `curve=speed · trims hero-1+8f` が一致することを確認。`stashView`/`applyView` と共有 `S.trims` の設計どおり。
+
+**vars(minor UP-ENV-03/UP-ENV-04)**
+
+- **UP-ENV-04 reset all が白い native button(minor)→是正**: `.vreset` の style は `.vrow` scope のみで、s-head の `reset all` が無 style の browser default だった → `.s-head .vreset` に dark workspace 治療を追加(`ce4e834`)。
+- **UP-ENV-03 FHD binding/override の可読性(minor)**: round17 LAYOUT-01 の floor 維持。残存 minor として §4 に記録。
+
+**edit/mix(minor のみ)**
+
+- edit UP-488-R1(UP-ENV-01 と同根の出力差異)、UP-488-R2(FHD 補助情報)、mix SA05-FHD-01(FHD track labels/param values/mixer buttons)はいずれも既知の FHD legibility 残件または正しい動作の誤読で、§4 の残存 minor に集約。
+
+## 3. 是正の要約(recheck2〜19)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
 
@@ -403,9 +482,9 @@ round14 是正後の再評価。claude edit `pass_with_findings`(4 major)、clau
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 31 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
+- `manifest.json` — 32 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
-- `interact/s{1,2,3,4}-*.png` — 31 操作 screenshot
+- `interact/s{1,2,3,4}-*.png` — 33 操作 screenshot
 - `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
 - `reviews/claude-review-*.json` — claude-minimax cold review ラウンド別の評価原文(構造化)
 - `reviews/codex-review-*.json` — codex 最終評価の原文(構造化、quota 回復後)
