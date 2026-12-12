@@ -131,6 +131,20 @@ const record = async (page: any, step: string, action: string, before: any, afte
   console.log(`${step}: ${action}`);
 };
 
+/* FHD representative-state captures — round21 SA05-FHD-01: every interact
+   step ran at 4K, so selection/trim/curve/variable states had no FHD
+   operation evidence. Resize the live page (state persists), capture, and
+   restore 4K so the remaining steps keep their calibrated coordinates */
+const fhdShot = async (page: any, step: string, name: string, action: string) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForTimeout(500);
+  const st = await page.evaluate(snapshot());
+  const img = await shot(page, name);
+  await record(page, step, action, null, st, img);
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.waitForTimeout(500);
+};
+
 /* ---------- baseline captures ---------- */
 for (const scene of ["edit", "mix", "vars"]) {
   for (const vp of manifest.viewports) {
@@ -298,6 +312,7 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-program-stage");
 await record(page, "S1-10", "seek shared clock to stage shot — program projection changes", before, after, image);
 before = after;
+await fhdShot(page, "S1-10f", "s1-edit-fhd-state", "FHD representative state — selection, trims, speed curve, paused clock");
 await seekTl(40 / 90);
 await page.waitForTimeout(200);
 after = await page.evaluate(snapshot());
@@ -343,7 +358,20 @@ if (abb) {
 await page.waitForTimeout(240);
 after = await page.evaluate(snapshot());
 image = await shot(page, "s2-mix-automation-drag");
-await record(page, "S2-04", "drag A1 volume automation key", autoBefore, after, image);
+await record(page, "S2-04", "drag Compressor automation key (device scope)", autoBefore, after, image);
+
+const autoTicksW = await page.evaluate(() => document.querySelector('.autoruler .ticks')?.getBoundingClientRect().width || 0);
+/* committed-key proof: the drag above runs in DEVICE scope (Compressor was
+   selected at S2-02 and devsel switches autoView), but the next fader move
+   flips the lane set back to track scope — so the committed device key was
+   never re-shown with its evaluated @playhead value (round21 SA05-MIX-01).
+   Seek onto the dragged key's time while the device scope is still active */
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (40 / 90), y: 12 } });
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-automation-committed");
+await record(page, "S2-04b", "seek onto committed device key — lane stays in device scope", before, after, image);
 
 const fader = page.locator('.fader[data-fader="a1"]');
 const fbb = await fader.boundingBox();
@@ -354,7 +382,6 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s2-mix-fader");
 await record(page, "S2-05", "move A1 fader", before, after, image);
 
-const autoTicksW = await page.evaluate(() => document.querySelector('.autoruler .ticks')?.getBoundingClientRect().width || 0);
 // park the shared clock outside the Hero_Title extent (0:34–0:46) first —
 // the mix arrival already sits inside it, so a direct "seek into hero"
 // only moved the clock one frame and proved nothing (round12 F-06)
@@ -366,6 +393,7 @@ await page.waitForTimeout(180);
 after = await page.evaluate(snapshot());
 image = await shot(page, "s2-mix-ruler-seek-hero");
 await record(page, "S2-06", "seek shared clock 0:00:17 -> 0:00:42 into Hero_Title range", parked, after, image);
+await fhdShot(page, "S2-06f", "s2-mix-fhd-state", "FHD representative state — device selection, committed automation, fader, shared clock");
 
 /* ---------- S3: mix -> vars variable edit and output comparison ---------- */
 await page.click('.js-scene[data-scene="vars"]');
@@ -454,6 +482,7 @@ before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-seek-hero-all");
 await record(page, "S3-06b", "seek shared clock into hero extent covered by all outputs", before, after, image);
+await fhdShot(page, "S3-06f", "s3-vars-fhd-state", "FHD representative state — variable edits, JP mode, instance override, three outputs");
 
 /* ---------- S4: vars -> edit -> mix round-trip and history.back ---------- */
 await page.click('.js-scene[data-scene="edit"]');
