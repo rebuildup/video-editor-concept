@@ -1,0 +1,214 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "vars",
+  "headCommit": "1e10b18e7c0c846237d61f3d666f239e0a956cb0",
+  "generatedAt": "2026-12-12T05:37:24.925956+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Judged as one continuous production environment from the 15 rendered frames only. What holds: the vars scene has a clear action->result chain (edit value -> all three outputs re-render; mode switch -> all three outputs and every cell header re-label; locate override -> shared clock jumps to the instance extent and the effective accent appears). State continuity across vars->edit->mix->edit and history.back() is genuine and visible: the shared clock (0:00:39:23), the trim (hero-1 +8f, slip badge), the selection, the local curve mode (the round-trip graph is a px/s speed curve with a step shape, the reload is a px value curve with a trapezoid) and the edited variable value (NOVA ONE Eval appears in the vars outputs, the edit-scene program viewer, the edit-scene comp viewer and the mix program monitor) all survive in-app navigation, while the plain ?scene= reload is a visibly distinct negative control (0:00:38:12, trims none, sel TitleRig, value graph, NOVA ONE). The scope display is also genuinely modelled: definition scope is listed per target comp, the instance override has its own section with locate/reset, the effective value is shown inline in the VALUES row as a (lt-2) chip, and the override message is mode-aware (matches mode value in EN, differs in JP). What does not hold: four major issues that specifically damage the SA-05 acceptance evidence rather than the concept. (1) The dirty-state vocabulary contradicts the observed behaviour: the EN frame reports 0/1 lost although switching back to JP restores the edit intact (F2). (2) The frame meant to prove that the override is instance-scoped lands on a degenerate case - in EN the mode value and the override value are both #FF5A1F, so the picture cannot distinguish the two sources (F3). (3) Both locate steps move the clock outside the cutdown windows (master 0:34-0:49), so two of three output cells go dark and the definition-vs-override comparison is visible in one cell only (F4). (4) At 4K the scene inverts its own hierarchy: the value-editing panel is the smallest and emptiest region (roughly 60 percent of the column is dead space) while three read-only deliverable previews take about 70 percent of the canvas, and out-of-range cells become full-height black voids (F1). Below that are three visible rendering defects (accent swatch colliding with the title glyphs in the lower third, an overlapping glyph in the mix device column readout, an unexplained change in the comp layer stack) and several naming/dirty-semantics notes. The vars scene is therefore a credible production surface whose evidence for the override scope rule is not yet self-demonstrating; the round-trip continuity evidence, by contrast, is the strongest part of this set and should be accepted as-is.",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "major",
+        "area": "vars scene - spatial allocation and visual hierarchy at 4K",
+        "observation": "In baseline-vars-4k.png and all s3-vars-*.png frames at 3840x2160, the variables editor occupies only the left ~845 CSS px and its last section (ON SCREEN) ends about 880 px down, leaving roughly 1,270 px - about 59 percent of that column - empty, while the three deliverable previews occupy roughly 70 percent of the canvas (master output 1,210x653 CSS px, 916 output about 1,000x1,700). The editable values are also the smallest type in the scene while the deliverable art is the largest. In s3-vars-lt1-definition.png and s3-vars-locate-override.png the two cutdown cells become full-height black voids carrying only a three-line out of derived range note rendered at roughly 6 px, so at the moment the override is judged the scene reads as mostly empty.",
+        "expected": "The surface that carries the scene's job (value and scope editing) should hold the visual weight, and an output cell with no preview should collapse to a compact placeholder rather than reserving a viewer-sized void. The FHD capture packs the identical information into about 1/2.3 of the pixels, so 4K should either add capability (more bindings, more outputs, a dirty diff) or re-flow the unused area into the editor.",
+        "impact": "Value editing - the only mutating operation in this scene - is the least legible and least spacious element at 4K, and the multi-output comparison collapses to one visible cell whenever the clock leaves the derived windows, so a producer reads a mostly-black 4K screen as the result of a variable operation.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Give the variables column the reclaimed width (or move the binding and override lists under the outputs as a second band), replace an out-of-range output cell with a placeholder strip carrying a jump-to-this-output-window action, and let the 916 viewer keep its aspect while the freed height goes to the editor."
+      },
+      {
+        "id": "F2",
+        "severity": "major",
+        "area": "vars scene - dirty state and mode switch semantics",
+        "observation": "s3-vars-edit-product-name.png shows the edited product_name as NOVA ONE Eval with the panel header value projection - mode=JP - 1 unsaved plus a reset all button. s3-vars-mode-en.png (mode EN) shows the header value projection - mode=EN - 0/1 lost, and the JP value is gone from the VALUES row. s3-vars-mode-back-jp.png (back to JP) restores NOVA ONE Eval and 1 unsaved. Nothing was lost: the edit is preserved per mode and returns intact.",
+        "expected": "The panel must state what actually happens to a pending edit across a mode change. If it is preserved per mode, the header must not report it as lost; if it is meant to be dropped, the switch needs a warning and a recovery path.",
+        "impact": "The only label describing the fate of an unsaved value edit asserts a loss that did not occur, in roughly 6 px grey type at the top-right of a 3,840 px canvas. A producer reading 1 lost will either redo the edit or believe the project is corrupted. UP-05 explicitly requires the variable manager to design release/restore and error states, and this readout is that state.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Replace the counter with an explicit per-mode statement (for example EN: no local override - JP: 1 local override kept), or keep the pending edit across modes and label it as edited in JP mode and not applied in EN."
+      },
+      {
+        "id": "F3",
+        "severity": "major",
+        "area": "vars scene - instance override versus mode scope (evidence)",
+        "observation": "s3-vars-override-en.png is the frame intended to show that the lt-2 override is instance-scoped and not mode-scoped, but in EN mode the collection value is itself #FF5A1F: the VALUES row reads accent #FF5A1F, the override chip reads #FF5A1F (lt-2), and the INSTANCE OVERRIDES line reads accent=#FF5A1F matches mode value - still instance-scoped. The orange accent rendered in Master_90s is therefore identical whether it came from the mode or from the instance.",
+        "expected": "A frame that demonstrates scope separation must use values that differ, so the two sources are visually distinguishable: override a colour that differs from the mode value, override a different variable such as product_name or tagline, or choose a mode whose accent differs.",
+        "impact": "The claim under test is not verifiable from the rendered picture; the evidence rests on a text label rather than on the image, which is precisely the contract-by-assertion outcome the acceptance evidence is meant to avoid.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Re-capture this step with a distinguishable pair (for example hold the EN mode accent at #FF5A1F and give the lt-2 override a third colour, or override the tagline instead), and keep the matches-mode-value wording only for the case where it is true."
+      },
+      {
+        "id": "F4",
+        "severity": "major",
+        "area": "vars scene - coverage of the multi-output comparison",
+        "observation": "The two locate steps move the shared clock onto the lower-third instances (s3-vars-lt1-definition.png to 0:00:52:00, s3-vars-locate-override.png to 0:01:16:01). Both derived outputs cover master 0:34-0:49 only, so in both frames Cutdown_15s_161 and Cutdown_15s_916 report out of derived range and the definition accent (green square at lt-1) versus the override accent (orange square at lt-2) is visible only in Master_90s. The parallel three-output view, which is the declared purpose of this scene, is never exercised at the moment of the override.",
+        "expected": "The three-output parallel view should remain usable while an overridden instance is on screen: the cutdowns should contain that lower third, or the derived windows should cover it, or locate should offer a target inside the current output's window.",
+        "impact": "Two of three cells go dark exactly when the producer compares definition against override, so the operation reads as the override changed one output rather than the override changed this instance only, and the acceptance evidence for UP-05's instance override range is one-sided.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Either choose cutdown windows and content that include the lower-third instances, or let locate also seek the derived outputs that contain the same instance; at minimum re-capture the lt-1 and lt-2 pair so at least one derived output shows the accent in both frames."
+      },
+      {
+        "id": "F5",
+        "severity": "minor",
+        "area": "vars scene - deliverable render quality (lower third)",
+        "observation": "In s3-vars-lt1-definition.png, s3-vars-locate-override.png and s3-vars-override-en.png the Master_90s output draws the accent swatch (green square at lt-1, orange square at lt-2) at the same x-origin as the product_name text, so the square overlaps the first glyphs of NOVA ONE Eval.",
+        "expected": "In a deliverable projection the accent element and the title should not collide; the variable-driven colour is exactly the element under review, so it must be unobstructed and the text must stay legible.",
+        "impact": "The frame under review shows the title partially covered by its own brand colour, weakening both the text legibility and the credibility of the image as a finished deliverable.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Offset the accent swatch from the text origin, or place it behind the text with padding, in the lower-third art used by the output viewers."
+      },
+      {
+        "id": "F6",
+        "severity": "minor",
+        "area": "mix scene - overlay collision in the device column",
+        "observation": "In s4-mix-roundtrip.png the DEVICE - COMPRESSOR column shows the two playhead readouts with an extra overlapping glyph, reading plplayhead -12.9 dB and plplayhead 120.0 ms instead of a clean @playhead label, i.e. the label and the value box collide at the panel edge. In the same frame the helper annotation MASTER_90s - 3840x2160 - 24fps / out to MASTER - limiter -18dBTP / clean preview - edit overlay off floats alone in an otherwise empty region of roughly 250x250 CSS px.",
+        "expected": "A readout label should render as text on its own, and helper annotations should sit in a region matched to their size or in a dedicated caption strip.",
+        "impact": "The value under the playhead is the key feedback for a device edit, and an overlapping glyph makes the label unreadable precisely where the user is checking it; the floating annotation also reads as an orphan rather than a caption.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Reserve a label column inside the device panel so the @playhead caption has its own space, and move the monitor annotation into the panel header or a caption bar directly under the program monitor."
+      },
+      {
+        "id": "F7",
+        "severity": "minor",
+        "area": "state continuity - selection granularity across the round trip",
+        "observation": "The pre-session state (status bar in baseline-vars-4k.png, inspector in s4-reload-negative.png) has the layer TitleRig selected, and the reload frame's inspector shows TitleRig's TRANSFORM - COMP LOCAL rows, its PARENTING/REFS block and its CURVE section. After the vars round trip (s4-edit-roundtrip.png, s4-history-back-edit.png) the status bar reads sel Hero_Title_12s and the inspector shows CLIP - GRAPHICS LANE with Span, Seq trim, Nest and Local-seq instead, so the layer-level parameter rows are no longer reachable in one click.",
+        "expected": "Shared selection should be preserved with its granularity, or the change should be an explicit user action visible in the evidence; a silent demotion from layer to comp instance costs the producer the layer's own parameters.",
+        "impact": "No step in this evidence set shows the selection being changed, so the reviewer cannot distinguish an intentional reselection (for example picking the clip to inspect the nest trim) from a lost context; the inspector is the surface that changes most between the two states.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Capture one step that shows the selection change, or restore the layer selection on return, and state in the scenario that the comp instance is the intended granularity for the nest-trim operation."
+      },
+      {
+        "id": "F8",
+        "severity": "minor",
+        "area": "edit scene - comp layer stack consistency",
+        "observation": "The layer stack for HERO_TITLE_12S lists seven members in the reload state (s4-reload-negative.png: TitleRig, accent_bar, product_name - text1, tagline - text2, wipe_bar, shape_luma - matte src, bg_plate) but only five in the round-trip state (s4-edit-roundtrip.png and s4-history-back-edit.png: TitleRig through wipe_bar), even though the comp viewer in the round-trip frame still shows matte: shape_luma - shared as the active matte source and the inspector's LAYERS panel has ample room below the last row.",
+        "expected": "A layer stack that is a projection of one comp should show the same members within one session; if it is filtered, the filter should be stated in the panel.",
+        "impact": "The layer stack is the map a producer uses to find the layer that carries a variable binding; a member set that changes without notice (the matte source disappearing from the list while still being applied) undermines trust that the stack is a faithful projection of the comp.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Either restore shape_luma and bg_plate in the round-trip list or add an explicit filter affordance (for example a linked-layers-only toggle) so a reduced list is explained on screen."
+      },
+      {
+        "id": "F9",
+        "severity": "minor",
+        "area": "vars scene - output naming",
+        "observation": "The three output cells are labelled MASTER_90S, CUTDOWN_15S_161 and CUTDOWN_15S_916 with format chips 3840x2160 - 16:9, 1920x1080 - 16:9 and 1080x1920 - 9:16 (baseline-vars-4k.png, s4-history-back-vars.png). The suffix 916 reads as 9:16 while 161 stands for a 16:9 deliverable, so the two suffixes are encoded in opposite directions and only the format chip disambiguates them.",
+        "expected": "A deliverable name should be unambiguous from the name alone (for example Cutdown_15s_16x9 and Cutdown_15s_9x16), or the suffix convention should be stated once in the panel.",
+        "impact": "A producer who reads a cell header aloud or copies the name into a note will mis-name the deliverable; the same suffix family already exists in the scenario fixture (161 / 916 / 101), so the convention is inherited rather than introduced by this mockup.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Rename to an explicit ratio form (Cutdown_15s_16x9 / Cutdown_15s_9x16) or add a one-line legend for the suffix convention in the variables panel header."
+      },
+      {
+        "id": "F10",
+        "severity": "note",
+        "area": "vars scene - dirty and reset affordances",
+        "observation": "A value edit is applied to every output immediately (s3-vars-edit-product-name.png: master, 161 and 916 all show NOVA ONE Eval) while the panel reports 1 unsaved and offers only reset all and a per-row reset; there is no commit or apply control, and the word unsaved sits in the same visual family as reset.",
+        "expected": "Either the state should read as an override (with reset as its inverse) rather than unsaved, which implies a pending save that has no control, or a save/apply affordance should exist.",
+        "impact": "The word unsaved invites the expectation of a save step that does not exist, and the deliverable preview already displays the uncommitted value, so the panel asserts two different things about the same edit.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Rename the counter to local override or edited and treat reset as the only operation, or state explicitly that the collection is session-scoped in this concept."
+      },
+      {
+        "id": "F11",
+        "severity": "note",
+        "area": "vars scene - binding rows",
+        "observation": "Each BINDINGS row ends with a status chip (1/3 on screen, 0/1 on screen) and an unbind action chip of near-identical weight (baseline-vars-fhd.png, baseline-vars-4k.png), and the same propagation count is duplicated by the 3 comps chip in the VALUES row above.",
+        "expected": "A structural or destructive action should be visually distinct from a status readout, and a count should appear once.",
+        "impact": "Four chip-like items per variable row with little hierarchy; unbind reads at a glance like another status, and the propagation count appears twice in the same column.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Move unbind to a trailing action slot with a distinct outlined treatment, and drop the duplicated count from one of the two sections."
+      },
+      {
+        "id": "F12",
+        "severity": "note",
+        "area": "4K versus FHD parity for the vars scene",
+        "observation": "The FHD and 4K vars scenes carry the same information set. The 4K capture is a uniform 2.2 to 2.4 times enlargement of the FHD layout (master output about 1,210x653 CSS px against 540x270; variables column 845 px against 460 px), and no additional binding, output or mode appears at 4K. The only visible content difference is that the binding chip rows appear to pack differently between the two captures.",
+        "expected": "Under the evaluation's own reading of 4K, a uniform enlargement is acceptable provided the added area is used; here the added area is left empty (see F1).",
+        "impact": "For this scene 4K buys legibility rather than capability, so the 4K vars evidence carries no additional proof burden than the FHD one - which is fine, but it means the 4K acceptance argument for the vars scene rests on F1's dead space rather than on extra capability.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Either spend part of the 4K area on additional vars capability (more outputs, per-binding scope rows, an explicit dirty diff) or state in the acceptance record that the vars scene's 4K evidence is legibility-only."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects - Essential Properties and text source, one comp per language",
+        "operation_or_layout": "Exposing a title string as a named parameter and editing it for each language version",
+        "ours": "One Brand collection with JP/EN modes, four typed values (text, color), a per-target binding list labelled definition scope, and a separate INSTANCE OVERRIDES section for LowerThird_Brand lt-2 with locate/reset",
+        "reference_behavior": "AE has no mode concept: localisation is normally done by duplicating the comp per language with its own text source, or by expressions; parameters exposed through Essential Properties belong to a single comp and are edited one comp at a time",
+        "assessment": "better"
+      },
+      {
+        "reference": "Figma variables - collection, mode, Reset to default",
+        "operation_or_layout": "Editing a variable value and switching the collection mode, with the change propagating to every bound instance",
+        "ours": "Same shape - collection panel with values, mode switch in the app header, live update of all three output cells - plus an on-screen counter (1/3 on screen), a 3 comps propagation chip, a per-row reset and a global reset all",
+        "reference_behavior": "Figma lists variables in a panel, switches modes from a toolbar dropdown, applies changes to all instances instantly, marks the active mode on canvas and offers Reset to default per variable; it has no dirty or unsaved count",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Figma component properties and instance swaps",
+        "operation_or_layout": "Overriding a value on one instance while the source definition stays intact",
+        "ours": "A definition-scope binding list plus an instance-scope override row for lt-2, a locate action that seeks the shared clock to the instance, a reset action, and the effective value shown inline in the VALUES row as #FF5A1F (lt-2)",
+        "reference_behavior": "Figma keeps component property definitions intact and surfaces swapped instance properties in the instance's layer panel; scope is visible but a single variable is never overridden per mode",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Fusion templates - template variables and the Details View modified-field highlight",
+        "operation_or_layout": "Identifying which fields have been changed from their default, and where each field is consumed",
+        "ours": "Typed values with a type tag, a per-value consumer list (comp:property) with an on-screen counter, and a dirty count (1 unsaved / 0/1 lost) instead of a per-field changed mark",
+        "reference_behavior": "Fusion exposes template inputs in a list with pick-whip and highlights in the Details View each field whose value differs from the template default, so the changed field is identified individually",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live - mapped device parameter or macro control with automation breakpoints",
+        "operation_or_layout": "Editing a device parameter and seeing its value at the playhead, with the automation for that parameter on the same time axis as the arrangement",
+        "ours": "Device editor column (Threshold, Ratio, Attack, Release) with @playhead readouts, an automation lane column running on the Master_90s clock, and a routing graph chaining clip to insert to send to return to master",
+        "reference_behavior": "Ableton highlights mapped parameters in the device view, draws the automation curve over the device and keeps arrangement and automation on one grid; the routing chain is a separate matrix view of sends and returns",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve - program monitor plus timeline deliverable check",
+        "operation_or_layout": "Checking how one change reads in each delivered version, including the aspect-ratio differences",
+        "ours": "Three output cells rendered at the same shared time - Master_90s 16:9, Cutdown_15s_161 16:9, Cutdown_15s_916 9:16 - each with format, local timecode and mode, plus a shared status line",
+        "reference_behavior": "NLEs expose a single program monitor; other versions are opened as separate sequences one at a time, so aspect-ratio differences are compared from memory rather than side by side",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects - precomp instance carrying an edited-instance badge",
+        "operation_or_layout": "Noticing that one nested instance of a comp has been locally edited and therefore differs from the others",
+        "ours": "The lt-2 clip carries an orange left edge in the timeline, and the vars scene has a dedicated INSTANCE OVERRIDES section with locate and reset plus the effective value chip inside the VALUES row",
+        "reference_behavior": "AE marks an edited precomp layer with a coloured outline in the timeline and shows it as Edited in the layer list; the override itself is only visible after opening the instance",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects / Fusion - dual viewer, layer list and properties panel (edit scene layout)",
+        "operation_or_layout": "Parent output, the nested comp, the layer stack, the parameters of the selected layer, and a value/speed curve toggle",
+        "ours": "Program viewer for Master_90s, comp viewer for Hero_Title_12s with a value/speed curve box and keyframe strip, an inspector that switches between clip properties and the comp layer stack, and a full sequence timeline on the same shared clock",
+        "reference_behavior": "AE shows two viewers, a layer list and a Properties panel whose section set follows the selection, with the curve editor as a separate panel; the properties panel does not carry a timeline preview of its own",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "Whether the cutdowns are supposed to contain the LowerThird_Brand comps: the fixture's derived-window content can only be inferred from the mini-timeline chips in the frames, so it cannot be judged from the images whether the out-of-range state in F4 is a fixture choice or a layout defect.",
+      "The intended semantics of a pending value edit across a mode change: the frames show the edit preserved per mode and the header saying 0/1 lost, but the design intent behind that wording cannot be read from the images.",
+      "The plain ?scene= reload negative control shows trims none, product_name NOVA ONE, sel TitleRig and the value graph, but it covers only the edit scene; what a reload does to the mix scene's device selection, to the mode and to the variables was not captured here.",
+      "The active state of the value/speed toggle in the graph panel is not legible in the captures; the round-trip frame is read as speed mode only from its px/s axis label and the step-shaped curve, and the reload frame as value mode from its px label and trapezoidal curve.",
+      "Whether the highlighted-looking chip behind the tagline in every output, program and comp cell is brand artwork or an edit overlay leaking into the deliverable projections; it appears identically everywhere, so its status cannot be decided from the images.",
+      "The exact packing of the binding chip rows at 4K and the reading of the on-screen counter as 1/1 rather than 1/3 could not be confirmed at the 4K downscale.",
+      "No interaction evidence exists for dragging a value, clicking unbind or reset, or confirming an override, so those affordances are judged from their static labels only.",
+      "The mix scene's selected device (Compressor) and its automation lane set cannot be compared against a pre-mix state because no mix baseline frame is included in this evidence set."
+    ]
+  }
+}

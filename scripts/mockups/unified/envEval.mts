@@ -345,12 +345,17 @@ image = await shot(page, "s2-mix-fader");
 await record(page, "S2-05", "move A1 fader", before, after, image);
 
 const autoTicksW = await page.evaluate(() => document.querySelector('.autoruler .ticks')?.getBoundingClientRect().width || 0);
-await page.click('.autoruler .ticks', { position: { x: autoTicksW * (40 / 90), y: 12 } });
+// park the shared clock outside the Hero_Title extent (0:34–0:46) first —
+// the mix arrival already sits inside it, so a direct "seek into hero"
+// only moved the clock one frame and proved nothing (round12 F-06)
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (17 / 90), y: 12 } });
+await page.waitForTimeout(160);
+const parked = await page.evaluate(snapshot());
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (42 / 90), y: 12 } });
 await page.waitForTimeout(180);
-before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s2-mix-ruler-seek-hero");
-await record(page, "S2-06", "seek shared clock into Hero_Title range", before, after, image);
+await record(page, "S2-06", "seek shared clock 0:00:17 -> 0:00:42 into Hero_Title range", parked, after, image);
 
 /* ---------- S3: mix -> vars variable edit and output comparison ---------- */
 await page.click('.js-scene[data-scene="vars"]');
@@ -416,10 +421,11 @@ await page.click('#modeswitch button[data-m="jp"]');
 await page.waitForTimeout(180);
 
 /* return the shared clock into the range all three outputs cover
-   (Master 0–90s · both cutdowns derive Master 0:34–0:49) so the round-trip
-   captures show live frames in every deliverable, not 'out of range' */
+   (Master 0–90s · both cutdowns derive Master 0:34–0:49) AND onto the
+   lt-cut lower-third (master 0:44–0:48) so the derived cells show the
+   instance override live, not just an in-range empty frame (round12 V-F4) */
 const vSeek = await page.locator('.area-seek .ticks').boundingBox();
-await page.click('.area-seek .ticks', { position: { x: (vSeek?.width ?? 600) * (40 / 90), y: 8 } });
+await page.click('.area-seek .ticks', { position: { x: (vSeek?.width ?? 600) * (46 / 90), y: 8 } });
 await page.waitForTimeout(200);
 before = after;
 after = await page.evaluate(snapshot());

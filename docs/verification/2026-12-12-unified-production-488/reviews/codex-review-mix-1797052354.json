@@ -1,0 +1,105 @@
+{
+  "executor": "codex",
+  "scene": "mix",
+  "headCommit": "1e10b18e7c0c846237d61f3d666f239e0a956cb0",
+  "generatedAt": "2026-12-12T05:12:34.848646+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "添付されたmix画面では、共有時刻を保ったままrouting選択、device編集、automation key移動、fader操作が連続し、各操作の結果も同じ制作環境内に現れています。一方、FHDでは横長のautomation領域と小さいノード／値表示のため作業余裕が限られ、ドラッグ中のkey変更と確定後の状態も画像だけでは明瞭に区別できません。SA-05の視覚受入は未確定です。",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "major",
+        "area": "空間配分・FHD",
+        "observation": "画像2（baseline-mix-fhd）では、routingとdevice領域が狭く、routing nodeやEQ制御、automation lane内の文字・key markerが小さい。縦方向の大半をautomation plotが占める一方、routingやdeviceの直接操作域は圧縮されている。",
+        "expected": "FHDでも、主要なmix操作の制御対象と値を判読でき、routing・device・automationの間で過度な視線移動や狭い標的への操作を強いられないこと。",
+        "impact": "ノード選択や値確認、key操作の精度が落ち、同じシーンでも4Kより作業が難しい。SA-05のFHD証跡の受入に影響する。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "FHD表示で主作業対象を明確にする再配分を行い、routing node、device値、key markerの可読性と操作余地を画像で再評価する。"
+      },
+      {
+        "id": "F2",
+        "severity": "minor",
+        "area": "操作結果・automation drag",
+        "observation": "画像6はドラッグ中のkeyが44.6s、−13.4dBと表示され、画像7では同じkeyが選択状態で−13.4dBになっている。差分は主にドラッグ時の補助表示が消えることだが、確定・保存されたことを示す明確な視覚的変化は読み取りにくい。",
+        "expected": "ドラッグ中の仮状態と確定後の状態が一目で区別でき、確定値がautomation laneと対象deviceまたはchannelの状態に結び付いて見えること。",
+        "impact": "操作完了の確認に追加の視線確認が必要になり、key変更が確定したのか不確かになる。SA-05の操作フィードバック証拠を弱める。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "ドラッグ終了後の確定状態を短い明示的なフィードバックで示し、変更後の値と対象laneの関係を保つ。"
+      },
+      {
+        "id": "F3",
+        "severity": "minor",
+        "area": "状態連続性・時刻",
+        "observation": "画像1〜9ではmix内の共有clockが38:12から39:23へ進み、画像9のruler seekでは39:22になっている。画面上には共通のplayheadがあり、routing/device/automationの対象状態も維持されている。ただしedit sceneのrulerと同一時間軸であることは、添付されたmix画像だけからは直接比較できない。",
+        "expected": "他sceneから引き継いだ時刻と、同じsequence ruler上の位置が連続して確認できること。",
+        "impact": "mix内での連続性は確認できるが、editとの時刻・ruler整合の視覚的証拠はこの画像一式だけでは不十分。SA-05の横断状態連続性を単独では受け入れられない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "SA-05の証跡では、edit側の同時刻状態とmix側のseek後状態を並べ、shared clockとruler位置の対応を記録する。"
+      },
+      {
+        "id": "F4",
+        "severity": "note",
+        "area": "操作結果・device編集",
+        "observation": "画像4でCompressorを選ぶとdevice panelとautomation headerがCompressor文脈に切り替わる。画像5ではthresholdの表示値とbaseが変化し、画像6〜7ではautomation key操作が同じthreshold laneに反映される。",
+        "expected": "選択device、編集値、automation対象が一貫して同じdevice/parameterに対応すること。",
+        "impact": "操作→結果の対応は明瞭で、別領域の誤更新を示す証拠はない。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "現状のdevice選択からparameter編集・automation表示への連動を、SA-05の肯定的証拠として維持する。"
+      },
+      {
+        "id": "F5",
+        "severity": "note",
+        "area": "操作結果・fader",
+        "observation": "画像7から画像8でA1 faderが−23.3dBから−12.1dBへ変わり、signal nodeのtrack値とautomation laneの再表示も連動している。",
+        "expected": "fader操作の対象channelと更新後のgainが、routingおよびautomation表示で一致すること。",
+        "impact": "track gainとclip volumeの区別が保たれ、操作結果も対応している。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "この画像差分をfader操作の因果関係の根拠として利用する。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Pro Tools / Ableton Live / Logic ProクラスのDAW mixer・automation editor",
+        "operation_or_layout": "チャンネルgain調整とautomation keyの編集",
+        "ours": "fader、channel automation lane、shared rulerが同じmix構成にあり、A1 fader変更がchannel表示へ伝播する。key dragもlane上でparameter値を示す。",
+        "reference_behavior": "DAWではmixer faderとautomation laneを使ってtrack gainを調整し、時刻上のkeyを編集する構成が一般的。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlightクラスの音声作業面",
+        "operation_or_layout": "signal routing、device parameter編集、master出力の監視",
+        "ours": "routing graph、device panel、automation editor、mixer/master outputを同時に見せる。信号経路から選択deviceへ進める点は直接的だが、4Kでは情報が横に広がり、FHDでは制御域が縮む。",
+        "reference_behavior": "Fairlight型の音声ページではmixer・bus routing・処理・出力監視を音声作業用workspace内で扱う。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro Audio Track Mixer / Effects Controlsクラス",
+        "operation_or_layout": "track faderと選択device parameterの調整",
+        "ours": "routing nodeの選択がdevice editorに連動し、同じmix画面でfaderとautomationを併置する。",
+        "reference_behavior": "track mixerと選択効果の制御領域を使い、track levelと効果parameterを調整する。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools / Ableton Live / Logic Proクラスのautomation timeline",
+        "operation_or_layout": "時間位置へのseekとautomation keyの編集",
+        "ours": "mix ruler上でseekし、automation laneと共通clockが更新される。edit sceneとの同一ruler対応は画像に含まれない。",
+        "reference_behavior": "DAWのautomation timelineは時間位置を基準にkeyを編集し、transport位置を共有する。",
+        "assessment": "cannot_tell"
+      }
+    ],
+    "unverified": [
+      "FHDでの実際の操作精度やhover/drag標的サイズ。画像からクリック可能範囲や入力応答は確認できない。",
+      "ドラッグ終了後の確定値が内部状態へ保存され、再選択・scene遷移後も保持されるか。",
+      "edit sceneのrulerおよび時刻との厳密な対応。今回の画像はmix sceneのみ。",
+      "4K画像の画面寸法での実際の操作負荷。4K rendered画像は確認できるが、操作可能性は画像だけでは検証できない。",
+      "再生中のmeter、master output、音声処理の実動作。静止画では動的挙動を判定できない。"
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "1e10b18e7c0c846237d61f3d666f239e0a956cb0",
+  "generatedAt": "2026-12-12T05:14:17.118484+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "変数編集・JP/EN切替の結果が同一時刻の3出力に反映され、vars→edit→mixとhistory.back()後も共有時刻、選択、trim、curve modeの連続性が確認できます。SA-05の受入根拠としては概ね有効です。FHDの細かなBinding表示と、reload負例での状態リセットの区別には補足が必要です。",
+    "findings": [
+      {
+        "id": "VARS-FHD-01",
+        "severity": "minor",
+        "area": "vars scene / FHD hierarchy",
+        "observation": "Image 2（baseline-vars-fhd.png）では、Binding chipsと各行のscope・画面内件数が小さく、値の編集欄や大きな出力プレビューより見分けにくい。4KのImage 1では同じ情報が読み取りやすい。",
+        "expected": "FHDでも値、binding先、definition scopeとinstance scopeの区別を、操作を迷わず行える程度に読めること。",
+        "impact": "どのcompが値変更の影響を受けるか、どのoverrideを操作しているかの確認に余分な注意が必要になる。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "SA-05評価ではFHDのBinding一覧を縮小時にも確認し、scopeとbinding先のラベル階層または行間を調整する。出力の追加ではなく既存情報の読みやすさを改善する。再現: Image 2、1920×1080 vars baseline。"
+      },
+      {
+        "id": "VARS-STATE-01",
+        "severity": "note",
+        "area": "state continuity / reload boundary",
+        "observation": "Image 11（s4-reload-negative.png）では、素のscene reload後に時刻が0:00:38:12へ戻り、選択がTitleRig、trim表示がnoneになっている一方、Brand値は「NOVA ONE Eval」のまま残っている。In-app往復・history.back()のImage 7–10では時刻0:00:39:23、Hero_Title_12s選択、+8f trimが確認できる。",
+        "expected": "制作状態の保持がin-app遷移に対するものだと、受入証跡でも明確に区別されること。",
+        "impact": "状態を比較する読者がreload後の値保持と局所状態リセットを混同する可能性がある。設計上の負例と整合するため、実装修正を要する欠陥とは判断しない。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "SA-05証跡では、reloadを意図した負例として注記し、状態保持の根拠にはImage 7–10のin-app遷移とhistory.back()を使う。再現: Image 11とImage 7–10を比較。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects expressions / data-driven animation",
+        "operation_or_layout": "共有値を複数のテキスト・色レイヤーへ反映し、コンポジション出力で確認する操作",
+        "ours": "Brand変数の編集結果がMasterと2つのcutdown出力に同時表示される。Binding一覧とcomp名から対象関係も追える。",
+        "reference_behavior": "AEではexpressionやデータ入力から複数レイヤーを駆動できるが、通常はプロパティ・expression・comp間を移動して確認する。",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve captions・localization workflows",
+        "operation_or_layout": "言語モードを切り替えてローカライズ文言を複数成果物で比較する操作",
+        "ours": "Image 5でEN選択後、商品名・tagline・CTA・accentが切替わり、Masterと2つのcutdownで確認できる。Image 6でJPへ戻した結果も見える。",
+        "reference_behavior": "既存NLEでは字幕・グラフィックの言語版を扱えるが、この画像群のようなBrand collectionのmode切替と複数異比率出力の並列比較を一体の操作としては示していない。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Template systems / motion-graphics brand controls",
+        "operation_or_layout": "テンプレートの公開パラメータ編集と、成果物プレビューの操作",
+        "ours": "値一覧、binding scope、instance override、出力プレビューが一画面にあり、定義値とlt-2のinstance overrideが区別される。Image 8ではmode値とoverride値が一致してもinstance scope表示が残る。",
+        "reference_behavior": "テンプレート編集でも公開値とプレビューは一般的だが、複数compへのbinding範囲とoverrideの適用範囲を同時に比べる設計は製品ごとに異なる。",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live / OSC-style parameter binding tools",
+        "operation_or_layout": "共通parameterを複数の操作対象へbindし、時間軸上で値を調整する操作",
+        "ours": "MixのImage 8とvarsのImage 1–6は同一projectの共有時刻・selection文脈を保ち、varsではdefinition bindingとinstance overrideを明示する。",
+        "reference_behavior": "Ableton/OSC系ではparameterとdevice・automationの対応が中心で、Brand文言や異なる映像出力の比較は主な作業対象ではない。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve multi-panel workspaces",
+        "operation_or_layout": "複数の出力・編集パネルを作業別workspaceで配置する操作",
+        "ours": "varsはMasterと縦型・横型cutdownを同時に見せ、FHDでも3出力比較を維持する。縦型出力が大きな面積を取るのは比率を保つ配置の結果。",
+        "reference_behavior": "一般的なNLE workspaceはviewer、timeline、inspectorを配置するが、異なる成果物の同時比較を主眼にした画面ではない。",
+        "assessment": "better"
+      }
+    ],
+    "unverified": [
+      "画像だけでは入力確定時のイベントや保存永続性、再起動後の状態復元は確認できない。",
+      "varsからedit/mixへ戻った後のdevice選択・fader値の前後比較は画像群に揃っていないため、完全な保持は確認できない。",
+      "FHDの操作時における文字の実読性や入力精度は静止画像から確定できない。"
+    ]
+  }
+}
