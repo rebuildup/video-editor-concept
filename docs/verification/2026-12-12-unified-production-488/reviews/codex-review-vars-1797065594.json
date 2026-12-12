@@ -1,0 +1,86 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "68d0f145be400e77d06585c2972a4b8ee3385eb1",
+  "generatedAt": "2026-12-12T08:53:14.961510+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The vars workflow makes edits, JP/EN mode changes, bindings, and instance overrides legible through immediate output previews. The 4K layout gives the three deliverables ample viewing area; FHD keeps all three visible, though binding and override details are harder to scan. A history return visibly changes the edit curve mode, so cross-scene continuity needs correction before this is strong SA-05 evidence.",
+    "findings": [
+      {
+        "id": "SA05-01",
+        "severity": "major",
+        "area": "State continuity — edit history",
+        "observation": "At shared time 0:46, s4-edit-roundtrip.png shows TitleRig Position X in speed mode (px/s). After switching to mix, s4-history-back-edit.png returns to the same time, Hero_Title_12s selection, and +8f trim, but shows Position X in value mode (px).",
+        "expected": "Returning through history should preserve the edit scene’s local curve mode along with its time, selection, and trim context.",
+        "impact": "The graph changes from velocity to position, changing both its units and meaning without an indicated user action. The operator must re-establish the prior edit context.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Preserve the curve mode across history navigation and capture the same graph mode immediately before leaving edit and after returning."
+      },
+      {
+        "id": "SA05-02",
+        "severity": "minor",
+        "area": "Vars layout — FHD hierarchy",
+        "observation": "Compared with baseline-vars-4k.png, baseline-vars-fhd.png retains the variable editor and all three outputs, but binding destination chips, on-screen counts, and instance-override details are substantially harder to scan in the narrower left panel.",
+        "expected": "The compressed FHD layout should keep the relationships that explain where values propagate and which instance is overridden easy to inspect.",
+        "impact": "Values and previews remain usable, but confirming binding and override scope takes more effort at FHD.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Improve the prominence or readable presentation of binding and override details in the FHD layout while retaining simultaneous output comparison."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma Variables collections and modes",
+        "operation_or_layout": "Switch a JP/EN collection mode, edit a bound value, and inspect the affected properties.",
+        "ours": "The Brand editor lists typed values, bound comp properties, mode state, and instance overrides beside three output previews.",
+        "reference_behavior": "Figma changes bound design properties when a collection mode or value changes; the canvas previews those design instances.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects expressions and data-driven animation",
+        "operation_or_layout": "Drive text or color properties from shared data and inspect the composition result.",
+        "ours": "Brand values propagate through listed bindings and JP/EN modes, with a visible instance-scoped color override.",
+        "reference_behavior": "Expressions can compute property values over time or from data; that computation and its debugging are distinct from static collection modes.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "After Effects Essential Graphics / Motion Graphics template controls",
+        "operation_or_layout": "Edit exposed text and color controls for reusable graphics and review the rendered result.",
+        "ours": "A central Brand editor shows value destinations across comps and previews Master plus two cutdowns together.",
+        "reference_behavior": "Template controls expose selected parameters for a graphic, usually with its composition or sequence preview.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve caption localization",
+        "operation_or_layout": "Create or edit localized subtitle and caption content on a sequence timeline.",
+        "ours": "JP/EN modes switch brand text and color across bound graphics; no timed caption track is shown.",
+        "reference_behavior": "Caption workflows manage timed spoken content and its placement or language variants on a sequence.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve standard program-monitor layouts",
+        "operation_or_layout": "Compare a master sequence with landscape and vertical cutdowns at corresponding shared time.",
+        "ours": "Vars displays three deliverable previews simultaneously with format labels, local timecodes, and shared-time context.",
+        "reference_behavior": "A standard single-active-sequence viewer layout focuses on the selected sequence; comparing deliverables commonly involves switching sequence context.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton Live arrangement automation and device routing",
+        "operation_or_layout": "Edit a device parameter or track automation and relate it to arrangement time and mixer channels.",
+        "ours": "The mix view places routing, device controls, automation, and mixer faders in one project context alongside shared video time.",
+        "reference_behavior": "Ableton presents device chains, routing, automation, and mixer controls within an audio-focused production workspace.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "The separately described s3-vars-seek-hero-all.png at 0:40 is not among the attachments. s3-vars-edit-product-name.png at 0:42 does show the edited title in all three outputs, so the exact 0:40 capture is missing while the propagation behavior is otherwise visible.",
+      "No screenshot shows the mix view after history.back(); persistence of the selected device and fader values through that return cannot be judged.",
+      "The plain ?scene= reload negative control visibly returns to baseline state, but the URL and reload mechanism are not visible in the still image.",
+      "Static screenshots cannot establish update latency or whether all output previews refresh atomically.",
+      "Only the vars scene is attached at FHD; edit and mix layout quality at FHD is unverified."
+    ]
+  }
+}

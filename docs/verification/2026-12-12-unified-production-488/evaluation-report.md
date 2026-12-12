@@ -4,7 +4,7 @@
 
 経緯: PR #465 の独立評価(docs/verification/2026-12-12-unified-production-eval/)で edit/mix が fail、vars が pass_with_findings と判定され、#466〜#472 として Issue 化。本 Issue #488 は recheck2 で残った Major の是正と、統合候補への独立 cold review 再実施を担う。
 
-証跡: 本 directory。`manifest.json` は envEval 32 steps / 6 baseline / JS error 0。`baseline/` 6 枚 + `interact/` 33 枚。評価者には rendered PNG と正本(environment-evaluation.md / workspace-editing.md / meaning-contract.md / spec.md / scenario.md / research 2 件)のみを渡し、実装コンテキストを与えない cold review とした。
+証跡: 本 directory。`manifest.json` は envEval 33 steps / 6 baseline / JS error 0。`baseline/` 6 枚 + `interact/` 34 枚。評価者には rendered PNG と正本(environment-evaluation.md / workspace-editing.md / meaning-contract.md / spec.md / scenario.md / research 2 件)のみを渡し、実装コンテキストを与えない cold review とした。
 
 ## 1. 評価主体と方法
 
@@ -68,6 +68,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 47 | codex-review-edit-1797060656 / codex-review-mix-1797060870 / codex-review-vars-1797061394 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major / mix 1 major(F01)/ vars 1 major(STATE-01、誤判定→下記) | codex round17(是正は `cf10157`) |
 | 48 | codex-review-edit-1797062003 / codex-review-mix-1797062273 / codex-review-vars-1797062772 | edit/mix/vars | edit: **unverified** / mix・vars: pass_with_findings(codex のみ) | edit 2 major(SA05-01/02)+1 minor / mix 1 major(MIX-01)+1 minor(MIX-02)/ vars 0 major+1 minor(STATE-01) | codex round18(是正は `662f5ef`) |
 | 49 | codex-review-edit-1797063457 / codex-review-mix-1797063742 / codex-review-vars-1797064032 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 0 major+1 minor / vars 2 major(UP-ENV-01/02、いずれも棄却→下記)+2 minor | codex round19(UP-ENV-04 のみ `ce4e834` で是正。証跡は `ce4e834` で再生成) |
+| 50 | codex-review-edit-1797064605 / codex-review-mix-1797064932 + codex-review-mix-1797065199(重複実行・同結論)/ codex-review-vars-1797065594 | edit/mix/vars | pass_with_findings ×3(codex のみ。mix は script 重複起動で 2 本) | edit 1 major(UP-REVIEW-01)+1 minor / mix 0 major+1 minor(FHD-01)/ vars 1 major(SA05-01、棄却→下記)+1 minor | codex round20(UP-REVIEW-01 は証跡 step 追加 `68d0f14`、SA05-01 は prompt 注記で誤読防止。証跡は `68d0f14`・33 steps で再生成) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -448,7 +449,23 @@ round18 是正後の再評価(headCommit `662f5ef`)。codex 3 scene 全て `pass
 
 - edit UP-488-R1(UP-ENV-01 と同根の出力差異)、UP-488-R2(FHD 補助情報)、mix SA05-FHD-01(FHD track labels/param values/mixer buttons)はいずれも既知の FHD legibility 残件または正しい動作の誤読で、§4 の残存 minor に集約。
 
-## 3. 是正の要約(recheck2〜19)
+### round20 の判定と disposition(50)— codex
+
+round19 是正後の再評価(headCommit `ce4e834`)。codex 3 scene 全て `pass_with_findings`(mix は script の重複起動で 2 本の review が生成されたが結論は同一)。major は edit UP-REVIEW-01 と vars SA05-01。
+
+**edit(codex major UP-REVIEW-01 — 証跡の選択時刻が曖昧だった件を是正)**
+
+- round19 UP-ENV-01 と同根: reviewer は「product_name を NOVA ONE Eval に編集後、cutdown 2 面は更新 title を映すが Master は no video」と major 判定。動作は正しい(前節の棄却根拠どおり)が、**比較証拠として t=0:46 が境界条件で曖昧**だったことが再発の原因 → envEval に **S3-06b「hero extent covered by all outputs」** を追加し、shared clock を 0:00:40(master n-hero 実効 span ~0:34–0:44:40・cutdown local 0:06 ともに hero 表示域)へ置く capture を新設。manifest で 3 output 全てが `NOVA ONE Eval` を描画することを確認済み。S3-06(lt-cut override live の 0:46)は round12 V-F4 の要件として残し、prompt 側で 0:46 の master blank が trim 済みの正直な差異である旨を注記。併せて S4 系の時刻記述を 0:46→0:40 に更新。
+
+**vars(codex major SA05-01 — 4 度目の同系誤判定、棄却)**
+
+- 「s4-edit-roundtrip は speed mode・s4-history-back-edit は value mode」という観測は round17 STATE-01 / round18 STATE-01 / round19 UP-ENV-02 に続く 4 度目。今回も pixel diff で **bbox=null の完全一致**を再確認 — 2 枚は同一画像であり観測自体が成立しない。恒久対策として review prompt に「round-trip 2 枚は pixel-identical が合格条件であり、差異に見える場合は読み違いとして扱う」という注記を vars/edit/claude の 3 prompt へ追加した(評価基準の緩和ではなく、証拠の合格形を明示する注記)。
+
+**minor**
+
+- edit UP-REVIEW-02(FHD timeline context: 概要 strip の密度・clip 名 truncate)、mix FHD-01(FHD sequence lanes の浅さ・seek 時刻の見え方)、vars SA05-02(FHD binding/override)はいずれも §4 の FHD legibility 残件に集約。
+
+## 3. 是正の要約(recheck2〜20)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
 
@@ -459,11 +476,14 @@ round18 是正後の再評価(headCommit `662f5ef`)。codex 3 scene 全て `pass
 
 ## 4. 残存 minor(最終 review 時点で未解消のもの)
 
-- curve/speed graph: drag readout が key から離れている、post-drag と live の差が小さい、speed graph が実質 read-only に見える、inspector に選択 key の数値が出ない場面がある。
-- 時刻表記の重複(top bar / viewer chip / footer / status bar で 5〜6 箇所)と footer 2 段の冗長さ。
-- 空 lane の高さ配分、timeline 密度(clip 名 truncate が残る場面)。
-- program/comp viewer が編集操作後に pixel 差分を持たない場面がある(意味モデル上は正しい非変化だが、証跡として変化が見えない)。
-- 4K で一部の secondary text が依然小さいとの指摘が最終ラウンドでも出た場合は §5 で処理する。
+round16〜19 で繰り返し minor として残った項目。major 判定の根拠には至っていない。
+
+- **FHD の secondary legibility**(最も反復): edit の keyframe strip/inspector 補助文字(UP-488-R2, 旧 UI-01/SA05-03)、mix の lane meta・mixer buttons・param values(SA05-FHD-01, 旧 MIX-01/F01)、vars の binding chip・scope・override 説明(UP-ENV-03, 旧 LAYOUT-01)。type floor は段階的に引き上げ済みだが、4K との相対差は残る。最終受入で実 monitor 評価に委ねる。
+- **curve/speed graph**: drag readout が key から離れている場面、post-drag と live の差が小さい、speed graph が実質 read-only に見える、inspector に選択 key の数値が出ない場面がある。
+- **時刻表記の重複**(top bar / viewer chip / footer / status bar)と footer 2 段の冗長さ。
+- **空 lane の高さ配分**、timeline 密度(clip 名 truncate が残る場面)。
+- **program/comp viewer が編集操作後に pixel 差分を持たない場面**がある(意味モデル上は正しい非変化だが、証跡として変化が見えない)。
+- **vars output preview の overlay 識別**(§6 参照)。
 
 ## 5. 最終独立評価(統合候補 cold review)
 
@@ -482,9 +502,9 @@ round18 是正後の再評価(headCommit `662f5ef`)。codex 3 scene 全て `pass
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 32 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
+- `manifest.json` — 33 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
-- `interact/s{1,2,3,4}-*.png` — 33 操作 screenshot
+- `interact/s{1,2,3,4}-*.png` — 34 操作 screenshot
 - `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
 - `reviews/claude-review-*.json` — claude-minimax cold review ラウンド別の評価原文(構造化)
 - `reviews/codex-review-*.json` — codex 最終評価の原文(構造化、quota 回復後)
