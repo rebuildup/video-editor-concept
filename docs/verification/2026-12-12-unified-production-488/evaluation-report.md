@@ -50,8 +50,11 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 30 | claude-review-edit-1797039001 | edit | review-failed | JSON control-char parse error(生出力は .tmp に一部保存、verdict 抽出不能) | round5 で再実施 |
 | 31 | claude-review-mix-1797039522 | mix | fail | 6 major + 10 minor/note | claude-minimax round4 (`3a76f70` で是正) |
 | 32 | claude-review-vars-1797039813 | vars | pass_with_findings | 4 major + 13 minor/note | 同上(`3a76f70`+`fe68341` で是正) |
-| 33 | claude-review-* (round5) | edit/mix/vars | (再評価) | — | §5 |
-| 34 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
+| 33 | claude-review-edit-1797040900 | edit | pass_with_findings | 2 major + 11 minor/note | claude-minimax round5 (`4bfcff1` で是正) |
+| 34 | claude-review-mix-1797041249 | mix | pass_with_findings | 6 major + 9 minor/note | 同上 |
+| 35 | claude-review-vars-1797041724 | vars | pass_with_findings | 2 major + 6 minor(fix)/5 note | 同上(`4bfcff1` で是正) |
+| 36 | claude-review-* (round6) | edit/mix/vars | (再評価) | — | §5 |
+| 37 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -102,6 +105,22 @@ round3 是正後の再評価(`f478562`/`611663d` 時点の証跡)。mix は `fai
 - **vars F3**: 単一 ruler が vars panel 下にまたがり anchor 不整合 → 各 output cell の `.ovzone` に per-sequence local ruler(`.ovruler`/`.ovtick`、name 列 offset を `.auc-row` と一致)を追加し、共有 clock ruler は outputs 列のみに grid area を限定。
 - **vars F5(証跡)**: round-trip capture が shared 0:01:16:01 で cutdown 2 面が `out of derived range` → envEval に S3-06(shared clock を全 output 範囲 ~0:00:40 へ戻す)を追加し S4 系 capture を全 deliverable live の状態で取得。
 - **副次 minor**: device lane label の `Comp ·`→`Compressor ·`(composition の comp と区別)、A4 Reverb の命名統一(channel/lane/device で `A4 Reverb`)、drag 中の automation readout が @playhead 値を隠す問題を `· @<env>` 併記で解消、vars の重複 JP/EN seg を撤去し header `#modeswitch` に per-mode dirty dot を集約、変数行に型表示を追加。
+
+### claude-minimax round5 の major と是正(33–35)
+
+round4 是正後の再評価(`3a76f70`/`fe68341` 時点の証跡、headCommit `28cc74d`)。3 scene 全て `pass_with_findings`。round5 で残った major は以下を是正した(`4bfcff1`、証跡再生成 `8dec187`):
+
+- **edit F-01**: 4K render が FHD の column 配分・lane 数・ruler label をそのまま引き継ぎ、program panel の ~50% が letterbox のまま → 4K 専用の実作業面として inspector に KEYFRAME LIST section を追加(`.kf4k`、≥2560px のみ表示。curve の全 key を k#/comp-local 時刻/値で一覧し、行 click が curve diamond と同一の `S.selKey` を選択)。4K で新規 DOM・操作が出ることを probe で確認(FHD では `display:none`)。
+- **edit F-02**: timeline zoom 4× で ruler label が `0:40` 1 個のみ → zoom 連動の tick 密度に変更済み(4×→1s minor / 5s label、2×→2.5s、fit→5s)。probe で 4× scroll 時に 5s 間隔の連続 label を確認。
+- **mix F1**: FHD SIGNAL pane で chain が 3/5 card に truncate → `.rmon` を FHD 150px/4K 240px へ縮小、FHD node を compact 化、`.rgraph` を `safe space-evenly` + visible thin scrollbar 化。probe で FHD/4K 共に scrollHeight=clientHeight・Master Out 可視を確認。
+- **mix F2**: routing wire が card に接続して見えない → `layoutRWires` を全面書換。port を card の top/bottom edge へ移し(`::before/::after` も top/bottom-center へ)、serial は bottom→top、branch skip は左 gutter へ回し込み、send/return は top/bottom edge へ anchor。`.rwire` は card 上(z-index)に描画。
+- **mix F3**: automation lane が本数に応じて引き伸ばされる/窮屈 → `.aulane` を固定高(FHD 92px / base 120px / 4K 225px)・上詰めに変更し、余剰高は `.ovzone`(sequence overview)が吸収。多数 lane 時は `.autolanes` が scroll。
+- **mix F4**: lane label gutter が identity/playhead/scale の 3 系統で曖昧 → `.alabel` を「名前行 + `now <env> · rng <range> · base <値>` の 1 meta 行」へ再構成(`.aln`/`.alm`)。drag 中 readout も `now …` 接頭で同じ語彙に統一。
+- **mix F5**: fader に dB scale/unity mark が無く meter との対応が読めない → fader 左に `.fscale`(0/−12/−24/−60)と `.funity`(0dB=90.9%)を追加(channel + master bus)。fader 書込みで bound lane に key が立つ場合は `S.autoView='track'` へ自動切替し、書込み結果(key)を必ず画面に出す。
+- **mix F6**: FHD で ~11px 未満の text(dauto・gutter secondary)→ FHD block で `.dauto` 11px、`.auc-name` 11px、`.ovrsp/.ovtick` 9px、`.ayl/.alm/.rsp` 10px、`.fscale` 10px 等へ引き上げ。
+- **vars F-01**: BINDINGS/VALUES で対象 comp が現在時刻に映らない場合に編集結果が見えず、jump 導線が instance override 側にしか無い → `compLiveSeqs()` で各 comp の live output を判定し、VALUES 行の `.vbind` を全 off-screen 時 `offscr`(dashed)化、BINDINGS 各 chip を `vloc off` + title 明示、行末に `N/M on screen` count を追加。`varloc` jump は従来通り全 chip に存在。
+- **vars F-02**: 出力比較 band に per-column local ruler と shared master ruler の 2 系統があり offset 不明 → 各 cell の s-head に `local = master −0:34`(master は `base`)を明記し、seeknote を `shared clock · master timebase — cutdown columns show local = master − offset` へ更新。
+- **vars F-03/F-04/F-05(minor, fix_needed)**: 4K vars panel を 700–860px へ拡幅、`.bindrow .bvars` の 4K `white-space:normal` override を撤去して wrap 断片を根絶、override の `same as mode value` を `matches mode value — still instance-scoped` へ明確化。
 
 ## 3. 是正の要約(recheck2〜16)
 
