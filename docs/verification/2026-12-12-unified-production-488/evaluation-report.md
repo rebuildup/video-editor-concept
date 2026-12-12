@@ -61,6 +61,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 41 | claude-review-edit-1797051035 / claude-review-mix-1797051315 / claude-review-vars-1797051994 + codex-review-edit-1797050823 / codex-review-mix-1797050904 / codex-review-vars-1797051008 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major / mix 6 major / vars 3 major、codex edit 0 major / mix 2 major / vars 0 major | claude-minimax+codex round11(是正は本 commit) |
 | 42 | claude-review-edit-1797052901 / claude-review-mix-1797053296 / claude-review-vars-1797053844 + codex-review-edit-1797052273 / codex-review-mix-1797052354 / codex-review-vars-1797052457 | edit/mix/vars | claude: pass_with_findings / **fail**(mix) / pass_with_findings、codex: pass_with_findings ×3 | claude edit 4 major / mix 8 major / vars 4 major、codex edit 0 major / mix 1 major / vars 0 major | claude-minimax+codex round12(是正は `b955bb9`) |
 | 43 | claude-review-edit-1797054407 / claude-review-mix-1797054922 / claude-review-vars-1797055299 + codex-review-edit-1797054126 / codex-review-mix-1797054200 / codex-review-vars-1797054282 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major(F-01)/ mix 7 major(F01–F07)/ vars 4 major(UPE-01〜04)、codex edit 1 major(UP-EVAL-01)/ mix 2 major(MIX-01/02)/ vars 1 major(SA05-VARS-01) | claude-minimax+codex round13(是正は `d85f70b`) |
+| 44 | claude-review-edit-1797056450 / claude-review-mix-1797057164 / claude-review-vars-1797057479 + codex-review-edit-1797055987 / codex-review-mix-1797056055 / codex-review-vars-1797056146 | edit/mix/vars | pass_with_findings ×3(両系統) | claude edit 1 major / mix 4 major / vars 2 major、codex edit 2 major / mix 0 major / vars 1 major(誤判定→下記) | claude-minimax+codex round14(是正は `a5ab3ed`) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -323,6 +324,29 @@ round12 是正後の再評価。全 6 review が `pass_with_findings`(claude mix
 **その他**
 
 - claude edit minor F-02(program/transport 間の無名矩形): 空 filmstrip cell を `.ft:empty` の hatch 表現へ — 意図的 gap として明示。
+
+### round14 の major と是正(44)— claude-minimax + codex 両系統
+
+round13 是正後の再評価。全 6 review が `pass_with_findings` を維持。claude edit 1 major / mix 4 major / vars 2 major、codex edit 2 major / mix 0 major / vars 1 major。是正は `a5ab3ed`、証跡再生成は続く commit に含む。
+
+**edit(claude major F-01、codex major F1/F2)**
+
+- **claude F-01 inspector の span 記述が矛盾**: `CLIP` section の `Span` を `Sequence clip span` へ改名し、`Seq trim`(head/tail)を nest clip では `NEST TRIM` section の `Edge trim` 行へ移動。`NEST TRIM` の静的文 `Clip span unchanged` を live な `Nest instance span 12s comp · edges fixed` へ置換 — 同一 clip の span を 2 箇所で逆のことを言う状態を解消(probe で `Sequence clip span 0:34–0:46` / `Nest instance span 12s` の併記を確認)。
+- **codex F1 FHD の空間配分**: `.main-edit`(≤2200px)を `340px` inspector + rows `1.35fr/1.15fr` へ — timeline を主編集面として row share を拡大、curvebox 180px / ktl 64px。
+- **codex F2 trim の action→result**: edge trim の head/tail が `NEST TRIM · Edge trim` として slip (`Slip · content offset`) と同じ section に並ぶ構成へ — clip badge `t-32f`・inspector `Edge trim tail −32f`・`Content ends` の 3 面が同一操作を指す。
+
+**mix(claude major F-01〜F-04)**
+
+- **F-01 4K で 'Low shelf ····'**: `.prop.dparam .p-label` の ellipsis を `white-space:normal` wrap 許容へ — 4K のみで発生していた label 列不足を解消。
+- **F-02 MASTER out meter が decorative に見える**: 4K の `.mbig` を 1300×120 の banner から 760×64 の instrument サイズへ縮小し、L/R channel tag・dB scale・peak-hold・数値 readout を備えた実 meter として明示(`MASTER out · pre-lim` label 済み)。
+- **F-03 strip の値が playhead で drift して見える**: automation lane に追従する strip の `.cv` に `auto` tag(lane label 入り tooltip)を追加し、armed write mode の `.amode.wr` を accent fill + 太字へ — fader 位置と automation 実効値の区別を可視化。
+- **F-04 'A4 Reverb' が 4 名称で混在**: channel を `A4 Return`、device を `Reverb`、routing node を `A4 Return · Reverb`、automation lane を `A4 Return · return vol` / `Reverb · Mix` へ統一 — channel/role/device の 3 層が名称で区別可能に。
+
+**vars(claude major F-01/F-02、codex major SA05-VARS-01=誤判定)**
+
+- **F-01 'no video at local 0:46' が timeline と矛盾して見える**: gap は fixture 上の実在区間(hero 44:16 端 ~ stage 50s 開始)であり投影は正しいが、空状態が layer を名指さなかった → `seqArt` の empty state を `no video at local … — Camera · Graphics · Titles 2 idle at this frame` へ変更し、どの track が空かを明示。
+- **F-02 ON SCREEN chip が deliverable を名指さない**: chip key を `seq:inst` へ変更し label に output tag(`M90`/`916`/`161`)を付与 — hero-cut が 916/161 両方で live な時に per-output 帰属が読める(probe で `M90 Hero_Title_12s·hero-1` / `916 …·hero-cut` / `161 …·hero-cut` を確認)。
+- **codex SA05-VARS-01('NOVA ONE Eval' が Cutdown_15s_916 に反映されない)**: **誤判定として棄却**。同一手順(fill→change→240ms 待機→shared 42s)を Playwright で再現したところ 3 output 全てが `NOVA ONE Eval` を描画することを確認。縮小 screenshot での読み違いと判断し、probe 結果を本節に記録する。
 
 ## 3. 是正の要約(recheck2〜16)
 
