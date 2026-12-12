@@ -1,0 +1,283 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "edit",
+  "headCommit": "b5048380c18360fb546d1acadc520ac83e534fea",
+  "generatedAt": "2026-12-12T02:25:44.925094+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Reviewed as one production environment (13 rendered frames: 4K/FHD baselines + 11 interaction steps of the edit scene). The concept is credible and internally coherent at the level of meaning: every surface labels its timebase (shared / comp local / source), the local↔seq mapping is stated in words ('local = seq − 0:34'), the nest trim propagates into comp-local time, the clip badge and the inspector readouts together, out-of-extent instances are explicitly flagged (pinned / clamped 0:00:00:00 / before instance extent), the program viewer stays a clean deliverable projection while the comp viewer carries edit overlays, and empty/return lanes are named rather than left blank. Selection→inspector, selection→timeline, trim→span/comp-local/badge, seek→shared clock, and key drag→graph+inspector all have legible cause-and-effect chains. Against that, four majors: (1) at 4K — the primary viewport per UP-09 — the inspector overflows and the LAYERS list is cut mid-row, hiding shape_luma and bg_plate with no scroll affordance, while the same state at FHD fits; (2) the committed curve edit (k2 → 0:02:18 / 1038.8px) present in frames 9-12 is absent in frame 13, where both the keyframe strip and the inspector KEYFRAMES table read k2 = 0:02 / 1004px, although the nest trims and the shared clock persist in the same frame — the evidence set therefore does not demonstrate one continuous session; (3) the comp viewer's own local-time label goes stale after the ruler seek (0:00:04:20 in frames 11 and 13) while the inspector in the same frame says Comp local 0:00:06:07 / 0:00:07:07; (4) the speed-mode graph's declared range (−13.5…34.3 px/s) and its drawn profile cannot be reconciled with the piecewise slopes implied by the keyframes in the same panel (+28.7 / −6.1 / −8.0 px/s, sign changes at 0:02:18 and 0:08), which is the UP-04 'both graph modes' requirement. Minors cover the unlabeled nest-trim readout, clip-name truncation by trim chips at fit zoom, the 4× ruler losing sub-5s labels and clipping its leading label, weak selection signalling in the comp viewer and timeline, dead centre-column space when the graph has no keyed params, near-identical art in the two viewers and in both comps, and resolution-dependent inspector content. The environment is not rejected: the hierarchy, the projection discipline and the nest/sequence time handling are better than the NLE baseline in several respects. But SA-01 (cross-surface propagation) and SA-03/UP-09 (4K as the primary viewport) are not currently demonstrated by this evidence, so the majors should be fixed before this set is used as acceptance evidence.",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "spatial allocation / inspector (4K primary viewport)",
+        "observation": "At3840x2160 the right-hand Inspector overflows its panel: LAYERS — HERO_TITLE_12S shows TitleRig, accent_bar, product_name·text1, tagline·text2 and then wipe_bar cut in half by the panel's bottom edge (visible in baseline-edit-4k and in every 4K interaction frame, e.g. s1-edit-trim-edge.png). shape_luma · matte src and bg_plate are not reachable, and no scrollbar or 'more' affordance is visible. The identical state at 1920x1080 (baseline-edit-fhd.png) renders the full 7-row list (down to bg_plate) inside the panel with nothing clipped. The 4K variant also adds a section the FHD variant does not have — KEYFRAMES · TITLERIG · POSITION X with a k1..k4 table (4 keys · comp / Local) — which is what pushes the layer list out of the panel.",
+        "expected": "The primary 4K viewport (UP-09: native 3840x2160 CSS, DPR1) must show the full layer stack of the editing comp, or at minimum offer a scroll/overflow affordance; the same selection state should not present structurally different inspector content at the two documented viewport sizes without an explicit, documented responsive rule.",
+        "impact": "The layer stack is the entry point for nest precision editing. At the resolution the design calls primary, two of seven layers (including the matte source, which the comp viewer badges as 'matte: shape_luma · shared') are unreachable, so the matte relationship and the background plate cannot be inspected at 4K — the exact work the concept claims to make precise.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Make the LAYERS region a bounded scroll area with a visible scrollbar at 4K, or move the keyframe table into the graph column (where the keyframe strip already lives) so the layer stack always starts at a fixed offset. Document the responsive rule that adds the KEYFRAMES table so FHD and 4K can be compared as the same surface."
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "state continuity / curve edit commit",
+        "observation": "The committed keyframe edit present in the middle of the sequence is gone in the last frame. In s1-edit-curve-key-drag.png the graph's keyframe strip labels the moved key '0:02:18' and the inspector's KEYFRAMES table reads k2 0:02:18 · 1038.8px; s1-edit-speed-graph.png and s1-edit-play-clock.png still show k2 0:02:18 · 1038.8px and the graph header carries the suffix 'k2 0:02:18 1038.8px'. In s1-edit-timeline-zoom.png the same inspector table reads k2 0:02 · 1004px, the strip label is back to '0:02', the graph header has lost the key suffix and the curve is back to 960→1004→1004→972 — while the nest trims (chip 'trim +8f', chip 't−32f', 'Seq trim head +0f · tail −32f', 'Source trim +8 f') and the shared clock 0:00:39:23 are all still present in that same frame. The graph mode also reverts from speed back to value between frames 11 and 13.",
+        "expected": "A committed keyframe edit, like a committed trim, must survive every subsequent step of the same session (UP-01 '同じ対象の ID/選択/時刻/変更が断絶' の禁止, SA-01 '各操作の前後状態と cross-surface 伝播').",
+        "impact": "The evidence set cannot be read as one continuous production session: trim state persists while a value-edit commit disappears. Either the mock loses instance-level keyframe edits on re-render (a state bug) or the frames come from more than one session (an evidence-provenance gap). Both readings block SA-01/SA-05 acceptance, because 'curve edit → committed → later steps' is the primary demonstration of the precision-editing loop.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Re-run the 13-step interaction as a single scripted session with an explicit per-step state assertion (selection, shared clock, trim state, keyframe table) captured alongside each frame, and either fix the commit so it survives re-render or state in the evidence that the frames are independent. Record the assertion output in the manifest so continuity is auditable rather than inferred from pixels."
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "state continuity / cross-surface time propagation",
+        "observation": "The comp viewer's own time label stops following the shared clock after the ruler seek. In s1-edit-speed-graph.png and s1-edit-timeline-zoom.png the comp column header still reads 'comp projection 0:00:04:20 local · 3840x2160 · 24fps · via hero-1 @ Master_90s' while the same frame's inspector reads 'Shared 0:00:39:23' and 'Comp local 0:00:06:07' (the value the comp header showed before the seek, at shared 0:00:38:12). In s1-edit-trim-edge.png the header ('0:00:04:20 local') and the inspector ('Comp local 0:00:04:20 / Shared 0:00:38:12') agree, so the label is correct until the seek and stale afterwards. The graph's playhead does move to ≈0:06 in comp-local time, so the clock propagated to the graph but not to the comp viewer's caption.",
+        "expected": "All projections of the shared clock — including a surface's own local-time caption — must move together on a ruler seek; the caption is the fastest way a user reads 'which frame of which comp am I looking at'.",
+        "impact": "Two surfaces in the same frame disagree about the time being edited. A user reading the comp viewer caption would believe the comp is at 0:00:04:20 while the inspector, the graph and the timeline say the comp is at 0:00:06:07, which is exactly the class of 'sequence time vs comp-local time' confusion the concept claims to eliminate.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Derive the comp viewer's local caption from the same projected clock as the graph playhead (single derivation of comp-local time), and add a cross-surface assertion in the capture probe: for every frame, comp caption == inspector 'Comp local' == graph playhead position."
+      },
+      {
+        "id": "F-04",
+        "severity": "major",
+        "area": "meaning model / value-vs-speed graph consistency",
+        "observation": "The speed-mode graph does not agree with the value data shown beside it. The header declares the range '−13.5…34.3 px/s' and the axis ticks (34.3 / 10.4 / 0 / −13.5) are consistent with a linear axis on that range, but the keyframe table in the same frame (k1 960px@0:00, k2 1038.8px@0:02:18, k3 1004px@0:08, k4 972px@0:12) implies three piecewise-constant slopes of +28.7, −6.1 and −8.0 px/s with sign changes at 0:02:18 and 0:08 — a range of −8.0…+28.7, not −13.5…+34.3. The drawn profile in s1-edit-speed-graph.png / s1-edit-play-clock.png reads as a single positive plateau of roughly 34 px/s bounded by ≈0:02 and ≈0:04 with a flat zero baseline elsewhere, i.e. no negative segment is visible where the value curve requires −6.1 and −8.0 px/s.",
+        "expected": "UP-04 requires both graph modes at full size and to the same data: the speed view must be the derivative of the value view, with a segment-per-key slope profile and a range that contains the true extrema.",
+        "impact": "A speed graph is used to judge easing; if it does not correspond to the value curve, speed-based reading and editing produce wrong conclusions, and the value/speed toggle becomes a source of misinformation rather than an alternative view.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Compute the speed graph from the same interpolated value curve that the value graph draws (spline or linear, whichever the value view actually renders) and render the range from the real extrema. Verify with a probe that asserts, for the committed key set, that the speed view's max/min equal the segment slopes (within tolerance) and that sign changes occur at the same times as the value view's corners."
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "area": "operation model / trim legibility",
+        "observation": "Three trim readouts coexist in the clip inspector without stating which is authoritative or what each refers to: 'Seq trim  head +0f · tail −32f', 'Nest Hero_Title_12s · 12s' with 'Local ↔ seq  local = seq − 0:34', and a 'NEST TRIM · INSTANCE HERO-1' block whose editable field reads 'Source trim  +8 f' followed by an unlabelled line '−4 frames  +4 frames'. The '−4/+4' pair is identical in the LowerThird clip (s1-edit-select-lowerthird.png, where Source trim is +0 f) and in the Hero clip after both the +8f nest trim and the −32f tail trim (s1-edit-trim-edge.png), so it reads as a step control rather than a value, but nothing on screen says so, and no axis (head/tail, source/sequence) is named.",
+        "expected": "One authoritative trim state per scope, with each control labelled by what it changes ('head'/'tail', 'source'/'sequence') and a state read-out that responds to the operation performed.",
+        "impact": "A user cannot tell from the screen alone which quantity the edge handle wrote and which the nest-trim control writes; the two trims are conceptually distinct (sequence edge vs. nested source in-point) but are presented as three adjacent numbers.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Label the pair explicitly (e.g. 'head −4f' / 'tail +4f' as step buttons, or 'trim handles −4f/+4f'), and mark the field that owns the current trim state so the two scopes can be told apart at a glance."
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "timeline legibility / clip identity and selection signal",
+        "observation": "At fit zoom the trimmed clip's name is truncated to 'hero-1 Her…' in s1-edit-trim-edge.png, where the two trim chips ('trim +8f', 't−32f') and the dark trimmed-tail inset occupy the clip's label band; at baseline (untrimmed) the same clip reads 'hero-1 Hero_Title_12s' in full. The 4x view (s1-edit-timeline-zoom.png) restores the full name. The selected clip is also indicated only by a muted blue fill with no outline, and at fit zoom the neighbouring clips read 'lt-1 Lower…', 'lt-2 Lower…', 'ec-1 End…'.",
+        "expected": "A clip's identity must remain readable at the default zoom, especially after an edit adds state to it; selection must be the strongest signal in the timeline.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Reserve a fixed label band in the clip (name first, chips after, chips truncating from the right), and give the selected clip an outline or edge highlight in addition to the fill."
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "timeline ruler / frame-level readability at high zoom",
+        "observation": "In the 4x zoomed timeline (s1-edit-timeline-zoom.png) the ruler carries only five labels across the full width (0:35, 0:40, 0:45, 0:50 and a leading label that reads just '0'), with wide empty cells between them, whereas at fit zoom the ruler is labelled every 5 s across a much denser scale. The leading label should read 0:30 (the visible window starts ≈3.8 s before the clip's 0:34 start) but renders as a bare '0' clipped at the panel edge, so the absolute time at the left edge of the viewport is not stated in the same format as its neighbours.",
+        "expected": "A zoomed timeline keeps a readable, consistently formatted timebase — ideally sub-second ticks — so that a frame-level trim such as 't−32f' can be verified against the ruler.",
+        "impact": "Frame-accurate verification of the scenario's central edit (nest trim) is not possible from the ruler at high zoom, and the clipped leading label leaves the viewport's start time unknown.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Format ruler labels uniformly at all zoom levels, keep the leading label fully inside the panel (right-align it to its tick when the tick is at the viewport edge), and add 1 s ticks once the zoom exceeds the 5 s grid."
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "comp viewer / selected object and result visibility",
+        "observation": "The comp viewer draws several layer bounds with similar weight — a blue rectangle around NOVA ONE, a white rectangle around 音が、形になる。, a dashed rectangle around an accent bar, plus the magenta dashed 'matte: shape_luma · shared' ellipse — with no marker for which of them is the current selection. The selected object in the baseline and in the trim steps is TitleRig, a null whose Position X is the animated property (TRANSFORM · COMP LOCAL  Position 1004 / 486), yet no transform-origin or anchor indicator is drawn for it, and no layer name is attached to any box. Consequently, after the curve key drag the viewer image is unchanged: a 34.8 px change on a 3840 px-wide comp is ≈1 % of the frame, and with no origin marker there is nothing whose movement could be read.",
+        "expected": "In an editing projection the current object is unmistakable (highlighted bounds, anchor/transform-origin marker, and a name tag), so that a value edit on that object has a visible referent.",
+        "impact": "The 'precision editing inside a nest' loop depends on the comp viewer, but the viewer does not identify the edited object or show the edited object's origin, so the curve→picture correspondence is carried entirely by the graph and inspector.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Mark the selected layer's bounds distinctly (accent colour/weight plus a name tag) and draw the anchor point of the animated null, so the property being curved is visible in the same frame as its curve."
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "spatial allocation / dead space and stray element",
+        "observation": "When the selected comp has no keyed parameters (s1-edit-select-lowerthird.png, s1-edit-select-lower-text.png), the centre column keeps a full-height 'VALUE GRAPH — NO KEYED PARAMS · LOWERTHIRD_BRAND' panel with a single hint line ('select a layer with a keyed curve · before instance extent · pinned') and an otherwise empty plot area, while the comp viewer above it does not grow to take the freed height. Separately, an unexplained empty rectangle ≈22x12 px floats below the program monitor in every frame of the set (≈(336,594) in the 4K frames, ≈(325,590) in FHD), in the dead band between the viewer and the transport row, with no label or affordance.",
+        "expected": "When a surface has nothing to show, the space goes to the surface that still has something to show; no unlabeled empty widgets remain in the layout.",
+        "impact": "In the lower-third frames the eye has no clear primary area in the centre column, and the orphan rectangle reads as a rendering artifact in an artifact that is meant to be an acceptance record.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Collapse or swap out the empty graph panel (e.g. give the comp viewer the column and show the empty state as a caption), and either label or remove the stray rectangle below the program monitor."
+      },
+      {
+        "id": "F-10",
+        "severity": "minor",
+        "area": "visual hierarchy / viewer distinction",
+        "observation": "The two largest surfaces of the canvas show the same picture: PROGRAM — MASTER_90S renders the NOVA ONE title and COMP — HERO_TITLE_12S renders the same title with overlays, so 79 % of the width is occupied by two near-identical images with no cue about which is the working surface and which the output. The same art also reappears inside COMP — LOWERTHIRD_BRAND (s1-edit-select-lowerthird.png), where the 'brand' comp shows the NOVA ONE title plus an unlabelled grey rectangle at the top-left instead of lower-third content, so the two comps are visually indistinguishable in the evidence.",
+        "expected": "A viewer's role should be readable at a glance (deliverable vs editing projection), and different comps should be visually distinguishable so that a comp switch is demonstrable.",
+        "impact": "The 'select a different comp → the comp surface changes' step is evidenced only by headers and layer lists; the pictures do not change, which weakens both the hierarchy reading and the evidence for the nest round-trip.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Give the lower-third comp its own art (a distinct lower-third frame) so comp switching is visible in the picture, and strengthen the program/comp distinction with a persistent role label on the viewer frame rather than only in the column header."
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "cross-resolution consistency of the projection",
+        "observation": "For the same state (shared 0:00:38:12, selection TitleRig) the two documented viewports present different inspector content: 4K shows CURVE · TITLERIG · POSITION X with a 'Keys 4 @ 0:00 0:02 0:08 0:12' summary plus an expanded KEYFRAMES table, FHD shows only the 'Keys 4 @ …' summary; the value/speed toggle that is a clear segmented control at FHD renders at 4K as an unframed ~90 px text pair. Data is projected identically (same clip, same clock, same layer stack), but the chrome is not the same surface at the two sizes.",
+        "expected": "If the two viewports are the same surface at different sizes, the difference should be an explicit documented density rule, and controls should keep their affordance at both sizes (UP-09 asks for 文字/操作寸法 evaluation, not just more area).",
+        "impact": "The 4K/FHD comparison in the design record cannot be read as 'same surface, recalibrated density' while the panel structure and control treatments differ, and it is what produced the clipping in F-01.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Define the density rule for the inspector (which sections appear at which viewport class), keep the value/speed control as a segmented control at all sizes, and state the rule in the design record so the two baselines can be compared as one surface."
+      },
+      {
+        "id": "F-12",
+        "severity": "note",
+        "area": "transport / action-to-result evidence",
+        "observation": "The play/pause step is evidenced only by the clock having advanced (0:00:39:23 → 0:00:40:23, frame 959 → 983, comp local 0:00:06:07 → 0:00:07:07 — all arithmetically consistent with local = seq − 0:34 plus the +8f nest trim). The paused frame shows no transport state (neither a playing nor a paused indication in the top-right transport group or the timeline transport row), so the play control's own feedback is not demonstrated by the images.",
+        "expected": "A transport interaction should leave a visible state cue (active play control, or a frame/rate readout) so that the operation can be recognised as a playback, not only as a number change.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Capture the transport group mid-playback as well as after the pause, or make the paused state explicit, so the transport operation is evidenced by state and not only by a timecode delta."
+      },
+      {
+        "id": "F-13",
+        "severity": "note",
+        "area": "deliverable vs editing projection (strength)",
+        "observation": "Across all frames the program viewer stays clean — no layer boxes, matte ellipse, selection tags or safe-area guides — while the comp viewer carries the edit overlays ('matte: shape_luma · shared', selection boxes, layer tags). This matches the documented rule that deliverable projections render clean and editing projections keep overlays.",
+        "expected": "Deliverable and editing projections must be distinguishable and must not leak edit scaffolding into the output view.",
+        "impact": "Positive: the rule is legible in the rendered artifact, and a user comparing 'parent output' with 'nested comp' is not misled by overlay geometry.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep as-is; consider stating the clean/overlay rule in the on-screen legend so the difference is discoverable without the design document."
+      },
+      {
+        "id": "F-14",
+        "severity": "note",
+        "area": "extent / out-of-range handling (strength)",
+        "observation": "Selecting LowerThird_Brand, whose instance (1:16–1:20) is not under the shared clock (0:38:12), produces explicit and consistent handling: the comp column header reads 'comp projection 0:00:00:00 local · before instance extent · pinned · 3840x2160 · 24fps · out at extent · via lt-2 @ Master_90s', the viewer carries a 'PINNED · OUT OF EXTENT · clamped 0:00:00:00' badge, the inspector shows Comp local 0:00:00:00 against Shared 0:00:38:12, and the graph shows 'NO KEYED PARAMS' with the hint 'before instance extent · pinned'. The same frames also surface the instance-scope override ('lt-2.accent = #FF5A1F ≠ #E8FF47 — this instance only · definition unchanged') and the clip/layer badges ('lt-2 · accent override').",
+        "expected": "Evaluating an instance outside its extent must be explicit rather than silently showing an unrelated frame, and instance-scope differences from the definition must be named as such.",
+        "impact": "Positive: the hardest semantic case in the scenario (nest instance outside its own extent, instance override vs definition) is handled with explicit, non-ambiguous labelling.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Retain this behaviour as the reference pattern for the remaining scenes (mix/vars) when they are evaluated."
+      },
+      {
+        "id": "F-15",
+        "severity": "note",
+        "area": "timebase labelling (strength)",
+        "observation": "Every surface states its own timebase and the mapping explicitly: 'sequence projection' / 'comp projection … local … via hero-1 @ Master_90s' on the viewers, 'Shared 0:00:38:12' and 'Comp local 0:00:04:20' in the inspector, 'Local ↔ seq  local = seq − 0:34' on the clip, 'keyframe strip · Hero_Title_12s · axis 0–12s comp local' under the graph, and '4 keys · comp / Local' on the keyframe table. The comp-local arithmetic is verifiable and correct in every frame: (38:12 − 0:34) + 8f = 0:00:04:20; (39:23 − 0:34) + 8f = 0:00:06:07; (40:23 − 0:34) + 8f = 0:00:07:07.",
+        "expected": "Sequence time, comp-local time and instance-local time must be distinguishable at the point of use, especially for nested edits.",
+        "impact": "Positive: this is stronger than After Effects, which offers a single layer/comp time toggle, and it makes the nest trim's effect on comp-local time auditable by hand.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep the per-surface timebase captions; once F-03 is fixed they become the primary evidence of clock propagation."
+      },
+      {
+        "id": "F-16",
+        "severity": "note",
+        "area": "graph panel / curve-to-strip correspondence",
+        "observation": "The graph draws a single property curve while the keyframe strip beneath it is labelled 'all curves' and carries an extra red diamond at 0:04 belonging to a second curve (wipe); the only link between the two is a tiny '◆rig ◆wipe' legend in the strip footer. The red key at 0:04 has no counterpart in the displayed curve, and the displayed curve is identified only by the panel title.",
+        "expected": "The strip and the graph should share a legend that names the curve actually drawn, so every marker on the strip can be related to a curve.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Either filter the strip to the curve in the graph, or mark the drawn curve in the strip legend and dim the others."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Premiere Pro (timeline edge trim / roll trim on a nested clip)",
+        "operation_or_layout": "Trimming a clip's tail by dragging its right edge in the timeline",
+        "ours": "The edge handle on hero-1 changes Span from 0:34–0:46 to 0:34–0:45 and writes 'Seq trim head +0f · tail −32f' plus a 't−32f' chip inside the clip, with the removed tail kept visible as a darker inset region",
+        "reference_behavior": "The clip edge drags in/out; the trimmed portion is shown as a dark band at the clip edge and the Program monitor updates when the trim affects the current frame; duration is read from the clip's new length",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects (Graph Editor, value/speed toggle)",
+        "operation_or_layout": "Reading one property's animation as a value curve or as a speed curve, with a keyframe strip underneath",
+        "ours": "Same two-mode toggle over one property with per-axis pixel readouts and a live 't / Δt / Δv' readout during a key drag; but the speed view's declared range (−13.5…34.3 px/s) and drawn profile do not match the slopes implied by the same panel's keyframes (+28.7 / −6.1 / −8.0 px/s)",
+        "reference_behavior": "The speed graph draws one horizontal segment per key interval, its height equal to that segment's slope, and its range is the true extrema of those slopes; the two views are guaranteed to be the same data",
+        "assessment": "worse"
+      },
+      {
+        "reference": "After Effects (comp viewer with layer list and Effect Controls)",
+        "operation_or_layout": "Selecting a layer inside a nested comp: layer list adjacent to the comp viewer, properties in a separate panel",
+        "ours": "The layer stack is embedded at the bottom of the right-hand Inspector, at the far edge of a 3840 px canvas from the comp viewer it describes (separated by the whole graph column), the selected layer's box is not distinguished among several similar boxes, and no anchor/transform-origin marker is drawn for the selected null",
+        "reference_behavior": "The layer list sits between the comp viewer and the properties, the selected layer's bounds are highlighted, and the anchor point of the selected layer is drawn so animated transforms are visible in the picture",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve (Edit page layout)",
+        "operation_or_layout": "Dual viewer + timeline + inspector column as the classic three-region editing workspace",
+        "ours": "Program viewer (left) and comp viewer (centre) with a graph column below, a full-width lane timeline across the bottom, and the inspector on the right; the two viewers occupy ~79 % of the width while the timeline, which is the working surface, is compressed into the lower band with low-contrast clips",
+        "reference_behavior": "One program monitor plus a source/record pair, the timeline as the dominant full-width bottom panel with strongly contrasted selected clips, and a fixed inspector column",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve (Inspector keyframe curve panel)",
+        "operation_or_layout": "Editing a parameter's curve inside the Inspector's keyframe sub-panel",
+        "ours": "A dedicated centre column with a full-width value/speed graph and a keyframe strip, and the Inspector showing a numeric keyframe table (4 keys · comp / Local) beside it",
+        "reference_behavior": "Curves live in a small panel inside the Inspector; the large timeline area is reserved for edit work rather than for a second curve editor",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "After Effects (editing a nested comp instance's in/out)",
+        "operation_or_layout": "Distinguishing the instance's source range from its position on the parent timeline",
+        "ours": "Two explicitly separated scopes — 'Seq trim head +0f · tail −32f' (timeline edge) and 'NEST TRIM · INSTANCE HERO-1 / Source trim +8 f' (nested source in-point) — with 'Local ↔ seq  local = seq − 0:34' and 'Nest Hero_Title_12s · 12s' tying them to the parent",
+        "reference_behavior": "One set of in/out points per nested instance, with the offset to the parent shown only as a position on the timeline",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects (layer/comp time indicator)",
+        "operation_or_layout": "Telling which timebase a viewer or an animation panel is showing",
+        "ours": "Every surface carries its own timebase caption — 'sequence projection', 'comp projection 0:00:04:20 local … via hero-1 @ Master_90s', 'Shared / Comp local', 'axis 0–12s comp local', '4 keys · comp / Local' — and the mapping is written out as an equation",
+        "reference_behavior": "A single dropdown toggling layer time vs comp time, with no per-surface caption",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro (Program monitor cleanliness and overlay toggles)",
+        "operation_or_layout": "Keeping the output monitor free of edit scaffolding while the timeline shows the edit state",
+        "ours": "Program renders clean by rule while the comp viewer carries layer boxes, the matte badge and selection tags; the difference is stated in the design record rather than offered as a toggle on the program surface",
+        "reference_behavior": "Overlay controls (titles, guides, active/selected) are toggled inside the Program monitor itself",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / Resolve (clip naming in the timeline at default zoom)",
+        "operation_or_layout": "Reading which clip is which after an edit has added state to it",
+        "ours": "After the nest trim the clip's name is truncated to 'hero-1 Her…' because the 'trim +8f' and 't−32f' chips occupy the label band; the full name returns at 4× zoom",
+        "reference_behavior": "Clip name stays legible; edit state is shown by badges at the clip edges or on hover, without displacing the name",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Premiere Pro / Resolve (timeline ruler at high zoom)",
+        "operation_or_layout": "Frame-accurate positioning against a zoomed ruler",
+        "ours": "At 4× the ruler keeps only 5 s labels and its leading label is clipped to a bare '0', so the viewport's start time is not stated and frame-level offsets cannot be read off the ruler",
+        "reference_behavior": "The ruler adapts its tick spacing and label density as you zoom, keeping sub-second readings at high zoom and never clipping labels at the viewport edge",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live (arrangement view, device chain and send/return lanes)",
+        "operation_or_layout": "Reading a signal chain and sends inside the arrangement",
+        "ours": "The Music lane carries 'music_full' with 'EQ' and 'Comp send-A4' chips inline with the waveform, and a dedicated 'Reverb Return' lane states 'return — fed by sends, no clips'; empty lanes are named ('empty lane')",
+        "reference_behavior": "Devices live in a separate device chain below the arrangement; return tracks are explicit lanes with faders and meters",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Affinity (one document, multiple task-shaped workspaces)",
+        "operation_or_layout": "Switching between editing, compositing and finishing within one project without duplicating data",
+        "ours": "A single store projected into an edit scene where the program view is the sequence and the comp view is the nested comp, with the same selection, clock and overrides visible in both; the mode switch to mix/vars is visible in the top bar but was not exercised in this evidence set",
+        "reference_behavior": "One document with task-specific workspaces that share data, undo and media, each with its own view layout",
+        "assessment": "better"
+      }
+    ],
+    "unverified": [
+      "Whether the 13 frames are one continuous session or several captures: the images show the nest trims and the shared clock persisting into the final frame while the committed keyframe edit does not, but nothing in the images shows whether a reload occurred between steps; the provenance of the sequence cannot be established from rendered frames alone.",
+      "Which object's bounds the small white rectangle in the comp viewer represents when a null (TitleRig) is selected — the selected rig itself or its child tagline · text2 — could not be determined from the images; no anchor marker or name tag disambiguates it.",
+      "The exact pixel geometry of the speed curve could not be measured at the provided downscale; the contradiction in F-04 is derived from the numeric readouts (axis range, keyframe table) rather than from measured curve geometry, so a spline-based interpretation (which would change the expected slopes) cannot be excluded from the images alone.",
+      "Frame-level registration of the sequence ruler against the playhead after the ruler seek could not be measured to frame precision at the provided scale; the visible offset was within the resolution of the downscale, so no claim is made about seek accuracy.",
+      "Whether the 4K LAYERS list is scrollable — no scrollbar, fade or overflow affordance is visible in any4K frame, but the images cannot show whether an invisible scroll region exists.",
+      "Behaviour of the mix scene (routing graph, device editor, mixer, automation lanes), the vars scene (variable editor, three output projections), and scene transitions / history.back() — none of these surfaces appear in the supplied evidence, so no judgement is made on them.",
+      "Audio behaviour during the play/pause step (meters, sample-accurate playback) and any hover, focus, cursor or keyboard affordances.",
+      "Whether the small empty rectangle below the program monitor is an intended (but unlabelled) control, a collapsed panel, or a rendering artifact."
+    ]
+  }
+}

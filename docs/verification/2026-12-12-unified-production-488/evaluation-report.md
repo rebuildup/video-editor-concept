@@ -53,8 +53,8 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 33 | claude-review-edit-1797040900 | edit | pass_with_findings | 2 major + 11 minor/note | claude-minimax round5 (`4bfcff1` で是正) |
 | 34 | claude-review-mix-1797041249 | mix | pass_with_findings | 6 major + 9 minor/note | 同上 |
 | 35 | claude-review-vars-1797041724 | vars | pass_with_findings | 2 major + 6 minor(fix)/5 note | 同上(`4bfcff1` で是正) |
-| 36 | claude-review-* (round6) | edit/mix/vars | (再評価) | — | §5 |
-| 37 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
+| 36 | claude-review-edit-1797042344 / claude-review-mix-1797042756 / claude-review-vars-1797043493 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 7 major / vars 1 major | claude-minimax round6(是正は本 commit) |
+| 37 | claude-review-* (round7) / codex-review-* | edit/mix/vars | (再評価) | — | §5 |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -122,6 +122,23 @@ round4 是正後の再評価(`3a76f70`/`fe68341` 時点の証跡、headCommit `2
 - **vars F-02**: 出力比較 band に per-column local ruler と shared master ruler の 2 系統があり offset 不明 → 各 cell の s-head に `local = master −0:34`(master は `base`)を明記し、seeknote を `shared clock · master timebase — cutdown columns show local = master − offset` へ更新。
 - **vars F-03/F-04/F-05(minor, fix_needed)**: 4K vars panel を 700–860px へ拡幅、`.bindrow .bvars` の 4K `white-space:normal` override を撤去して wrap 断片を根絶、override の `same as mode value` を `matches mode value — still instance-scoped` へ明確化。
 
+### claude-minimax round6 の major と是正(36)
+
+round5 是正後の再評価(headCommit `b504838` 時点の証跡)。3 scene 全て `pass_with_findings`。round6 で残った major は以下を是正した:
+
+- **edit F-01**: 4K の keyframe 一覧が inspector 内にあり comp column の curve panel と分離 → `.kf4k.kflist` を comp column へ移設し、`keyListHTML()` が全 key を k#/comp-local 時刻/値で描画(FHD では `display:none`)。
+- **edit F-02**: curve key drag の「revert」に見える frame は証跡順序の artifact(drag 前 capture を drag 後と誤読)→ prompt の capture order を明記して是正。実 bug として `S.selKey.index` が sort 後に stale になる問題を pointerup で `cv.keys.indexOf(key)` により再導出するよう修正し、probe で drag commit(t=2.74 v=1038.8)と key 永続化を確認。
+- **edit F-03**: comp header / inspector / iclo の時刻導出が 3 系統に分岐 → `compLocalInfo(compName, prefClipForComp(compName))` へ統一。`iclo` live handler と `compwhere` も同じ導出を通る。envEval snapshot に `compwhereTxt`/`icloTxts`/`kflistTxts` assertion を追加。
+- **edit F-04**: speed graph の range が key の記述順に依存 → `speedStats` が key を時刻 sort してから slope/path/extrema を導出。stepped path・dot・header `rangeTxt`(`sLo–sHi`)が全て sorted keys 由来に統一。
+- **mix MIX-01**: automation lane の scale label が gutter に 11–12px 間隔で積層し lane 帰属が読めない → lane 毎に `.ayl`(top/mid/bot)を自 lane row 内へ配置し、`.auzero` で lane 毎の unity/baseline rule を描画。pan lane は `R100/C/L100` を自 lane の centre mark に。
+- **mix MIX-02**: SIGNAL routing graph の wire が topology を trace できない(arc が Compressor に見える・serial run が A4 Reverb を横断)→ `.rgraph` を `.rserial`(58%)/`.rbranch`(34%)/`.rlegend` の left→right 構成へ再編し、`layoutRWires` を serial spine 縦・send arc 右 edge→branch 左 edge・return merge を Master 右 edge へ書換。column gap を 44px(4K)に拡げ send wire を可視化。probe で `M799.3,57.5 C813.3,83.5 829.3,83.5 843.3,57.5` を確認。
+- **mix MIX-03**: master output が 'Master Out'/'MST'/'out L/R'/'program out' の 4 名で 4 surface に分散 → node 名を 'Master'、strip label を 'MASTER out'、program tile を 'MASTER_90s · out → MASTER'、legend を 'return merges into Master' に統一。`.mbig` meter に `.mbscale`(0/−12/−36/−60)を追加。
+- **mix MIX-04**: DEVICE param row が label+空 trough+遠い value のみ → `.dparam` grid に `.dpslide`(fill + handle)を追加し value を slider 右隣へ。
+- **mix MIX-05**: 'set kN …' annotation が key を持たない lane header に残留 → lane identity(`lid`)を導入し `selKey` を lane 単位で照合、annotation を所有 lane の `.alm` meta(`sel kN t v`)へ限定。scope 切替時に他 lane へ漏れない。
+- **mix MIX-06**: FHD で secondary text が ≤6px → FHD block に type floor を追加(`.dauto`/`.auc-name`/`.ayl`/`.alm`/`.rsp` 11px、`.fscale`/`.mbscale`/`.rnode .rs` 10–11px、`.rlegend` 10px 等)。
+- **mix MIX-07**: automation curve が 1px hairline で meter が最高 contrast → `.aupath` stroke 2.4px、`.audot` を 14px solid accent + ring(4K 28px)、meter gradient を `opacity:.72` へ減衰。
+- **vars F-01(証跡)**: lt-1(definition accent)と lt-2(override accent)が Master_90s 上で同時に映らず比較不能 → envEval に S3-04b(lt-1 extent ~0:52 へ seek)と S3-05b(lt-2 override 表示中の EN mode)を追加し、definition vs override を同一 session の別 frame で比較可能にした。vars prompt の image list も capture 順へ更新。
+
 ## 3. 是正の要約(recheck2〜16)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
@@ -155,9 +172,10 @@ round4 是正後の再評価(`3a76f70`/`fe68341` 時点の証跡、headCommit `2
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 28 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=`artifactCommit`=評価対象 commit)
+- `manifest.json` — 30 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
-- `interact/s{1,2,3,4}-*.png` — 28 操作 screenshot
-- `reviews/agy-review-*.json` — ラウンド別の独立評価原文(構造化)
-- `reviews/codex-review-*.json` — 最終評価の原文(構造化)
+- `interact/s{1,2,3,4}-*.png` — 31 操作 screenshot
+- `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
+- `reviews/claude-review-*.json` — claude-minimax cold review ラウンド別の評価原文(構造化)
+- `reviews/codex-review-*.json` — codex 最終評価の原文(構造化、quota 回復後)
 - `docs/verification/2026-12-12-unified-production-remediation/` — Issue 単位(#466〜#472, #482〜#484)の局所検証証跡

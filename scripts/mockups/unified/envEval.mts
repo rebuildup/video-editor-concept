@@ -72,6 +72,11 @@ const snapshot = () => `(() => {
     trimtags: all('.clip .trimtag'),
     curveMode: document.querySelector('.curvebox [data-act="curvemode"].active')?.dataset.m || null,
     speedOn: !!document.querySelector('[data-act="curvemode"][data-m="speed"].active'),
+    // continuity assertions: committed edits must survive every later step
+    rigKeys: (() => { try { return [...D.comps.Hero_Title_12s.curves.rig.keys].sort((a, b) => a.t - b.t).map((k) => [+k.t.toFixed(2), +k.v.toFixed(1)]); } catch { return null; } })(),
+    compwhereTxt: txt('[data-live^="compwhere"]'),
+    icloTxts: all('[data-live^="iclo"]'),
+    kflistTxts: q('.kflist .kfl, .kf4k .kfl').map((e) => e.textContent?.trim()),
     ckpath: document.querySelector('.curvebox .ckpath')?.getAttribute('points') || document.querySelector('.curvebox .ckpath')?.getAttribute('d') || null,
     ckdot0: dot('.curvebox .ckdot'),
     devHead: txt('.area-dev .s-head'),
@@ -356,6 +361,19 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-mode-back-jp");
 await record(page, "S3-04", "switch Brand mode EN -> JP", before, after, image);
 
+/* instance-override evidence needs both accents on screen: seek the shared
+   clock into lt-1's extent (~0:52) so the outputs show the definition
+   accent, then locate lt-2 (~0:78) for the override accent — the two
+   instances never overlap on Master_90s, so the comparison is across
+   frames of the same session, not one composite */
+const lt1Seek = await page.locator('.area-seek .ticks').boundingBox();
+await page.click('.area-seek .ticks', { position: { x: (lt1Seek?.width ?? 600) * (52 / 90), y: 8 } });
+await page.waitForTimeout(220);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-lt1-definition");
+await record(page, "S3-04b", "seek shared clock into lt-1 extent (definition accent)", before, after, image);
+
 /* locate the lt-2 instance override — the shared clock jumps to where the
    overridden instance is live so the outputs show the scoped value */
 await page.click('.area-vars [data-act="varlocinst"][data-inst="lt-2"]');
@@ -364,6 +382,17 @@ before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-locate-override");
 await record(page, "S3-05", "locate lt-2 instance override on shared clock", before, after, image);
+
+/* the override must stay visible across a mode switch — EN mode at the
+   lt-2 extent proves accent override is instance-scoped, not mode-scoped */
+await page.click('#modeswitch button[data-m="en"]');
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-override-en");
+await record(page, "S3-05b", "EN mode while lt-2 override is on screen", before, after, image);
+await page.click('#modeswitch button[data-m="jp"]');
+await page.waitForTimeout(180);
 
 /* return the shared clock into the range all three outputs cover
    (Master 0–90s · both cutdowns derive Master 0:34–0:49) so the round-trip
