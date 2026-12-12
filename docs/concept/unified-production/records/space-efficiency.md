@@ -1,0 +1,99 @@
+# 制作空間の定量評価と無駄領域の排除(#518)
+
+[spec](spec.md) の UP-08/09 と SA-05 を、制作画面の占有面積・操作距離・到達可能な制作能力で評価するための正本。対象は `mockups/unified-production.html` と、同じ store / fixture を使う compact 候補である。ここでいう無駄は「画面を埋めること」ではなく、制作行為へ寄与しない占有である。
+
+## 判定の単位
+
+各測定は `task / state / viewport / layout` の組で行う。viewport は CSS px 基準で 3840×2160(DPR1)を主、2560×1440 と 1920×1080 を比較条件とする。DPR2 や OS scaling は別条件として記録し、物理 monitor での可読性は未検証のまま扱う。
+
+代表 state は次の通り。
+
+| scene | state | 確認する制作行為 |
+| --- | --- | --- |
+| edit | initial | program / comp / inspector / timeline の初期投影 |
+| edit | selected | clip と layer の選択が inspector・viewer・timeline へ伝播する状態 |
+| edit | precision | curve mode・key 選択・timeline zoom を含む精密編集状態 |
+| edit | pinned | 共有時刻が instance extent 外にある pinned preview 状態 |
+| mix | initial | routing / automation / device / mixer の初期投影 |
+| mix | device | device 選択と automation lane が同じ対象を編集する状態 |
+| mix | fader | channel fader / meter が共有時計と結び付く状態 |
+| vars | initial | variable editor と 3 output の初期比較 |
+| vars | edited | mode / variable / instance override が output へ伝播した状態 |
+| vars | located | binding / override の locate 操作で共有時刻が移動した状態 |
+
+scene をまたぐ往復は S2 の操作コストで別途測る。静止状態の面積評価と、連続操作の距離評価を同じ証跡へ混ぜない。
+
+## 面積台帳
+
+viewport 面積 `A` を、可視・clip・遮蔽・重複を処理した排他的な領域へ分解する。
+
+```text
+A = U + J + W + X
+```
+
+- `U`: 実際の操作・判断・制作対象に必要な有効領域
+- `J`: 実証された必要余白、hit target、時間/空間軸、表示精度、開示や再配置に必要な領域
+- `W`: 削除・縮小・統合・移動しても当該能力を失わない回収可能領域
+- `X`: 用途根拠が未検証の領域
+
+`W` は `blank` / `oversized` / `duplicate` / `unneeded-chrome` / `spacing` に排他的に分類する。viewer 内部の背景、timeline 上の空時間、graph 内の空範囲は画素色だけで無駄と判定しない。時間軸・値軸・文脈・操作精度を証明できる場合は `J`、根拠がない場合は `X` のままにする。
+
+領域は DOM の入れ子面積を二重計上しない。測定は「pane → 機能ブロック → 回収可能 residual」の順で、各 pane の残余を一つの分類へ帰属させる。pane 外へはみ出す rect、非表示要素、無効 affordance は有効面積へ入れない。
+
+各領域 ID は最低限、`purpose`、`task`、`target`、`function`、`minimumBasis`、`counterfactual`、`evidence` を持つ。`counterfactual` には、縮小・統合・移動・削除のどれで回収するかと、失われない能力を書く。根拠のない領域は `X` とし、採用候補では `X=0` を要求する。
+
+## 実行可能な評価基盤
+
+評価は Playwright で rendered DOM を計測し、少なくとも次を保存する。
+
+- JSON schema に沿った領域台帳(`space-ledger.schema.json` 相当の形を script 内で検証)
+- state / viewport / layout ごとの面積集計 JSON と CSV
+- 座標付き waste mask PNG と heatmap PNG
+- 操作コスト JSON(移動距離・操作回数・scroll・誤操作)
+- 実行 CLI、fixture、negative test の結果
+
+幾何計測は DOM `getBoundingClientRect` / `Range` / SVG・canvas の機能領域を使う。clip と occlusion は viewport と親 pane の矩形で処理し、完全に隠れた要素を面積へ入れない。SVG/canvas 内部は自動で waste とせず、機能領域として宣言された矩形だけを計測対象にする。
+
+負例として、必要領域を圧縮して能力を失う変更、巨大 preview、空箱、無意味な重複、非表示 DOM、極小文字、task 削除による見かけ上の改善を用意し、いずれも受理しないことを確認する。
+
+## 操作コスト
+
+同一 fixture・同一目標に対し、次を task 別に記録する。
+
+- pointer の移動距離(CSS px と viewport 対角比。実イベント経路と中心点近似を区別)
+- click / key / drag の回数
+- scene・context の切替回数
+- scroll 回数と量
+- 対象探索に要した操作
+- 誤操作・再操作
+- 操作対象と対応結果の画面距離
+
+Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の補助指標とし、視線や首の実測とは扱わない。画面上の視覚参照間距離を代理指標として明記する。
+
+## 4K の追加容量
+
+4K の追加面積は、同じ UI の拡大ではなく、追加の可視・識別・操作可能な制作対象、時間範囲、複雑な関係、比較能力へ使われなければならない。高複雑度 fixture で、4K だけが成立する情報密度または同時操作能力を示す。件数の水増し、小文字化、均等充填、viewer の拡大だけでは成功としない。
+
+## 是正と受入
+
+- baseline は `release-0-4-0` の現行 `mockups/unified-production.html` とする
+- 既存 manifest の占有率は補助情報であり、`W` の証明には使わない
+- 現行 topology を維持する必要はない。compact 候補は必要時展開、対象近傍操作、異なる構成を含めて比較する
+- 採用候補は全代表 state・viewport で `X=0`、既知の回収可能 `W=0` を満たす
+- 未達は平均値で隠さず、state / viewport ごとの最大値と領域座標を報告する
+- 操作距離・操作回数・制作能力が退行した削減は無駄排除として受理しない
+- 不可避の余白は根拠付き `J` とし、空白ゼロや総充填を要求しない
+
+## 成果物の置き場
+
+測定仕様は本書、実行コードは `scripts/mockups/unified/`、証跡は `docs/verification/` 配下へ置く。比較 report では before / after の全 state・viewport を対応付け、waste mask、面積台帳、操作コスト、能力比較、未達・未検証を同じ directory から参照できるようにする。
+
+## 結果(#518 実施記録)
+
+証跡: `docs/verification/2026-12-13-unified-production-space/`(report.md・states/・masks/・ops/・manifest.json)。
+
+- 採用候補 `?layout=space`(既定)は全 10 state × 3 viewport で `W=0`・`X=0`、台帳誤差 max 0.020%(gate 0.5% 以内)、schemaViolations 0、JS error 0 を達成した
+- baseline `?layout=current` の W 合計は 4K 9.33M / QHD 2.63M / FHD 1.71M px²(各 10 state 合計)。vars 出力列と edit viewer 周囲に集中していた
+- 操作コストは click/key/drag/scroll/scene 切替が全条件で一致。pointer path は +2.2〜5.9%、Fitts mean ID は 4K/QHD で微増・FHD で改善のトレードオフとして report に記録した
+- 負例は `--self-test` と `--neg-test` 6 件で、hidden DOM の不算入・空箱の W 検出・重複の台帳 error 検出・未宣言 surface の U 不算入・用途未検証の X 維持・clip 遮蔽の可視部のみ計上を確認した
+- 未検証: DPR2/scaling、物理 monitor 可読性、rendered 画像の独立評価。採用は SA-05 の最終受入とは分離する

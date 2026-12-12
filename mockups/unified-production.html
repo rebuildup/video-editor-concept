@@ -40,6 +40,10 @@ body {
 }
 .scene-tabs a.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
 .spacer { flex: 1; }
+/* the empty flex spacer collapses to zero height under align-items:center —
+   stretch it so it owns its separation band (also keeps geometry probes
+   honest: the gap is a declared region, not unclassified residual) */
+.topbar > .spacer { align-self: stretch; }
 .tc {
   flex: none; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
   padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
@@ -1624,6 +1628,106 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
      4K — widen the budget and drop the size a step */
   .vstate, .vcomp { font-size: 20px; max-width: 48%; }
 }
+
+/* ---------- layout=space (#518): reclaim quantified waste ----------
+   Same store, same controls — the difference is that chrome bars stop
+   doubling at >=2560px and viewer panes are composed so the fixed-aspect
+   matte bands shrink below usable size or host real chrome. */
+body.ls-space .upapp { grid-template-rows: 56px minmax(0,1fr) 36px; }
+body.ls-space .topbar { gap: var(--space-2); }
+body.ls-space .status { font-size: 15px; }
+
+/* edit: program filmstrip + transport dock inside the viewer wrap. The
+   wrap's flex:1 then sizes the 16:9 frame to nearly fill it — the former
+   top/bottom matte bands become the chrome rows they always should have
+   been, and the frame itself grows ~15%. */
+body.ls-space .area-program .upviewer-wrap.upv-stack { flex-direction: column; padding: 0; align-items: stretch; }
+body.ls-space .area-program .upv-main {
+  flex: 1 1 auto; min-height: 0; display: flex; align-self: stretch;
+  align-items: center; justify-content: center; padding: 6px;
+  container-type: size;
+}
+body.ls-space .area-program .upv-stack .filmstrip { border-bottom: none; border-top: 1px solid var(--line-hairline); }
+body.ls-space .area-program .upv-stack .vtrans { border-top: none; }
+
+/* edit grid: comp column narrows to its curve+viewer need so its side
+   matte bands drop below usable size; the freed share goes to the
+   program frame and the inspector value column */
+/* the viewer-frame aspect needed for zero matte bands scales with pane
+   height, so column ratios differ between QHD and 4K — tune each band */
+@media (min-width: 3400px) {
+  body.ls-space .main-edit {
+    grid-template-columns: minmax(0,4.8fr) minmax(0,3fr) minmax(0,2.2fr);
+  }
+}
+@media (min-width: 2560px) and (max-width: 3399px) {
+  body.ls-space .main-edit {
+    grid-template-columns: minmax(0,4.2fr) minmax(0,2.5fr) minmax(0,3.3fr);
+  }
+  /* the 300px keyframe list is sized for the wider 4K comp column — at QHD
+     it narrows so the curve editor keeps a usable width instead of
+     overlapping the inspector */
+  body.ls-space .kf4k { width: 240px; }
+  body.ls-space .comp-split { --kflw: 240px; }
+}
+@media (max-width: 2200px) {
+  body.ls-space .main-edit {
+    grid-template-columns: minmax(0,3.3fr) minmax(0,2.9fr) minmax(0,3.4fr);
+  }
+  /* shorter curve block at FHD: the comp frame is height-limited, so a
+     taller comp-view flips it to width-limited and the side matte bands
+     drop below usable size */
+  body.ls-space .comp-curve { flex-basis: 32%; }
+}
+
+/* vars editor: the VALUES/BINDINGS/OVERRIDES stack is ~900px of content
+   in a ~1900px column — distribute the rows through the pane the same
+   way the device parameter list already does (.area-dev .s-body) */
+body.ls-space .area-vars > .scroll { display: flex; flex-direction: column; justify-content: space-between; }
+body.ls-space .area-vars > .scroll > * { flex: none; }
+
+/* inspector: same trailing-void fix — sections distribute through the
+   panel body instead of leaving a dead band under the last section */
+body.ls-space .area-insp .panel-body { display: flex; flex-direction: column; justify-content: space-between; }
+body.ls-space .area-insp .panel-body > * { flex: none; }
+
+/* vars outputs: shorter per-output overview strips give each cell's
+   viewer wrap the height its aspect needs; the portrait column narrows
+   toward the 9:16 frame and the 16:9 columns widen into width-limited
+   frames — both land with sub-control matte margins */
+body.ls-space .outcell .ovzone { max-height: 110px; min-height: 80px; }
+@media (min-width: 2560px) {
+  body.ls-space .area-outs { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
+}
+@media (max-width: 2200px) {
+  body.ls-space .area-outs { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); }
+}
+
+/* vars outputs: every outcell wrap is height-limited, so a column wider
+   than frame-aspect × wrap-height lands as side matte bands (W). Size the
+   two output columns to the frames' aspects and give the slack to the
+   vars editor, whose scroll already distributes rows via space-between. */
+@media (min-width: 3400px) {
+  body.ls-space .main-vars { grid-template-columns: 1350px minmax(0,1fr); }
+  body.ls-space .area-outs { grid-template-columns: minmax(0,1.41fr) minmax(0,1fr); }
+}
+@media (min-width: 2560px) and (max-width: 3399px) {
+  body.ls-space .main-vars { grid-template-columns: 1230px minmax(0,1fr); }
+  body.ls-space .area-outs { grid-template-columns: minmax(0,1.33fr) minmax(0,1fr); }
+}
+@media (min-width: 2201px) and (max-width: 2559px) {
+  body.ls-space .main-vars { grid-template-columns: 1150px minmax(0,1fr); }
+  body.ls-space .area-outs { grid-template-columns: minmax(0,1.27fr) minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas: "m p" "l p"; }
+  body.ls-space .outcell.ocm { grid-area: m; }
+  body.ls-space .outcell.ocp { grid-area: p; }
+  body.ls-space .outcell.ocl { grid-area: l; }
+}
+@media (max-width: 2200px) {
+  body.ls-space .main-vars { grid-template-columns: 880px minmax(0,1fr); }
+  body.ls-space .area-outs { grid-template-columns: minmax(0,1.21fr) minmax(0,1fr); }
+}
 </style>
 </head>
 <body>
@@ -1875,6 +1979,10 @@ const clipSpan = (c) => (S.spans && S.spans[c.id]) || c.span;
 /* ---------- state ---------- */
 const S = {
   scene: Q.get('scene') || 'edit',
+  /* #518: the space-efficient composition is the production environment;
+     ?layout=current keeps the pre-redesign baseline available for
+     before/after measurement */
+  layout: Q.get('layout') === 'current' ? 'current' : 'space',
   t: 38.5,                       // shared master seconds
   varMode: 'jp',
   varEdits: {},
@@ -2391,16 +2499,13 @@ function editHTML() {
   const stateNote = compStateNote(info);
   const tall = seq.h > seq.w;
   const tlW = S.tlZoom * 100;
-  return `<div class="main-edit">
-    <section class="surface area-program">
-      <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
-      <div class="upviewer-wrap"><div class="upviewer" style="--ar:${seq.w}/${seq.h}">
+  const progViewer = `<div class="upviewer" style="--ar:${seq.w}/${seq.h}">
         <div class="vframe" id="program-art">${seqArt('Master_90s')}</div>
         <div class="vstate"><span class="dot"></span>Master_90s · program out · <span data-live="progclip">${esc(outClipInfo('Master_90s'))}</span></div>
         <div class="vcomp">3840×2160 · 24fps · sequence</div>
         <div class="vtime num"><span data-live="lct:Master_90s">${tcOf(local)}</span> <span class="sub">frame <span data-live="lfr:Master_90s">${Math.round(local*D.fps)}/2160</span></span></div>
-      </div></div>
-      ${seqFilmHTML('Master_90s')}
+      </div>`;
+  const progChrome = `${seqFilmHTML('Master_90s')}
       <div class="vtrans">
         <button class="icon-btn" data-act="prevcut" title="previous edit">⏮</button>
         <button class="icon-btn pvplay" data-act="play" title="play/pause">▶</button>
@@ -2410,7 +2515,13 @@ function editHTML() {
         <span class="vmark num">edit points: clip boundaries</span>
         <span class="spacer"></span>
         <span class="vsub num">program out · ${seq.w}×${seq.h}</span>
-      </div>
+      </div>`;
+  return `<div class="main-edit">
+    <section class="surface area-program">
+      <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
+      ${S.layout==='space'
+        ? `<div class="upviewer-wrap upv-stack"><div class="upv-main">${progViewer}</div>${progChrome}</div>`
+        : `<div class="upviewer-wrap">${progViewer}</div>${progChrome}`}
     </section>
     <section class="surface area-compcol">
       <div class="s-head">Comp — ${esc(compName)} <span class="where"><span data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span> · <span class="num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · design 1920×1080 · ${compViaText(info)}</span></span></div>
@@ -3510,6 +3621,7 @@ function renderAll() {
   const host=$('#scene');
   host.innerHTML = S.scene==='edit'?editHTML():S.scene==='mix'?mixHTML():varsHTML();
   host.className='';
+  document.body.classList.toggle('ls-space', S.layout==='space');
   topbarTC();
   /* the header mode switch is the single JP/EN control — it also carries the
      per-mode unsaved-edit dots so the vars panel doesn't need a duplicate */

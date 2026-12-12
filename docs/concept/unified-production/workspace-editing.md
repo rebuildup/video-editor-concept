@@ -4,6 +4,8 @@
 
 `unified-ops.html` は構成操作(開く/展開/独立/閉じる)の探索であり、全パラメータを持つ編集面ではない(U03 の既知の限界)。本 mockup はその限界を引き継がず、**編集面としての密度**を別途設計する。共有するのは project fixture・parameter/row/panel/command の語彙・token であり、markup は共有しない(第二の製品 UI を作らない)。
 
+> **#518 による更新**: 本書が記述する pane 構成(topbar/status の大型 chrome、program/comp viewer の周囲の matte band、vars 出力列の面積配分)は **探索履歴としての baseline** であり、現在の制作環境ではない。#518 の面積台帳計測に基づく `?layout=space` 構成(既定)が現行の制作環境であり、before/after の定量比較と採用根拠は [records/space-efficiency.md](records/space-efficiency.md) と `docs/verification/2026-12-13-unified-production-space/` を参照。baseline は `?layout=current` で再現できる。以下の scene 別設計意図・操作列・shared state の記述は両 layout に共通する制作モデルとして有効であり、面積配分の記述のみ履歴として読む。
+
 ## 設計の前提
 
 - 全 surface は単一 store `S` の投影。sequence・comp・automation・variables は同じ project・同じ master clock・同じ selection を見る
