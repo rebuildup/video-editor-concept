@@ -1,0 +1,76 @@
+{
+  "executor": "codex",
+  "scene": "mix",
+  "headCommit": "cf10157b3fea9426bdad698c0f1cadbaa397b6ae",
+  "generatedAt": "2026-12-12T07:57:53.472737+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The mix workflow shows clear action-to-result feedback: selecting and editing the compressor updates its routing node, device controls, and automation context; dragging a key and moving the fader update the displayed values; seeking updates the shared clock. The main evidence gaps are FHD readability and limited visual cues for aligning audio edits to picture and music.",
+    "findings": [
+      {
+        "id": "MIX-01",
+        "severity": "major",
+        "area": "FHD readability and automation density",
+        "observation": "In image 2 (baseline-mix-fhd.png, 1920×1080), the routing and device panels are stacked at left while the automation panel shows five parameter lanes plus the sequence tracks. Lane labels and secondary readouts such as @playhead and rng are very small compared with image 1 at 4K, making exact values harder to scan.",
+        "expected": "At FHD, keep the active lane, current value, range, and key selection readable without relying on enlarged viewing; prioritize the controls needed for the current task.",
+        "impact": "It takes more effort to identify the parameter and verify a key's value and time during automation editing, reducing confidence in precise work at the smaller layout.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Rebalance the FHD layout and automation hierarchy, including the default all-lanes view, then capture the same interaction at native 1920×1080 for SA-05 acceptance evidence."
+      },
+      {
+        "id": "MIX-02",
+        "severity": "minor",
+        "area": "Audio and picture timing context",
+        "observation": "In images 2, 3, and 9, the A1 music_full timeline clip is a flat bar without a visible waveform, and the shared ruler has no recognizable shot thumbnails. The selected automation key has a precise time readout, but its musical and visual context is mostly conveyed by clip labels and the small program monitor.",
+        "expected": "When editing music automation against picture, provide a clear visual reference to musical events and the relevant shot or clip on the same time axis.",
+        "impact": "The editor can place a key at a displayed time, but has less context for judging whether it aligns with a musical transient or a picture change.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Show an audio waveform and a legible picture reference tied to the shared ruler, or make an equivalent contextual view available; include it in SA-05 acceptance evidence."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Pro Tools",
+        "operation_or_layout": "Track-volume automation edited on the timeline alongside mixer faders",
+        "ours": "The A1 fader value and track-volume automation are visible together; image 8 shows the fader move reflected in the lane and signal summary.",
+        "reference_behavior": "A DAW-style mixer and track automation provide separate but related controls for channel gain and its automation.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Logic Pro",
+        "operation_or_layout": "Mixer fader changes and track-volume automation",
+        "ours": "The footer states that fader writes a track-volume key at the playhead, and image 8 shows the resulting value on the automation lane.",
+        "reference_behavior": "Track automation and mixer controls expose related channel-level operations within an audio production workspace.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live",
+        "operation_or_layout": "Arrangement automation and selecting a device in a processing chain",
+        "ours": "Images 4–7 keep the selected compressor, its parameter editor, routing context, and device automation visible in one mix scene, with picture time also present.",
+        "reference_behavior": "An audio-centered arrangement and device workflow links automation to selected processing while prioritizing audio production context.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlight",
+        "operation_or_layout": "Mixer inserts, send/return routing, and automation on a video timeline",
+        "ours": "The routing graph makes the A1 insert chain and A4 return explicit, while the automation and sequence tracks share the displayed time.",
+        "reference_behavior": "A dedicated audio workspace combines track mixing, routing, and automation in the context of a video project.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro audio workspace",
+        "operation_or_layout": "Sequence audio tracks with Audio Track Mixer controls",
+        "ours": "The mix scene brings track/device automation, routing, faders, and the sequence clock into one view rather than centering the layout on the sequence timeline.",
+        "reference_behavior": "Audio mixing controls are available alongside sequence audio, with workspace panels arranged around timeline editing.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "No edit-scene frame is attached, so the screenshots cannot establish that the edit ruler and its selected picture frame match the mix clock at 0:00:39:23 or 0:00:42:00.",
+      "The screenshots show time and value readouts but do not establish playback behavior or the underlying audio timebase."
+    ]
+  }
+}

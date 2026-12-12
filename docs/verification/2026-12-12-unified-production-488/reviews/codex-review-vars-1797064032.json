@@ -1,0 +1,92 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "662f5ef46d25e8af3f151290b8e4d1a69dcd488e",
+  "generatedAt": "2026-12-12T08:27:12.724429+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Variable edits, JP/EN switching, and the instance-scoped color override have clear visible results across the previews. Two issues weaken SA-05 evidence: the outputs disagree at shared time 0:00:46:00, and history.back() visibly loses edit state. FHD binding details are also difficult to read.",
+    "findings": [
+      {
+        "id": "UP-ENV-01",
+        "severity": "major",
+        "area": "Output comparison and time mapping",
+        "observation": "Image 10 shows shared time 0:00:46:00. Master_90s displays “no video at local 0:46,” while Cutdown_15s_161 and Cutdown_15s_916 display the Hero_Title_12s title at local 0:00:12:00.",
+        "expected": "At a shared time within the compared outputs’ coverage, preview differences should reflect intentional deliverable edits; any held or clamped frame should be identifiable as such.",
+        "impact": "A reviewer cannot tell whether the cutdowns intentionally hold the title while the master is blank or whether the previews are out of sync. This makes the shared-time comparison unreliable.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Verify the render mapping at this boundary. Make the outputs agree if the content should match, or label the differing hold/clamp behavior if it is intentional."
+      },
+      {
+        "id": "UP-ENV-02",
+        "severity": "major",
+        "area": "Cross-scene state continuity",
+        "observation": "Compare image 11 (vars → edit) with image 13 (history.back() to edit): both show shared time 0:00:46:00 and Hero_Title_12s selected, but image 11 shows curve=speed and trim hero-1 +8f, while image 13 shows curve=value and trims none.",
+        "expected": "Returning through browser history should preserve the edit scene’s local curve mode and nest trim, as well as shared time and selection.",
+        "impact": "The return path loses work context and may change how a subsequent edit is interpreted. It contradicts the expected history round-trip continuity for SA-05.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Preserve the edit scene’s local curve and trim state through popstate, then capture the same state before and after history.back() as acceptance evidence."
+      },
+      {
+        "id": "UP-ENV-03",
+        "severity": "minor",
+        "area": "FHD hierarchy and legibility",
+        "observation": "In image 2 at 1920×1080, the primary variable values remain readable, but binding target chips, scope counts, and instance-override descriptions in the left pane are much smaller and lower contrast.",
+        "expected": "The FHD layout should retain enough legibility to identify which comp/layer a variable affects and distinguish definition values from instance overrides.",
+        "impact": "The key scope information is harder to scan at FHD, weakening confidence about where edits propagate even though the three previews remain visible.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Improve the FHD treatment of binding and override details, for example by giving those rows more readable type or a clearer compact layout while retaining the three output previews."
+      },
+      {
+        "id": "UP-ENV-04",
+        "severity": "minor",
+        "area": "Visual polish",
+        "observation": "Images 4 and 6–10 show a white, browser-default-looking “reset all” button at the top-right of the variables pane against otherwise dark controls.",
+        "expected": "Controls in the variables pane should share the workspace’s dark visual treatment and hierarchy.",
+        "impact": "The bright native-looking control attracts disproportionate attention and makes the rendered environment feel unfinished.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Style the control to match the other dark workspace buttons and keep its reset action visually distinct but secondary."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma variables collections and modes",
+        "operation_or_layout": "Switch the Brand collection from JP to EN and inspect bound properties; edit a value and verify affected instances.",
+        "ours": "The vars scene exposes Brand values, JP/EN mode controls, binding targets, instance overrides, and three timecoded output previews in one workspace. Images 4–6 show live value and mode changes; images 8–9 show the cyan override persisting across the mode switch.",
+        "reference_behavior": "Figma collections and modes organize typed values and propagate them to bound design properties, with the canvas showing the result.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "After Effects expressions and data-driven motion graphics controls",
+        "operation_or_layout": "Change text/color controls bound to comp layers and check the resulting composition.",
+        "ours": "The binding list names the target comps/layers and the output viewers show multiple deliverables updating together. The evidence makes cross-output results easier to compare without opening each output separately.",
+        "reference_behavior": "Expression or template controls can drive comp properties and show the result in a composition viewer; dependency evaluation and richer expression behavior are part of that workflow.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve localized graphics and caption workflows",
+        "operation_or_layout": "Switch language or version and review localized text in the timeline and output monitor.",
+        "ours": "A single JP/EN Brand mode changes product name, tagline, CTA, and accent color across the bound outputs. It demonstrates branding variants well, but does not show caption timing or compliance controls.",
+        "reference_behavior": "Localized captions and graphics are commonly reviewed as timed tracks or graphics in an editing workspace, with language-specific content tied to sequence timing.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live device chain and arrangement automation",
+        "operation_or_layout": "Select a device, adjust parameters, and inspect automation against the arrangement clock.",
+        "ours": "Image 12 places signal routing, a selected Compressor, automation curves, mixer channels, and the shared clock in one mix scene. The device and automation relationship is visible at the same time.",
+        "reference_behavior": "A DAW device chain exposes processing controls alongside arrangement automation lanes and mixer state, usually within audio-focused views.",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "Images show the forward edit → mix transition, but do not show mix state after history.back(); retention of selected device and fader state on that return cannot be verified.",
+      "The screenshots do not establish whether the differing previews at shared time 0:00:46:00 are intentional hold behavior or a rendering mismatch.",
+      "Keyboard interaction, focus feedback, save/undo semantics, and invalid or unresolved binding behavior are not verifiable from these images."
+    ]
+  }
+}

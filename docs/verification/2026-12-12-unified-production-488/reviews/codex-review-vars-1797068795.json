@@ -1,0 +1,70 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "8b2f9d2bdfb149dd4a45e49a0ba1161bbb86e69d",
+  "generatedAt": "2026-12-12T09:46:35.020284+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The frames read as one connected production environment: Brand edits and mode changes visibly update the previews, the lt-2 override stays instance-scoped, and images 13 and 15 provide identical round-trip evidence. The FHD frame clips the edited title in two 16:9 outputs, which needs correction for clean SA-05 visual acceptance.",
+    "findings": [
+      {
+        "id": "SA05-FHD-TYPE",
+        "severity": "major",
+        "area": "FHD output previews",
+        "observation": "In image 12 (s3-vars-fhd-state.png), the edited “NOVA ONE Eval” title is clipped at the frame edges in the Master_90s and Cutdown_15s_161 16:9 previews. The 9:16 preview fits the title; image 4 shows it fitting in the 4K workspace.",
+        "expected": "The complete title should remain visible in each deliverable preview at FHD, or the UI should clearly flag overflow instead of silently cropping it.",
+        "impact": "A common text edit produces apparently broken 16:9 deliverables in the FHD workspace, weakening confidence in the output comparison and its visual acceptance evidence.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Keep title sizing proportional to the output frame at FHD and verify the same longer product name in all three aspect ratios. If overflow is intentional, show it as an explicit diagnostic."
+      },
+      {
+        "id": "SA05-BINDING-COUNT",
+        "severity": "minor",
+        "area": "Variable binding scope",
+        "observation": "In images 3, 4, and 11, the binding rows say “1/3 bound comps on screen” while three output viewers are visible; image 11 shows the edited title in all three. The count may refer to unique target comps, but the label does not say so.",
+        "expected": "Distinguish unique bound comps from output viewers, for example by labeling both counts.",
+        "impact": "A reader may mistake the count for evidence that only one output received the variable change, making the action-to-result relationship less clear.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Clarify whether the count describes unique bound comps, visible instances, or output previews."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Adobe After Effects expressions and Essential Graphics controls",
+        "operation_or_layout": "Edit a named title or color value and inspect its effect across composition-based deliverables.",
+        "ours": "The Brand panel shows mode values and explicit comp/property bindings beside three clean output previews. The changed title is visible across outputs in image 11.",
+        "reference_behavior": "After Effects supports expression-driven properties and exposed template controls, commonly edited alongside a selected composition and its layers or properties.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve caption and localization workflows",
+        "operation_or_layout": "Switch language and review localized text in the output.",
+        "ours": "The JP/EN Brand mode changes product name, tagline, accent color, and CTA values across bound composition properties; images 5 and 6 show the mode round-trip and retained JP edit.",
+        "reference_behavior": "Caption workflows organize language-specific text around timed caption or subtitle cues and provide controls for reviewing their timing and placement.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Motion graphics template systems",
+        "operation_or_layout": "Expose editable title and color controls, then compare the resulting output variants.",
+        "ours": "The variable panel includes binding destinations and instance overrides while the master and cutdown previews remain visible.",
+        "reference_behavior": "Template systems expose selected parameters for editing and previewing a render, usually within a template or active-composition workflow.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live arrangement, device chain, and automation; OSC-style parameter mapping",
+        "operation_or_layout": "Inspect a processing chain and automation alongside shared project time, or map a named control to downstream parameters.",
+        "ours": "Image 14 shows routing, a selected compressor, automation lanes, mixer faders, and shared time together. The vars frames show internal named-value bindings and a local instance override.",
+        "reference_behavior": "Ableton Live presents device chains, routing, mixer controls, and automation in DAW contexts; OSC-style tools map external control signals to application parameters.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "The screenshots show the resulting values and previews, but do not independently prove the runtime binding mechanism or persistence beyond the captured states.",
+      "The mix round-trip is represented by one post-transition frame. Device selection and fader values are visible, but their preservation cannot be compared with a paired pre-transition mix frame.",
+      "Image 13 and image 15 are the same image data as specified; no difference between them is inferred."
+    ]
+  }
+}

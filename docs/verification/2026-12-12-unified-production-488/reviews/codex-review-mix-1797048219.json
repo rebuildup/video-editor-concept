@@ -1,0 +1,82 @@
+{
+  "executor": "codex",
+  "scene": "mix",
+  "headCommit": "6f1b433477572efb1b529e3d3509dfa15f01df3f",
+  "generatedAt": "2026-12-12T04:03:39.717783+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The images show a continuous mix workflow: selecting a device changes its editor and automation lanes, parameter and key edits produce visible readouts, and fader and ruler operations update the shared time and level displays. The routing, automation, device, and output areas have distinct roles. However, the relationship between the Compressor’s base value and its automation value is not clear in the edited state, and the 4K/FHD layout makes different tradeoffs than the intended editing surface description suggests. These findings should be addressed or explicitly accepted before using this evidence for SA-05.",
+    "findings": [
+      {
+        "id": "MIX-01",
+        "severity": "major",
+        "area": "Parameter and automation meaning",
+        "observation": "In image 5, the Compressor node and device control show a threshold of −18 dB, while the automation lane shows a −12.0 dB value and an @playhead value of −14.0 dB. The curve and labels do not make clear whether these are the base value, an automation offset, or the evaluated parameter. Image 6 adds a drag delta, but does not resolve that relationship.",
+        "expected": "Make the base, key value, and evaluated-at-playhead value distinguishable and consistent across the device editor, routing node, and automation lane.",
+        "impact": "A mixer could mistake the displayed automation value for the device setting or misunderstand what the parameter edit changed. This weakens the action-to-result evidence for device edits.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Label the base and evaluated values explicitly, and show how the selected automation key contributes to the evaluated Compressor threshold."
+      },
+      {
+        "id": "MIX-02",
+        "severity": "minor",
+        "area": "FHD spatial allocation and legibility",
+        "observation": "Image 2 retains all major areas at 1920×1080, but the routing node summaries, automation row labels, lower timeline lanes, and mixer controls are notably small. In image 1, the 4K version scales much of the same arrangement up, while the automation plot occupies most of the right side and the routing/device work remains confined to the left.",
+        "expected": "At FHD, keep the active operation, its target, and its result readable without relying on enlarged display scaling; allocate area according to the work being performed.",
+        "impact": "The mix scene is usable as a broad overview, but inspecting routing context and editing lower timeline material at FHD would require more attention or zooming than the images show. The 4K presentation also gives the large automation plot greater visual dominance than the device and output areas.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Review FHD type and control sizes and rebalance the automation plot against the device editor and output monitor. Preserve a clear focus state for the selected operation."
+      },
+      {
+        "id": "MIX-03",
+        "severity": "minor",
+        "area": "Shared time and timeline relationship",
+        "observation": "Images 1–9 show a shared clock and playhead within the mix scene: the ruler seek in image 9 changes the displayed time to 0:00:40:00, and the preview timecode follows. The supplied images do not show the corresponding edit-scene timeline or its ruler alongside this state.",
+        "expected": "Evidence for the shared time contract should let a reviewer compare mix time against the edit scene’s sequence ruler and confirm that both use the same time coordinate.",
+        "impact": "Continuity within mix is visible, but continuity between mix and edit cannot be independently established from these images. This limits the strength of the SA-05 evidence for cross-surface time consistency.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Include a paired edit-scene state at the same shared time, or document this cross-scene comparison in the acceptance evidence."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Ableton Live class DAW",
+        "operation_or_layout": "Select an effect in a device chain, edit its parameter, then inspect and drag automation on a time ruler.",
+        "ours": "Routing nodes, a device editor, and an automation plot are simultaneously visible; selection and key-drag states have visible feedback.",
+        "reference_behavior": "Arrangement and device-chain workflows provide distinct automation and device contexts, with automation tied to a parameter and time position.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Pro Tools / Logic Pro class DAW",
+        "operation_or_layout": "Adjust channel gain and pan while viewing channel strips, automation, and master output.",
+        "ours": "The mixer fader, automation lanes, and master output are visible in one environment, and a fader change updates the displayed A1 level.",
+        "reference_behavior": "Channel strips and automation are established workflows for editing track gain; dedicated mixer layouts typically make channel controls a primary work surface.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlight class audio workflow",
+        "operation_or_layout": "Inspect audio routing and edit automation against picture and sequence time.",
+        "ours": "The mix view keeps a program preview, routing graph, automation ruler, and edit timeline visible together.",
+        "reference_behavior": "Audio mixing is presented within a production application with picture and timeline context, while routing and mixer controls are organized around audio work.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro audio track mixer class workflow",
+        "operation_or_layout": "Adjust track level and inspect audio processing in relation to a sequence.",
+        "ours": "The routing graph and device editor make signal path and processing order visible alongside the sequence timeline.",
+        "reference_behavior": "Track mixer and effect controls support sequence-linked audio adjustment, generally through distinct panels or workspace arrangements.",
+        "assessment": "better"
+      }
+    ],
+    "unverified": [
+      "Whether the mix time ruler uses the same timebase and coordinate mapping as the edit-scene timeline; no paired edit image is attached.",
+      "Whether the automation curve and displayed dB values precisely represent base, keyed, and evaluated parameter values; the screenshots show differing values without sufficient labels to confirm the model.",
+      "Whether the visible controls are operable and persist values beyond the captured states; this review assesses rendered evidence only.",
+      "Whether the FHD and 4K layouts were captured at the stated viewport and device scale; judgments are based on the supplied images."
+    ]
+  }
+}

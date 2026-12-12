@@ -1,0 +1,74 @@
+{
+  "executor": "codex",
+  "scene": "edit",
+  "headCommit": "cf10157b3fea9426bdad698c0f1cadbaa397b6ae",
+  "generatedAt": "2026-12-12T07:53:23.034759+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "unverified",
+    "summary": "edit の範囲では、clip／layer の選択、nest trim、curve key 編集、seek、再生・停止が共有時刻と inspector に一貫して反映されています。ただし、添付証拠は edit scene に限られ、SA-05 の統合環境としての受入判断には足りません。代表映像の識別性と FHD の補助情報の可読性にも改善余地があります。",
+    "findings": [
+      {
+        "id": "SA05-01",
+        "severity": "major",
+        "area": "統合環境の証拠範囲",
+        "observation": "画像1〜15は edit scene の操作に限られています。素材の選別・配置、mix の routing／automation、vars の mode／override、scene 間の移動と戻る操作は示されず、既に組まれた sequence から始まっています。",
+        "expected": "同じ project の shared time・selection・変更が edit／mix／vars 間で保たれることと、素材編集から nest の精密編集、親出力確認への往復を操作前後で確認できること。",
+        "impact": "ナビゲーション項目の表示だけでは、複数の制作方法が一つの環境として連続する価値や状態保持を判断できません。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "同じ project の edit→mix→vars→edit を通る操作証拠を追加し、共有時刻・選択・変更伝播と戻る操作を見せてください。素材から sequence への編集開始点も含めてください。"
+      },
+      {
+        "id": "SA05-02",
+        "severity": "major",
+        "area": "program viewer／映像内容の証拠",
+        "observation": "画像15では playhead が stage_reveal に移り、Program の色が変わりますが、表示は一様な琥珀色のグラデーションで、識別できるショット内容がありません。画像1・3のタイトル画面や Camera lane のサムネイルも抽象的な暗色表示です。",
+        "expected": "親出力の切替結果がショット内容として視覚的に分かり、編集者が画面の内容を見て判断できること。",
+        "impact": "現在の証拠では、stage_reveal への移動はラベルと色の変化としてしか確認できず、映像の連続性やショット選択の判断を評価できません。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Camera 素材ごとに識別可能な代表フレームを使い、画像15と同じ seek で shot の切替が見える証拠を撮り直してください。"
+      },
+      {
+        "id": "SA05-03",
+        "severity": "minor",
+        "area": "FHD の可読性",
+        "observation": "画像2（1920×1080）では、curve graph の軸・keyframe strip の時刻・clip 内の補助 badge などが小さく低コントラストです。主な viewer、timeline、選択対象は判別できますが、精密編集の補助情報を素早く読むには負荷があります。",
+        "expected": "FHD でも key の位置・値や trim 状態を読み取れる文字サイズとコントラストを保ち、優先度の低い情報は必要時に開示すること。",
+        "impact": "curve 編集や clip 状態の確認に拡大・目視探索が必要になり、4K と比べて作業速度と状態確認の確実性が落ちます。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "FHD で graph／inspector の補助文字を読みやすくするか、低優先情報を整理し、1920×1080 の再キャプチャで確認してください。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects class",
+        "operation_or_layout": "Comp-local curve key の移動と、親 sequence 出力の同時確認。",
+        "ours": "画像10〜12で comp の curve key を動かし、Δt／Δv と確定後の key 値を表示。Program と comp viewer を同時に残す。",
+        "reference_behavior": "Graph Editor で comp property の keyframe を編集し、Composition viewer で結果を確認する構成。",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro class",
+        "operation_or_layout": "sequence timeline 上の nested graphics clip の選択と tail trim、親 Program の確認。",
+        "ours": "画像6〜8で clip span、nest、slip／tail trim を inspector と timeline badge に反映し、Program と nested comp を並べて表示する。",
+        "reference_behavior": "sequence timeline と Program／Source monitor を使い、timeline 上で trim mode を選んで nested sequence を編集する構成。",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve Edit page class",
+        "operation_or_layout": "Edit workspace の viewer・timeline・inspector 配置。",
+        "ours": "Program と comp viewer を上段に並べ、全幅 timeline と右 inspector を同時に維持する。",
+        "reference_behavior": "Source／Timeline viewer、timeline、Media Pool と Inspector を Edit page の workspace に配置し、パネル表示を切り替える構成。",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "mix scene の routing／device／automation と vars scene の collection／mode／override の表示・操作・伝播は添付画像にありません。edit→mix→vars の状態連続性と戻る操作は評価できません。",
+      "画像上の時刻・選択・trim 表示は確認できますが、状態の実際の永続性、操作の再現性、scene 間での動作は画像だけでは検証できません。",
+      "SA-05 は所有者による価値と視覚方向の受入を含むため、この独立レビューの画像評価のみでは最終受入を確認できません。"
+    ]
+  }
+}

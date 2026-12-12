@@ -1,0 +1,277 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "mix",
+  "headCommit": "32e49b9fc3f55047c6bc4debae77abedfbe590eb",
+  "generatedAt": "2026-12-12T04:31:04.201408+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "fail",
+    "summary": "Judged as one production environment across the 9 frames, the mix scene has a genuinely strong core: the shared clock is coherent (top-bar timecode, program monitor timecode, status bar and the automation playhead agree), and the playhead-evaluated values propagate together across five surfaces — after the ruler seek (s2-mix-ruler-seek-hero.png) the SIGNAL graph (A1 track -12.3dB, Compressor -12.9dB, Master track 1.3dB), the automation lane headers, the device footer and the mixer (A1 -12.3dB, MASTER 1.3dB) all move together; the edit-scene trim state (trims hero+1+8f, sel Hero_Title_12s) also survived the scene switch. Device selection is the best-mapped operation in the set (s2-mix-select-comp.png): selecting Compressor in the graph retitles the device panel, swaps the params to the compressor set and exposes that device's own automation lanes. Automation dragging has a proper live readout (k3 / 44.6s / -13.4dB, delta vs drag start) and the fader correctly writes a track-vol key at the playhead with the value reaching the lane and the routing node. Acceptance is nevertheless not met as rendered, for one cluster of reasons: the device-parameter leg of the SA-05 evidence is not demonstrable (F1: the FHD configuration has no editable parameter rows at all, only a curve; F2: at 4K the value cell of every automated parameter renders as a clipped fragment instead of the number), F3 leaks a raw 18-digit float out of the device panel, and the 4K layout leaves roughly a quarter to a third of the canvas empty while the two panels that carry the mix operations gain nothing from the extra area (F4, F5). These are local, non-architectural fixes; the direction and the state model do not need reworking.",
+    "findings": [
+      {
+        "id": "MX-01",
+        "severity": "blocker",
+        "area": "spatial allocation / function loss at FHD",
+        "observation": "In baseline-mix-fhd.png the DEVICE — EQ · 3-BAND panel contains only a header, a '+12dB' scale label, the EQ response curve with its HP / +2.5dB / -1.0dB markers, the frequency axis (-12dB 50 100 200 500 1k 2k 5k 10k), and then the 'AUTOMATION · lanes on this device' footer with two read-only lines ('EQ · Low shelf 120Hz param +2.0 dB @playhead 2.5dB', 'EQ · High 8kHz param -1.0 dB @playhead -1.0dB'). The four editable parameter rows (High-pass / Low shelf / Mid · 800 / High · 8kHz) with sliders and value cells that exist in baseline-mix-4k.png and s2-mix-arrival.png are absent, and no substitute control for those parameters appears anywhere in the FHD frame.",
+        "expected": "The 1920×1080 reduced configuration should keep the same device parameters operable (UP-09 lists '狭幅で全機能消失' as a defect to detect; workspace-editing.md states 'FHD は「同じ構成が使える」'). A reduced configuration may rearrange, not delete the operation.",
+        "impact": "At 1920 the device-parameter-edit operation cannot be performed at all — a producer can read a filter's state but cannot set it. Because environment-evaluation.md evaluates scenario 2 (routing node → device selection → device param → automation key → fader → shared clock) across both viewports, the evidence for that leg is invalid at FHD.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Reinstate a compact parameter set in the FHD device panel (label + value + coarse slider, scrollable if needed), or make the curve itself the editing surface via draggable band markers so the operation survives the reduction. If the removal is intentional, state it in workspace-editing.md as an explicit FHD scope limit rather than leaving it implicit."
+      },
+      {
+        "id": "MX-02",
+        "severity": "major",
+        "area": "device panel / action→result mapping",
+        "observation": "In the device editor the numeric value of automated parameters is not readable. In s2-mix-select-comp.png, s2-mix-device-edit.png, s2-mix-automation-drag.png and s2-mix-ruler-seek-hero.png the Compressor rows show 'OpL… b…' in the value cell for Threshold and Release, while Ratio ('2.5 : 1') and Attack ('10 ms') render normally. In s2-mix-arrival.png the equivalent EQ rows show 'Cp… ba…' and 'Cp… b…' for the two bands that carry automation, while the non-automated rows read '80 Hz' and '0.0 dB'. In both devices the two garbled rows are exactly the two that have automation lanes (Compressor Threshold/Release; EQ Low shelf/High), which indicates an overlapping automation indicator rather than a random truncation.",
+        "expected": "The parameter's current value, and its automated state, must both be legible in the row that owns the parameter.",
+        "impact": "The parameter-edit step of the evidence has no readable confirmation in the surface that performs it. The value the user just changed is only recoverable ~500 px away in the 'AUTOMATION · lanes on this device' footer or in the automation lane header, so the causal chain 'I changed this → this is now' cannot be read off the control.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Give the value cell its own reserved width and render the automation state as a separate, non-overlapping marker (a small lane glyph beside the row, not on top of the number). Move the value inline next to the label if the panel width cannot be increased."
+      },
+      {
+        "id": "MX-03",
+        "severity": "major",
+        "area": "device panel / formatting and panel boundary",
+        "observation": "The Compressor transfer-curve label prints an unrounded float: 'thr -13.0178096037158006dB' in s2-mix-automation-drag.png and 'thr -12.919257091955403dB' in s2-mix-ruler-seek-hero.png. The text runs past the DEVICE panel boundary into the automation panel's ruler band, colliding with the '2.5:1' text and the neighbouring panel. The same value appears rounded to one decimal in the SIGNAL graph node ('-13.0dB', '-12.9dB').",
+        "expected": "Values are formatted at one decimal like every other readout in the environment, and a panel's overlay stays inside that panel.",
+        "impact": "The number the user just edited is presented as an 18-digit float, and the device panel visually collides with the automation panel — the two panels that must read as separate work areas.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Round at the formatting layer (the raw value should never reach the DOM), and constrain the curve label to the panel width, e.g. anchor it to the knee marker and shorten it to 'thr -13.0 dB'."
+      },
+      {
+        "id": "MX-04",
+        "severity": "major",
+        "area": "spatial allocation at 4K",
+        "observation": "At 4K the mix scene leaves roughly a quarter to a third of the canvas empty while the panels that carry the operations gain nothing from the extra area. In baseline-mix-4k.png and s2-mix-arrival.png the SIGNAL column's routing graph ends at ~y=310 (of 1125 displayed height) and the program monitor starts at y=622, leaving a ~310 px void across the full 740 px column; the DEVICE column (x 740-1330) holds the EQ curve and four parameter rows in y 60-300 and then nothing until the 'AUTOMATION · lanes on this device' footer at y 848, i.e. ~540 px of empty column (~78% of that column's height). The same stretch appears in the automation panel: in device mode with only two lanes (s2-mix-select-comp.png) the Compressor · Threshold lane's plot is ~260 px tall for a two-key curve, with a large void before the Release lane. The FHD arrangement (baseline-mix-fhd.png) packs the same content into two columns with far less void.",
+        "expected": "4K must add usable working area, not scale containers — UP-09 names '均等拡大/巨大空白' explicitly as a failure to detect, and the design intent in workspace-editing.md is that 4K gives the mix operations more room.",
+        "impact": "The mix scene reads as an enlarged FHD composition: the routing graph and the device editor keep their FHD-sized content while the automation plot absorbs the extra height. A producer on a 4K display gets larger type but no additional working area for the two surfaces where mix decisions are actually made.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Re-balance the 4K mix layout so the added area lands on the editable content: give the device column a fuller device editor (larger curve, all bands, the chain of devices for the selected channel) and size automation lanes to content rather than to the column height; the freed routing/automation space can host the channel-target selector and a device-chain view."
+      },
+      {
+        "id": "MX-05",
+        "severity": "major",
+        "area": "spatial allocation at FHD / legibility",
+        "observation": "In baseline-mix-fhd.png the program monitor is a ~235×130 CSS px thumbnail occupying x 100-345 of the 690 px left column. Inside it the variable-driven tagline chip ('音が、形になる。') renders at roughly 7 CSS px against ~12 CSS px body type in the same frame, and the 'program monitor' chip label at ~10 CSS px. The space to the right of the monitor holds only a static paragraph ('MASTER_90s · 3840x2160 · 24fps / out = MASTER · limiter -1dBTP / clip preview · edit overlays off'), while the automation panel takes 64% of the canvas. The corresponding 4K frame (s2-mix-arrival.png) shows the same monitor ~4× larger with legible content.",
+        "expected": "The program (作品確認) surface should remain legible at the reduced viewport, particularly where it carries Brand-variable text that the producer is checking (scenario.md O4/O5).",
+        "impact": "At FHD the producer cannot read what is on program — the 'confirm the parent output' leg of the scenario is unusable at 1920, and a variable-mode change cannot be judged visually from this surface.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "At FHD give the monitor at least a ~420×236 CSS px 16:9 box by moving the static metadata paragraph into the status bar, and raise the in-monitor type to the frame's body size."
+      },
+      {
+        "id": "MX-06",
+        "severity": "minor",
+        "area": "state continuity / live feedback",
+        "observation": "During the automation drag the SIGNAL graph still shows the pre-drag value while two other surfaces already show the new one: s2-mix-automation-drag-live.png shows the Compressor node '2.5 : 1 · -14.0dB' while the lane header reads '@playhead -13.0dB' and the dragged key reads 'k3 · 44.6s · -13.4dB'. The committed frame s2-mix-automation-drag.png updates the node to '-13.0dB'.",
+        "expected": "While a drag is live, every surface that displays the playhead-evaluated value tracks the drag — the value is already correct elsewhere in the same frame.",
+        "impact": "During the drag the routing graph, the surface a producer uses to sanity-check the chain, shows a stale number. The inconsistency is self-correcting on release, so it is a transient rather than a lost edit.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Drive the routing node label from the same live value the lane header already uses, so the drag preview is consistent across surfaces."
+      },
+      {
+        "id": "MX-07",
+        "severity": "minor",
+        "area": "state continuity / selected-object context",
+        "observation": "The automation editor's scope silently changes under an unrelated action: in s2-mix-select-comp.png, s2-mix-device-edit.png and s2-mix-automation-drag.png the segmented control is on 'device' and the Compressor's Threshold and Release lanes are visible, but after the fader move (s2-mix-fader.png) the panel is back on 'track' although the Compressor node is still selected in the graph and the DEVICE panel still shows the Compressor.",
+        "expected": "A selected device keeps its own automation lanes visible, or any scope change is an explicit user action.",
+        "impact": "The device→its automation lane relationship — the clearest thing in the design — is only observable while the toggle happens to match the selection, and the selection is dropped from the automation surface by an operation that has nothing to do with it.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Default the automation scope to 'device' while a device is selected and treat track/device as an explicit user toggle; if the scope must follow the last action, at least mark the selected device in the 'track' scope."
+      },
+      {
+        "id": "MX-08",
+        "severity": "minor",
+        "area": "automation editor / time ruler",
+        "observation": "In every 4K frame (baseline-mix-4k.png, s2-mix-*.png) the automation ruler's last two labels overlap at the right edge of the AUTOMATION panel and render as a garbled '1:2?30', whereas baseline-mix-fhd.png shows a clean, evenly spaced '0:00 … 1:20 / 1:30'. The 4K layout enlarged the type but not the ruler's label interval, so the labels no longer fit.",
+        "expected": "The ruler stays legible at its right end in every viewport; that end is the 80-90 s region of the 90 s master.",
+        "impact": "The last seconds of the master cannot be read off the ruler at 4K — a small but genuine legibility loss in the surface that owns the time axis. The tested seek path (0:34-0:46) sits mid-ruler, so it does not affect the recorded step.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Scale the ruler label interval with the type scale, or drop/clip the last label that does not fit, and keep the interval identical between viewports."
+      },
+      {
+        "id": "MX-09",
+        "severity": "minor",
+        "area": "meaning model / naming",
+        "observation": "The program monitor's header chip reads 'program monitor · Master_90s · Hero_T:' in every frame (s2-mix-ruler-seek-hero.png, s2-mix-arrival.png, baseline-mix-4k.png), cutting the comp identifier 'Hero_Title_12s' to a fragment. The status bar carries the untruncated 'sel Hero_Title_12s'.",
+        "expected": "The identifier of the object on program is readable where the object is named, especially the token that distinguishes one comp from another.",
+        "impact": "A producer cannot tell which comp is on program from the monitor itself, and the truncated form 'Hero_T:' resembles a different kind of token. It also weakens the comp↔edit-scene link that the whole environment rests on.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Widen the chip or shorten it to 'program · Master_90s' and put the comp name on its own field that is allowed to use the full width."
+      },
+      {
+        "id": "MX-10",
+        "severity": "minor",
+        "area": "automation editor / numeric metadata",
+        "observation": "Lane metadata breaks value tokens across lines: '@playhead -26.0dB · rng -60–' / '6dB' (s2-mix-fader.png, s2-mix-ruler-seek-hero.png) and '@playhead 149.3ms · rng 10–' / '500ms · base 120 ms' for Compressor · Release (s2-mix-device-edit.png, s2-mix-automation-drag.png). The live drag line additionally packs a time delta and a value delta into one expression: '@playhead -13.0dB · k3/6 / 44.6s -13.4dB Δ+13.65/+0.6dB / vs drag start' (s2-mix-automation-drag-live.png).",
+        "expected": "Numeric metadata is not broken inside a value; a delta names its unit and its kind.",
+        "impact": "The lane's own context (range, base, delta) — the main way to confirm an automation edit — has to be reassembled across line breaks, and 'Δ+13.65/+0.6dB' mixes seconds and dB in one symbol.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep each value on one line (shorten the strings or widen the label column) and write deltas as 'Δt +13.65 s / Δv +0.6 dB'."
+      },
+      {
+        "id": "MX-11",
+        "severity": "minor",
+        "area": "mixer / pan control",
+        "observation": "In every frame the pan widget at the foot of a channel strip is a tick row wider than the strip itself: for A1 it runs from x=8 (the screen edge) to x=180 while the A1 fader and label sit at x 78-100, and it carries only an 'R' label at its right end with the value ('L45', 'C') printed outside the widget to its right. No handle or position indicator is legible.",
+        "expected": "A pan control shows where the current value sits on its scale, inside the control it belongs to.",
+        "impact": "The pan value can only be read as text, and the A1 widget overflows its strip toward the next channel, which invites mis-clicks on the neighbouring strip's controls.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Draw the pan handle at the value position, keep the widget within the strip width, and label both ends (L / R) to match the 'rng L100–R100' range used in the automation lane."
+      },
+      {
+        "id": "MX-12",
+        "severity": "note",
+        "area": "mixer / master representation",
+        "observation": "The MASTER strip in the mixer shows only '-∞' and '1.3dB' with no fader and no meter, while every other audio strip (A1, A2, A4 Reverb) has M/S/write buttons, a fader and a meter; the output lives in a separate 'MASTER out' band (s2-mix-ruler-seek-hero.png, baseline-mix-fhd.png).",
+        "expected": "Either a master fader consistent with the other strips, or a label that says the MASTER strip is a track parameter rather than a bus.",
+        "impact": "A Pro Tools/Live user looks for the master fader and does not find it, and 'MASTER 1.3dB' can be misread as the program level (which the 'MASTER out' meter is meant to show).",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Label the strip (e.g. 'MASTER track gain') so the model stays legible, since the design deliberately separates the master track from the output bus."
+      },
+      {
+        "id": "MX-13",
+        "severity": "note",
+        "area": "mixer / metering",
+        "observation": "The MASTER out meters in all frames are uniform green→orange gradient bars spanning the full 0…-60 scale with no visible fill boundary or peak line; the only level information is a small numeric peak at the right ('pk -3.7' / '-4.1' / '-7.3').",
+        "expected": "An output meter shows the current level, with a peak indication.",
+        "impact": "The output cannot be judged visually at a glance, which is the reason a meter exists in a mixing surface; the producer must read a tiny number instead.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Draw a level fill and peak hold per channel, or label the widget explicitly as a static reference scale."
+      },
+      {
+        "id": "MX-14",
+        "severity": "note",
+        "area": "routing graph / scope",
+        "observation": "The SIGNAL panel header reads 'SIGNAL — A1 MUSIC_FULL' and the graph shows only A1's chain (A1 clip → EQ 3-Band → Compressor → Master) with the A4 Reverb send/return branch, while the mixer exposes A1, A2 and A4 Reverb as separate channels. No control for changing the graph's target channel is visible in any of the nine frames.",
+        "expected": "Either a visible target selector (A1 / A2 / A4 / Master) or an explicit scope label such as 'A1 chain'.",
+        "impact": "A2's chain cannot be inspected from the mix surface, so the signal model is only partially explorable; the fader and the graph can be read for different channels, which is the classic confusion this panel is meant to prevent.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Add a channel target selector to the SIGNAL header, and let the mixer strip drive it so that clicking A2 re-targets the graph."
+      },
+      {
+        "id": "MX-15",
+        "severity": "note",
+        "area": "routing graph / unexplained quantities",
+        "observation": "The A4 Reverb node reads 'mix 20.0% · 2.8s · send 35% pre-fader' (all frames). The legend explains the line styles ('solid = serial insert path · dashed = pre-fader send leaves A1 · return merges into Master') but not what 'mix 20.0%' versus 'send 35%' denote, and the same channel shows '-22.0dB' as its mixer strip value — two percentages and a dB figure for one send.",
+        "expected": "Each figure on a routing node names what it is and maps onto a mixer quantity.",
+        "impact": "The routing numbers cannot be reconciled with the mixer, so the send level cannot be checked against the return channel from the graph.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Label each figure ('mix 20%', 'decay 2.8 s', 'send level 35% pre-fader') and reference the return strip value so the graph and the mixer agree numerically."
+      },
+      {
+        "id": "MX-16",
+        "severity": "note",
+        "area": "evidence coverage / seek step",
+        "observation": "The ruler-seek step (s2-mix-ruler-seek-hero.png) moves the shared clock from 0:00:40:23 (s2-mix-fader.png) back to 0:00:39:22. Both times are inside the Hero_Title_12s range (0:34-0:46 per scenario.md), and the program monitor shows the same 'NOVA ONE' artwork in both frames, so no surface changes what is displayed — only the numeric readouts move.",
+        "expected": "The seek step should demonstrate the shared clock entering a new context (content and selection context change together with the time).",
+        "impact": "The seek leg of the evidence proves that readouts follow the clock (which is valuable) but does not prove that seeking re-scopes the surfaces; a reader could mistake the unchanged artwork for a broken link.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Capture the seek from outside the Hero_Title range so the program's content change and the context change are both visible, and state in the evidence which range the clock entered."
+      },
+      {
+        "id": "MX-17",
+        "severity": "note",
+        "area": "verified strength / state continuity",
+        "observation": "After the seek in s2-mix-ruler-seek-hero.png every surface that shows a playhead-evaluated value updates together: SIGNAL graph (A1 clip 'track -12.3dB', Compressor '-12.9dB', Master 'track 1.3dB'), automation lane headers ('A1 · track vol @playhead -12.3dB', 'MASTER · track @playhead 1.3dB'), the device footer ('Compressor · Threshold param -18 dB @playhead -12.9dB') and the mixer (A1 -12.3dB, MASTER 1.3dB). In s2-mix-arrival.png the edit-scene state survives the scene change in the status bar ('trims hero+1+8f · spans:1 · sel Hero_Title_12s'). The effective-value distinction is consistently modelled: the routing node separates 'clip @playhead -26.0dB' from 'track -23.5dB', matching the mixer's 'CLIP VOL = CLIP AUTOMATION' and 'FADER = TRACK GAIN' labels.",
+        "expected": "One store, one clock, one meaning model across the mix surfaces — the central claim of the unified-production concept.",
+        "impact": "None. This is the strongest verified result in the set and should be preserved as the reference behaviour for the next round.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep this propagation path intact through the fixes for MX-01 to MX-05, and capture it explicitly as the SA-05 evidence for state continuity."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Ableton Live — routing / device chain and Session mixer return channels",
+        "operation_or_layout": "signal chain and pre-fader send / return routing for one track",
+        "ours": "SIGNAL panel node graph: A1 clip → EQ 3-Band → Compressor → Master, with a dashed pre-fader send to an A4 Reverb node that merges back into Master, plus a solid/dashed legend",
+        "reference_behavior": "Live shows the device chain inline on the track in Session view; sends and returns appear as dedicated return channels in the mixer, and the actual routing is only explicit in the Routing matrix / Session I-O view.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Pro Tools — plug-in window plus a separate Automation window (Trim / Latch / Write, Show/Hide lanes)",
+        "operation_or_layout": "editing a device parameter that is itself automated",
+        "ours": "Centre-column device editor (response curve + parameter rows with sliders and a value cell); the device's automated parameters are summarised in a footer list, and their lanes appear in the automation editor only after a track/device toggle",
+        "reference_behavior": "Pro Tools exposes plug-in parameters in the plug-in window and automation in a separate window; a parameter under automation is indicated by a coloured automation lane in the track, and the automation mode is an explicit visible control (off/read/touch/latch/write).",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live — per-track automation mode shown next to the fader",
+        "operation_or_layout": "fader write behaviour and the fader ↔ automation relationship",
+        "ours": "Bottom mixer ribbon; the panel header states 'FADER = TRACK GAIN' and the automation footer states 'fader writes track-vol key at playhead'. The strip carries M / S / write buttons but no visible automation mode, and the write semantics are documented ~1000 px away in the automation panel footer",
+        "reference_behavior": "Live shows the automation mode (off/read/touch/write/latch) on every channel strip and overlays the automation curve on the fader itself; touching the fader writes to the visible lane.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlight / Pro Tools — master strip, output meters and monitor path",
+        "operation_or_layout": "master channel and output metering",
+        "ours": "A 'MASTER' strip carrying only a value ('1.3dB') with no fader or meter, and a separate 'MASTER out' band with a wide stereo meter, monitor dim/mono/stereo buttons and an out limiter at -1dBTP",
+        "reference_behavior": "Fairlight gives the master a real fader with a meter and a separate output/monitor path; Pro Tools has a master fader plus per-output meters and a monitor section.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools / Live — mixer channel strip (fader travel, meter, pan control)",
+        "operation_or_layout": "channel-strip proportions and affordance at a 4K working area",
+        "ours": "A single bottom ribbon of 5 channel strips plus MASTER and MASTER out occupying ~15% of the canvas height; the A1 fader is ~30 CSS px tall with a 0/-12/-24/-60 scale, and the pan widget is a tick row wider than the strip with no visible handle",
+        "reference_behavior": "A mixer strip is a tall column with 100+ px of fader travel, a meter beside the fader, and pan as a slider or knob with a numeric readout.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlight (picture and sound on one timeline) and Premiere Pro (audio track mixer with meters only)",
+        "operation_or_layout": "keeping picture context inside the audio working surface",
+        "ours": "The automation editor's overview strip lists V1 Camera / V2 Graphics / V3 Titles 2 / A1 Music / A2 VO / A4 Reverb Return with clip chips and a 120BPM grid chip; the mixer carries V1 and V2 video lanes explicitly marked 'video lane · no audio path'",
+        "reference_behavior": "Fairlight keeps picture and sound on one shared timeline; Premiere has no routing or automation view at all — audio is a track mixer with meters and clip gain.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton Live / Pro Tools — behaviour of a reduced viewport",
+        "operation_or_layout": "what survives when the working area shrinks to 1920 wide",
+        "ours": "At FHD the composition becomes two columns (SIGNAL + program monitor + DEVICE stacked on the left, AUTOMATION on the right); the device panel keeps only the EQ curve and loses every editable parameter row, and the program monitor shrinks to a ~235×130 CSS px thumbnail whose variable text is ~7 CSS px",
+        "reference_behavior": "Live and Pro Tools keep the device chain and the mixer fully operable at 1920; the arrangement changes but the operations do not disappear.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Pro Tools / Fairlight — one session, several windows over a shared transport",
+        "operation_or_layout": "single-session state across all views of an audio/mix surface",
+        "ours": "One workspace in which the SIGNAL graph, device editor, automation editor, overview strip and mixer are projections of one store; the shared clock drives every read-out, and the top-bar timecode, the program monitor's timecode and the status bar always agree (0:00:40:23 in the fader frame, 0:00:39:22 after the seek)",
+        "reference_behavior": "Pro Tools and Fairlight keep separate windows over one session with shared transport and a single timeline, but the windows are positioned and sized by the OS, and the producer has to manage them.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Pro-editor baseline (docs/research/pro-editor-baseline.md) — 'panels are not all visible by default' and 'the timeline holds the largest area at the bottom of the screen'",
+        "operation_or_layout": "information density strategy for a professional work surface",
+        "ours": "The mix scene shows the routing graph, a device editor, five automation lanes, a sequence overview strip, six channel strips and a master output band simultaneously, with large areas left empty inside the two left columns at 4K",
+        "reference_behavior": "The observed standard is the opposite: show only what the task needs, keep the primary work area largest, and let the rest be docked or switched by workspace preset.",
+        "assessment": "worse"
+      }
+    ],
+    "unverified": [
+      "The evidence list describes s2-mix-arrival.png as the state after switching from edit at shared time 0:00:17:23, but the rendered frame shows shared 0:00:40:23 in the top bar, the program monitor and the status bar. The state at 0:00:17:23 could not be verified from any image, so the continuity of the clock across the edit→mix transition is unverified.",
+      "s2-mix-select-comp.png is captioned as 'after selecting a comp/device in the routing graph', but the frame shows the Compressor device selected; the mix routing graph contains no comp node. No comp-selection behaviour in the mix scene could be verified from the images.",
+      "No edit-scene frames were provided, so the alignment of the mix automation ruler with the edit scene's timeline ruler, the identity of the shared clock across scenes, and the edit↔mix transition itself could only be judged indirectly through the mix status bar's carried state (trims hero+1+8f, sel Hero_Title_12s).",
+      "The Compressor · Threshold lane's curve geometry could not be read reliably at the delivered resolution, so I could not confirm whether the drawn curve agrees with the '-14.0dB @playhead / base -12 dB' annotation in s2-mix-select-comp.png and s2-mix-device-edit.png.",
+      "The meaning of the clipped fragments in the device value cells ('OpL… b…', 'Cp… ba…', 'Cp… b…') could not be determined; only the fact that they are not the parameter value was verified. The correlation that exactly the two automated parameters per device are affected was observed in every device frame.",
+      "Whether the MASTER out meter graphics encode a level could not be measured precisely; a uniform full-scale gradient was observed in all frames, but a subtle fill boundary may exist below the readable resolution.",
+      "No channel-target switcher for the SIGNAL graph was seen, but I could not exclude one located outside the visible frame or triggered from the mixer strips.",
+      "The pan widget's handle position could not be confirmed; only the absence of a legible position indicator was established.",
+      "All geometry statements are based on the rendered PNGs (the 4K and FHD files are both 3840×2160; FHD is the 1920 CSS px configuration, so FHD measurements are halved to CSS px). The 4K images were inspected at a 2000 px downscale, so measurements finer than roughly 10 px are approximate. No DOM or geometry measurement was performed."
+    ]
+  }
+}

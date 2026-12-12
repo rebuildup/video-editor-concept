@@ -1,0 +1,204 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "vars",
+  "headCommit": "28cc74d6839937b781eed7382c8d98abf8243c9c",
+  "generatedAt": "2026-12-12T02:15:24.858727+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "edit / mix / vars を 1 つの制作環境として見たとき、この mockup は「同一 store・同一 shared clock」の主張を視覚的に裏付けており、変数操作の action→result は mode 切替 (JP→EN→JP) と product_name 編集の 2 操作で 3 出力 viewer への同時伝播として明確に追える。scene 往復 (vars→edit→mix、history.back()×2) では shared timecode・selection・trim (+8f)・mode・変数値・局所 view 状態 (curve mode, selDev) が保持され、素の ?scene= reload の負例も「trims none / var JP / NOVA ONE」で正しく区別されている。大きな問題はない一方、vars scene の中核である『変数変更と複数成果物比較』には 2 件の major がある。(1) 対象 comp が現在の時刻に映らない変数 (cta_label → EndCard_4s, 1 comp) を編集しても画面上どこも変化せず、その上 instance override には 'locate' があるのに definition scope の binding には jump がない。(2) 下段の 3 出力比較バンドに列ごとの local 目盛 (Master 0:00–1:30 / cutdown 0:00–0:14) と 3 列をまたぐ master 目盛の 2 系統が同時に描かれ、共有時計 0:00:40:00 と cutdown local 0:00:06:00 の差 (offset −0:34) が画面上で説明されないため、『同じ瞬間を 3 成果物で比較している』ことを読者が検証できない。さらに 4K では BINDINGS 行の折り返し 2 行目が上端だけ残り H… / L… / E… の文字断片が見える、FHD と同じ content が chip 群という別の構成で描かれるという、4K/FHD 間の表示不整合と clipping がある (F-04)。これらは受入証拠として必ず直してから出すべき性质の defect であり、fix_needed=true の minor が残る。比較では、3 出力を同一時刻で live 投影 simultaneity する点と instance scope を名指しで示す点は After Effects / Figma に勝る一方、per-variable の mode 一覧表と 'used by' への jump は劣る。",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "action→result mapping / variables",
+        "observation": "variables パネルの VALUES 行 `cta_label` は bound comp が 1 個 (EndCard_4s) のみで、共有時刻 0:00:40:00 の 3 出力 viewer (Master_90s / Cutdown_15s_916 / Cutdown_15s_161) には EndCard_4s が映っていない (baseline-vars-4k.png, s3-vars-edit-product-name.png, s3-vars-mode-en.png)。ctl_label を書き換えても画面のどこも変化しない。同じ画面にある INSTANCE OVERRIDES の `lt-2` には `locate` ボタンが付いているのに、BINDINGS 側の definition scope には jump がない。",
+        "expected": "definition scope / instance scope 双方的 binding 行から対象 comp へ到達でき、映っていない場合は「現在の時刻では画面外」と明示する。Figma variables の 'used by' と After Effects の pick-whip に相当する経路を、instance override だけ先に用意しない。",
+        "impact": "4 変数中 1 変数 (および対象 comp が現在の時刻に映らない変数すべて) が、編集しても結果が出ない状態で編集できる。検証者は「binding が効いていない／未使用」と誤認し、実制作では variant 投入前の確認で値の反映を疑う。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "BINDINGS 行の各 chip と INSTANCE OVERRIDES 行に共通して jump 得以実装し、jump 先の時刻へ playhead を移す。加えて「映っていない」状態 (comp の span が現在の shared time に含まれない) を binding 行に明示し、編集時に「 object's effect を確認できない」旨を短い注記で示す。"
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "shared clock / output comparison legibility",
+        "observation": "vars scene 下段の 3 出力比較バンドには 2 種の時間軸が同時に出ている。各列の上には列ごとの `local` 目盛 (Master_90s は 0:00–1:30、Cutdown_15s_916 / _161 は 0:00–0:14)、バンド最下部には 3 列をまたいで 0:00–1:30+ を刻む目盛が 1 本ある (baseline-vars-4k.png, baseline-vars-fhd.png)。各 viewer の local timecode は Master 0:00:40:00 に対し cutdown 側 0:00:06:00 で、cutdown 列の strip には `src 0:34` と書かれるだけで、共有時計 0:00:40:00 と各出力 local の差 (offset −0:34) が画面上のどこにも説明されない。",
+        "expected": "3 出力は同一の共有時刻で並べる以上、各出力の local timecode と共有時計の関係 (offset) を viewer ヘッダまたは strip 見出しに明示する (例: `local 0:00:06:00 = master 0:00:40:00 − 0:34`)。最下段の master 目盛が列をまたいで引かれるなら、それがどの strip の時刻であるかを明示するか、列内へ収める。",
+        "impact": "vars scene の中核である「同じ瞬間を 3 成果物で比較する」ことを画面上で検証できない。offset が読めないため、cutdown が master と同じ絵を指しているか別の区間を指しているか判断がつかず、縦横比の差が frame 差なのか timecode 差なのかも区別できない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "各出力列のヘッダ行に `local … / master … (offset …)` の 1 行を足すか、最下段の master 目盛を Master 列の中に閉じ、各列の local 目盛と一致させる。cutdown 列の strip が master の区間 (src 0:34) を描くなら、その旨を列見出しに明示する。"
+      },
+      {
+        "id": "F-03",
+        "severity": "minor",
+        "area": "spatial allocation / responsive consistency",
+        "observation": "4K では変数パネルは幅約 670px (画面幅の約 17%) に固定されているのに対し、3 出力 viewer は各約 1123px 幅。パネル内容は INSTANCE OVERRIDES の注記 (画面高の約半分) までで止まり、下半分が余白になる (baseline-vars-4k.png)。同じ幅の FHD (1920×1080) ではパネルは約 400px 幅だが BINDINGS 行は折り返さずに収まる (baseline-vars-fhd.png)。",
+        "expected": "4K の余剰面積を出力の巨大化だけでなく、binding 1 件 1 行の可読性 (binding 先の comp / layer、override の所在) か、binding 先の映像プレビュー、あるいは対象 comp への jump 操作に配分する。4K は FHD の縮小構成ではなく、同じ面の情報量が増えることとして評価されるべきである。",
+        "impact": "vars scene は 4K で「画面約 8 割を 3 枚のプレビューに使い、変数編集の列は狭く余白eosy Levels」になる。UP-09 が求める『4K で同時に見える情報量の増加』に対して、この面だけは配分が小さくなっており、FHD 反而の読みやすさより劣る箇所が生じる。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "4K では変数パネル幅を 900px 前後まで広げ、BINDINGS 行を comp chip ごとに 1 行で書き切るとともに余白に binding 先の comp サムネイルまたは jump 導線を置く。3 出力 viewer は必要幅まで縮め、面積配分を 4K で再校正する。"
+      },
+      {
+        "id": "F-04",
+        "severity": "minor",
+        "area": "legibility / row overflow in 4K vars panel",
+        "observation": "4K の BINDINGS 行は 1 行に収まらず、`product_name → Hero_Title_12s  LowerThird_Br…  EndCard_4…` の下に折り返した 2 行目の上端だけが残り、`H…` `L…` `E…` のような文字断片が見える (baseline-vars-4k.png, s3-vars-arrival.png, s3-vars-mode-en.png, s4-history-back-vars.png)。FHD の同一 section は `→ He…` の省略形 + chip 群 (`Hero_Title_12s` / `LowerThird_Br…` / `EndCard_4s`) で、折り返しがない (baseline-vars-fhd.png)。",
+        "expected": "文字の上端断片を出さない。4K と FHD で同じ content を同じ構成で描画し、幅に応じて chip を省略するのではなく省略規則と行高を揃える。",
+        "impact": "『どの comp がこの変数を使うか』が vars scene で唯一 handoki の経路だが、4K では壊れたように見え、4K / FHD で読み方が違う。SA-05 の受入証拠として 4K の画面_used 時に視覚的 defect として目撃される。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "binding 行を `variable → target` + chip 列の 2 段構成に固定し、chip は ellipsis で省略する (4K / FHD 共通)。行高を折り返し前提から 1 行固定へ変更し、2 行目が必要な情報 (target の階層) なら chip の中に畳み込む。"
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "area": "meaning model / instance override display",
+        "observation": "Brand mode を EN にすると INSTANCE OVERRIDES の行が `lt-2 · accent=#FF5A1F same as mode value · instance scope` に変わり、override が「mode と同じ値」のように読める (s3-vars-mode-en.png)。行が折り返して `scope` が 2 行目に落ち、`locate` も 2 行目に移動している。JP に戻ると `≠ #E8FF47` 表示に戻る (s3-vars-mode-back-jp.png)。",
+        "expected": "instance override は値が mode と一致しても instance scope として明示されたまま残り (override 印 / 色 swatch / 「override 済み」の語)、scope 句が行をまたがないこと。",
+        "impact": "lt-2 が EN で collection から切られているのか、pin されたままなのかが一目で判らない。pin されたままなのに「mode と同じ」と読まれると、EN の accent を今後変えたとき lt-2 だけ古いまま残ることに気づけない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "override 行を `lt-2 · accent ▉ #FF5A1F` + `instance override` (scope 固定) + `locate` の 3 要素で固定し、mode と一致する場合も『override 済み (値一致)』と区別して表示する。scope 句と locate が折り返さないよう行を 2 段組にする。"
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "operation consistency / mode indicator",
+        "observation": "モード切替 UI は top bar の `JP | EN` で、vars scene では選択中の mode が chip として強調される (baseline-vars-4k.png, s3-vars-mode-en.png)。edit / mix scene では同じ control が無強調で描かれ、選択 mode は bottom status bar の `var JP` 文字でしか確認できない (s4-edit-roundtrip.png, s4-mix-roundtrip.png, s4-history-back-edit.png)。",
+        "expected": "mode は全 scene で同じ状態表示を持つ。切替操作を vars に集約するとしても、選択中 mode の表示は共有する (UP-05 の mode は project 全体の状態)。",
+        "impact": "program viewer / out viewer に流れる文言の言語版を決めるのが mode なのに、edit と mix では chip を見ない限り現在の言語が分からない。受入画像では「未選択」または「無関係」に見え、EN 書き出しの取り違え直觉Abu risk になる。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "top bar の mode chip 強調を scene 共通の shared state として持ち、どの scene でも選択中の mode を chip で示す (操作 affordance だけが vars 面板に集約される形でもよい)。"
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "spatial allocation / mix scene",
+        "observation": "mix scene 4K の AUTOMATION 列は残り高を 2 lane に等分して確保するが、Threshold / Release の曲線は lane 頂部にしか描かれず、lane 間と sequence overview strip の間に列高の約 1/3 に相当する空 band が残る (s4-mix-roundtrip.png)。",
+        "expected": "lane 高を content の必要量に合わせ、空いた高は 3 本目の lane (A1 pan) や routing 詳細、凡例へ回す。",
+        "impact": "mix scene の最大領域が「描画されていない領域」として読まれ、4K の面積配分を只用していない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "SA-05 の受入証拠としては vars/edit の所見を先に直す。本件は Issue 化して、lane 高を content 駆動にするか、空いた帯を overview strip と凡例に，扩大する。"
+      },
+      {
+        "id": "F-08",
+        "severity": "note",
+        "area": "cross-scene projection consistency",
+        "observation": "Master_90s の strip では Hero_Title_12s nest が V2 · Graphic lane にあるのに対し、Cutdown_15s_916 / _161 の strip では同じ comp が V1 · Camera lane に置かれている (baseline-vars-4k.png, s4-history-back-vars.png)。また edit scene 側の strip には nest clip に `trim +8f` badge が出るのに対し、vars scene の strip には出ない (status bar は `trims hero-1+8f`)。",
+        "expected": "同じ object graph なら track 割当と clip 上の badge は全 projection で一致する (または「縮小投影であり badge を省く」旨の表示がある)。",
+        "impact": "出力比較の strip が master の部分投影なのか cutdown 自身の track なのか判別できず、badge の省略により trim/override の所在は status bar の文字でしか分からない。",
+        "confidence": "low",
+        "fix_needed": false,
+        "recommendation": "F-01 の binding jump と併せて、strip の lane 割当を単一 source から生成し直すか、cutdown strip が master 部分投影である旨を列見出しに 1 文で明示する。"
+      },
+      {
+        "id": "F-09",
+        "severity": "note",
+        "area": "output preview legibility / 9:16 deliverable",
+        "observation": "4K でも 9:16 出力 (Cutdown_15s_916) の frame 内では product_name の文字幅が画面表示上約 200px、tagline は数 px の高さでしか読めない (baseline-vars-4k.png, s3-vars-mode-en.png, s4-history-back-vars.png)。FHD ではさらに小さい。",
+        "expected": "3 出力の比較が vars scene の目的である以上、縦版 frame の文字が読める大きさで表示されること (あるいは拡大 affordance)。",
+        "impact": "縦版 deliverable の組版 (文字サイズ・余白・改行) をこの scene では判断できず、UP-05 の「出力バリエーション」検証の一部が読めない。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "9:16 viewer に 1:1 で読める表示がないなら、viewer 内の拡大 toggle か、vars scene の出力比較を 2 段 (横 2 面 + 縦 1 面) に再構成する案を検討する。"
+      },
+      {
+        "id": "F-10",
+        "severity": "note",
+        "area": "visual finish / edit scene program viewer",
+        "observation": "edit scene の program viewer ヘッダは `Master_90s · program out · Hero_Title_12s · her` で、viewer 右縁で文字が途中切れし、切り詰め記号が付かない (s4-edit-roundtrip.png, s4-history-back-edit.png, s4-reload-negative.png)。",
+        "expected": "切り詰めるなら ellipsis で示すか、viewer 幅に応じて要素を落とす。",
+        "impact": "受入画像に「文字がはみ出した」細部が残る。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "badge 列を ellipsis 付き 1 行に統一する (低優先度、SA-05 とは独立)。"
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "output naming / fixture alignment",
+        "observation": "出力名 `CUTDOWN_15S_161` の直下に `1920×1080 · 16:9` が並ぶ (baseline-vars-4k.png, s3-vars-mode-en.png)。正本 fixture scenario.md の deliverables は 16:9 / 9:16 / 1:1 の 3 種で、Sequence 名は Cutdown_15s_161 と Cutdown_15s_101 を列挙しており、1:1 の _101 は本研究の mockup には存在しない。",
+        "expected": "出力名と format が互いに紛らわしくないこと (16:9 を 169 系、1:1 を 101 で分ける等)、あるいは正本 scenario.md との差異を出力名として明示すること。",
+        "impact": "出力名の数値だけでは縦横比が読めず、reviewer が「1:1 の deliverable が抜けている / 名前が嘘」と誤解する。比較対象 (Figma variables の mode 一覧など) とも_ALIGN KZ がambig になる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "出力名を format と整合する形へ改めるか、vars scene の deliverable 集合を scenario.md の 3 種 (16:9 / 9:16 / 1:1) に揃える。揃える場合は「縦横比 3 種を同時に比べる」という vars scene の価値がさらに明確になる。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma variables (collection / mode / value)",
+        "operation_or_layout": "collection 内の mode を切り替え、選択中变量的各 mode の値を一覧する",
+        "ours": "top bar に全局的な JP / EN toggle が 1 つだけあり、vars 面板は選択中 mode の値を 1 列で縦に並べる (他 mode の値は同一画面に見えない)",
+        "reference_behavior": "Figma は選択中变量的 mode ごとの値を 1 つのテーブル (mode が列) に同时表示し、mode を跨いだ差分を横比較できる",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Figma variables ('used by' / 参照元ジャンプ)",
+        "operation_or_layout": "変数がどこに使われているかの列挙と、使用箇所への移動",
+        "ours": "BINDINGS 行に comp chip を列挙するが jump はなく、INSTANCE OVERRIDES 行にだけ `locate` ボタンがある (definition scope 側は F-01)",
+        "reference_behavior": "Figma は使用箇所を一覧し、クリックでそのフレーム/コンポーネントへ移動できる",
+        "assessment": "worse"
+      },
+      {
+        "reference": "After Effects Essential Properties / テキストの式 (expression)",
+        "operation_or_layout": "layer の Source Text を変数に bind し、bind 状態と参照先を layer 上で確認する",
+        "ours": "layer stack 上に `product_name · text1 ↓TitleRig -product_name` の 1 行で対象と参照agua を表示し、値の編集は vars 面板の VALUES 一覧で行う",
+        "reference_behavior": "After Effects は選択 layer の Source Text に式を直接書き、pick-whip で参照先国旗できる。binding 状態は layer 上で完結する",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects (precomp / instance ごとの制御)",
+        "operation_or_layout": "同じ comp の複数 instance に対し、片方だけ値を違える",
+        "ours": "INSTANCE OVERRIDES に `lt-2 · accent=#FF5A1F ≠ #E8FF47 · instance scope` と instance 名・scope を明示し、値と mode 値の差まで 1 行で比較できる (F-05 で mode 一致時の区別だけが弱い)",
+        "reference_behavior": "After Effects は instance 側の制御を layer ごとの式/スライダーで持ち、どの instance が例外かは viewer ごとに判断する",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects / Fusion (テンプレートで master から派生 output を作る)",
+        "operation_or_layout": "1 本の master から縦横比の異なる派生成果物を同時に確認する",
+        "ours": "vars scene が 3 出力 (16:9 master / 9:16 / 16:9 cutdown) を同一 shared clock で 3 面並列表示し、モード切替と変数編集が 3 面へ同時に反映される",
+        "reference_behavior": "After Effects / Fusion は render queue や別 window / 別 instance を介さないと master と cutdown を同時に見られない",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton Live (Macro Control: 1 操作で複数 destination を動��す)",
+        "operation_or_layout": "1 つのコントロールで複数トラック/複数 device のパラメータを同時に変える",
+        "ours": "collection の 1 つの値編集が bound comp と 3 出力を一度に再描画し、mode 切替も同じ配線で伝播する",
+        "reference_behavior": "Ableton の macro は project 内で destination を束ねるが、mode や instance scope の区別はない",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "プロ NLE / After Effects の標準 3 面構成 (preview + timeline + inspector)",
+        "operation_or_layout": "variables / deliverables 消費者として「どの comp が何の変数を使うか」を追跡しながら成果物を比べる",
+        "ours": "vars scene は master timeline を下段の縮小 strip に置き、上の 3 面を deliverable viewer に割り当てる。binding はテキスト行のみ",
+        "reference_behavior": "After Effects / Premiere は inspector と timeline を常設し、選択対象を文脈として保つ。出力比較は別手段",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "After Effects / Premiere の Second Window / 複数 window での版比較",
+        "operation_or_layout": "同じ project の別 version / 別 format を並べて確認する",
+        "ours": "3 出力が 1 viewport 内にあり、format chip・local timecode・mode が各 viewer に併記される",
+        "reference_behavior": "複数 window は別 viewport・別 window 構成で、同一画面内の比較としては扱われない",
+        "assessment": "better"
+      }
+    ],
+    "unverified": [
+      "FHD での編集ステップの evidence が無いため、variables 値を編集したときの header の `1 edited` 表示と `reset all` affordance、および行単位の dirty マーカーが FHD でも存在するかは確認できない (4K では確認できる)",
+      "vars 面板ヘッダの文字列が 4K で `value projection · node=JP`、FHD で `value projection · mode=JP` と読めたが、3840→2000 縮小の artifacts であり_native 解像度で再確認しないと同一文言の view 差とは断定できない",
+      "Cutdown_15s_916 / _161 の strip における playhead の位置と表示 local timecode (0:00:06:00) が一致しているか、各列の local 目盛と最下段の master 目盛の縮尺・対応が読める解像度では確定できなかった (F-02 の confidence が medium である理由)",
+      "Hero_Title_12s nest が cutdown strip では V1 · Camera lane に置かれているのが設計上の差 (cutdown の track 再構成) なのか描画側の誤りなのかは、rendered 画像だけでは区別できない (F-08)",
+      "vars scene の strip が trim / override badge を意図的に省いているのか、省ける設計なのかは画像からは判別できない",
+      "4K の BINDINGS 行の下に見える `H…` `L…` `E…` の断片が、行高不足による実 overflow なのか、3840px 画像を 2000px に縮小した際の表示 artifact なのかは、3840px 原寸部分地区 (crop) の再確認が必要",
+      "EN mode 時に lt-2 の override が store 上でまだ pin された override として保持されているか (行が `same as mode value` と書かれる背后的状態) は画像から確認できない",
+      "mix scene の AUTOMATION 列の下的死んだ帯が、lane 高の等分配慮による固定高なのか、3 本目 lane 未実装のための意図的な余白なのかは画像からは判別できない (F-07)",
+      "各出力 viewer の 9:16 / 16:9 内の文字が fixture どおりの組版 (TitleRig の位置・サイズ) で描かれているか、簡略表現のための縮小描画なのかは本 evidence では確認できない"
+    ]
+  }
+}

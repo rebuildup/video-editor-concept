@@ -1,0 +1,87 @@
+{
+  "executor": "codex",
+  "scene": "edit",
+  "headCommit": "40cd28f0cce430306925cf1dca97acb6b1971405",
+  "generatedAt": "2026-12-12T10:22:43.012293+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The frames show a coherent production workspace: the program output, selected comp, timeline and inspector remain connected as edits and shared time change. Selection, trim and curve edits have visible results, and the edit → vars → mix → edit return preserves the shown context. Three minor evidence gaps remain for SA-05: pause state is not visually distinct, the third deliverable is not previewed, and fine inspector/curve details are small in the FHD frame.",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "minor",
+        "area": "Transport state evidence",
+        "observation": "Images 13 and 14 show the clock stopped at 0:00:40:23, but the play control appears unchanged between the playing and paused frames.",
+        "expected": "The transport should make its playing and paused states visually distinct so a reviewer can confirm the pause action from the rendered UI.",
+        "impact": "The clock sequence suggests playback stopped, but the paused state is not immediately legible. This weakens SA-05 evidence for transport state.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Show a distinct pause-state control or status indicator and capture it alongside the stopped clock."
+      },
+      {
+        "id": "F-02",
+        "severity": "minor",
+        "area": "FHD legibility",
+        "observation": "In image 16, the inspector’s nest timing and trim details and the curve graph’s labels are much smaller than the main viewer content; several values are difficult to read at the 1920×1080 presentation size.",
+        "expected": "Key local/sequence time, trim and curve values should remain readable at FHD, since they establish the edited state.",
+        "impact": "The frame shows the edited layout, but reviewers may not be able to verify its finer timing and curve details from this evidence.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Increase the FHD allocation or type size for the inspector and graph labels, or provide a readable close view of the edited state."
+      },
+      {
+        "id": "F-03",
+        "severity": "minor",
+        "area": "Deliverable output evidence",
+        "observation": "Image 19 previews Master_90s and Cutdown_15s_916. Cutdown_15s_161 appears in the on-screen list, but its rendered output is not shown.",
+        "expected": "To substantiate that the edited title appears across all three deliverables at shared time 0:00:40, each output should be visible or otherwise directly evidenced.",
+        "impact": "The attached frames do not independently verify the third output’s rendered title, leaving that part of the SA-05 claim unconfirmed.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Add a frame showing Cutdown_15s_161 at the same shared time, or show all three output previews together."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Adobe Premiere Pro / DaVinci Resolve",
+        "operation_or_layout": "Select a sequence clip, seek with the ruler, and trim its tail while monitoring program output.",
+        "ours": "Images 4, 7 and 8 show clip selection, a tail trim of −32f, and ruler seeking alongside the program monitor and inspector.",
+        "reference_behavior": "These tools commonly pair a sequence timeline and program monitor with clip properties for selection, seeking and trimming.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Adobe After Effects",
+        "operation_or_layout": "Move a key in time and value, then inspect the property in value or speed graph view.",
+        "ours": "Images 10–12 show a live drag readout, the committed key value/time, and a switch to a speed graph.",
+        "reference_behavior": "After Effects uses a graph editor to manipulate key timing and values and inspect animation curves.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve / Adobe Premiere Pro",
+        "operation_or_layout": "Review a nested graphic in context while keeping the sequence playhead and clip selection visible.",
+        "ours": "Images 6 and 15 keep the sequence, selected nest, comp-local time and out-of-extent pinned state visible together.",
+        "reference_behavior": "Professional editing tools provide timeline context and a viewer for nested or graphic content; the exact shared-clock and pinned-preview presentation varies by tool.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlight",
+        "operation_or_layout": "Inspect an audio processor, track automation and mixer state at the current sequence time.",
+        "ours": "Image 21 shows the compressor device, signal route, automation lanes, mixer faders and shared clock together.",
+        "reference_behavior": "Fairlight provides processor and automation views alongside mixer controls, but this frame shows a restored state rather than an audio-edit action.",
+        "assessment": "cannot_tell"
+      },
+      {
+        "reference": "Adobe Premiere Pro / DaVinci Resolve",
+        "operation_or_layout": "Switch workspaces or sequences and return with playhead and selection context preserved.",
+        "ours": "Images 17, 20 and 22 show the shared clock and selection carried across scenes; images 20 and 22 are identical as specified.",
+        "reference_behavior": "Workspace and sequence context are managed through the application’s workspace and timeline state; this exact cross-surface restoration model is specific to this concept.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "The rendered Cutdown_15s_161 output at shared time 0:00:40 is not visible in the attached frames.",
+      "Audio playback and audible mix behavior cannot be verified from still images."
+    ]
+  }
+}

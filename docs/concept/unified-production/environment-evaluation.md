@@ -6,6 +6,7 @@
 
 - 対象: PR #463 / commit `4220f7f` の `mockups/unified-production.html`
 - 基準 viewport: 3840×2160(DPR1)を主、1920×1080 を縮小構成として確認
+- 4K 証跡の解釈: 3840×2160 capture は 3840 CSS px viewport での実レイアウトであり、type/制御寸法は FHD の約 2.1〜2.4 倍になる。ただし scene ごとの情報集合は同一なので、「4K で情報が増える」ことではなく「同じ作業面が物理的に大きく・読みやすくなる」ことを 4K の効果として評価する。scene 固有の 4K 追加容量(keyframe list 等)は個別に確認する
 - scene: `edit` / `mix` / `vars` を個別画面ではなく、同一 project・同一 store・同一 shared clock の連続した制作行為として評価する
 - 証拠: 操作手順、操作前後の状態、rendered artifact、独立評価の原文、比較対象との対応を残す
 
@@ -57,7 +58,9 @@
 
 ## 成果物の置き場
 
-評価証跡は `docs/verification/2026-12-12-unified-production-eval/` に置き、操作記録・manifest・rendered artifact・独立評価原文・finding 一覧を同じ directory で参照できるようにする。評価の結論は本書へ追記せず、検証記録と Issue / PR の判断材料として分離する。
+評価証跡は `docs/verification/` 配下に置き、操作記録・manifest・rendered artifact・独立評価原文・finding 一覧を同じ directory で参照できるようにする。初回評価は `2026-12-12-unified-production-eval/`、Issue 別の再評価は `2026-12-12-unified-production-<issue>/` のように分ける。評価の結論は本書へ追記せず、検証記録と Issue / PR の判断材料として分離する。
+
+証跡の生成・同期契約は次で固定する。`envEval.mts` が生成するのは `baseline/`・`interact/`・`manifest.json` のみで、`reviews/`・`evaluation-report.md`・復元来歴は生成物ではない。別 bundle へ写す場合は `bun scripts/mockups/unified/publishEnvEval.mts <srcDir> <dstDir>` を使い、生成 3 種だけを置き換える。`rsync --delete` など directory 全体の同期で review JSON や報告を消してはならない。復元した証跡は `reconstructed: true` 等の来歴を維持する。
 
 ## 是正と再評価(#473)
 

@@ -1,0 +1,284 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "mix",
+  "headCommit": "461bd6d6fb29467a523a9b48d236b443567be123",
+  "generatedAt": "2026-12-12T01:06:27.533851+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "SA-05 受入証拠として mix 面を cold review した結果、動作因果の追跡は成立していた。routing graph での device 選択は DEVICE パネルを切り替え、Compressor threshold の編集は転送曲線の thr 位置・param 行・graph node の 3 箇所へ伝播し、automation key の drag は lane 曲線・key readout(k3 · t 29.0s · -10.3dB / Δt・Δv)・graph node の clip vol へ反映し、fader 操作は playhead 上に track-vol key を生成して lane 曲線が書き換わり、ruler seek は transport clock・各 lane の @playhead・mixer 数値・overview strip の playhead が同時に動いた。共有時刻・選択・curve と fader の対応も矛盾なく保たれている(例: fader 書込後の track vol key と fader 値が一致、seek 後に fader が automation 値を追従)。問題は配分と可読性側に集中している。(1) mix 面の第一作業域である mixer が最下部の 145px 帯に押し込められ、channel strip はその左 1/3 のみ、残り約47%は空白で、唯一明るく大きい要素は目盛りなしの out L/R グラデーション帯。fader は 30〜45px の移動量・目盛なし、pan は knob のない空トラック、channel meter は 10px の色片、MST には fader がない。(2) 64%の面積を持つ automation plot は縦軸を持たず(-60–60dB は文字列のみ、約0.2dB/px)、平坦な無関係 lane が半分を占める。(3) 選択 device の param に automation lane が無く insert の ride が書けない。(4) 共有 overview strip は V1/V2/A1/A2 の4 lane のみで、mixer が扱う A4 return lane が無い。(5) mix 面には picture が1つも現れず、lane 上部の等間隔 dash は設計記録にある 3秒 filmstrip の未描画の疑いがある。(6) 時刻が hh:mm:ss:ff / 秒 / 0.1秒 key readout の3種併存で、120BPM grid と書きながら beat 目盛が無い。4K では routing graph の node card が固定幅のままで余白が生まれ、edit scene 側が使う FHD 構成に寄る。major 7件・minor 9件・note 1件。fix_needed を立てた 7件は SA-05 受入前に是正が必要で、残りは判断材料として残す。",
+    "findings": [
+      {
+        "id": "MIX-01",
+        "severity": "major",
+        "area": "空間配分 / 視覚階層",
+        "observation": "baseline-mix-4k / baseline-mix-fhd および s2-mix-* すべてで、MIXER は画面最下部の約145px(4K 2160px高の約7%)の帯に閉じ込められ、そのうち左 1/3 にしか channel strip がない(表示2000px幅で x=1050〜1990 の約47%が空白。s2-mix-fader / s2-mix-device-edit で同一)。一方 AUTOMATION は幅64%・高さ約70%を占め、その lane の半分は A4・return vol と MST・master _flat な無関係な曲線。",
+        "expected": "mix 面の第一作業域はゲイン/パン/レベル操作である以上、mixer と automation plot の面積配分が作業量に比例し、開いた時の主視線が mixer へ誘導されること。",
+        "impact": "A1 を ride するという mix の主操作が最小・最不読の領域で起き、大きな領域は平坦で無関係な lane を示すため、作業の視線誘導が裏返る。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "mixer を全高の channel strip 列(各 strip に fader/meter/pan/A-B)として左から右の読線上に置き、automation plot は残り幅に寄せる。plot の lane は実際に触る対象(clip vol / track vol / pan)に絞り、面積の均衡を取る。"
+      },
+      {
+        "id": "MIX-02",
+        "severity": "major",
+        "area": "mixer 操作性",
+        "observation": "baseline-mix-fhd の MIXER 帯(高さ約185px)。各 strip の fader は16px幅・約45pxの移動量で目盛が無く、値は数字(-23.1 / -12.0 / -22.0)のみ。PAN は knob を持たない横長の空トラックで、端に R と L45 / C の文字が重なって Tracking されている。level 識別は各 strip 底の10px前後の色片のみ。MST strip は大きな青い数字 1.5 だけで fader・meter・ボタンが無い。唯一の大型 level 要素は out L/R の目盛りなしグラデーション帯(x=480〜1050)で、meter ではなく装飾的に見える。",
+        "expected": "channel strip として fader に dB scale と十分な移動量、pan は knob 位置で読める、channel ごとに meter、MST にも fader/meter、out meter には scale と peak 保持があること。",
+        "impact": "目標値のゲイン設定が定数(11dB 差が数pxの移動)、pan の空間認知不能、master 段のトリム不可。最も明るい要素が情報量ゼロで、レベル判断の一次情報源が失われる。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "mixer を専用 column に再設計し、fader 移動量と目盛、pan knob、channel meter、MST fader/meter、out meter の scale+peak を与える。"
+      },
+      {
+        "id": "MIX-03",
+        "severity": "major",
+        "area": "automation editor の可読性",
+        "observation": "s2-mix-* すべての automation lane に縦方向の振幅軸が無い。範囲は lane 名下の文字列(-60–60dB / L100–R100)のみで、4K の1 lane の曲線高は約60〜90px 程度、-60〜+60dB を写すのは約0.2dB/px に相当する。s2-mix-automation-drag-live は PARAM 列に readout(k3 · t 29.0s · -10.3dB / Δt=+6.0s Δv=+15.7dB)を出して値を明示するが、他 lane は @playhead の値しか無く曲線上の任意の key の値は読めない。",
+        "expected": "各 lane が自分の値域と目盛を持ち、曲線の形と各 key の値が位置と量で同時に読めること(Pro Tools / Ableton / Logic 相当)。",
+        "impact": "階段・凹み・ピークという shape を눈で判断できず、値の編集がホバー/ドラッグ readout に依存する。curve editor としての可読性が低く、64%の面積に見合わない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "lane ごとに value 軸(0dB 基準線+目盛)を左に描き、@playhead 行は常時表示、縦軸は lane 単独で zoom 可能にする。"
+      },
+      {
+        "id": "MIX-04",
+        "severity": "major",
+        "area": "意味モデルと操作体系(automation 対象)",
+        "observation": "s2-mix-select-comp で routing graph の Compressor を選ぶと DEVICE パネルが Compressor に切り替わるが、AUTOMATION の lane は A1 music_full・clip vol / A1・track vol / A1・pan / A4・return vol / MST・master のまま変化しない。s2-mix-device-edit で threshold を -12→-18dB に編集しても threshold の lane は現れず、更新されるのは Compressor node の 2.5:1 · -18 dB と DEVICE の param row と転送曲線の thr 位置のみ。",
+        "expected": "選択 device の自動化可能 param が automation editor に lane として現れるか、自動化不可という設計ならその旨が明示されること。",
+        "impact": "insert device の ride(例: threshold の time-varying 調整)がこの面から実行できない。F6/O8 の automation 対象という語彙が device 側で成立していない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "device 選択時に既存 lane を保ったまま device param の lane を追加/切替し、そこにも key を書けるようにする。"
+      },
+      {
+        "id": "MIX-05",
+        "severity": "major",
+        "area": "状態連続性(共有 overview と channel 集合)",
+        "observation": "最下部の overview strip は全 s2-mix-* で V1・Camera / V2・Graphics / A1・Music / A2・VO の4 lane のみ。scene 前提の track 集合(V1,V2,V3,V4,A1,A2,A3,A4)に対し V3/V4/A3 が無い。mixer は A1/A2/A4/MST の4 strip、automation は A4 · return vol lane を持ち，既然に mix 対象である return track A4 が overview には現れない。",
+        "expected": "overview strip は mix 面が扱う channel を全部(少なくとも return track を含む)を共有時間軸上の別投影として見せること。",
+        "impact": "自分の channel と対応する lane が無いため、A4 return の automation を映像/編集時間に対する位置と突き合わせられない。strip がaiser mix channel 集合と一致しないため、共有時刻の読み替えに前提知识和必要になる。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "overview strip を mix scene の channel 集合と一致させ(return lane を追加)、省略する場合は lane 省略の規則と理由を明示する。"
+      },
+      {
+        "id": "MIX-06",
+        "severity": "major",
+        "area": "映像との連動(picture 欠如)",
+        "observation": "mix scene 全体で映像を確認できる面が存在しない。automation lane の上部には等間隔の小さな灰色の横棒(dash)が並ぶが、4K/FHD で間隔が同一で、設計記録にある 3s 毎の実 clip thumb(filmstrip) の未描画/退化した形に見える。最下部の overview strip も clip 名だけの文字列で画像がない。",
+        "expected": "映像と音声が連動する編集環境では、mix 画面でも programme 出力または lane 上 filmstrip により映像を同時に確認できること。",
+        "impact": "compressor threshold を上げた結果やゲインを上げた結果を映像と照合できない。dash が filmstrip なら本来の手がかりを完全に失っている。scene の卖点である 映像時間との連動 が clip 名という文字列で代替されている。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "automation editor 上部に filmstrip(3s thumb)を実描画し、mix scene に programme viewer を小 reck 追加する。dash が filmstrip でないなら、意味を持たせず削除する。"
+      },
+      {
+        "id": "MIX-07",
+        "severity": "major",
+        "area": "4K 空間配分",
+        "observation": "baseline-mix-4k と baseline-mix-fhd の比較で、routing graph の node card は 4K でも実寸幅約760pxで固定されている(panel 幅約1430px の残り約40%が空白)。FHD では card 672px が panel 690px をほぼ埋めるため、4K でだけ余白が生まれる。device panel 下部(4K で y=760〜940 の約20%)も空で、automation lane の body も大半が空白。",
+        "expected": "4K は可読性と分解能の再配分で効き、同一内容が同じ比率で拡大されるだけに留まらないこと。",
+        "impact": "4K の利点が余白として消費され、概念の主張である 4K 実寸価値が signal chain と device という mix 面の主要2面で失われる。FHD が Routed graph で詰まる構造でも 4K で余る構造は、FHD 就会出现余裕を4K に持ち越す形になっている。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "routing graph の node 幅を列幅に追従させ、4K では port 間隔と chain の折り返しで経路を読める拡張に充てる。device panel の余白は param 補助や keyframe summary 等の実作業に使う。"
+      },
+      {
+        "id": "MIX-08",
+        "severity": "minor",
+        "area": "routing graph の可読性",
+        "observation": "routing graph の接続線��長い斜線。pre-fader send(A1 clip→A4 Reverb)の破線は EQ/Compressor card の背後に隠れて途中から現れ、二本の断片に見える。方向を示すのは card 左端の小さな三角のみで、connector 自体に矢印が無い。legend は実線/破線の意味しか説明しない。",
+        "expected": "接続線のみで send/return の起点と終点が一意に読めること。",
+        "impact": "signal chain の見取り図としての価値が低下し、legend だけでは経路が確定できない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "connector に矢印と終端 port を明示し、card と重ならないよう hop 角で route を整形する。"
+      },
+      {
+        "id": "MIX-09",
+        "severity": "minor",
+        "area": "語彙の一貫性",
+        "observation": "1 scene 内で master が Master Out(graph node) / MST · master(automation lane) / MST(mixer strip) / AUTOMATION — MASTER_90S(automation header)の4通り。scenario では Master_90s は sequence 名であり、header の MASTER_90S は master bus の automation と読める。graph node の A1 clip の A1 は track id だが、automation の A1 music_full · clip vol も track id で、clip 名は music_full。",
+        "expected": "同一 object に対して surface をまたぐ安定した語彙があること(sequence と master bus は別語)。",
+        "impact": "header を読むたびに master/sequence を読み替える必要が出、automation 対象名と sequence 名の取り違えが起きうる。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "MST(bus) と Master_90s(sequence)を語彙として分離し、automation header にはどちらを指すかを明記する。"
+      },
+      {
+        "id": "MIX-10",
+        "severity": "minor",
+        "area": "device plot の注記",
+        "observation": "s2-mix-device-edit / s2-mix-ruler-seek-hero の Compressor 転送曲線は、縦軸(0 / -24 / -48、最下段は符号が切れて 60 とだけ見える)、横軸(-60 / -36 / -12 / 0)、さらに軸の下に横方向の行(0 / -6 / -12 / -24)と右端の -0.0dB が automation panel 境界際にある。-24 は直下に Threshold 値 -18 dB が来ていて Threshold の値のように見える。ratio 2.5:1 の傾き変化もほぼ直線にしか描かれていない。",
+        "expected": "1グラフ1組の軸、単位が明示された注記、threshold で読める knee。",
+        "impact": "圧縮グラフの軸方向が確定できず、編集した ratio/threshold の効果が曲線から読めない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "出力軸と入力軸を整理し、最下段の符号切れと -0.0dB を修正、ratio の knee が読める曲線にする。"
+      },
+      {
+        "id": "MIX-11",
+        "severity": "minor",
+        "area": "device param row の可読性",
+        "observation": "baseline-mix-fhd の DEVICE — EQ・3-BAND。4行の param slider は knob も fill もない黒帯で、値は右寄せ文字が帯の上に重なるだけ。High-pass 行は値を持たず空の帯のみ。HP 周波数 80 Hz が行ではなく EQ graph 軸の右端(値列の真上)に浮いており、どの行の値か読めない。",
+        "expected": "param row は名前・値・操作控件が一体で読め、選択行と非選択行が判別できること。",
+        "impact": "device param の編集対象が視覚的に把握しにくく、値と所属行の対応が崩れる。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "param row に fill/knob を持たせ、値を帯の外(右列)に置き、High-pass の 80 Hz を行の中に戻す。"
+      },
+      {
+        "id": "MIX-12",
+        "severity": "minor",
+        "area": "選択コンテキストの区別",
+        "observation": "baseline-mix-4k では routing graph で EQ・3-Band 選択中なのに DEVICE panel header 右は A1 Music insert chain · sel TitleRig (Hero_Title_12s)。s2-mix-device-edit では Compressor を編集中なのに同じく sel Hero_Title_12s · Graphics。SIGNAL panel header も sel TitleRig (Hero_Title_12s) を表示。device 選択と comp 選択が同じ sel 語彙で平坦に並ぶ。",
+        "expected": "device 選択と comp 選択が別の対象として区別されて表示されること。",
+        "impact": "DEVICE panel がどの選択に追従しているか判断できず、status 文字列が同一形式なので誤読を招く。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "sel device: Compressor / sel comp: Hero_Title_12s のように主語を分けて表示する。"
+      },
+      {
+        "id": "MIX-13",
+        "severity": "minor",
+        "area": "node card の値のラベル",
+        "observation": "graph node card は主語なしの値を並べる。EQ・3-Band: HP 80 Hz · +2.0 dB · -1.0 dB(どちらの band の値か不明)、A4 Reverb: mix 18 % · 2.8 s · send 35% pre-fader、A1 clip: music_full · clip vol -26.0dB @playhead -23.5dB L45(2番目の数字は track gain at playhead で clip vol ではなく clip vol としか label されていない)。",
+        "expected": "各値に主語(どの band / clip か track か)があること。",
+        "impact": "node card 単体では読めず、device panel や automation lane との突き合わせが必要。信号 flow の説明力が落ち、clamp/track の取り違えを招く。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "card 内で clip vol / track @playhead / pan のように主語を付けるか、項目を2行に分ける。"
+      },
+      {
+        "id": "MIX-14",
+        "severity": "minor",
+        "area": "時間モデル",
+        "observation": "mix 面内に3つの時間表示が併存する。transport clock は 0:00:40:23(hh:mm:ss:ff)、automation/overview の ruler は 0:00〜1:30 の秒、key readout は k3/8 · t=29.0s · v=-10.3dB と Δt=+6.0s の0.1秒粒度、clip は src 0:00。footer は A1 music_full · 120BPM grid と書くが ruler に beat/bar 目盛は無い。ruler click の seek は 0:00:40:00 に丸められた(s2-mix-ruler-seek-hero)。",
+        "expected": "shared clock と ruler / key 表示の時刻形式が一致し、24fps の frame と 120BPM の beat が両方読めること。",
+        "impact": "shared clock の 23 frame 分が mix 面では表現できず、key を frame 境界に置けない(0.1秒≒2.4 frame)。拍に合わせた配置も目視できない。mix 面だけの時刻解像度が project の frame 精度より粗い。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "ruler を frame 対応(または beat/bar 併記)に上げ、key readout を hh:mm:ss:ff と beat の両方で表示する。"
+      },
+      {
+        "id": "MIX-15",
+        "severity": "note",
+        "area": "描画上の残骸",
+        "observation": "s2-mix-arrival / s2-mix-select-comp / s2-mix-device-edit / s2-mix-automation-drag(-live) の4K画像で、mixer 帯の空き領域(表示2000px基準 x≈1457, y≈1075)に1pxの白い縦線が単独で存在する。baseline-mix-4k / baseline-mix-fhd には無い。",
+        "expected": "出力に無関係な要素が描画されないこと。",
+        "impact": "mixer 帯の最大空白域に未完成の要素のように見え、画面の完成度を損なう。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "描画源自を特定して除去するか、mixer の残り領域の用途(出力 monitor 等)を設計する。"
+      },
+      {
+        "id": "MIX-16",
+        "severity": "minor",
+        "area": "overview strip の可読性",
+        "observation": "overview strip の clip 名が Lower…(2箇所) / EndCa… / vo_t… と短く切られ、右端の macro_product は src 0:1 でパネル境界に切れている(1920/3840 とも)。選択中の Hero_Title 12s だけは可読。",
+        "expected": "編集中に参照する clip が名前から識別できること。",
+        "impact": "LowerThird_Brand の2 instance と EndCard が区別できず、共有時間軸上の位置と結びついて読めない。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "truncate 幅を clip 幅から計算し、狭幅 clip は選択/hover 時に全文を出す。"
+      },
+      {
+        "id": "MIX-17",
+        "severity": "minor",
+        "area": "automation readout の折り返し",
+        "observation": "s2-mix-automation-drag の PARAM 列で @playhead -19.2dB · sel k3 t / 29.0s v -10.3dB と折り返され、t と 29.0s が別行に分かれている。Δ 表示 (Δt=+6.0s Δv=+15.7dB) も lane 名・範囲表記の下に別行で置かれ、列幅175px(4K)に対して長い。",
+        "expected": "key readout は k3 · t=29.0s · v=-10.3dB のように組で折り返さないこと。",
+        "impact": "drag 中の値の読み取りが行の切れ目で解釈を要し、値の連続性が-forms 崩れる。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "readout を1行組、または : 区切りの2行(例 k3: t=29.0s / v=-10.3dB)に再構成する。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Pro Tools (Mix window / Edit window mixer)",
+        "operation_or_layout": "channel strip の fader・dB scale・per-track meter・automation mode 切替・insert/send 位置",
+        "ours": "MIXER 帯(4K で高さ約145px)に fader16px幅・約45px移動量・目盛なし、pan は knob のない空トラック、channel meter は10pxの色片、MST は数字のみ。insert/send は mixer ではなく左の routing graph が担当",
+        "reference_behavior": "Mix window は画面一杯の channel strip で fader 移動量と目盛・meter を同時に与え、automation mode(read/write/touch/latch)が channel ごとに並ぶ",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Pro Tools (insert plugin の automation)",
+        "operation_or_layout": "plugin を選ぶとその automatable param が Edit window の automation playlist に lane として現れ key を書ける",
+        "ours": "s2-mix-select-comp で Compressor を選んでも automation lane は clip vol / track vol / pan / return vol / master のまま。threshold を編集しても param lane は現れない(s2-mix-device-edit)",
+        "reference_behavior": "insert 選択が automation lane の集合を即座に変え、param 名(dB/Hz 等)で key を書ける",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live (Arrangement の automation lane)",
+        "operation_or_layout": "lane ごとの縦 value 軸(zoom 可能)と lane 上部の clip 波形/filmstrip、bar|beat 時間軸",
+        "ours": "lane に縦軸なし(-60–60dB は文字列)、曲線高さ約60〜90px で約0.2dB/px。lane 上部の等間隔 dash は filmstrip の未描画疑い。ruler は秒表示で beat 目盛なし(footer は 120BPM grid と表示)",
+        "reference_behavior": "各 lane が独立した value 軸を持ち、Envelope の形を数値位置から直接読め、上部に clip 波形が添えられる",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live (Session/Track view の列構成)",
+        "operation_or_layout": "左に device chain、中央に mixer/track view  Baru、fader と meter が一列に並ぶ",
+        "ours": "routing graph と device panel は同じ左列に上下積 DEVICE panel 下部約20%は空、fader は最下部の細い帯で読線上は左→右下→右という折れになる。mix 面の読線(左から右)を保った responsive 配置になる",
+        "reference_behavior": "chain→device→fader が単一の左→右の読線として成立し、fader は太い channel strip として視線占有率が大きい",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Logic Pro (Arrange window)",
+        "operation_or_layout": "video track を上の行に置き、その直下に audio track と automation lane を置いて同一画面で映像と音を同時に見る",
+        "ours": "mix scene に映像面が1つ も無い(MIX-06)。最も参照される filmstrip も未描画疑い",
+        "reference_behavior": "映像面と automation lane が同じ Arrange window に縦に隣接し、music 編集中も常に映像が視界に入る",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Resolve Fairlight (Fairlight ページ)",
+        "operation_or_layout": "専用 Fairlight mixer(全高 channel strip・meter 中心)と、timeline 上の picture と同居した keyframe 編集、device 値は inspector で編集",
+        "ours": "mixer は画面最下部の帯、device 値は固定幅の DEVICE panel。共有 overview strip は edit 相当の縮小投影だが picture を含まない",
+        "reference_behavior": "Fairlight mixer はページ内で最大領域を占有し、timeline は picture を保持したまま keyframe を編集できる",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Premiere Pro (Audio Track Mixer / Essential Sound)",
+        "operation_or_layout": "clip gain と track volume の2層のゲインを別概念として持ち、keyframe は timeline 上で clip gain として表現",
+        "ours": "MIXER — FADER = TRACK GAIN · PAN = L/R · CLIP VOL = CLIP AUTOMATION の見出しで2層を明示し、automation editor 内で A1 music_full · clip vol と A1 · track vol を同じ clock 上の別 lane として並置",
+        "reference_behavior": "Premiere は clip gain と track volume の keyframe 発見しづらさが既知の問題で、両者は別 UI に分かれていて同じ画面で比較しにくい",
+        "assessment": "better"
+      },
+      {
+        "reference": "Pro Tools / Logic / Resolve (routing の表示)",
+        "operation_or_layout": "insert・send・return は track の I/O リストや send リストで列挙する",
+        "ours": "SIGNAL graph が clip→insert→send→return→master を node で示し、実線(直列 insert 経路)と破線(pre-fader send / return merge)を legend で区別。node 選択が device editor に連動",
+        "reference_behavior": "リスト形式の routing は項目は見つかりやすいが、信号の順序と分岐は文字情報から組み立てる必要がある",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton Live / Logic Pro (音楽 Editing の時間基準)",
+        "operation_or_layout": "bar|beat 表示(Ableton)/ bar・beat カウンタ(Logic)で拍・小節に key を置く",
+        "ours": "ruler は0:00〜1:30 の秒表示、footer に 120BPM grid と書かれるが beat 目盛は無い。key readout も0.1秒粒度(t=29.0s)",
+        "reference_behavior": "拍単位の key 配置と読取が基準で行え、kicker の 合/乖離が直接確認できる",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Resolve (Edit / Fairlight / Color のページ切り替え)",
+        "operation_or_layout": "同一 project・同一 timeline・同一 playhead を保ったまま作業ページを切り替える",
+        "ours": "edit / mix / vars を tab 切替の3 scene として提供し、mix scene 内にも全 sequence の overview strip と click-to-seek を置いて共有時刻を保つ。transport clock と footer、lane の @playhead が常に一致",
+        "reference_behavior": "Resolve は project と timeline を保ったままページ体系を切替えるが、切り替えで playhead と選択は保持される",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "edit scene の ruler/タイムライン表示が確認できないため、mix 面の ruler・key readout・src 表示と edit scene 側が同じ時刻形式・同じ粒度・同じ clip ラベル規則で共有されているかは検証していない(evidence セットに edit scene の画像が無い)",
+      "automation lane 上部の等間隔 dash が設計記録にある 3秒 filmstrip の未描画なのか、別の既存意味(media cut marker 等)なのかは画像から確定できない",
+      "fader 書込後に 0:00:40:00 へ seek した s2-mix-ruler-seek-hero で、track-vol key が playhead と重なるように見える点について、breakpoint が playhead に追従するのか・単に pixel 誤差で一致するのかは静画像では測定できず(同じ 2枚で時刻読取が pixel 精度以下)",
+      "ruler click が整秒に丸められるのが仕様か描画の都合かは静画像から判別できない",
+      "channel meter が意図的に如此小，只是在概念として縮約された结果是、优化可能行为の適用された固定サイズ Messenger の副作用かを確認できていない",
+      "A4 return track が mix scene の channel 集合に含まれながら overview strip から意図的に除外されているのか、overview generator 側の欠落なのかは未検証",
+      "AUTOMATION — MASTER_90S の MASTER_90S が sequence 名を指すのか master bus を指すのか(doc は Master_90s を sequence 名として使う)は表示だけでは確定できない",
+      "device param row のスライダが実際に編集可能か、edit 可能な控件か(表示のみか)は静止画からは検証できない",
+      "mix scene に programme 出力面の設計が存在するのか、それとも意図的に映像を持たない制約なのかは、evidence に edit/vars scene の画像が無いため判断できない"
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "executor": "codex",
+  "scene": "mix",
+  "headCommit": "41c4244d27185e7ebd3934709a8e01d5595364e4",
+  "generatedAt": "2026-12-12T07:34:30.816149+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The mix workflow has a clear action-to-result chain: selecting the compressor opens its device and automation context, parameter and key edits update the displayed values, the fader move is reflected in track-volume automation, and seeking updates the shared timecode and playhead. The evidence is not yet sufficient for SA-05 acceptance: the FHD layout is cramped, and automation editing lacks visible shot-level context.",
+    "findings": [
+      {
+        "id": "F01",
+        "severity": "major",
+        "area": "FHD layout and legibility",
+        "observation": "Reproduce in image 2 (baseline-mix-fhd.png). At 1920×1080, routing, device controls, and automation remain in three side-by-side columns. Routing labels wrap, while automation labels, graph scales, and mixer controls are very small. The 4K image has substantially more usable physical room for these same surfaces.",
+        "expected": "The FHD arrangement should preserve readable labels and usable controls, with routing and device surfaces reallocated as needed. The allowed workspace design describes stacking these surfaces at FHD while preserving width for automation.",
+        "impact": "At FHD, reading the signal path and manipulating mixer/device controls requires more effort and precision than the 4K evidence suggests. This weakens evidence that the unified environment works across viewport sizes.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Rework the FHD composition and control sizing, then capture a new 1920×1080 mix state showing readable routing, device, automation, and mixer surfaces for SA-05 review."
+      },
+      {
+        "id": "F02",
+        "severity": "minor",
+        "area": "Video context during automation editing",
+        "observation": "Reproduce in images 6–7 while dragging the compressor threshold key at 0:40:08. The automation ruler and selected key are visible, but there is no recognizable shot filmstrip alongside them; the lower sequence overview uses text clip labels, and the program preview is separated below.",
+        "expected": "Automation editing should expose enough nearby picture or clip context to relate a key to the shot or edit point, as described for the mix automation surface in the allowed workspace design.",
+        "impact": "The shared clock and key readout make the time/value edit traceable, but the editor has limited immediate visual context for judging where the edit falls in the film.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Add or restore a compact, recognizable picture/clip context strip near the automation ruler, then capture the key-drag state for SA-05 evidence."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Ableton Live class DAW",
+        "operation_or_layout": "Select a compressor, edit a parameter, then view and drag that parameter’s automation key.",
+        "ours": "Selecting the compressor aligns the routing selection, device editor, and device automation view; the drag shows a live value and a committed key state.",
+        "reference_behavior": "Device parameters and their automation are handled in an audio-centered arrangement/device workflow.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools / Logic Pro class DAW",
+        "operation_or_layout": "Adjust a channel fader while relating it to track-volume automation.",
+        "ours": "The A1 fader move is reflected in the track-volume value and curve, with help text stating that fader writes a key at the playhead; the fader and automation lane are spatially separated.",
+        "reference_behavior": "Channel strips keep faders and channel identity prominent, with automation associated with the relevant track or channel.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve Fairlight / Premiere Pro audio workflow",
+        "operation_or_layout": "Edit audio automation while checking picture and sequence time.",
+        "ours": "The shared timecode, automation playhead, sequence overview, and program preview are visible in one environment, while shot-level picture context is not shown beside the automation ruler.",
+        "reference_behavior": "Video editing and audio mixing are available in dedicated workspaces or panels with picture and timeline context; the exact layout varies by product.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "No edit-scene image was supplied, so visual consistency between its ruler and the mix ruler cannot be confirmed from these images.",
+      "The screenshots show shared timecode and playhead updates, but do not establish whether playback or audio meters respond to actual media in real time."
+    ]
+  }
+}

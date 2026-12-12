@@ -1,0 +1,93 @@
+{
+  "executor": "codex",
+  "scene": "mix",
+  "headCommit": "5e083339ee313b83fd5dbc0a49cbdf5ea5aa094d",
+  "generatedAt": "2026-12-12T07:17:13.497856+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The renders show a coherent mix workspace: selecting a device changes both the device editor and automation scope; edits have visible value readouts; the fader, automation curve, and shared clock update together. The main weakness is that time-to-picture context is indirect, and at FHD several labels and track identities are hard to scan. These are acceptance-evidence findings, not proof that the interactions fail.",
+    "findings": [
+      {
+        "id": "SA05-MIX-01",
+        "severity": "minor",
+        "area": "time-to-picture context",
+        "observation": "In image 9, seeking to 0:00:42:00 updates the shared timecode, while the program monitor still shows a static NOVA ONE frame. The automation editor has no obvious filmstrip in these renders; clip context is confined to the small timeline lanes at the bottom.",
+        "expected": "A seek in the mix workspace should make the corresponding visual moment easy to identify alongside the shared time.",
+        "impact": "The shared clock establishes temporal continuity, but the renders provide weak visual evidence that the mix operation is connected to the picture at that moment.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "For SA-05 evidence, show a visibly changing program frame or a legible time-aligned picture strip at the seek position."
+      },
+      {
+        "id": "SA05-MIX-02",
+        "severity": "minor",
+        "area": "FHD hierarchy and legibility",
+        "observation": "In image 2 at 1920×1080, the routing header wraps, automation row labels and ranges are small, and lower timeline clip labels are difficult to read at the shown scale. The automation graph receives substantial width, but its lane identity and clip context take more effort to scan.",
+        "expected": "At FHD, the current automation target, value range, and associated sequence context should remain quickly scannable.",
+        "impact": "This can slow verification of which channel or parameter is being edited, especially when moving between the graph and the compact timeline.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Rebalance FHD label and context space: keep lane names and values legible and clarify the time-aligned clip context without reducing key-drag room."
+      },
+      {
+        "id": "SA05-MIX-03",
+        "severity": "note",
+        "area": "automation scale comparison",
+        "observation": "Images 1 and 3–9 show lane-specific value ranges, such as A1 track volume and return volume, with separate top and bottom dB labels. The curves are readable within each lane, but the differing scales make cross-lane comparisons less immediate.",
+        "expected": "The display should make lane-specific scaling apparent and support reliable comparison of values across channels.",
+        "impact": "A viewer could read similar vertical positions as similar levels even when the lanes use different ranges.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Treat this as an acceptance check: confirm the range labels remain visible and unambiguous at FHD, particularly when comparing automation across lanes."
+      },
+      {
+        "id": "SA05-MIX-04",
+        "severity": "note",
+        "area": "action-to-result evidence",
+        "observation": "Images 4–7 show the selected Compressor, its threshold changing from −14.0 dB to −18.0 dB, a live automation drag readout, and the committed key state. Images 8–9 show the A1 fader value and shared time changing. The supplied sequence supports the claimed action-to-result mapping, though the fader image does not show the drag itself.",
+        "expected": "Acceptance evidence should make the initiating action and resulting state auditable for each operation.",
+        "impact": "The resulting fader state is clear, but the specific fader action is inferred from the before/after values rather than directly shown.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Retain the current before/after evidence; include a live fader interaction frame if SA-05 requires direct evidence of that gesture."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Ableton Live class DAW",
+        "operation_or_layout": "Selecting a device and editing its parameter while viewing automation",
+        "ours": "The routing node selects the device editor and automation scope together; the threshold value is visible in the device panel and lane context.",
+        "reference_behavior": "A DAW device chain and automation lane associate parameters with a selected track or device, typically using a timeline plus device controls.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Logic Pro class DAW",
+        "operation_or_layout": "Editing track-volume automation and mixer level",
+        "ours": "A1 track automation and the mixer fader are shown in the same workspace, with the playhead value and fader readout visible.",
+        "reference_behavior": "Track automation and mixer controls are linked by track identity and timeline position, with automation displayed in a timeline lane.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools class DAW",
+        "operation_or_layout": "Mixing through channel faders, inserts, sends, returns, and master output",
+        "ours": "The signal graph makes the insert, send, return, and master route explicit alongside a compact mixer and output monitor.",
+        "reference_behavior": "A mixer-centered layout foregrounds channel strips and routing controls; insert and send operations are organized around those strips.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro audio workspace / DaVinci Resolve Fairlight class tools",
+        "operation_or_layout": "Seeking picture while editing audio levels against sequence time",
+        "ours": "The shared timecode and sequence lanes update on seek, but the supplied mix renders offer little visible picture context at that time.",
+        "reference_behavior": "Audio workspaces retain a prominent sequence timeline and video program context for picture-synced decisions.",
+        "assessment": "worse"
+      }
+    ],
+    "unverified": [
+      "The images alone cannot confirm persistence or undo behavior after parameter, automation, or fader edits.",
+      "The renders do not establish frame-accurate correspondence between the mix ruler and the edit scene ruler.",
+      "The evidence does not show whether the program image changes during playback or at other seek positions.",
+      "No real application was operated for this review; comparisons describe equivalent workflow patterns, not version-specific feature verification."
+    ]
+  }
+}

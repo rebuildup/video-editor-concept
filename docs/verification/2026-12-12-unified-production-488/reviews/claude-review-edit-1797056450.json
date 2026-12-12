@@ -1,0 +1,224 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "edit",
+  "headCommit": "4c03d384453d8f9d15eb276f7098fdc1d1eed3e7",
+  "generatedAt": "2026-12-12T06:20:50.546830+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Judged as one continuous production environment from the 14 rendered frames (edit scene, 4K native + FHD, one uninterrupted session), the environment holds together well. The shared-clock/selection model is verifiable and consistent: comp-local time equals (sequence time - 0:34 + 8f) at every captured step (0:00:38:12 -> 0:00:04:20, 0:00:39:23 -> 0:00:06:07, 0:00:40:23 -> 0:00:07:07), the play step advances clock and comp-local by exactly 24 frames, out-of-extent states clamp coherently (0:00:00:00 for lt-2, 0:00:12:00 at 0:00:55), and the last frame proves the PROGRAM surface is a live projection of the shared clock (stage_reveal at 0:00:55 while the comp column shows the pinned/out-of-extent Hero instance). The deliverable-vs-editing-projection rule (clean PROGRAM, overlays only in the COMP) is a genuine improvement over Premiere's toggle-based Program Monitor, and putting the curve box/keyframe strip under the comp viewer instead of stealing monitor height keeps both monitors readable. Timeline as the largest bottom surface matches NLE convention, and the nest local<->sequence formula printed in the inspector is more explicit than any reference tool. The findings are concentrated in legibility and space allocation rather than structure: the trim panel contradicts the span panel it sits under (F-01); neither viewport gives both sequence overview and readable clip identity, because at 4K 'fit' truncates nest names ('lt-2 Lower...', 'hero-1 Her...') while the FHD baseline captures the timeline at 2x showing only ~0:00-0:41 of the 90 s master with the selected nest clipped at the right edge (F-02, F-03); selecting an object far from the playhead produces a ghost frame and an unrelated program image with the selected content visible nowhere (F-04); a third of the comp column goes inert in common clip-selection states (F-05); transport and timecode are duplicated across three surfaces with the header clock dominating the entry hierarchy (F-06); trims are confirmed only by numbers and chips, with no perceptual result in either monitor (F-08). None of these break the model; two (F-01, and the FHD/4K inverse trade-off as an owner decision) should be settled before SA-05 acceptance. The mix and vars scenes were not part of this evidence set, so routing/automation/mixer and variable/output comparison could not be judged.",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "Inspector - trim panel wording / clip-span semantics",
+        "observation": "After the edge-handle tail trim (s1-edit-trim-edge.png, and still present in s1-edit-ruler-seek.png, s1-edit-play-clock.png, s1-edit-program-stage.png) the inspector shows, stacked adjacently, CLIP - GRAPHICS LANE with 'Span 0:34-0:44:16 @Master_90s' and 'Seq trim head +0f - tail -32f', directly above NEST TRIM - INSTANCE HERO-1 with 'Clip span unchanged - slip shifts content under fixed edges'. Two rows of the same panel therefore state opposite things about the same clip's span, in the panel the operator is trimming in.",
+        "expected": "The surface that owns the trim reports the current span state, and the two distinct quantities (sequence clip span vs nest instance / comp span) are named differently so that neither row can be read as contradicting the other.",
+        "impact": "The primary trim surface appears to deny a trim that the panel immediately above reports as applied; the operator cannot tell which statement governs, which is exactly the F1 nest-time ambiguity (scenario.md) that the inspector is supposed to make explicit.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Rename the two quantities (e.g. 'Sequence clip span' vs 'Nest instance span (comp) 12s'), move the head/tail trim values into the NEST TRIM section so both live in one place, and drop the static 'Clip span unchanged' sentence in favour of a live value."
+      },
+      {
+        "id": "F-02",
+        "severity": "minor",
+        "area": "Timeline - clip identity legibility",
+        "observation": "At 4K fit zoom (s1-edit-initial.png) the Graphics lane reads 'lt-1 Lower...', 'lt-2 Lower...', 'ec-1 End...'; once trim chips are present the hero nest itself degrades to 'hero-1 Her...' (s1-edit-trim-edge.png, s1-edit-ruler-seek.png). The full 'hero-1 Hero_Title_12s' appears only at 4x zoom (s1-edit-timeline-zoom.png).",
+        "expected": "In a nest-driven workflow the name of the nested comp is the primary identity of the clip and should stay readable at the default working zoom.",
+        "impact": "At the default 4K state the operator cannot name the object they are trimming without zooming, and zooming costs the whole-sequence overview; identification and overview are traded off against each other.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Reserve a fixed slot for the nested comp name (or render it as a chip like the fx/send chips), and move the trim badges ('slip +8f', 't-32f') to a second line so they stop eating the label."
+      },
+      {
+        "id": "F-03",
+        "severity": "minor",
+        "area": "Spatial allocation - 4K vs FHD configuration",
+        "observation": "baseline-edit-fhd.png captures the sequence timeline at 2x (status bar 'tlzx2', 'fit' not active) so it shows only ~0:00-0:41 of the 90 s master; the selected hero-1 nest sits against the right edge of the panel and is clipped by it; lanes are ~34 px vs ~63 px at 4K so 'src 0:00:0:22' and the fx chip are at the legibility limit; the comp column's curve box is ~120 px tall with the four-row key table squeezed against the graph's right edge. baseline-edit-4k.png, by contrast, shows the whole 0:00-1:28 at fit but truncates the clip names (F-02).",
+        "expected": "The reduced configuration keeps sequence overview and clip identity, and reduces only precision-editing room; UP-09 asks that FHD not become the complexity ceiling.",
+        "impact": "The two configurations are inverse - 4K gives overview but poor clip naming, FHD gives naming but loses ~55% of the timeline - so no single state offers both. As captured, the FHD baseline is not an overview state.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Make 'fit' the default at every width (leaving 4x as the deliberate precision mode), and give the curve box a minimum height at FHD instead of letting it collapse to a strip. This is also an owner decision item for SA-05, since the current trade-off is a direction, not a defect."
+      },
+      {
+        "id": "F-04",
+        "severity": "minor",
+        "area": "Action-to-result - selecting an object away from the playhead",
+        "observation": "Clicking the lt-2 LowerThird_Brand nest while the shared clock sits at 0:00:38:12 (s1-edit-select-lowerthird.png) switches the comp column to 'COMP - LOWERTHIRD_BRAND' but the comp shows 'PINNED - OUT OF EXTENT - clamped 0:00:00:00' and the PROGRAM monitor keeps showing the unrelated Hero title at 0:38. The selected clip's own content appears nowhere on screen; only after selecting a layer inside it (s1-edit-select-lower-text.png) does a selection box appear, still at the pinned time.",
+        "expected": "Selecting an object should bring some representation of that object into view (After Effects outlines the layer in the comp; Premiere loads the clip into the Source Monitor).",
+        "impact": "The first reaction to 'select the lower third' is a ghost frame plus an unrelated program image; the operator has to seek by hand to see what they just selected, which is the opposite of the NLE convention that the analysis document calls the core of editing.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "On selection, either move the shared clock into the object's extent (undoable, and stateable as a rule), or keep the pinned state but add a labelled thumbnail of the selected instance's own content so the selection is never unrepresented."
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "area": "Spatial allocation - inert comp column in clip-selection states",
+        "observation": "In s1-edit-select-lowerthird.png and s1-edit-select-lower-text.png roughly the lower half of the comp column (~700x300 px at 4K) is dead: an empty keyframe strip (ruler 0:00-0:04, no markers), a blank 'VALUE GRAPH - NO KEYED PARAMS - LOWERTHIRD_BRAND' area, the hint 'select a layer with a keyed curve before instance extent pinned', and four small layer chips floating in the void.",
+        "expected": "When no curve applies, the surface should state so compactly and hand the area to something that does apply.",
+        "impact": "A third of the primary column is inert in a very common state, and the four layer chips read as decoration rather than as a control - they are the only route out of the empty state but are not presented as such.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Collapse the empty graph to one explanatory row with a real layer picker (the chips should be, or feed, a selection), or show the comp's own transform as an editable value graph so the region always carries work."
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "Visual hierarchy - duplicated transport and timecode",
+        "observation": "The timecode appears in four places: the large readout in the window header at top-right (0:00:38:12 etc.), the program viewer's own '0:00:38:12 frame 924/2160', the transport row under the program viewer, and the status bar at the bottom. The header readout is the largest, brightest element in the top bar, at the opposite end from the scene tabs 'edit / mix / vars'.",
+        "expected": "One authoritative clock and one transport per workspace, subordinate to the program/timeline, with the top bar reserved for navigation between working configurations.",
+        "impact": "The environment's visual entry point is the clock rather than the picture or the timeline, and duplicated control surfaces leave the operator guessing which one is primary.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Keep a single transport row under the program viewer, demote the header clock to a small readout beside the scene tabs, and drop the redundant timecode in the status bar."
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "Curve panel - units and truncated caption",
+        "observation": "The graph header mixes unit names for one quantity - 'TITLERIG - POSITION X  940-1060 px - design px  sel' with per-key values written '1031px' (s1-edit-curve-key-drag.png) - and in speed mode the caption runs under the key table: '...-8-24.3 px/s and 32 modelled ref' is cut off where the k1-k4 list begins (s1-edit-speed-graph.png).",
+        "expected": "One unit per quantity, and headers that do not run beneath adjacent panels.",
+        "impact": "The reader has to guess whether 'px' and 'design px' denote the same unit, and the speed-graph caption becomes unreadable exactly when its range explanation is needed.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Settle on a single unit label, put the value range / speed range on its own line, and reserve width for the key table instead of letting the two overlap."
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "Action-to-result - trim has no perceptual confirmation",
+        "observation": "The +8f nest slip (s1-edit-trim-hero.png) changes only the comp-local readout (0:00:04:12 -> 0:00:04:20) and a small 'slip +8f' chip on the clip; both monitors are pixel-identical to the pre-trim frame. The -32f tail trim (s1-edit-trim-edge.png) does move the clip's right edge in the timeline (span 0:34-0:46 -> 0:34-0:44:16), but the picture at the playhead is unchanged because the trimmed region lies past the playhead.",
+        "expected": "An edit should produce a visible result at the edited object, and the trimmed region should be marked on the timeline.",
+        "impact": "Causality is traceable only through numbers and chips; the operator gets no perceptual confirmation of what was cut, unlike Premiere / Resolve where the Program Monitor immediately shows the new cut.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Mark the trimmed or pinned region as a distinct segment of the clip (the inspector already knows it: 'Content ends seq 0:45:16 -> tail pinned 0:44:16') and add a jump-to-boundary affordance so the cut can be seen at the edge that moved."
+      },
+      {
+        "id": "F-09",
+        "severity": "note",
+        "area": "Selection feedback in the layer stack",
+        "observation": "When a layer is selected (s1-edit-select-lower-text.png) the comp viewer draws the layer's bounding box and the comp header names the target ('comp - lower_text (LowerThird_Brand)'), but the corresponding row in the inspector's LAYERS list is differentiated only by a faint tint, whereas the selected clip in the timeline carries an unmistakable border.",
+        "expected": "A selected layer should be as plainly marked in the layer stack as a selected clip is in the timeline.",
+        "impact": "In a comp with seven layers the operator relies on the comp header text rather than the layer list to know what is being edited.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Apply the same selection treatment used for timeline clips to the layer rows (border or accent bar), so the layer stack is a usable target list rather than a static inventory."
+      },
+      {
+        "id": "F-10",
+        "severity": "note",
+        "area": "Timing / meaning model - speed graph of a position curve",
+        "observation": "The speed view is offered for a position curve (s1-edit-speed-graph.png) with the caption '-8-24.3 px/s and 32 modelled ref curves'; the plotted polyline is a stepped approximation whose segments do not visibly correspond to the slopes of the value curve shown one step earlier (s1-edit-curve-key-drag.png).",
+        "expected": "A speed view is the derivative of the value view, or is labelled as an approximation.",
+        "impact": "A graph readout that does not obviously follow from the value graph weakens trust in the graph as a precision instrument.",
+        "confidence": "low",
+        "fix_needed": false,
+        "recommendation": "Derive the speed plot from the value curve, or label the panel explicitly as a modelled approximation ('32 modelled ref curves' currently reads as an unexplained number)."
+      },
+      {
+        "id": "F-11",
+        "severity": "note",
+        "area": "State continuity - verified shared-clock and time-mapping consistency",
+        "observation": "Across the captured session the comp-local readout equals (sequence time - 0:34 + 8f) exactly: 0:00:38:12 -> 0:00:04:20 (s1-edit-trim-hero.png), 0:00:39:23 -> 0:00:06:07 (s1-edit-ruler-seek.png), 0:00:40:23 -> 0:00:07:07 (s1-edit-play-clock.png); the play step advances both by exactly 24 frames; out-of-extent states clamp coherently (0:00:00:00 for lt-2 at 0:38, 0:00:12:00 for the hero instance at 0:55); and at 0:00:55:00 the PROGRAM monitor shows stage_reveal while the comp column shows the hero instance pinned and out of extent (s1-edit-program-stage.png).",
+        "expected": "One shared master clock with an explicit, verifiable comp-local projection, and a program surface that is a live projection of it.",
+        "impact": "This is the positive core of the evaluation: the F1/F5/F7 discriminators (nest time, time-system coexistence, shared state across views) are demonstrably held by the evidence rather than only asserted.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep this pair of frames (trim-hero vs program-stage) as the canonical proof of shared-clock semantics in the SA-05 evidence set."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Adobe Premiere Pro (Editing workspace)",
+        "operation_or_layout": "Source Monitor + Program Monitor pair: scrub and mark in/out on source media, insert into the sequence, watch the result in Program Monitor",
+        "ours": "Single PROGRAM monitor of Master_90s plus a COMP monitor of the nested comp; no source monitor and no media bin in the edit scene - camera clips appear only as pre-placed timeline items (drone_intro, stage_reveal, macro_product)",
+        "reference_behavior": "Source Monitor gives the media itself as the thing you judge and mark; Program Monitor shows the sequence result; both are always present so you can work with the original and the result simultaneously",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve (Edit page)",
+        "operation_or_layout": "Timeline as the largest surface at the bottom with variable-height tracks, viewers above, Inspector at the right; panels shown only as the task requires",
+        "ours": "Full-width bottom timeline with 7 labelled lanes (Camera / Graphics / Titles 2 / Music / VO / Reverb Return) and explicit empty-lane and return-lane states, program monitor top-left, comp viewer top-centre, inspector right",
+        "reference_behavior": "Timeline always holds the largest area; lanes scale with content; the same panel set is rearranged per task",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects (comp viewer + Graph Editor)",
+        "operation_or_layout": "Comp viewer with the selected layer outlined and highlighted in the layer stack; separate Graph Editor panel sharing the comp's time ruler",
+        "ours": "Comp viewer above an embedded curve box (value/speed toggle) plus keyframe strip in the same column, with the layer stack inside the inspector and following the target comp (s1-edit-initial.png -> s1-edit-select-lower-text.png)",
+        "reference_behavior": "Selection is marked twice, in the layer stack and as an outline in the comp; the graph editor is a separate panel with its own time axis",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Adobe Premiere Pro / After Effects (output vs editing projection)",
+        "operation_or_layout": "Program Monitor renders the deliverable but overlays (mattes, boxes, guides) are toggled inside it",
+        "ours": "PROGRAM is a clean deliverable projection (no layer boxes, no matte outline) while selection and matte overlays live in the COMP viewer; an explicit guides toggle is required even for diagnosis",
+        "reference_behavior": "Program Monitor mixes output and editing overlays behind a single toggle, so what you see can differ from what you ship",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects (comp time vs parent sequence time)",
+        "operation_or_layout": "Comp viewer shows the comp's own time; the parent timeline uses a different timebase with no on-screen conversion formula",
+        "ours": "Every comp surface names its own axis ('axis 0-12s comp local', 'comp projection 0:00:04:20 local') and the inspector prints the mapping ('local = seq - 0:34 + 8f', 'Local <-> seq')",
+        "reference_behavior": "The conversion is implicit and must be inferred by the operator from the timeline position",
+        "assessment": "better"
+      },
+      {
+        "reference": "Adobe Premiere Pro / DaVinci Resolve (trim feedback)",
+        "operation_or_layout": "Trim handles on the timeline; the Program Monitor re-renders and the new cut is immediately visible in the picture",
+        "ours": "Trim is confirmed by the clip edge moving (s1-edit-trim-edge.png: span 0:34-0:46 -> 0:34-0:44:16), by a badge ('slip +8f', 't-32f') and by numeric readouts; the picture at the playhead is unchanged because the trimmed region lies past it",
+        "reference_behavior": "The trimmed frame is what you look at next; the cut is judged as an image, not as a number",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve (timeline zoom default)",
+        "operation_or_layout": "Timeline opens fitted to the full sequence; zooming in is a deliberate act",
+        "ours": "The 4K baseline shows the full 0:00-1:28 at fit but truncates clip names; the FHD baseline is captured at 2x showing only ~0:00-0:41 of the 90 s master with the selected nest clipped at the panel edge",
+        "reference_behavior": "Overview is the default state at every window size; detail is opt-in",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Avid Media Composer / Premiere Pro (transport)",
+        "operation_or_layout": "One transport cluster and one authoritative timecode readout per workspace",
+        "ours": "Transport and timecode appear in the window header, under the program viewer, in the program viewer's own overlay and in the status bar; the header clock is the largest type in the top bar",
+        "reference_behavior": "A single set of transport keys with the timecode next to it; the frame counter is read, not featured",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Final Cut Pro (Inspector as one context-switching surface)",
+        "operation_or_layout": "A single Inspector whose sections change with the selection (clip vs role), with colour and audio folded into it instead of separate pages",
+        "ours": "One inspector column that switches context by selection: layer selection shows TRANSFORM - COMP LOCAL / PARENTING / REFS / CURVE, clip selection shows CLIP - GRAPHICS LANE / NEST TRIM - INSTANCE HERO-1, and the layer stack is embedded and follows the target comp (s1-edit-initial.png -> s1-edit-trim-hero.png)",
+        "reference_behavior": "Same idea: one panel that changes with the selection rather than a page per media type",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live (Arrangement / automation / routing)",
+        "operation_or_layout": "Arrangement view with device chains, sends/returns and automation lanes sharing the arrangement's time grid",
+        "ours": "Not present in this evidence set; the edit scene carries only an 'EQ / Comp / send-A4' chip row on the Music lane and a 'return - fed by sends, no clips' lane",
+        "reference_behavior": "Automation lanes sit under the arrangement and share its clock, with device editing in a rack to the side",
+        "assessment": "cannot_tell"
+      },
+      {
+        "reference": "Figma (variables / modes / instances)",
+        "operation_or_layout": "Typed values in a collection with modes, bound across instances, with instance-level overrides",
+        "ours": "Not present in this evidence set; the edit scene shows only a JP/EN mode pair in the header and one instance override line in the inspector (lt-2.accent = #4CC9F0 vs #E8FF47, 'this instance only; definition unchanged')",
+        "reference_behavior": "Mode switch and override are edited in a dedicated variables surface with the affected outputs compared side by side",
+        "assessment": "cannot_tell"
+      }
+    ],
+    "unverified": [
+      "The mix scene and vars scene are absent from this evidence set, so the routing / device / mixer / automation surfaces and the variable-to-multiple-output comparison could not be evaluated at all.",
+      "Whether the speed-graph polyline is genuinely the derivative of the value curve (s1-edit-speed-graph.png vs s1-edit-curve-key-drag.png) could not be confirmed: the plotted segments and the caption text are too small to read reliably at the delivered resolution.",
+      "Whether the keyframe strip's lower label row is co-registered with its markers: the final '0:12' label appeared to sit left of its marker at both 4K and FHD, but the offset could not be measured precisely enough to state as a defect.",
+      "The identity of the small icon cluster in the window header (transport vs global tool/mode row) could not be resolved, so the duplication finding (F-06) is argued from the repeated timecode rather than from a proven second transport.",
+      "Actual motion during the play step is not observable in a still frame; only the clock advance (0:00:39:23 -> 0:00:40:23) could be verified, and the picture at both moments is the same static title card.",
+      "The comp and program artwork is a synthetic title card, so the principle that the picture itself is the primary feedback could not be judged; only the stage_reveal frame (s1-edit-program-stage.png) demonstrates that PROGRAM follows the shared clock.",
+      "The return seek to ~0:00:40 before the scene switch was not captured, so continuity across that boundary is not evidenced by these images.",
+      "Audio behaviour (meters, waveform-vs-peak accuracy), and the operations absent from this session (snapping, undo, blade/split, ripple, marker editing, and any audio FX editing) could not be assessed."
+    ]
+  }
+}

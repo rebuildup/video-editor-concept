@@ -1,0 +1,304 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "mix",
+  "headCommit": "cca6a071e56db078d67f17b210157b3620af6e72",
+  "generatedAt": "2026-12-12T03:02:35.272037+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "mix シーンを 9 枚の実画像(4K 5 枚 / FHD 1 枚 / 操作 3 枚)のみで 1 制作環境として評価した。健全な部分: 共有時計が program monitor・automation playhead・overview strip・status bar・上部 timecode badge で一致し、fader 操作は mixer readout・routing node 要約・lane ヘッダ・playhead 位置の新規 key・カーブの段差という 5 面へ同時に伝播する(s2-mix-fader.png)。device 選択→DEVICE パネル・device lane への連動、live drag 中の readout(k3 · 37.0s · 0.0dB)と commit 後の曲線保持、clean preview と edit overlay の分離も成立し、5 操作のうち 3 操作の action→result 対応は明確である。Por Tools/Live 類で言う routing の signal order と send/return merge を legend 付きで node graph として見せる判断は、実装の解像度(meta 情報ではなく topology).Task の観点では mix の主作業面を「automation 列 + 信号列 + mixer 帯」に役目分割する判断自体は筋が通っている。問題は 3 点に集約される。(1) FHD で device editor がミキサー帯に切り取られ Mid/High 帯が到達不能になり、device 固有 automation lane 領域は 4K にしか存在しない(UP-09 が挙げる「狭幅で全機能消失」に該当)。(2) 値の可読性が 3 箇所で欠ける: device param row には数値表示も入力欄も 없고、同 parameter に対して routing node(-18 dB)/lane base(-18 dB)/lane ヘッダ now(-14.0 dB)/描画カーブ(-18 dB の基準線上)が 3 つの値を示し矛盾する。master out は数値・目盛・チャンネル分離のない静的な勾配バーで、gain が 11 dB 動いても変化しない。(3) device mode では主作業面(2 lane 合計約 200px)が最小になり、補助の overview strip が約 480px 为主体として膨らむ配分反転が起きる。加えて evidence 側で 2 点(ラベルの記述と実像の不一致、seek が 23 frame しか移動せず範囲移動を示していない)がある。major 6 件は SA-05 受入前是正が必要と判定する。",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "FHD 空間配分 / device editor",
+        "observation": "baseline-mix-fhd.png: DEVICE — EQ · 3-Band パネルの param row は 'High-pass' と 'Low shelf · 120Hz' しか読めず、3 行目 'Mid · 800Hz' はミキサー帯に腰折れで切られ、'High · 8kHz' は画面外。スクロールバー/超過を示す縁也无い。4K (baseline-mix-4k.png) では同パネルが 4 行とも表示されている。",
+        "expected": "1920×1080 でも device editor の全パラメータに到達できる(行の再順/グラフの折りたたみ/可視のスクロール)。UP-09 の「狭幅で全機能消失」に当たらないこと。",
+        "impact": "FHD 運用者は EQ の mid/high 帯を検査も編集もできず、mix シーンの主要タスクが 1920×1080 で成立しない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "FHD 時の DEVICE 面を既定で 2〜3 行のスクロール(縁のFade + スクロールバーを常時表示)とし.Graph 領域を縮小して param 行に高さを回すか、グラフ折り畳みを推奨.default で「重要 3 パラメータ + 残り」を並べる再校正も可。"
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "FHD 空間配分 / device-scoped automation",
+        "observation": "baseline-mix-4k.png 左下に 'AUTOMATION · lanes on this device'(EQ · low shelf 120Hz / EQ · high shelf とその base/現在値)がある。baseline-mix-fhd.png ではこの領域はミキサー帯に飲み込まれて存在しない(4K 側は ~13px CSS 文字でほぼ読めない)。",
+        "expected": "device 選択時にその device の automation lane 一覧は両 viewport で同じ操作可能性を持つ(少なくとも 4K と同じ情報が FHD でも到達可能)。",
+        "impact": "FHD では「選択 device のパラメータに automation がある」こと自体が画面上で確認できず、右列の track/device 切替は列全体を別内容に差し替えるため、device → lane の経路が上一次 Mitteln に消える。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "device lane 一覧を DEVICE パネル内部(例: param row の下に「automated」チップで集約)へ移し、viewport 差で機能を落とさない。右列の track/device トグルは列全体を置換せず device lane を選択 device 基準で差分表示する方が見通しがよい。"
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "device editor / 操作→結果",
+        "observation": "s2-mix-device-edit.png: Compressor threshold を −12 → −18 dB に編集したのに、DEVICE 面の Threshold 行にはスライダ位置(スライダ上を右寄りのドット)と左の chevron しかなく数値表示も入力欄もない。数値は routing node の要約 '2.5 : 1 · −18 dB' と、13px の 'lanes on this device' ストリップ 'base −18 dB' にしか出てこない。baseline-mix-4k.png の EQ でも 'Low shelf · 120Hz'(周波数だけ・ゲイン値なし)と同じ。",
+        "expected": "編集したパラメータは編集した場所の行で数値を読み back でき、値の直接入力(Pro Tools/Logic/Ableton と同じ数値フィールド)が可能であること。",
+        "impact": "操作→結果の対応が「編集点」から切れてる。ユーザーは graph 上の annotation か routing graph まで視線を飛ばして値を確認しに行く必要があり、1 dB 以下の確認は小ストリップの 13px 文字に依存する。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "param row の右端に monospace の数値(dB/ms/ratio)と入力欄を常設し、graph 側の annotation と同じ書式に揃える。値は 1 か所(行)を正本とし、routing node 要約は同じ文字列を参照する。"
+      },
+      {
+        "id": "F-04",
+        "severity": "major",
+        "area": "意味モデル / 値の整合",
+        "observation": "s2-mix-device-edit.png の 'Compressor · Threshold' レーンはヘッダが 'now −14.0 dB · rng −60→0 dB / base −18 dB' を表示する一方、描画されているカーブはプレイヘッド位置で −18 dB の基準線上にあり、同じレーンの 'lanes on this device' ストリップも 'base −18 dB ↕ −14.0dB' と記す。s2-mix-select-comp.png との比較では threshold を編集したのに 'now' は −14.0 dB のまま变化していない(基準値とカーブは −12 → −18 に動いている)。s2-mix-automation-drag-live.png ではライブ readout が 'k3 · 37.0s · 0.0dB' だがヘッダは 'now −2.4dB'、base は −18 dB で、同じ 1 つの parameter に 3 つの数字が併存し、どれが正本か画面上に説明がない。",
+        "expected": "1 つの parameter について 1 つの正本値があり、'now' は「プレイヘッドでの評価値」であることが画面上で定義されていること。",
+        "impact": "プレイヘッド位置の値が 3 つの異なる数値で語られ、描画カーブとヘッダが矛盾する。値の信憑性そのものが疑われるため、automation を数量で判断する作業(ducking/Threshold 設定)が成立しない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "'now' を 'value @ playhead' と明記するか、base と有効値を 1 つに統合し、CSS/静的状態と automation override の関係(例: 基準値グレー/有効値白)を.league 曲線とヘッダで一致させる。Δ 表記 'Δ+6.0s/+14.0dB' にも凡例(何を基準にした差か)を付ける。"
+      },
+      {
+        "id": "F-05",
+        "severity": "major",
+        "area": "master / output エリア",
+        "observation": "baseline-mix-fhd.png / baseline-mix-4k.png の 'MASTER out' は幅 600px(FHD)を超える単一の水平グラデーション帯で、'0' と '−36' の小ラベル以外に目盛・数値ピーク・L/R 分離がなく、ちょうど mix 帯の最大ブロックである。全 9 枚で見た目が同一だが、master gain は 1.1 → 1.5 → 1.3 dB、A1 は −23.5 → −12.1 dB と変化している。",
+        "expected": "出力計は現在の master level を示す(目盛 + 数値ピーク + チャンネル別)、あるいは参照用プレースホルダであることを明示であること。",
+        "impact": "mix シーンで最も大きな領域が情報を传达せず、値的变化を隠す。出力 instrument として読むと誤った判断(_levels 感覚が 0)を招く。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "meter を master track 値に連動(最低でも peak 数値と L/R 2 本の縦 bar)させる。概念段階であり数値再現が重い場合は 'illustrative' の明示と静的な dB 目盛表的表現に置き換え、幅を縮小して channel strip に Air を返す。"
+      },
+      {
+        "id": "F-06",
+        "severity": "major",
+        "area": "4K 空間配分 / 主作業面",
+        "observation": "s2-mix-select-comp.png と s2-mix-automation-drag.png: automation 列を device mode にすると device lane は 2 本(Compressor · Threshold / Release)だけで各 lane 約 97px、合計 200px 程度。一方、補助である sequence overview strip が約 480px まで膨らみ、V3 Titles 2(空)など空レーンを含む大きな余白为主体として占める。track mode(baseline-mix-4k.png)では 5 lane が約 600px、overview は約 190px で配分が逆になっている。",
+        "expected": "主作業面(選択 device の parameter とその automation)の領域が常に最大で、補助ストリップは残り高teroではなく必要量で上限が効くこと。",
+        "impact": "device を編集しに来た場面ほど主作業面が最小になり、編集対象的文化が列の末端 pushed される。見ている情報の量ではなく面の配分が入れ替わるため、Users の注意が一瞬落到する。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "overview strip に上限高(例 220px)を与え、余剰高を lane へ戻す。lane 数に応じて lane 高を配分し、device mode でも plot が列の過半を占めるようにする。"
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "可読性 / device→automation の紐付け",
+        "observation": "s2-mix-device-edit.png および s2-mix-automation-drag.png 左下の 'AUTOMATION · lanes on this device' は、device parameter と automation lane と値(例 'base −18 dB ↕ −2.4dB')を対応づける唯一の場所で、4K でも 13px CSS 相当(capture 上 ~7px)でほぼ読めない。右列には同内容が可読サイズで出ているため重複でもある。",
+        "expected": "device parameter ↔ lane ↔ 値 の対応が読める大きさで示されること(あるいは右列に一本化されること)。",
+        "impact": "「device のパラメータに lane がある」という UP-07 の対応関係は、画面上で読めるときにだけ成立する。中核の紐付けが最も小さい文字で置かれている。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "このストリップを廃止して DEVICE param row へ 'automated' 状態として統合(F-03 の数値欄と同一行で 'auto: k3 37.0s' 等)、右列の device lane 選択と同期させる。"
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "routing graph / 造形の可読性",
+        "observation": "baseline-mix-4k.png: A1 clip → EQ · 3-Band → Compressor → Master の直列経路はノード端の短いタブ(小円・▽)で示されるだけで方向を示す矢印が見えない。一方 A4 Reverb → Master の pre-fader send は大きく对比の高い曲線で引かれ、凡例も 'solid = serial insert path · dashed = pre-fader send leaves A1 · return merges into Master' と素直である;A4 Reverb ノードの要約 'mix 18 % · 2.8 s · send 35% pre-fad…' は省略記号で途切れている。",
+        "expected": "主系列(insert chain)の順序と方向が、send/return 二次関係と同じかそれ以上の明瞭さで読めること。",
+        "impact": "routing graph の存在意義は signal order の把握だが、视觉 weight は二次関係の方が強く、結論として主要系列が読みにくい。ノード文字列の省略も値の取りこぼし Hustle を作る。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "直列接続を方向付き矢印(または縦のレール)として明示し、send 曲線と weight をそろえる。A4 Reverb ノードは 2 行で全項目を書くか、ホバー/選択時に全文を出す。"
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "4K 空間配分 / SIGNAL 列",
+        "observation": "baseline-mix-4k.png: SIGNAL 列は幅 ~1430px のうち、A1 chain の縦スタックは ~810px 幅、残りには A4 Reverb node Disposition と ~(600×460px 実寸)の空白;A1 chain の右隣・A4 Reverb node の下は空白のまま。program monitor は ~390×235px 実寸で、列の中央に小さく浮かび、その右に説明文ブロック(MASTER_90s · 3840×2160 · 24fps / out → MASTER …)だけが並ぶ。",
+        "expected": "signal 面の面積が「信号トポロジをJobs する仕事量」に比例するか、あるいは面そのものが縮むこと。",
+        "impact": "4K の主判断(automation 列 65% に比例する割)をしながら signal 列は断片化。複数 track(VO, return 他)の信号経路が一把不了である以上、空白は別の job にはなっていない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "SIGNAL 列，要么 graph を列幅いっぱい(他 track の chain も表示)へ拡張，要么幅を詰めて program monitor と DEVICE 面を広く取る。空白を残さないなら面を畳む。"
+      },
+      {
+        "id": "F-10",
+        "severity": "minor",
+        "area": "選択 / 状態連続性",
+        "observation": "s2-mix-select-comp.png: routing graph で Compressor ノードが選択(青枠)され DEVICE 面も 'DEVICE — COMPRESSOR' に切り替わるが、SIGNAL ヘッダと status bar は 'sel Hero_Title_12s · Graphics' のままである(編制/comp 選択の文脈)。一方 Compressor は status bar には現れない。s2-mix-arrival.png でも選択노ード(EQ)と status bar(sel Hero_Title_12s)が別の対象を指す。",
+        "expected": "いま編集中の主対象が 1 箇所で明記されること(あるいは clip/comp 選択と device 選択が別概念であることが明示されること)。",
+        "impact": "'いま何(selected)を編집 중인가' がヘッダとハイライトされたノードで別の答えになる。右列の device lane 選択と左列の device 選択も別物として扱われている。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "status bar に 2 項目を分けて出す(例 'sel: Hero_Title_12s (comp)' / 'device: Compressor'),あるいは DEVICE 面のタイトルを status bar にも反射させる。"
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "意味モデル / 命名整合",
+        "observation": "baseline-mix-4k.png: 同一 node が面ごとに別名を持つ。'A4 Reverb'(routing node)/ 'A4 Reverb [R]'(mixer strip)/ 'A4 · Reverb Return'(overview lane)。また 'A1 clip'(node,= music_full の clip)と 'A1 music_full · clip vol'(lane)と mixer strip の 'A1 fx' は、mixer 側が track を指し lane 側が clip を指す混在になっている(mixer 帯の見出しは 'FADER = TRACK GAIN · PAN = L/R · CLIP VOL = CLIP AUTOMATION' と track/clip を区別するはず)。",
+        "expected": "node ごとに 1 つの正本表示名があり、track/clip/return/device の区別は括弧・接頭辞等で一貫して表現されること。",
+        "impact": "mixer header が公言している track/clip の区別が、名称の違いから毎回読み解く必要があり、strip の 'A1' が clip か track か一目で決まらない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "各 strip に 'A1 (track) / music_full (clip)' のように一次/二次の関係を表示するか、clip 由来の音量が strip 上で明示されるようにする。return は 'A4 Return' に統一する。"
+      },
+      {
+        "id": "F-12",
+        "severity": "minor",
+        "area": "mixer / 値の帰属",
+        "observation": "baseline-mix-fhd.png と baseline-mix-4k.png: A1 strip の pan 値 'L45' が A1 strip の外(strip 右境界の直後、A2 strip の pan 'L' のすぐ左)に置かれ、どの strip の値か一目で決まらない。FHD では MASTER strip の値 '1.1dB' の直上に fader 目盛側の '−∞' が薄く重なって見える。",
+        "expected": "各 strip の値表示は自 strip の内側()fader/pan 軸の近傍)にあり、隣接 strip と滲み合わないこと。",
+        "impact": "値の帰属が曖昧になり、pan は 2 本の strip 間の隙間、master 値は目盛と重なるという、開取り Born な可読性低下。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "pan 値表示を strip 中央(目盛の 'C' の真上)へ寄せ、fader 値表示は目盛列と重ならない行に固定する。"
+      },
+      {
+        "id": "F-13",
+        "severity": "minor",
+        "area": "automation / スケール精度",
+        "observation": "全 mix 画像で lane の縦レンジは −60→+6 dB 固定(pan は L100→R100)。s2-mix-fader.png の A1 track vol は −23.5 → −12.1 dB(約 11 dB)で段差が視認できるが、1〜3 dB の細かいライドは 1〜2 px しか動かない。s2-mix-automation-drag-live.png ではドラッグ中の key が 0.0 dB(レンジ上限)に突き当たって上端にめり込み、カーブ頂部が lane の上辺で切れている。",
+        "expected": "運用レベルで解像できるレンジ(可変可)、かつ key が上限で描画Clip されない余裕を持つこと。",
+        "impact": "通常の音量 Goyomi(1〜3 dB)が視覚的に読めず、精密な automation 調整ができない。key が上端で切れると値の視認も落ちている。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "lane レンジを作業帯(例 −40→+12 dB)標準にして上側に headroom を持たせるか、レンジ切替(±12 / ±24 / 全域)を lanes ごとに可能にする。"
+      },
+      {
+        "id": "F-14",
+        "severity": "minor",
+        "area": "device graph / 軸ラベル描画",
+        "observation": "baseline-mix-fhd.png: DEVICE 面の EQ グラフの縦軸ラベル '+12dB' がグラフ本体から大きく離れた左マージン(y≈572)に浮かび、'−12dB' もグラフ左外、最下位ラベルは '8' のような単一グリフに切れて param row の上(High-pass 行の直上、y≈743)に debris として見える。baseline-mix-4k.png でも同位置に小グリフが残る。s2-mix-device-edit.png の Compressor transfer 曲線は 0/−24/−48/−60(入力)と −36/−12/0 と −6/−12/−24(出力)が同じ gutter に重なり、'thr −18dB · 2.5:1' annotation はカーブと重なる。",
+        "expected": "グラフの軸ラベルはグラフ自身の軸上に並び、上下とも切れないこと。",
+        "impact": "グラフは最も信頼すべき図形であるべきだが、軸ラベルが panel 外へ Echevaux 出て debris としか読めず、transfer 曲線の knee(約 8:1 の平たい帯)も形として読めない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "軸ラベルをグラフ枠の左内側・下内側に固定し、clip ではなく折り返す。Compressor のような非線形グラフには最低でも縦横比 3:1 の枠を確保し、入力/出力軸に短い名前( in / out )を付ける。"
+      },
+      {
+        "id": "F-15",
+        "severity": "minor",
+        "area": "時間 / 拍グリッド",
+        "observation": "全 mix 画像の overview strip 下部ラベルは 'A1 music_full · 120BPM grid shared · 0:00:38:12'(および 0:00:40:00 / 0:00:40:23)と 120BPM grid の共有を宣言するが、lane plot にも overview strip にも識別できる拍/小節のグリッド線や 目盛は見えない(薄い短線の痕跡はあるが拍Ticks として読めない)。",
+        "expected": "宣言している拍グリッドが画面上に存在し、frame と beat の対応が読めること(UP-07 が明示する要件)。",
+        "impact": "UI がTests を宣言している機能を實際には描いておらず、「音と映像の拍/時刻の対応」(UP-07 の達成条件)が本証跡では示せない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "lane と strip に 120BPM の拍/小節グリッド(小節線を強め、拍線を弱く)を描き、120BPM=48f/小節 に対して位置を合わせる。描かないならラベルから '120BPM grid shared' を外す。"
+      },
+      {
+        "id": "F-16",
+        "severity": "minor",
+        "area": "証跡整合性",
+        "observation": "提示された操作説明と実像が食い違う。(a) 説明は mix 到着時の共有時刻を 0:00:17:23 とするが、s2-mix-arrival.png は 0:00:40:23 を表示(status bar も 'shared 0:00:40:23')。(b) 説明は 'A1 volume automation key' のドラッグとするが、s2-mix-automation-drag-live.png / s2-mix-automation-drag.png は Compressor · Threshold の device lane に key があり readout は 'k3 · 37.0s · 0.0dB'。両 frame に A1 volume lane は存在しない(device mode)。",
+        "expected": "steps の記述が対応する artifact を正確に説明する(manifest の step text と実像が一致)。",
+        "impact": "SA-05 の判断材料として、証跡が 2 つの操作(時刻共有、A1 音量 automation)を実像と違う内容で説明している。操作自体に欠陥があるとは限らないが、追跡可能性が崩れている。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "step 記述を実像に合わせて訂正する(arrival は 0:00:40:23、automation drag は Compressor · Threshold の device lane)。A1 volume lane を操作対象にするなら、A1 lane が読めるとき(= track mode の証跡)を先に撮るか、drag 後に track mode へ切り替えた frame を追加する。"
+      },
+      {
+        "id": "F-17",
+        "severity": "minor",
+        "area": "証跡の強度 / seek 操作",
+        "observation": "s2-mix-fader.png(0:00:40:23)から s2-mix-ruler-seek-hero.png(0:00:40:00)への差は 23 frame・同一秒内だけで、playhead は前後とも Hero_Title_12s(0:34–0:46)の内側にあった。range へ入る移動は示されていない。見えるのは lane 値の再評価(MASTER 1.5→1.3 dB、A1 −12.1→−12.2 dB)と program monitor timecode の更新(0:00:40:23→0:00:40:00)。",
+        "expected": "ruler seek を主張するなら、対象 range の外から内へ入る before/after(例 0:30 → 0:38)が対になること。",
+        "impact": "shared clock の seek 伝播は読み取れるが、「range .seek」の主張自体は本 frame 対では裏づけられていない。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "range 外(0:30 付近)から Hero_Title 内(0:38 付近)への seek を 1 組追加撮像し、playhead・lane now 値・program timecode・overview playhead の 4 点が同時に更新されることを対で示す。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Ableton Live (Arrangement / Session mixer)",
+        "operation_or_layout": "トラックのフェーダ・メータと、そのトラックの automation lane を 1 つの縦スタックに並置する",
+        "ours": "フェーダは画面下端のフル幅 mixer 帯、対象の automation lane は右列の別面上。両者は名称 'A1' だけで結び付いており、距離は約 1000px 離れている",
+        "reference_behavior": "フェーダ一动在其 automation lane の折れ線と key が同一画面内で同時に動く",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Pro Tools (Edit window)",
+        "operation_or_layout": "insert plug-in の各コントロールに数値値を表示し、値の直接入力を受け付ける",
+        "ours": "DEVICE param row (Threshold / Ratio / Attack / Release) はスライダのみで数値欄なし。値は routing node の要約と 13px の小ストリップにしか出ない",
+        "reference_behavior": "全コントロールが数値を持ち、クリックで値を打ち込める",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Pro Tools / Logic Pro",
+        "operation_or_layout": "compressor の transfer curve を膝が読める縦横比のグラフで描く",
+        "ours": "transfer curve は幅 ~700px × 高さ ~90px(約 8:1)でほぼ直線としてしか見えず、入力軸(0/−24/−48/−60)と出力軸(−36/−12/0、−6/−12/−24)のラベルが同一 gutter で重なる",
+        "reference_behavior": "入力軸と出力軸を持つほぼ正方形のグラフで knee を読む",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live",
+        "operation_or_layout": "automation の breakpoint をドラッグ中の数値ツールチップ",
+        "ours": "ドラッグ中の key 脇に小さな平面テキスト 'k3 · 37.0s · 0.0dB' と Δ 行。静的な lane ラベルとigusい加重で、key の上端にはみ出す",
+        "reference_behavior": "key に紐付いた高コントラストのツールチップが値を表示",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools / Logic Pro / Ableton Live の master output",
+        "operation_or_layout": "目盛と数値ピーク、L/R 分離のある master メータ",
+        "ours": "MASTER out は横一本の緑→赤グラデーションで '0' '−36' の小ラベルだけ。ピーク値・チャンネル分離がなく、master gain が 1.1→1.3 dB 動いても見た目が変化しない",
+        "reference_behavior": "2ch の縦メータ + dB 目盛 + 数値ピーク表示",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live routing matrix / Pro Tools I/O matrix",
+        "operation_or_layout": "全トラック×バス×出力の割り当て一覧",
+        "ours": "1 本の chain(A1 music_full)の topology のみ画出。A2 VO や他の return への割り当ては mixer strip としては存在するが、matrix 相当の view はない",
+        "reference_behavior": "全チャネルの in/out 割り当てが一覧表で常時読める",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live routing matrix",
+        "operation_or_layout": "信号経路の表現(what is connected, in what order)",
+        "ours": "insert 直列経路と pre-fader send・return merge を edge 種別で分離し、凡例 'solid = serial insert path · dashed = pre-fader send …' をパネル内に持つ。meta では表せない signal order と send/return の意味を構造として示す",
+        "reference_behavior": "source/destination のペアをマトリクスで示す(順序の概念は持たない)",
+        "assessment": "better"
+      },
+      {
+        "reference": "Pro Tools (channel strip の automation mode)",
+        "operation_or_layout": "フェーダの横に read / touch / latch の automation mode を明示",
+        "ours": "各 strip に 'M S write' の 3 ボタンがあるだけで、対象 track の automation が read なのか上書きなのか、切替式なのかが判断できない",
+        "reference_behavior": "現在の automation mode が strip 上で常表示され、fader は自動化値を反映する",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Resolve Fairlight / Premiere Essential Sound の mixer",
+        "operation_or_layout": "insert / send 装置を channel strip 自体から到達する",
+        "ours": "device 編集は左列の別パネルへ移動し、strip には小さな 'fx' バッジのみ。信号列(上)→device(中左)→fader(下)の 3 段が空間的に縦に離れて読ませる構成",
+        "reference_behavior": "strip から insert/send を開くとその場で device が編集できる",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / Resolve (edit と Fairlight)",
+        "operation_or_layout": "映像出力と timeline が常に同一 timecode で同時に見える",
+        "ours": "mix 面の中に小さな clean program monitor(実寸 ~390×235px)があり、automation playhead・overview strip・status bar と同一時刻(0:00:40:00)を表示。edit overlay は出さない clean 規則も明記されている",
+        "reference_behavior": "program monitor と timeline は常に同一 timecode で並存する",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools / Live / Logic の automation lane スケール",
+        "operation_or_layout": "lane ごとの縦レンジ選択(±20 dB、0…+12 dB など)",
+        "ours": "レンジは −60→+6 dB 固定。1〜3 dB のライドは 1〜2 px しか動かず、−60 の床は運用域より下にある。key が 0.0 dB(上限)に突き当たって上端にめり込む",
+        "reference_behavior": "作業素材に合わせてレンジを選び、key にも上下の余裕がある",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live / Logic (plug-in と automation の紐付け表示)",
+        "operation_or_layout": "自動化されている device パラメータは control 自体に状態表示が出る",
+        "ours": "lane をドラッグして的值が 0 dB に変わっても、DEVICE 面の Threshold スライダは見た目が一切変わらない。唯一の紐付けは 13px の 'lanes on this device' ストリップ",
+        "reference_behavior": "自動化済みの control は automation 状態を表示し、値を読み back できる",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve (4K workspace の配分思想)",
+        "operation_or_layout": "4K キャンバスにおける面への配分(仕事量に応じて面的大小を決める)",
+        "ours": "automation 列を幅 ~65% に 확보する判断自体は docs の「面の数で均等分割しない」方針と一致するが、SIGNAL 列には 600×460px 実寸の空白が残り、program monitor は 390×235px の小片のまま浮く",
+        "reference_behavior": "Resolve はページ単位で文脈を替え、パネルは task に応じて再配分する",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "edit シーンの画面が本証跡に含まれないため、mix の時間ルーラ(0:00–1:30)と edit シーンのルーラの書式・目盛間隔・タイムコード表記の一致は画像から確認できない",
+      "mix 列のレーン x 位置と overview strip の x 位置が整合していることは 4K で確認できたが、FHD では基準ラベルが読めず同等の整合は確認できない",
+      "FHD で device panel が scroll 可能な実装なのか、render 上の clip なのかは、スクロールバー等の affordance が写っていないため判定できない",
+      "lane ヘッダの 'now' が意図的に「プレイヘッド評価値」なのか別の量なのかは、画面上に定義がないため判定できない(矛盾の事実のみ確認)",
+      "MASTER out の勾配バーがデータ連動で平坦表示されているのか、もともと静的なプレースホルダなのかは静的 capture では区別できない",
+      "120BPM グリッドが実データとして存在するのか描画把那麼のみずentic なのかは、粒度できる目盛が写っていないため判定できない",
+      "実音声/実レンダの動作(再生・レベル・limiter の挙動)は本証跡の範囲外であり、確認していない"
+    ]
+  },
+  "repair": "stray apostrophe used as string close repaired post-hoc; raw preserved in .tmp/claude-out-mix.txt"
+}

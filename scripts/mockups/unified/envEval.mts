@@ -2,7 +2,9 @@
 // mockups/unified-production.html (#464). Captures baseline renders and walks
 // the scenario operations from the #464 evaluation criteria doc, recording
 // state transitions and screenshots under
-// docs/verification/2026-12-12-unified-production-eval/.
+// docs/verification/2026-12-12-unified-production-eval/. It writes only
+// baseline/, interact/ and manifest.json — copy into an issue bundle with
+// publishEnvEval.mts so reviews/report files are never deleted.
 // Requires: playwright + Google Chrome, and `python3 -m http.server 8473 -d mockups`
 // running beforehand. Run: bun scripts/mockups/unified/envEval.mts
 
@@ -72,6 +74,11 @@ const snapshot = () => `(() => {
     trimtags: all('.clip .trimtag'),
     curveMode: document.querySelector('.curvebox [data-act="curvemode"].active')?.dataset.m || null,
     speedOn: !!document.querySelector('[data-act="curvemode"][data-m="speed"].active'),
+    // continuity assertions: committed edits must survive every later step
+    rigKeys: (() => { try { return [...D.comps.Hero_Title_12s.curves.rig.keys].sort((a, b) => a.t - b.t).map((k) => [+k.t.toFixed(2), +k.v.toFixed(1)]); } catch { return null; } })(),
+    compwhereTxt: txt('[data-live^="compwhere"]'),
+    icloTxts: all('[data-live^="iclo"]'),
+    kflistTxts: q('.kflist .kfl, .kf4k .kfl').map((e) => e.textContent?.trim()),
     ckpath: document.querySelector('.curvebox .ckpath')?.getAttribute('points') || document.querySelector('.curvebox .ckpath')?.getAttribute('d') || null,
     ckdot0: dot('.curvebox .ckdot'),
     devHead: txt('.area-dev .s-head'),
@@ -122,6 +129,20 @@ const shot = async (page: any, name: string) => {
 const record = async (page: any, step: string, action: string, before: any, after: any, image?: string) => {
   manifest.steps.push({ step, action, before, after, image });
   console.log(`${step}: ${action}`);
+};
+
+/* FHD representative-state captures — round21 SA05-FHD-01: every interact
+   step ran at 4K, so selection/trim/curve/variable states had no FHD
+   operation evidence. Resize the live page (state persists), capture, and
+   restore 4K so the remaining steps keep their calibrated coordinates */
+const fhdShot = async (page: any, step: string, name: string, action: string) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForTimeout(500);
+  const st = await page.evaluate(snapshot());
+  const img = await shot(page, name);
+  await record(page, step, action, null, st, img);
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.waitForTimeout(500);
 };
 
 /* ---------- baseline captures ---------- */
@@ -216,6 +237,23 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-ruler-seek");
 await record(page, "S1-06", "seek Master_90s ruler into Hero extent", before, after, image);
 
+/* timeline zoom — 4K fit view must gain real density: magnify 4x and scroll
+   into the Hero/LowerThird region so clip internals (filmstrip frames, fx
+   chips, src spans, trim badges) become readable */
+await page.click('[data-act="tlzoom"][data-z="4"]');
+await page.waitForTimeout(150);
+await page.evaluate(() => {
+  const r = document.querySelector('.uptl-rows .tlsync') as HTMLElement | null;
+  if (r) r.scrollLeft = (r.scrollWidth - r.clientWidth) * 0.45;
+});
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-timeline-zoom");
+await record(page, "S1-06b", "timeline zoom 4x scrolled into clip region", before, after, image);
+await page.click('[data-act="tlzoom"][data-z="1"]');
+await page.waitForTimeout(120);
+
 await page.click('[data-act="curvemode"][data-m="value"]');
 await page.waitForTimeout(120);
 const dot = page.locator('.curvebox .ckdot[data-curve="rig"][data-ki="1"]');
@@ -248,6 +286,36 @@ await page.click("#playbtn");
 after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-play-clock");
 await record(page, "S1-09", "play/pause shared clock", before, after, image);
+
+/* post-pause state — the transport must read stopped and both clocks frozen
+   so the pause is evidenced, not inferred (round17 edit UI-03) */
+await page.waitForTimeout(300);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-paused");
+await record(page, "S1-09b", "paused transport — stopped playhead, frozen clocks", before, after, image);
+before = after;
+
+/* program projection proof — every edit capture so far lives inside the
+   Hero comp, so the program frame legitimately looks near-identical; seek
+   the shared clock to a different shot (stage_reveal on V1) and back so
+   the evidence contains an unambiguous program-frame change */
+const seekTl = (frac: number) => page.evaluate((f) => {
+  const el = document.querySelector('.uptl-ruler .ticks');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent('click', { clientX: r.left + r.width * f, clientY: r.top + 8, bubbles: true }));
+}, frac);
+await seekTl(55 / 90);
+await page.waitForTimeout(220);
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-program-stage");
+await record(page, "S1-10", "seek shared clock to stage shot — program projection changes", before, after, image);
+before = after;
+await fhdShot(page, "S1-10f", "s1-edit-fhd-state", "FHD representative state — selection, trims, speed curve, paused clock");
+await seekTl(40 / 90);
+await page.waitForTimeout(200);
+after = await page.evaluate(snapshot());
 
 /* ---------- S2: edit -> mix continuity and signal/automation editing ---------- */
 const sctBeforeMix = after.sct;
@@ -290,7 +358,31 @@ if (abb) {
 await page.waitForTimeout(240);
 after = await page.evaluate(snapshot());
 image = await shot(page, "s2-mix-automation-drag");
-await record(page, "S2-04", "drag A1 volume automation key", autoBefore, after, image);
+await record(page, "S2-04", "drag Compressor automation key (device scope)", autoBefore, after, image);
+
+const autoTicksW = await page.evaluate(() => document.querySelector('.autoruler .ticks')?.getBoundingClientRect().width || 0);
+/* committed-key proof: the drag above runs in DEVICE scope (Compressor was
+   selected at S2-02 and devsel switches autoView), but the next fader move
+   flips the lane set back to track scope — so the committed device key was
+   never re-shown with its evaluated @playhead value (round21 SA05-MIX-01).
+   Seek ONTO the dragged key's own time (lane 0 = Compressor · Threshold,
+   ki=2 was the dot under the pointer) while device scope is still active —
+   a nearby-but-early seek left @playhead showing the pre-key ramp value and
+   read as a time/key mismatch (round22 MIX-01) */
+const keyT = await page.evaluate(() => {
+  /* autoLanes() is script-scoped, not on window — recover the committed key
+     time from its rendered dot instead: .audot left% = t/90*100 (lane 0 =
+     Compressor · Threshold, ki=2 is the dot that was dragged) */
+  const dot = document.querySelectorAll('.aulane')[0]?.querySelectorAll('.audot')[2] as HTMLElement | undefined;
+  const left = dot ? parseFloat(dot.style.left) : NaN;
+  return isNaN(left) ? 40 : (left / 100) * 90;
+});
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (keyT / 90), y: 12 } });
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s2-mix-automation-committed");
+await record(page, "S2-04b", "seek onto committed device key — lane stays in device scope", before, after, image);
 
 const fader = page.locator('.fader[data-fader="a1"]');
 const fbb = await fader.boundingBox();
@@ -301,13 +393,18 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s2-mix-fader");
 await record(page, "S2-05", "move A1 fader", before, after, image);
 
-const autoTicksW = await page.evaluate(() => document.querySelector('.autoruler .ticks')?.getBoundingClientRect().width || 0);
-await page.click('.autoruler .ticks', { position: { x: autoTicksW * (40 / 90), y: 12 } });
+// park the shared clock outside the Hero_Title extent (0:34–0:46) first —
+// the mix arrival already sits inside it, so a direct "seek into hero"
+// only moved the clock one frame and proved nothing (round12 F-06)
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (17 / 90), y: 12 } });
+await page.waitForTimeout(160);
+const parked = await page.evaluate(snapshot());
+await page.click('.autoruler .ticks', { position: { x: autoTicksW * (42 / 90), y: 12 } });
 await page.waitForTimeout(180);
-before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s2-mix-ruler-seek-hero");
-await record(page, "S2-06", "seek shared clock into Hero_Title range", before, after, image);
+await record(page, "S2-06", "seek shared clock 0:00:17 -> 0:00:42 into Hero_Title range", parked, after, image);
+await fhdShot(page, "S2-06f", "s2-mix-fhd-state", "FHD representative state — device selection, committed automation, fader, shared clock");
 
 /* ---------- S3: mix -> vars variable edit and output comparison ---------- */
 await page.click('.js-scene[data-scene="vars"]');
@@ -325,19 +422,32 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-edit-product-name");
 await record(page, "S3-02", "edit product_name variable", before, after, image);
 
-await page.click('.area-vars .seg button[data-m="en"]');
+await page.click('#modeswitch button[data-m="en"]');
 await page.waitForTimeout(200);
 before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-mode-en");
 await record(page, "S3-03", "switch Brand mode JP -> EN", before, after, image);
 
-await page.click('.area-vars .seg button[data-m="jp"]');
+await page.click('#modeswitch button[data-m="jp"]');
 await page.waitForTimeout(180);
 before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-mode-back-jp");
 await record(page, "S3-04", "switch Brand mode EN -> JP", before, after, image);
+
+/* instance-override evidence needs both accents on screen: seek the shared
+   clock into lt-1's extent (~0:52) so the outputs show the definition
+   accent, then locate lt-2 (~0:78) for the override accent — the two
+   instances never overlap on Master_90s, so the comparison is across
+   frames of the same session, not one composite */
+const lt1Seek = await page.locator('.area-seek .ticks').boundingBox();
+await page.click('.area-seek .ticks', { position: { x: (lt1Seek?.width ?? 600) * (52 / 90), y: 8 } });
+await page.waitForTimeout(220);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-lt1-definition");
+await record(page, "S3-04b", "seek shared clock into lt-1 extent (definition accent)", before, after, image);
 
 /* locate the lt-2 instance override — the shared clock jumps to where the
    overridden instance is live so the outputs show the scoped value */
@@ -347,6 +457,43 @@ before = after;
 after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-locate-override");
 await record(page, "S3-05", "locate lt-2 instance override on shared clock", before, after, image);
+
+/* the override must stay visible across a mode switch — EN mode at the
+   lt-2 extent proves accent override is instance-scoped, not mode-scoped */
+await page.click('#modeswitch button[data-m="en"]');
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-override-en");
+await record(page, "S3-05b", "EN mode while lt-2 override is on screen", before, after, image);
+await page.click('#modeswitch button[data-m="jp"]');
+await page.waitForTimeout(180);
+
+/* return the shared clock into the range all three outputs cover
+   (Master 0–90s · both cutdowns derive Master 0:34–0:49) AND onto the
+   lt-cut lower-third (master 0:44–0:48) so the derived cells show the
+   instance override live, not just an in-range empty frame (round12 V-F4) */
+const vSeek = await page.locator('.area-seek .ticks').boundingBox();
+await page.click('.area-seek .ticks', { position: { x: (vSeek?.width ?? 600) * (46 / 90), y: 8 } });
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-seek-outputs");
+await record(page, "S3-06", "seek shared clock into all-output range", before, after, image);
+
+/* boundary complement: at 0:00:46 the master hero clip is already tail-trimmed
+   out while the untrimmed cutdown instance still covers the frame — honest
+   but ambiguous for propagation review (round19 UP-ENV-01, round20
+   UP-REVIEW-01). This step parks the shared clock inside the hero extent
+   where ALL THREE outputs render the edited title, so variable propagation
+   is visible on every deliverable at once */
+await page.click('.area-seek .ticks', { position: { x: (vSeek?.width ?? 600) * (40 / 90), y: 8 } });
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-seek-hero-all");
+await record(page, "S3-06b", "seek shared clock into hero extent covered by all outputs", before, after, image);
+await fhdShot(page, "S3-06f", "s3-vars-fhd-state", "FHD representative state — variable edits, JP mode, instance override, three outputs");
 
 /* ---------- S4: vars -> edit -> mix round-trip and history.back ---------- */
 await page.click('.js-scene[data-scene="edit"]');

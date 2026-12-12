@@ -1,0 +1,246 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "edit",
+  "headCommit": "3a0eddb4bfc71f33a60fbc2a3a7363a1b5ab6133",
+  "generatedAt": "2026-12-12T03:22:03.952901+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Reviewed 13 rendered frames as one continuous session (4K baseline, FHD baseline, then 11 interaction states of the edit scene). The environment reads as a genuine production environment rather than a set of screens, and several state chains are exactly verifiable from the pixels: comp-local ↔ sequence mapping is arithmetically correct in every step (seq 0:38:12 → local 0:04:12; +8f nest trim → 0:04:20; seek to 0:39:23 → 0:06:07; play to 0:40:23 → 0:07:07), the speed graph is numerically consistent with the value graph (78.8px over 2.75s = 28.7px/s; −34.8px over 5.25s ≈ −8px/s), selection propagates to four surfaces (inspector, layer stack, comp chip, timeline clip), and out-of-extent / pinned / tail-pinned states are labelled explicitly instead of silently mis-rendering. Visual hierarchy, dark-theme craft and the tag vocabulary (trim +8f, t−32f, PINNED · OUT OF EXTENT, matte: shape_luma · shared, lt-2 accent override) are above the usual concept-mockup level. Four majors, however, block a clean SA-05 acceptance: (1) the largest area of the screen — the program column — is roughly 40% empty at 4K and ~60% empty at FHD while the precision-edit graph is compressed to a 165–200px plot, i.e. capacity is spent on void; (2) the parent program output shows no visible response to the comp-level curve edit, so the documented edit-in-comp → confirm-in-parent round trip is not demonstrated by the evidence; (3) the nest's 'Source trim' control performs a slip (content offset with the clip's span and timeline edges unchanged) while being named as a trim, and slip is listed as unimplemented in the project's own baseline; (4) transform/curve values are expressed in a 1920-wide space although the comp declares 3840×2160. Fourteen findings are recorded, of which four need a fix before SA-05 evidence is sufficient; the rest are minor density/readability items or notes.",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "spatial allocation / 4K and FHD",
+        "observation": "In both baselines the PROGRAM column reserves far more area than it uses: at 3840×2160 the program frame is ~1229×682 real px inside a ~1517×1110 px column, leaving ~175 real px of empty black above and ~200 real px below (baseline-edit-4k.png); at 1920×1080 the frame is ~392×218 px inside a ~782×555 px column, leaving ~317 px of void, and the frame occupies only ~50% of the column width (baseline-edit-fhd.png). Meanwhile the precision-edit surface — the value/speed graph — gets only ~200 real px of plot at 4K and ~165 px at FHD, and FHD timeline lanes fall to ~34–45 px. The largest region of the screen is the one that displays nothing, and the region where precise work happens is the one that is squeezed.",
+        "expected": "UP-09 treats 4K as working capacity, not as a larger canvas with the same layout: the program confirmation surface and the precision-edit surface should each get the area their job needs, and the reserved-but-unused band should either be given to the graph/inspector or removed. At FHD the monitor frames should still fill their column (the reduction should come from smaller type and shorter lanes, not from a half-empty frame).",
+        "impact": "At 4K the operator cannot judge framing or detail of the master output (a 1229 px window onto a 3840 px frame), and the curve editor — the surface the whole session is about — has no vertical room for a multi-segment curve. At FHD the primary work area reads as mostly void, which undercuts the FHD layout's own premise of being 'the same composition, less room'.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Rebalance the top row: let the program frame scale to its column (or park program and comp in a shared column with the frame filling the width), and move the freed vertical band into the graph column so the plot is at least ~300 real px tall at 4K and ~220 px at FHD. Re-measure both breakpoints after the change."
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "cross-surface propagation / operation→result mapping",
+        "observation": "The TitleRig Position X key at 0:02 is dragged from 1004 px to 1038.8 px (Δv 34.8) in the comp, yet the PROGRAM viewer — the parent output of that very nest — is unchanged: its header chip still reads 'Master_90s · program out · Hero_Title_12s · hero' and its rendered title occupies the identical span in baseline-edit-4k.png, s1-edit-initial.png, s1-edit-curve-key-drag-live.png and s1-edit-curve-key-drag.png. Only the comp viewer moves. The two viewers also do not render the same geometry for the same nested title (the wordmark spans ~39% of the program frame width vs ~35% of the comp frame width, and is centred at 50% vs 49%), so the program is not a strict projection of the comp.",
+        "expected": "UP-01 and the documented operation sequence ('comp 内で精密編集 → program で親出力確認') require the parent output to reflect the comp edit, because verifying the nested result in the parent is the stated purpose of the program monitor in this design.",
+        "impact": "The environment's central claim — dig into a comp, change it, come back and confirm the parent — is not demonstrated by the rendered evidence. An operator who edits a rig in the comp and then checks the program sees an unchanged picture and cannot tell whether the edit was lost, whether the program is stale, or whether the rig does not affect the parent.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Make the program a live projection of the sequence (at minimum, re-render the nested comp content into the program frame when a comp-side value changes), and capture a before/after pair of the program frame around the curve drag as evidence. If the program is intentionally a separate static rendering for this concept, state that explicitly in the mockup so the round trip is not implied."
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "meaning model / operation taxonomy",
+        "observation": "Applying the nest's 'Source trim +8 f' changes the comp content offset (comp local advances 0:04:12 → 0:04:20, 'local = seq − 0:34 + 8…', badge 'trim +8f') but leaves the clip's sequence span at 0:34–0:46 and the drawn clip edges on the timeline exactly where they were (s1-edit-trim-hero.png vs s1-edit-initial.png). Only the timeline edge handle changes the span (0:34–0:46 → 0:34–0:45, 'head +0f · tail −32f', s1-edit-trim-edge.png). The inspector also reports 'Content ends seq 0:46 → tail pinned…', i.e. the last 8 frames of the clip are a frozen hold that is only discoverable from a truncated inspector row.",
+        "expected": "In Premiere terms the head operation performed here is a slip (content shifts under a fixed clip), not a trim (the edge moves). The project's own baseline (docs/research/pro-editor-baseline.md) lists trim/ripple/roll/slip/slide as five distinct operations, and workspace-editing.md explicitly records slip as unimplemented. Either the control should be named for what moves (source in point / content offset) with the clip edge consequence stated, or it should move the edge.",
+        "impact": "An editor who applies '+4 frames' expecting a trim sees the clip edges not move at all, which reads as a failed command; the difference between the two nest operations is only discoverable by noticing a badge. The naming also silently contradicts the project's declared operation taxonomy, and the pinned tail is a silent defect in the output.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Rename the control to the operation it performs (e.g. 'Source in / content offset ±4f'), state the span consequence next to it ('span unchanged · tail pinned 8f'), and show the same consequence on the timeline badge so both surfaces agree. If a true nest trim is wanted, implement the edge move and keep the slip as a separate, separately named control."
+      },
+      {
+        "id": "F-04",
+        "severity": "major",
+        "area": "meaning model / units",
+        "observation": "The comp declares its resolution in every header ('comp projection · 3840×2160 · 24fps', s1-edit-trim-hero.png; the program chip reads 3840×2160 too), but every transform and curve value is expressed in a 1920-wide space: TitleRig Anchor Point 960 / 540 (exactly half of 1920×1080), Position 1004 / 486, the curve titled 'POSITION X 940–1060 px' (s1-edit-initial.png), the FHD key list 'k1 0:00 960px … k4 0:12 972px' (baseline-edit-fhd.png), and the rendered title sitting at ~49% of frame width, which is where 1004/1920 would put it, not where 1004/3840 would (26%).",
+        "expected": "Transform and curve values should be in the comp's declared pixel space, or the comp should declare a labelled design space (e.g. 'design space 1920×1080 → 3840×2160') so the numbers can be interpreted. No such note appears anywhere in the shown surfaces.",
+        "impact": "An operator reading 'Position 1004' on a 3840-wide comp believes the title sits a quarter of the way across the frame when the render puts it just past the middle; every positional edit derived from the number would be misplaced, and the curve axis (940–1060 px) reads as a hairline band rather than a title-sized excursion.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Either express transform/curve values in the 3840×2160 comp space (1920-space values doubled, curve axis 1880–2120 px) or label the design space explicitly in the comp header and next to the curve axis. Re-check that the rendered position of the title agrees with the displayed number in either case."
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "area": "4K vs FHD information set",
+        "observation": "The FHD baseline contains a per-key value list in the comp column that the 4K baseline does not: 'k1 0:00 960px / k2 0:02 1004px / k3 0:08 1004px / k4 0:12 972px' (baseline-edit-fhd.png, right of the keyframe strip). The 4K layout (baseline-edit-4k.png) has no such list and does not use the freed space for anything else.",
+        "expected": "environment-evaluation.md states that the scene information set is identical across viewports and that 4K's advantage is physical size and readability, with the 4K configuration as the superset that smaller breakpoints reduce.",
+        "impact": "The two viewports are not the same environment: the 4K operator loses numeric key values that the FHD operator has, which inverts the '4K is not a complexity ceiling' premise and makes the two captures non-comparable as evidence of one design.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Make the key list an always-present element of the keyframe strip (the 4K column has ample room for it) and let the FHD breakpoint drop or abbreviate it, so the information set is monotone across viewports."
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "readability / meaning-critical strings",
+        "observation": "The two strings that carry the nest-time meaning are ellipsized even at 3840 px width: 'Local ↔ seq → local = seq − 0:34 + 8…' and 'Content ends → seq 0:46 → tail pinned…' (s1-edit-trim-hero.png, s1-edit-trim-edge.png, s1-edit-ruler-seek.png). The same happens in the panel chrome: 'Master_90s · program out · Hero_Title_12s · hero' and '3840×2160 · 24fps · sequen…' (baseline-edit-fhd.png), and the curve header suffix is cut ('…940–1060 px default · clip'). The inspector column ends at the viewport edge, so the values are clipped by the panel, not by lack of room elsewhere (the layer list finishes ~130 real px above the timeline).",
+        "expected": "The mapping formula and the content-end rule are exactly the two things an operator needs in order to trust a nest edit; they must be readable in full at the primary resolution.",
+        "impact": "The trim's meaning cannot be confirmed from the inspector without guessing at the truncation, which weakens the state-continuity claim that the rest of the screen makes so carefully (pinned/out-of-extent badges are explicit, but the rule behind them is cut off).",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Widen the inspector value column or let these two rows wrap onto a second line; at minimum remove the 'Content ends' ellipsis by moving it to its own row with the rule spelled out."
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "timeline ruler",
+        "observation": "At 4× timeline zoom the leftmost ruler label is clipped by the lane-header column and reads as a bare '0' ('0 | 0:35 | 0:40 | 0:45 | 0:50', s1-edit-timeline-zoom.png), although the tick it belongs to is at ≈0:30 (the visible window spans ≈0:30–0:52).",
+        "expected": "A timecode on the ruler should be complete or omitted; a clipped '0' reads as time zero rather than as the end of '0:30'.",
+        "impact": "During zoom the operator can misjudge where the visible region starts; on a zoomed timeline this is the reference for every frame-level decision.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Suppress labels that would fall under the lane-header column, or shift the first visible label inside the track area (the label placement should be clamped to the track region, not the panel edge)."
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "control salience",
+        "observation": "The value/speed graph-mode switch is a pair of ~30×14 real px chips ('value' / 'speed') in the far right corner of the curve panel header (s1-edit-speed-graph.png, baseline-edit-4k.png). It is the only route to the speed graph required by UP-04, and it sits beside a long, low-contrast header string.",
+        "expected": "A control that changes the semantics of the entire plot (px value ↔ px/s) should be as prominent as the plot it changes; AE exposes the graph mode as a labelled selector, Resolve as a dropdown on the curve panel.",
+        "impact": "The speed-graph half of the UP-04 requirement is close to undiscoverable, and the header's competing text pushes it further into the corner.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Move the mode switch to the left of the curve panel header (next to the curve name, where the eye already goes) and give it the same weight as the 'value/speed' labels in the panel rather than a hairline chip."
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "comp viewer rendering",
+        "observation": "In the LowerThird_Brand comp an opaque grey block sits over the left part of the 'NOVA ONE' wordmark, obscuring the 'NO' (s1-edit-select-lowerthird.png, s1-edit-select-lower-text.png). Every other selection/matte overlay in the comp viewer is drawn as an outline (thin box around '音が、形になる。', dashed magenta matte ellipse), so the filled block reads as a rendering artefact rather than an overlay.",
+        "expected": "Comp art should render the comp's own layers cleanly; selection and matte overlays should be outlines so they never occlude the artwork.",
+        "impact": "The second nest in the project looks broken in the one surface where precision is being judged, which weakens trust in the comp viewer as an accurate projection.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Redraw that element as an outline (or fix the brand_mark placeholder so it does not overlap the wordmark) and re-capture the two LowerThird states."
+      },
+      {
+        "id": "F-10",
+        "severity": "minor",
+        "area": "visual hierarchy",
+        "observation": "PROGRAM and COMP are given the same size, the same header weight (small dim uppercase grey), and the same framing; nothing in the chrome marks which one is the editing target and which is the parent confirmation. The distinction is only readable from inside the comp art (overlays present) versus the program art (clean) (baseline-edit-4k.png).",
+        "expected": "The surface being edited should carry a distinct affordance (active-panel header, an explicit 'editing' / 'output' role tag, or a marked link from the nest clip to the open comp), so the primary work area is obvious before reading any overlay.",
+        "impact": "At a glance the operator cannot tell which of the two large frames is the working surface; the eye is drawn to the bright program title rather than to the comp being edited, and the role of the clean program frame as 'parent output' is only stated in tiny header text.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Mark the active comp header (and/or add a 'nest of Master_90s · Graphics' role tag) so the two monitors are not visually equivalent; the existing chip 'via hero-1 @ Master_90s' is the right idea but is too small and too far right to do that job."
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "state continuity / value feedback",
+        "observation": "During and after the curve key drag the inspector stays in clip context (Span / Seq trim / Nest / Local↔seq / Shared) and never shows the property that is actually being edited, even though TitleRig's Position X is the edited curve and TitleRig is highlighted in the layer stack (s1-edit-curve-key-drag-live.png, s1-edit-curve-key-drag.png). The new value exists only in a small right-aligned readout ('t 0:02:18 · 1038.8 px · Δt 0.7s · Δv 34.8') and in a hover tooltip on the committed key.",
+        "expected": "While a graph edit is live, the value being edited should be visible in the properties surface (AE shows the animated property's current value in the layer's transform rows; Premiere in Effects Controls).",
+        "impact": "The committed result of the edit is hard to read back — the user must catch a transient tooltip or a 12 px header readout — and the inspector can appear to contradict what is being edited.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Switch the inspector to the edited layer's Transform rows during a graph edit (or mirror the edited property's current value into the inspector as a row), so the same number is stated in two places."
+      },
+      {
+        "id": "F-12",
+        "severity": "note",
+        "area": "naming / lane semantics",
+        "observation": "The lane headers read 'V Camera', 'V Graphics', 'V Titles 2', 'A Music', 'A VO', 'A Reverb Return' (all timeline frames). 'Titles 2' is an explicitly empty lane with no 'Titles 1' counterpart anywhere in the visible sequence, the lower-third instances sit on 'Graphics' rather than a title lane, and the scenario's A3 (SFX) lane is absent. 'A Reverb Return' is well annotated ('return — fed by sends, no clips').",
+        "expected": "Lane names should be self-consistent and mappable to the documented track structure (scenario.md: V1 camera, V2 text/cards, V3 lower third, V4 adjustment; A1 music, A2 VO, A3 SFX, A4 return).",
+        "impact": "The operator cannot map the visible lanes to the documented model, and an unexplained ordinal on an empty lane suggests a missing track — noise in a fixture that is supposed to demonstrate a dense, complex project.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Either align the lane names with the documented V1–V4 / A1–A4 structure or state in the mockup that the lane set is a reduced fixture; drop the orphaned '2'."
+      },
+      {
+        "id": "F-13",
+        "severity": "note",
+        "area": "redundancy / transport",
+        "observation": "The shared timecode appears three times at once (large readout in the top-right chrome, '0:00:38:12' under the program monitor, and 'shared 0:00:38:12' in the bottom status bar) alongside two transport clusters (top-right chrome and under the program monitor) (all frames).",
+        "expected": "Premiere and AE present one authoritative timecode and one transport for the workspace; Resolve likewise one viewer transport.",
+        "impact": "No single place is clearly authoritative, which adds to the sense that the two monitors are peers (F-10) and makes the global clock harder to attribute to a specific surface.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep the global readout and the status-bar echo, and drop the third copy under the program monitor (or label it as the program monitor's own timecode)."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Adobe Premiere Pro",
+        "operation_or_layout": "Editing workspace: Source Monitor + Program Monitor above, Project panel + Timeline below, Effects Controls as the parameter editor",
+        "ours": "Program (parent sequence output) and Comp viewer (the nested comp) side by side in the top row, a docked curve editor under the comp, a full-width timeline below, and one inspector at the right that serves clips, layers and the comp's layer stack",
+        "reference_behavior": "Two viewers show two different things — the asset being trimmed and the sequence output — and the panel set is switched per workspace preset; the Source side is the fixed entry point of the trim round trip",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "DaVinci Resolve",
+        "operation_or_layout": "Source / Timeline Viewer pair above the timeline, Inspector at the right",
+        "ours": "Program + Comp viewer as the viewer pair, curve editor docked in the monitor column",
+        "reference_behavior": "The second viewer is the source of the selected timeline item, i.e. the same object one level up",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Adobe Premiere Pro",
+        "operation_or_layout": "Trim semantics on a nested sequence clip",
+        "ours": "A single 'Source trim ±4f' control on the nest, which shifts the comp content while the clip's span and its timeline edges stay put; only the timeline edge handle changes the span",
+        "reference_behavior": "Trim (ripple/roll) and slip are separate, named operations: a trim moves the edge, a slip slides content under a fixed clip",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Adobe Premiere Pro",
+        "operation_or_layout": "How a nested sequence's time relates to the parent timeline",
+        "ours": "An explicit formula in the inspector ('local = seq − 0:34 + 8…') plus the comp-local timecode in the comp header and the shared time in the clip's inspector row",
+        "reference_behavior": "Premiere surfaces nested timecode indirectly (the Program monitor time field and the clip's source in/out); the mapping formula is implicit and must be derived",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Graph Editor for a position property, including the value/speed switch",
+        "ours": "Value graph docked under the comp viewer with a 'value | speed' chip toggle, a separate keyframe strip below, and live numeric readout (t 0:02:18 · 1038.8 px · Δt 0.7s · Δv 34.8) during the drag",
+        "reference_behavior": "Graph Editor is a standalone panel; value and speed graphs are switchable; X and Y are edited separately; the readout shows the value under the cursor",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Drag feedback on a graph key",
+        "ours": "Segment redraw, a Δt/Δv delta readout in the panel header during the drag, and a 'k2 · 0:02:18 · 1038.8px' tooltip on the committed key",
+        "reference_behavior": "AE redraws the affected segment live and shows the key's value under the cursor; it does not show a delta against the pre-drag value",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Track matte and parent structure shown in the comp viewer and layer list",
+        "ours": "Dashed magenta ellipse labelled 'matte: shape_luma · shared' in the comp art; the layer list marks 'shape_luma · matte src' and shows '└TitleRig' parent links plus '—product_name' / '—tagline' binding tags",
+        "reference_behavior": "AE draws a solid outline on the matte layer and a 'TrkMat' tag in the layer list; parent links are an indented list",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Where the edited property's value is shown while a graph edit is in progress",
+        "ours": "Only in the curve panel's right-aligned readout and a hover tooltip; the inspector stays in clip context",
+        "reference_behavior": "AE shows the animated property's current value in the layer's transform rows while the graph is being edited",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Final Cut Pro",
+        "operation_or_layout": "Overall composition: Viewer on top, Inspector at the right, timeline across the bottom, colour folded into the Inspector",
+        "ours": "Program + Comp on top, Inspector at the right, full-width timeline below, transform/text rows folded into one inspector",
+        "reference_behavior": "FCP keeps one viewer, discards the track concept in favour of a Primary Storyline, and treats colour as a section of the Inspector",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve / Adobe Premiere Pro",
+        "operation_or_layout": "Workspace switching between editing, mixing and delivery tasks",
+        "ours": "Three scene tabs (edit / mix / vars) that are workspace configurations of one shared store, with shared clock and selection",
+        "reference_behavior": "Resolve moves between full pages (Media/Cut/Edit/Fusion/Color/Audio/Deliver); Premiere swaps panel layouts by workspace preset; both are documented as places where the context can change",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "DaVinci Resolve / Adobe Premiere Pro",
+        "operation_or_layout": "Audio metering and video scopes in the editing workspace",
+        "ours": "Not present in any of the reviewed frames (the audio wave and the music-lane chips are visible in the timeline, but no meter, scope or level read-out appears)",
+        "reference_behavior": "Resolve shows meters on the Fairlight mixer and a full scopes panel in the Color page; Premiere shows audio meters in the Audio Track Mixer",
+        "assessment": "cannot_tell"
+      }
+    ],
+    "unverified": [
+      "Whether the program viewer is a live projection at all cannot be determined from images alone (no DOM inspection was permitted); F-02 rests on the observation that the program frame and its header are unchanged across the baseline, live-drag and committed-drag frames, and the expected shift for a +34.8 px rig offset is only ~10–12 px in the 2000-px-wide rendering, which is at the limit of what the downscaled image can resolve.",
+      "The 120 BPM beat/bar grid required by scenario O9 could not be confirmed: the visible ruler ticks in the timeline could not be distinguished from ordinary time subdivisions at the rendered scale.",
+      "Whether the truncated inspector strings ('local = seq − 0:34 + 8…', 'seq 0:46 → tail pinned…', '…hero', 'sequen…') reveal further text on hover was not verifiable.",
+      "Whether the opaque grey block over the 'NOVA ONE' wordmark in the LowerThird_Brand comp is that comp's own layer content (e.g. a brand-mark placeholder) or a mis-drawn overlay could not be determined from the images.",
+      "Whether 'V Titles 2' corresponds to a hidden 'Titles 1', and whether the scenario's A3 (SFX) lane exists but is empty, could not be established from the visible lanes.",
+      "Audio behaviour (meters, level feedback, clip-to-monitor routing) is out of the scope of this evidence set, which contains only the edit scene; the mix and vars scenes were not reviewed.",
+      "Absolute legibility of the smallest type (curve-panel header suffixes, ruler labels, status bar) on a physical 4K display was not evaluated; the captures are DPR1 CSS-pixel renders, so only their CSS-pixel size is known.",
+      "The intended sign convention of the nest trim (whether '+8f' is specified as 'source in advanced by 8 frames' in the model) could only be checked for internal consistency against the displayed formula, not against the written model."
+    ]
+  }
+}

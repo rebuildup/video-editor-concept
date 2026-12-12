@@ -1,0 +1,298 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "vars",
+  "headCommit": "461bd6d6fb29467a523a9b48d236b443567be123",
+  "generatedAt": "2026-12-12T01:10:58.848588+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Cold visual review of 11 rendered captures (vars baseline at 3840x2160 and 1920x1080, six vars-scene interaction states, edit/mix round-trips, two history.back states, one ?scene= reload negative). The core of UP-05 works and is legible: editing product_name propagates to all three deliverable previews simultaneously (s3-vars-edit-product-name), switching Brand mode JP->EN swaps all four values and the accent colour in every output (s3-vars-mode-en), and the state contract holds across scene changes - shared clock 0:01:16:01, selection 'Hero_Title_12s . Graphics', 'var JP', trim hero-1+8f and the Compressor device selection all survive vars->edit->mix and history.back() (s4-*), while the plain ?scene= reload correctly returns to the initial state (0:00:38:12, trims none, TitleRig selected), giving a valid negative control. Audio values are also consistent across three surfaces (fader -17.1 dB = automation lane @playhead -17.1 dB = clip header; MST -0.1 = Master Out -0.1 dB). Two majors limit what the evidence can prove: (1) the instance override is listed in the vars panel but its effect is never shown in any surface - no output capture ever has the lower third active, and no clip in any timeline carries an override badge, although workspace-editing.md states the scope must be shown by both an .ovrbox and a clip badge; (2) the deliverable/program projections render schematic art that contradicts their own headers - at 0:01:16:01 the Program viewer and the vars Master_90s cell both declare 'LowerThird_Brand . lt-2' while rendering the Hero_Title lockup, whose span (0:34-0:45 per the inspector) is not active at that time. Because of (1) and (2), 'the override applies to that instance only' and 'the change reaches 3 comps' are asserted in text but not demonstrated. The remaining findings are minor 4K/FHD hierarchy and consistency defects (hard-clipped viewer label on the 9:16 cell, the third output's mini-timeline cut by the viewport edge, 4K truncating primary clip names that FHD shows whole, blank 'out of derived range' cells that contradict the edit scene's clamped/pinned wording, the 9:16 cell's timecode sitting outside its frame, a zigzag routing chain, and dead4K space in the vars panel and mixer band).",
+    "findings": [
+      {
+        "id": "F01",
+        "severity": "major",
+        "area": "vars / UP-05 instance scope",
+        "observation": "In every vars capture the override exists only as a text row ('INSTANCE OVERRIDES / lt-2 . accent=#FF5A1F != #E8FF47 . instance scope' with a 'locate' button) - baseline-vars-4k, baseline-vars-fhd, s3-vars-arrival, s3-vars-mode-en, s3-vars-mode-back-jp. No captured output ever shows the lower third active: every deliverable frame in the set shows the Hero_Title lockup (NOVA ONE / NOVA ONE Eval / NOVA ONE Pro), and the lt-2 clip in the edit timeline (s4-edit-roundtrip, ~1:10) carries no override badge, marker or colour, although workspace-editing.md states the scope must be shown 'in both .ovrbox and clip badge'.",
+        "expected": "workspace-editing.md scene=vars and environment-evaluation.md scenario step 3 require that instance override be demonstrable: the definition value must stay unchanged while only the overridden instance changes, visible in the affected instance and in the deliverable that contains it.",
+        "impact": "The core UP-05 distinction between definition scope and instance scope cannot be judged from the evidence. A reviewer cannot tell whether editing 'accent' would leak into lt-2; the claim rests entirely on a label. This is the single largest gap against SA-05 acceptance evidence for the vars scene.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Capture the override at a time where lt-2 is on screen in at least one deliverable cell, add a visible override badge/box on the lt-2 clip in the timeline as the design document already promises, and keep the definition row reading '#E8FF47 (definition, unchanged)' next to the instance literal so both scopes are visible at once."
+      },
+      {
+        "id": "F02",
+        "severity": "major",
+        "area": "edit + vars / projection fidelity",
+        "observation": "At shared 0:01:16:01 the edit Program viewer header reads 'Master_90s . program out . LowerThird_Brand . lt-2' (s4-edit-roundtrip, s4-history-back-edit) and the vars Master_90s cell header reads 'local 0:01:16:01 LowerThird_Brand . lt-2 mode JP' (s4-history-back-vars), yet both render the Hero_Title lockup ('NOVA ONE Eval' + the JP tagline + a small unlabelled grey rounded rectangle overlapping the first glyph in the vars cell). The inspector gives the Hero_Title_12s clip span as 0:34-0:45, so the rendered content cannot be the declared target at 1:16. The same target/frame pair matches correctly at 0:00:38:12 (baseline-vars-4k vs s4-reload-negative), so the mismatch is specific to the lower-third state.",
+        "expected": "Each deliverable/program projection should render the content it names in its own header, since the mockup's own contract is 'one store - every surface is a projection'.",
+        "impact": "The multi-output comparison the vars scene exists for cannot be checked per comp: the operator sees the same generic title card in every cell, so 'propagates to 3 comps' is demonstrated only as a text swap in a repeated graphic, and the lower-third-specific bindings (LowerThird_Brand . lower_text . accent_edge) have no observable effect. It also weakens the 'return and compare the parent output' loop of the edit scene.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Make the projected art resolve from the named comp/instance (a distinct lower-third lockup for LowerThird_Brand, hero title for Hero_Title_12s, end card for EndCard_4s) and re-capture the vars trio at a time where each output is inside its own range, so the three cells are genuinely different compositions rather than one repeated card."
+      },
+      {
+        "id": "F03",
+        "severity": "minor",
+        "area": "vars / 4K label",
+        "observation": "At 3840x2160 the 9:16 output cell's in-frame label is hard-clipped mid-word: 'Cutdown_15s_916 . ou' (baseline-vars-4k, s3-vars-arrival, s3-vars-edit-product-name, s3-vars-mode-en, s3-vars-mode-back-jp), while the 16:9 cells show the full 'Master_90s . output' and 'Cutdown_15s_161 . output'. At 1920x1080 the same cell instead drops the suffix entirely ('Cutdown_15s_916'), so label treatment differs both by format and by viewport, and the 4K string is cut with no ellipsis.",
+        "expected": "Output identity labels should be complete or gracefully elided consistently across formats and viewports.",
+        "impact": "The primary 4K evidence image contains a visibly broken word in one of the three headline cells; a viewer may read it as a truncated object name rather than a layout defect.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Give the narrow9:16 cell a short-form label (name only) or ellipsise with '...', and derive the label from a single rule so the 4K and FHD captures read identically."
+      },
+      {
+        "id": "F04",
+        "severity": "minor",
+        "area": "vars / overflow",
+        "observation": "In both 4K and FHD vars captures the third output column's mini-timeline runs past the right edge of the window: the V1 row ends in a half-clipped 'sta... src 0:14' clip and the A1 row's second clip is cut at the viewport edge (baseline-vars-4k x=1990/2000, baseline-vars-fhd x=1900/1920, and the same in every s3/s4 vars frame). The second column's strip is also clipped at its own column boundary ('music_full src 0:34' runs into the edge). No scroll affordance or overflow indicator is visible.",
+        "expected": "Either the strips should be scaled/clipped to their column with an explicit indicator, or they should show a visible scroll region; content should not be silently severed at the window edge.",
+        "impact": "Part of a deliverable's structure (the end-card and later audio clip of Cutdown_15s_161) is unreachable and unreadable in the scene whose purpose is comparing deliverable structure - a direct 'no visible truncation of the evidence' concern.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Fit each strip to its column width (or add a horizontal scrollbar/edge fade) so the third deliverable's timeline is fully legible in the 4K capture."
+      },
+      {
+        "id": "F05",
+        "severity": "minor",
+        "area": "vars / UP-09 information density",
+        "observation": "In the vars scene the master column's overview clips read 'drone_... src 0:00', 'stage_... src 0:04', 'madr...' at 3840x2160 (baseline-vars-4k), i.e. the primary clip identifier is ellipsised to make room for a secondary 'src' label; at 1920x1080 the same clips read 'drone_intro', 'stage_reveal' with no secondary text (baseline-vars-fhd). The 4K column is roughly twice as wide in CSS pixels, yet shows less of the primary name and adds the secondary label.",
+        "expected": "A larger viewport should reveal more of the primary identifier, not truncate it while adding secondary detail; the two viewports should not invert each other's density.",
+        "impact": "UP-09's claim that 4K is genuinely more usable work area is weakened in exactly the surface used to compare outputs; the reader must decode truncated names to understand which shots feed the deliverable.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "At 4K drop the inline 'src' label (or move it to a second line) so the full clip name stays legible, and keep the FHD variant as the reduced form; record this as part of the info-hierarchy recalibration the workspace-editing.md already flags as open."
+      },
+      {
+        "id": "F06",
+        "severity": "minor",
+        "area": "vars / state scope legibility",
+        "observation": "The edited value has no explicit mode scope. product_name is edited to 'NOVA ONE Eval' in JP (s3-vars-edit-product-name); switching to EN shows 'NOVA ONE Pro' with no trace of the edit (s3-vars-mode-en); switching back to JP restores 'NOVA ONE Eval' (s3-vars-mode-back-jp). The only signal is an unlabelled dot after 'JP' in the segmented control, and the row itself shows the value with no 'edited' marker or scope text.",
+        "expected": "A value override that is stored per mode should say so, or at least be attributable to a mode, so that switching mode does not read as 'my edit was thrown away'.",
+        "impact": "A localisation operator can misdiagnose a mode switch as data loss; the Figma-style 'this mode holds an override' relation is present but not legible.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Label the edited row with its scope (e.g. 'JP override' next to the value) and give the mode dot a legend/tooltip, so the edit->switch->edit round trip is self-explanatory rather than memory-based."
+      },
+      {
+        "id": "F07",
+        "severity": "minor",
+        "area": "vars / dirty & reset affordance",
+        "observation": "The edited state is signalled only by three icon-only marks: a small bordered chip at the far right of the VARIABLES panel header (present in s3-vars-edit-product-name and s4-history-back-vars, absent in s3-vars-mode-en and the pristine baseline), a glyph beside '3 comps' on the product_name row, and the dot after 'JP'. None carries text; the header chip is roughly 40x20 CSS px at 4K and its meaning (reset/revert? undo?) is not discoverable from the screen. No 'edited' or 'differs from mode default' text appears next to the value itself.",
+        "expected": "Dirty/reset affordances should name themselves, and the reset action should be reachable for the edited value (the mockup's own help line only says 'edit a value -> all bound comps + outputs re-render').",
+        "impact": "The operator can see that something changed but cannot tell what it was or how to undo it; the affordance is weaker than Figma's labelled per-variable modified state and is the only undo surface for a variable edit.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Give the header chip a visible label ('reset edits'), mark the edited row with 'edited' plus the mode, and make the same control clear the single edited value."
+      },
+      {
+        "id": "F08",
+        "severity": "minor",
+        "area": "cross-surface / meaning model",
+        "observation": "One title comp appears under three identifiers across surfaces: 'HeroTitle_12s' in the vars BINDINGS row (baseline-vars-4k, s4-history-back-vars), 'HERO_TITLE_12S' in the edit comp viewer and inspector layer stack (s4-edit-roundtrip), and 'hero-1' as the sequence clip label in the same timeline. The status bar names the selection 'Hero_Title_12s . Graphics'. The vars panel's per-binding 'locate' button is the only bridge, and the difference between a comp id and an instance id is never stated.",
+        "expected": "A stable-identifier system (meaning-contract.md adopted model B: stable ID + typed edges) should present one readable name per entity, with instance vs definition distinguished explicitly, so a binding can be traced to the clip being edited by eye.",
+        "impact": "The operator cannot reliably answer 'does this variable feed the clip I am editing?' from the vars panel alone; the meaning model is right, the presentation is not, which is a UP-05/UP-03 coherence issue rather than a modelling one.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Use one canonical display name for the comp across surfaces, suffix instances explicitly (e.g. 'Hero_Title_12s (instance hero-1)') and make 'locate' visibly move the shared selection to that instance so the link is demonstrated rather than asserted."
+      },
+      {
+        "id": "F09",
+        "severity": "minor",
+        "area": "vars / out-of-range state",
+        "observation": "The same concept is expressed two different ways. The edit comp viewer clamps and labels it: 'PINNED . OUT OF EXTENT . clamped 0:00:12:00' (s4-edit-roundtrip). The vars deliverable cells instead go blank with a bare centred 'out of derived range' and a dash timecode '-:—:—:—' for both cutdowns, while the master cell still renders content (s4-history-back-vars). At 0:01:16 two of the three comparison cells are therefore empty, and no valid-range hint is given.",
+        "expected": "One vocabulary for 'this output does not cover the current time', ideally reusing the clamping/pinning language already established in the comp viewer, plus the range that would be covered.",
+        "impact": "'out of derived range' reads as a broken/empty deliverable rather than as a truthful statement about a 15s cutdown at1:16; a user may think the cutdown failed to render. It also means the vars scene's core activity - three outputs side by side - is only available while the playhead sits inside the cutdowns' 15s window.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Reuse the pinned/clamped wording in the deliverable cells, show the covered range (e.g. '0:00-0:15 of Master_90s'), and offer a one-click 'jump into range' that moves the shared clock."
+      },
+      {
+        "id": "F10",
+        "severity": "minor",
+        "area": "vars / timecode placement",
+        "observation": "The 9:16 output cell renders its timecode chip outside the video frame, below it (baseline-vars-4k and baseline-vars-fhd, and in every s3/s4 vars frame), whereas the two 16:9 cells render the chip inside the frame at the lower left ('0:00:38:12', '0:00:06:00' inside; the 9:16 '0:00:04:12' below).",
+        "expected": "The three comparison cells should share one timecode position so the eye can compare the three readouts in one sweep.",
+        "impact": "Small but visible inconsistency in the scene built on simultaneous comparison; the 9:16 cell's timecode can be read as belonging to the timeline strip beneath rather than to the frame.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Anchor the timecode inside the frame in all three cells (overlay on the 9:16 frame's lower-left corner) or place all three below their frames."
+      },
+      {
+        "id": "F11",
+        "severity": "minor",
+        "area": "mix / routing graph",
+        "observation": "In the 4K routing graph the serial chain nodes are not aligned to a common axis and step right then back left (A1 clip at x~10, EQ x~25, Compressor x~15, A4 Reverb x~60, Master Out x~30), with long diagonals and a dashed pre-fader send crossing under the insert nodes; the legend 'solid = serial insert path . dashed = pre-fader send / return merge' sits far below the graph in empty space (s4-mix-roundtrip).",
+        "expected": "A signal-flow chain should read monotonically in one direction, with nodes on a common spine, so the processing order is legible without tracing wires.",
+        "impact": "Processing order (UP-07's explicit requirement) is recoverable only by careful line tracing in a 1344x1000 CSS px area that is mostly empty; the same scene's automation editor, which uses fixed labelled rows, is immediately readable by contrast.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Align the chain on one vertical spine with a fixed node width and route the send/return as a labelled side branch, and move the legend directly under the graph."
+      },
+      {
+        "id": "F12",
+        "severity": "minor",
+        "area": "mix / UP-09 4K allocation",
+        "observation": "At 3840x2160 the mixer's bottom band holds only four channel strips (A1, A2, A4, MST) plus the out L/R meter, ending at roughly x=1050 of 2000 displayed (~53% of the window width unused), and the DEVICE - COMPRESSOR panel leaves a large empty block below its parameter rows (s4-mix-roundtrip). The automation editor on the right is the only surface that uses the surplus.",
+        "expected": "Where 4K adds area, it should go to the surfaces that carry more simultaneous work - a full channel rack with meters, more device parameters, or a taller automation plot.",
+        "impact": "The mix scene is the weakest case for the UP-09 argument that 4K is more than an upscale of FHD: nearly half the width and a third of the device column are blank in the primary mix capture.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Expand the mixer to a full-width channel rack (all channels with meters and sends), move the device editor's EQ/curve graph into the reclaimed height, and treat the empty right-hand third as an optional rack/inspector column."
+      },
+      {
+        "id": "F13",
+        "severity": "minor",
+        "area": "vars / FHD legibility",
+        "observation": "In the 1920x1080 capture the 9:16 output's tagline '音が、形になる。' renders at roughly 4-5 CSS px tall (baseline-vars-fhd, s3-vars-mode-en), and around 7 CSS px at 3840x2160 - unreadable in both, and clearly smaller than the same tagline in the 16:9 cells (15 CSS px at FHD). The 9:16 title itself ('NOVA ONE') is legible, but the sub-line is not.",
+        "expected": "A deliverable preview intended for judging should render its copy at a legible size in the cell, or offer a zoom/open affordance when the format's type falls below reading size.",
+        "impact": "At FHD the one cell whose format differs most is also the one whose detail is lost, so the 'compare the same brand across formats' task reduces to comparing the headline only.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Set a minimum rendered type size for preview art (or scale the 9:16 layout up to a legible ratio), and add a click-to-open full-size preview for any cell whose content falls below the legible threshold."
+      },
+      {
+        "id": "F14",
+        "severity": "note",
+        "area": "vars / mode control duplication",
+        "observation": "Brand mode has two switches: a tiny JP/EN pair in the global header, present in every scene (baseline-vars-4k x~1655/1685, s4-edit-roundtrip, s4-mix-roundtrip), and a full-width segmented control in the vars panel. The header pair is unlabelled, is the only mode control visible in the edit and mix scenes, and is not visibly tied to the panel control.",
+        "expected": "One state, one control, or a clearly subordinate duplicate that reads as a status indicator rather than a second switch.",
+        "impact": "Low harm, but the header pair invites a mode change with no visible confirmation on the vars surface, and it duplicates state that the panel already owns.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Make the header pair a read-only mode indicator (with the collection name) and keep the segmented control as the single editor, or drive both from one labelled control group."
+      },
+      {
+        "id": "F15",
+        "severity": "note",
+        "area": "vars / affordance weighting",
+        "observation": "'edit overlay off' is rendered as a full-width button on its own row in the vars panel (baseline-vars-4k, s3-vars-*), visually louder than any variable value, for a diagnostic toggle whose term is unexplained on screen and whose default state hides which element each variable drives.",
+        "expected": "Diagnostic toggles should be visually subordinate and self-explanatory ('show edit overlays in previews'), and the deliverable/editor distinction explained where the toggle lives.",
+        "impact": "A prominent control with an undefined term and an unverifiable result (no capture shows the overlay on) sits directly under the mode switch, where the operator's attention goes first.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Shrink the toggle to an inline, labelled switch and, when on, draw the variable's target element with a caption naming the binding - that single change would also close the locate-button evidence gap."
+      },
+      {
+        "id": "F16",
+        "severity": "note",
+        "area": "cross-surface / state continuity (verified)",
+        "observation": "State continuity is demonstrated and the negative control is valid. The status line reads 'shared 0:01:16:01 . sel Hero_Title_12s . Graphics . var JP . trims hero-1+8f . spans:I' in s4-edit-roundtrip, s4-mix-roundtrip and s4-history-back-vars; the edit inspector carries the same trim ('Source trim +8f', '-4 frames +4 frames') and the same selection; the mix scene keeps the Compressor selected in both the routing graph and the DEVICE panel; history.back() reproduces the edit scene (s4-history-back-edit) and vars scene (s4-history-back-vars) with the same clock and mode. The plain ?scene= reload (s4-reload-negative) resets to 0:00:38:12, 'trims none', selection TitleRig (Hero_Title_12s) and the unedited 'NOVA ONE' value, and it also shows the inspector's full TRANSFORM / CURVE / LAYERS stack that the other captures crop out.",
+        "expected": "environment-evaluation.md requires exactly this: shared clock, selection, trim, device and variable state preserved through in-app navigation, with a plain reload distinguished as the state-less negative.",
+        "impact": "This is the strongest part of the evidence: it supports UP-01/UP-07 and the 'one store, every surface is a projection' claim for the navigation and audio domains. The gap is that the variable-mode and override semantics are not carried by the same discipline (see F01/F02/F06).",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Keep this capture series as the continuity backbone of the SA-05 evidence, and extend it with one capture per variable state change (edit, mode switch, override) so the continuity claim covers the vars scene as thoroughly as it covers edit/mix."
+      },
+      {
+        "id": "F17",
+        "severity": "note",
+        "area": "mix / cross-surface value consistency (verified)",
+        "observation": "Audio values agree across three separate surfaces in s4-mix-roundtrip: the A1 fader reads -17.1 dB and the automation lane reads 'A1 . track vol @playhead -17.1dB' while the routing node header reads 'music_full . clip vol -21.6dB @playhead . -17.1dB'; the A4 channel reads -8.0 dB and the lane reads 'A4 . return vol @playhead -8.0dB'; the master reads -0.1 and both the MST strip and the Master Out node read -0.1dB. The selected automation key is shown as 'sel k3 t 29.05s v -10.3dB' and the same key is the highlighted marker in the lane.",
+        "expected": "A value edited from one surface must read identically from every other surface that shows it (UP-07 detection of unclear device/time correspondence).",
+        "impact": "Positive: this is the clearest action->result chain in the set and sets the bar the vars scene currently does not meet for the instance override.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Hold the variable side to the same standard: an overridden instance should read its own value in every surface that shows the definition value."
+      },
+      {
+        "id": "F18",
+        "severity": "note",
+        "area": "vars / 4K spatial allocation",
+        "observation": "At 3840x2160 the VARIABLES panel is about 680 CSS px wide and its content stops roughly 840 device px down, leaving well over half of the column empty below the help text (baseline-vars-4k), while the three deliverable frames above it stay modest in size; the lower half of the window is taken by three mini-timelines instead. At 1920x1080 the same panel is proportionally full (baseline-vars-fhd).",
+        "expected": "Where a scene's surplus appears, it should enlarge the element the scene exists for - here the deliverable previews - rather than enlarging an empty side panel.",
+        "impact": "The 4K vars scene reads as a sparse panel plus dense timelines, which is the opposite of the intended 'output comparison' emphasis; the empty panel also makes the mode switch and the values sit visually isolated.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Reallocate the 4K surplus to larger, higher-contrast deliverable frames (and a wider vars column for the binding list), and consider folding the three mini-timelines into a single shared strip if the comparison remains the scene's purpose."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects - text variables / Essential Properties",
+        "operation_or_layout": "Binding one piece of copy across many comps and swapping it per language",
+        "ours": "A dedicated VARIABLES - BRAND panel: typed values (product_name, tagline, accent, cta_label), a Brand collection with a JP/EN mode switch, a definition-scope binding list per comp, and an instance-override row",
+        "reference_behavior": "AE has no native design tokens; the usual route is Essential Properties (DUIK/Overlord rigs), master comps plus pick-whip, or After Effects template variables - each a rig the operator must understand and wire, with no collection or mode concept and no per-instance override scope",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects - pick whip / layer-level binding trace",
+        "operation_or_layout": "Seeing which layer a control drives and wiring a value to one property",
+        "ours": "The edit inspector's comp layer stack shows the binding inline on each row ('product_name . text1  downTitleRig  ~product_name', 'tagline . text2  ~tagline', 'accent_bar  ~accent'), and the vars panel offers a 'locate' button per binding",
+        "reference_behavior": "AE shows a pick-whip link icon and a value column in the layer list, but the binding target is only visible in a popup and the source of a value is not surfaced in the layer list",
+        "assessment": "better"
+      },
+      {
+        "reference": "Figma variables - collection, mode and scope",
+        "operation_or_layout": "Changing a mode so that every bound layer updates at once, and keeping a mode-specific override",
+        "ours": "JP/EN mode switch updating all four values and the accent colour across three deliverable previews (s3-vars-mode-en), with the edited JP value restored on return (s3-vars-mode-back-jp)",
+        "reference_behavior": "Figma's collection modes switch every bound property at once and a mode can hold its own override; the modified state is marked on the variable in the right panel and named per mode",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Figma variables - local variable / per-instance override",
+        "operation_or_layout": "Showing that one override affects only one instance and that the collection default is untouched",
+        "ours": "A text row 'lt-2 . accent=#FF5A1F != #E8FF47 . instance scope' plus a 'locate' button (s3-vars-*)",
+        "reference_behavior": "Figma shows the override as a distinct local variable on the instance with an explicit name, a visible default behind it, and a clear list of which layers carry it",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Fusion - template Variables dialog / per-instance parameter override",
+        "operation_or_layout": "A parameter list where an applied instance can carry its own protected or animated value while the template keeps its default",
+        "ours": "Definition scope vs instance scope expressed as two headed lists, with a per-binding row and a per-instance override row",
+        "reference_behavior": "Fusion templates list variables with a type (static / check box / animated) and let each instance choose Default / Protected / Animated / Local, so scope is a per-instance property you can read and change",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live - Macro Controls (one control, many parameters)",
+        "operation_or_layout": "One macro knob that drives a set of device parameters across a rack, and a single control surface per class of object",
+        "ours": "One variable panel whose four values propagate to three comps and three deliverable outputs simultaneously",
+        "reference_behavior": "Ableton's Macro Control is a single knob mapped to a rack of parameters, with no modes, no scopes and no per-instance override; it is a modulation shortcut rather than a token system",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live - Session/Arrangement as two views of one playing Set",
+        "operation_or_layout": "Two working views over one timeline with one shared transport and per-view local zoom/scroll",
+        "ours": "Three scenes (edit / mix / vars) over one store, one shared clock and per-scene local view state, verified across navigation and history.back() (s4-*)",
+        "reference_behavior": "Ableton's two views share the Set and the transport but each keeps independent zoom/scroll and session-only layout; switching views never loses the playhead",
+        "assessment": "better"
+      },
+      {
+        "reference": "DaVinci Resolve - Deliver page and format presets",
+        "operation_or_layout": "Rendering the timeline into9:16 / 16:9 deliverables and comparing them",
+        "ours": "Three deliverable cells with their true pixel formats (3840x2160, 1080x1920, 1920x1080) shown side by side at one shared timecode, with the 9:16 cell rendered at its real aspect",
+        "reference_behavior": "Resolve's Deliver page renders the timeline to a chosen format with a preset list and a dedicated render queue; formats are chosen one at a time rather than compared simultaneously, and a timeline outside the deliverable's range simply renders nothing",
+        "assessment": "better"
+      },
+      {
+        "reference": "DaVinci Resolve / NLE - program viewer out-of-range behaviour",
+        "operation_or_layout": "What a viewer shows when the playhead is outside the media or the render range",
+        "ours": "The edit comp viewer clamps and labels the state ('PINNED . OUT OF EXTENT . clamped 0:00:12:00'), but the vars deliverable cells blank out with 'out of derived range' and a dash timecode",
+        "reference_behavior": "AE pins the comp at the nearest frame and states that it is out of range; Resolve shows a black frame with no explanation",
+        "assessment": "better"
+      },
+      {
+        "reference": "NLE baseline - timeline as the dominant surface, viewers as confirmation",
+        "operation_or_layout": "Where the screen area is spent during a cut",
+        "ours": "In the edit scene the full-width timeline with 6 lanes is the largest block and program + comp viewers sit above it; in the vars scene the three deliverable frames occupy only the upper ~45% and the three mini-timelines take the rest",
+        "reference_behavior": "Across Resolve / Premiere / FCP / Avid the timeline always keeps the largest area and viewers are2+ panels above it",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "The result of the 'locate' buttons on binding rows and on the instance-override row - no capture shows the locate action or its outcome, so the binding -> instance link is asserted but not demonstrated.",
+      "What the small icon-only chip at the top right of the VARIABLES panel header does (reset / revert / undo); its function is not visible in any capture.",
+      "Whether the 'edit overlay off' toggle actually reveals the bound element of each variable; no capture shows the overlay in the on state.",
+      "Whether the edited product_name is stored as a per-mode override or in a separate edit store that the EN mode shadows - the images only show that the value is hidden in EN and restored on return to JP.",
+      "Whether the vars scene's per-column mini-timelines are scrollable or overflow-aware; the clipped right edge may be a viewport rather than a layout defect.",
+      "Whether a playhead marker is drawn inside the vars scene's per-column strips - I could not confirm one at the shared clock position in any vars capture, so the relationship between the cell timecode and the strip below it is not readable from the images.",
+      "Whether the curve mode (value vs speed graph) survived the round trips: the set contains no 'before' edit capture showing a speed graph, and the round-trip captures only show the value graph.",
+      "Whether the instance override's effect ever renders in a deliverable - no capture in the set has the lower third on screen in any viewer, so the override's visual consequence is unknown.",
+      "The exact type sizes of the 9:16 cell's artwork; the FHD tagline legibility and the 4K header metadata sizes were estimated from a downscaled render, not measured.",
+      "The composition mismatch at 0:01:16:01 (F02) cannot be resolved from the images alone: it is possible the mockup deliberately renders a single schematic 'title lockup' for any text-bearing comp, in which case the defect is a fixture/art decision rather than a projection bug - the header/art contradiction itself is visible either way.",
+      "The step label 'after switching from mix at shared time 0:00:39:23' does not match the arrival capture, which shows 0:00:40:00, so the clock value at the exact moment of the mix -> vars transition is not evidenced; a seek may have occurred between the two.",
+      "Whether the three vars output columns are meant to be per-deliverable re-edits or repeated projections of the master; their lane assignments differ (the 9:16 column places Hero_Title_12s on the Camera lane while the master places it on Graphics), which suggests deliberate re-editing, but no capture of the cutdown edit itself confirms this."
+    ]
+  }
+}

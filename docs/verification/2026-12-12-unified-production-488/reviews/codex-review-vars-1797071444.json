@@ -1,0 +1,67 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "40cd28f0cce430306925cf1dca97acb6b1971405",
+  "generatedAt": "2026-12-12T10:30:44.136674+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The frames show a coherent production environment: edits, mode changes, instance overrides, and previews have clear visual correspondence, and the history-return frames preserve visible edit state. One minor FHD legibility issue remains in the binding and scope details.",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "minor",
+        "area": "FHD legibility / variable scope",
+        "observation": "In Image 2 and Image 12, the binding chips, live-comp counts, and override explanations are much smaller and lower contrast than the variable values and output previews.",
+        "expected": "Binding targets and definition-versus-instance scope should remain readable at the FHD layout size, since they explain where a value change applies.",
+        "impact": "A viewer can see that a value changed, but may need effort to identify which comps or instances it affects.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Raise the minimum size or contrast of binding and scope labels in the FHD layout while keeping the output previews prominent."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Adobe After Effects — expressions and data-driven text",
+        "operation_or_layout": "Change a title's product name and inspect its dependent compositions.",
+        "ours": "The vars view exposes typed Brand values, JP/EN modes, binding targets, and three output previews together. Images 4–6 show the title changing with the edited value and mode.",
+        "reference_behavior": "Expressions and data-driven text can derive layer values across compositions, with more room for custom logic; inspection and output comparison generally depend on the active composition and its controls.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve — captions and localization workflows",
+        "operation_or_layout": "Review localized timed text or graphics in a sequence-oriented editing workspace.",
+        "ours": "Brand localization is presented as project-level values with simultaneous format previews; it is separate from the timed edit and mix views.",
+        "reference_behavior": "Caption and subtitle workflows focus on timed text in a sequence, while graphic-template controls handle reusable visual text. Those are related localization tasks but not the same operation as changing a project-wide Brand collection.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Reusable motion-graphics templates, such as exposed template controls",
+        "operation_or_layout": "Edit exposed text and color controls and review template instances.",
+        "ours": "The variable editor lists exposed values and their bindings, and the three output projections show the result together. The frames do not show fit warnings or validation for long replacement text.",
+        "reference_behavior": "Template controls expose selected properties for reuse, while each rendered instance is typically reviewed in its composition or sequence context.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Ableton Live racks / OSC-style parameter binding tools",
+        "operation_or_layout": "Select a device or mapped parameter, adjust it, and inspect its automation or downstream target.",
+        "ours": "The mix view shows a selected compressor, parameter controls, automation lanes, and faders; the vars view separately shows definition bindings and instance overrides.",
+        "reference_behavior": "Rack macros or OSC mappings connect controls to device parameters and can expose automation or routing context. Their targets and scopes are parameter mappings, rather than localized visual properties.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "DaVinci Resolve — switching between Edit and Fairlight workspaces",
+        "operation_or_layout": "Move from sequence editing to audio processing and return to the edit workspace.",
+        "ours": "Images 13–16 show edit, mix, and vars views sharing time 0:00:40:00; the repeated edit frame is identical, and the vars return shows the edited value, JP mode, trim, and selection context.",
+        "reference_behavior": "Resolve organizes work into task-specific pages that retain the same project, with each page presenting a distinct workspace layout.",
+        "assessment": "better"
+      }
+    ],
+    "unverified": [
+      "Static frames cannot independently verify runtime event handling or persistence; the action-to-result assessment uses the supplied step descriptions and paired rendered states.",
+      "Image 14 shows the compressor and fader state in mix, but no frame shows revisiting mix after the later history navigation, so restoration of that device and fader state cannot be confirmed.",
+      "The CTA label's binding to EndCard_4s is listed, but no attached frame shows that output at a time when the end card is visible.",
+      "The frames do not test long localized strings or show how text overflow is surfaced."
+    ]
+  }
+}

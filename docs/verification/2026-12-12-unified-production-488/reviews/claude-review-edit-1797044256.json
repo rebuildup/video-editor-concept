@@ -1,0 +1,280 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "edit",
+  "headCommit": "cca6a071e56db078d67f17b210157b3620af6e72",
+  "generatedAt": "2026-12-12T02:57:36.010400+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "読み: 13 枚(4K baseline/FHD baseline + edit 面 11 工程)を 1 本の連続制作行為として評価した。全体として「同一 project・同一 shared clock・同一 store の投影」という設計は実éditの往復で機能看到である。selection → inspector 面切替 → comp viewer の retarget(`s1-edit-select-lowerthird` で `COMP — LOWERTHIRD_BRAND … via lt-2 @ Master_90s`、inspector が instance の `Span 1:16–1:20 @Master_90s` を出す)は意味モデル(UP-01/03/06)の中心要求に正しく応えており、shared clock(0:00:38:12 / frame 924/2160、comp-local 0:00:04:12、ruler seek 後 0:00:39:23 → comp-local 0:00:06:07、+8f trim 後 → 0:00:04:20、再生後 → 0:00:07:07)は全 surface で整合し、frame 数まで一致する。view-local state(curve の value/speed、timeline の fit/2x/4x)も scene 内では保持され、position 1133→1140 と index 1133→1136 のずれも無い。問題は主として 3 点: (1) inspector が comp↔sequence の時間写像を「local = seq − 0:34」と書きながら、同行の Source trim +8f を取り込んでおらず、表示される値(0:00:04:20)そのものを再現しない、(2) speed graph の header 範囲(−8–28.7 px/s)と軸刻み(34.3 / 10.4 / −13.5 px/s)が mutually に食い違い、value graph の実形状と対応しない、(3) +8f の source trim 後も instance は 0:34–0:46(12s)を保つため comp 末尾を 8 frame 超過し、その徵候が head 側の `PINNED · OUT OF EXTENT` のような明示の無いまま残る。さらに FHD では program/comp viewer が列幅の約半分しか埋めておらず(program art 約 380×207 / 列 約 750)、:FHD が複雑度上限にならないという UP-09 の主張と、workspace-editing.md の 4K 実測値(1835×1032 等)が実アーティファクト(約 1210×663 等)と食い違っている点、transport が 2 箇所あり再生状態が一致しない点、4K では inspector の label→value 間隔が伸びる点itlement とした。視覚階層自体は program → comp+curve → inspector → timeline と明確で、primary work area(精密合成の対象 comp)は centre で読めるが、deliverable 確認面(program)は列の 1/5 しか使わないという配分問題は残る。",
+    "findings": [
+      {
+        "id": "F-01",
+        "severity": "major",
+        "area": "意味モデル / time mapping",
+        "observation": "s1-edit-trim-hero の inspector が `Local ↔ seq: local = seq − 0:34` を表示しながら、同 section に `Source trim +8 f`、直下に `Comp local 0:00:04:20`(shared 0:00:38:12)と並べる。shared − 0:34 = 0:00:04:12 であり、表示される写像式は表示中の値 0:00:04:20 を再現しない(s1-edit-trim-edge でも trim 追加後も `local = seq − 0:34` のまま)。",
+        "expected": "写像式は source trim と seq trim の項まで含んだ実効写像(例 `local = seq − 0:34 + 0:00:00:08`)であり、同一 inspector 内で表示値と一致すること。",
+        "impact": "inspector は comp と sequence の時刻対応を示す唯一の面であり、式と値が食い違うと「trim が comp-local を動かす」という F1/F5 の核心(2026-12-12 の記録)を確認できない。viewer 側のTRS と curve editor の間でも同じ写像を指す必要がある。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "写像行を comp-local と同じ extent データから生成し(source trim / seq trim / speed を項として明示)、表示式から表示値を再計算できる probe を追加する。"
+      },
+      {
+        "id": "F-02",
+        "severity": "major",
+        "area": "意味モデル / trim 意味論",
+        "observation": "s1-edit-trim-hero: +8f の source trim 後も instance の span は 0:34–0:46 のまま(12s = 288f)、対象 comp も 12s。写像 `local = seq − 0:34 + 8f` なら instance 末尾(0:46)で comp-local 0:00:12:08 となり、comp の範囲を 8 frame 超える。s1-edit-trim-edge の `tail −32f` と合わせると末尾側の扱いはさらに不透明になるが、いずれの画面にも out-of-extent の表示はない(Head 側は s1-edit-select-lowerthird で `PINNED · OUT OF EXTENT · clamped 0:00:00:00` と明示されている)。",
+        "expected": "nest instance の in-trim が instance の長さを詰める(After Effects / Premiere の layer in-point 相当)か、あるいは末尾超出が head 側と同等の明示で示されること。",
+        "impact": "「素材編集→nest 精密編集」の境界操作として scenario O6 がaktuть操作になっている以上、trim の結果(末尾が空くか frozen か clip が短くなるか)が提示されないと、trim 起因の不具合と素材不足の不具合が区別できない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "instance extent 上の trim 規則(in-trim で短縮 / out-trim で延長)を定義し、comp に対して instance が持つ残余 extent を inspector および timeline の clip 端に明示する。"
+      },
+      {
+        "id": "F-03",
+        "severity": "major",
+        "area": "curve editor / speed graph",
+        "observation": "s1-edit-speed-graph: ヘッダは `HERO_TITLE_12S · TITLERIG · POSITION X −8–28.7 px/s`、縦軸は `34.3px/s` / `10.4px/s` / `−13.5px/s`。plot 스는 0:02 まで一定 +34.3、その後は −13.5 の単一ステップで、s1-edit-curve-key-drag が示す value 曲線(0:00 940 → 0:02:18 1038.8 → 0:08 → 0:12 972、segment が複数)とは形が対応しない。legend の ◆rig / ◆wipe は orange/red だが plot される線は blue。",
+        "expected": "speed graph は同じ key 集合の微分であり、header 範囲と軸刻みが同じ区間を指し、凡例の色が線の色と一致すること。",
+        "impact": "UP-04 の要求(値/速度グラフ・補間・単位)を扱う面の数値が自己矛盾するため、速度 curves を信頼して読めず、精密編集の中心面として成立しない。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "speed 曲線・軸範囲・header 範囲を同一 key 集合から生成し、凡例色と線色を一致させる(複数 curves を同時表示する場合は色分けと選択 highlight を明示)。"
+      },
+      {
+        "id": "F-04",
+        "severity": "minor",
+        "area": "空間配分 / FHD",
+        "observation": "baseline-edit-fhd: program art は約 380×207 px で、列幅 約 750 px に対し充填率 約 50%、左右に各 180 px ほどの余白、下端に約 145 px の空白帯。その空白帯の上に無印の灰色の小矩形。baseline-edit-4k でも art は約 1210×663(列 約 1526、充填率 約 79%)で、下端に約 200 px の空白帯が残る。comp 列も同一傾向(FHD で art 約 390 幅 / 列 約 750 幅)。",
+        "expected": "program / comp の 2 面は列幅を使い切って picture を大きくし、空いた帯は source/sequence の文脈か program metadata に使うこと。",
+        "impact": "「親出力の確認は常に program で行う」という設計判断に対し、最も優先度の低い扱いを受ける面が program という配分矛盾。FHD では特に、可読面積が 4K 比で_usage を失う。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "program / comp viewer を fit-to-column とし、空いた帯は sequence context strip か program metadata 行に充てる。両 viewport で充填率を揃える。"
+      },
+      {
+        "id": "F-05",
+        "severity": "minor",
+        "area": "visual hierarchy / 4K",
+        "observation": "baseline-edit-4k: inspector 列は約 826 px(実 3840 相当)幅だが type サイズは FHD 相当のまま、value field を右端に寄せるため label と value の間に約 300 px の空白が空く(例 `Anchor Point … 960 … 540`、`Span … 0:34–0:46 @Master_90s`)。FHD 版では同じ行が詰まって読める。",
+        "expected": "4K の余剰幅は追加行/追加セクションか二段組に使い、label と value を離さないこと。",
+        "impact": "意味モデルの区別(span / nest / trim / local↔seq)を読む inspector で、label→value の対応が弱くなる。UP-09 が禁じる「均等拡大/巨大空白」の現れ。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "prop row の value 列幅を固定し、余剰幅はセクション追加か二段 prop 構成に再配分する。"
+      },
+      {
+        "id": "F-06",
+        "severity": "minor",
+        "area": "証跡 / 文書と実アーティファクトの不整合",
+        "observation": "workspace-editing.md の 4K 実測表(edit program viewer 1835×1032、comp viewer 1551×873、timeline 7 lane ≈63px)と baseline-edit-4k の実測(art ≈1210×663 / ≈1190×653、lane ≈115px、7 lane ではなく 6 lane)が合わず、「FHD は機能消失ではなく情報階層の再校正」という結論の根拠が画像で裏付けられない。",
+        "expected": "空間配分の議論はレビュー対象の成果物の実測に基づくこと。",
+        "impact": "SA-05 の判断材料(4K で本当に価値が出るか)が古い測定に依存する。現レイアウトが縮小したのか文書が古いのかが判別できない。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "現行 build を再測定して表を更新するか、測定対象(panel か art か)を明記し、本評価の evidence set と同一の条件を記載する。"
+      },
+      {
+        "id": "F-07",
+        "severity": "minor",
+        "area": "transport / state continuity",
+        "observation": "s1-edit-play-clock: 上部バーの transport は play 三角形が青(active)で、program パネル下部の transport(左下、同列)は play が active でない。共有 clock は両 panel で同時に 24 frame 進んでいる(0:00:39:23 → 0:00:40:23、program も frame 983/2160)。",
+        "expected": "同一 shared clock に属する transport 表現は同一の状態を示すこと。",
+        "impact": "2 箇所ある transport のうち片方だけが状態を反映すると、別の操作系に見える。「押しても止まらない/止まらないのに playing に見える」誤操作を招く。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "transport state を単一 state から両方へ描画するか、片方を削る。"
+      },
+      {
+        "id": "F-08",
+        "severity": "minor",
+        "area": "情報密度 / 4K と FHD",
+        "observation": "baseline-edit-fhd には curve 下に数値 key 一覧(k1 0:00 960px / k2 0:02 1004px / k3 0:08 1004px / k4 0:12 972px)があるのに対し、同じ curve panel の 4K capture(baseline-edit-4k, s1-edit-initial … s1-edit-play-clock)には diamond のみで一覧がない。4K 側は縦に余裕があり同じ項目EIC could fit。",
+        "expected": "FHD が複雑度の上限にならないこと(UP-09)。 richness は 4K を底线に置くこと。",
+        "impact": "主要設計ターゲットである 4K の方が情報が少なく、FHD の方が richer — 原则の逆転。key と curve 段的关系が 4K では数値で読めず、折れ線の目視のみに依存する。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "key 一覧を両 viewport で描画するか、両方を strip + 数値 readout に統一する。"
+      },
+      {
+        "id": "F-09",
+        "severity": "minor",
+        "area": "timeline / zoom と scrolled 表示",
+        "observation": "s1-edit-timeline-zoom: 4x zoom + clip 領域へ scrolled した状態で、ruler の左端ラベルは `0`、次が `0:35`(他の label は 5 秒格子)。画面上の時間範囲の開始/終了がどこにも表示されない。zoom 後の hero-1 clip は label が左端、badge が右端の空の body で、波形/サムネイルがifetime 也没有。",
+        "expected": "zoomed/scrolled な timeline は可視時間範囲を明示し、zoom の目的(clip 境界・frame 粒度の確認)に対応する情報(thumbnail 帯・waveform・境界 tick)を clip 内に出すこと。",
+        "impact": "4x は「見たい時間を大きくする」操作だが、可視範囲が読めず、clip 内は空で zoom の得られる情報が無い。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "fit/2x/4x control のそばに可視範囲 readout(例 0:22–0:59)を出し、zoom 時に clip 内容の描画密度を上げる。"
+      },
+      {
+        "id": "F-10",
+        "severity": "minor",
+        "area": "操作対象と結果の対応 / inspector",
+        "observation": "s1-edit-curve-key-drag-live / -drag: Position X の key を 1038.8px へドラッグすると curve・keyframe strip・readout(`t 0:02:18 · 1038.8 px · Δt 0.7s · Δv 34.8` / `k2 · 0:02:18 · 1038.8px`)だけが変わり、inspector は clip 行(SPAN / SEQ TRIM / NEST / LOCAL↔SEQ)のままで propiedades に 1038.8 は出ない。comp viewer の artwork は移動せず、Position X 940–1060 px が画面上の位置と対応していない。",
+        "expected": "編輯された channel の現在値が対象 layer の property 行へ反映し、viewer に幾何学的結果が見えること。",
+        "impact": "curve 編集の因果連鎖が curve panel 内で完結し、「何が編集したのか」を inspector から確認できない。determin 的な property 編集との比較可能性で劣る。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "編輯 channel の現在値を inspector の該当 property 行へ mirror し、対象 layer を viewer 上で weitere mark する(layer 行の `curve src` chip は既に方向性を示しており、これを viewer 側にも瑙解)。"
+      },
+      {
+        "id": "F-11",
+        "severity": "minor",
+        "area": "layout / text clipping",
+        "observation": "4K の全 capture で comp ヘッダの `comp projection · 0:00:04:12 local · 3840×2160 · 24fps · via hero-1 @ Master_90s` が inspector 列の境界で途中まで切れている。baseline-edit-4k では同じヘッダが `comp projection` のみ blinks。",
+        "expected": "来歴文字列は自分の panel 内で折り返すか ellipsis + tooltip で収めること。",
+        "impact": "comp-local 時刻と instance 経路(sequence との対応を読み解く唯一の文字列)が欠ける。baseline と interact で同一 state のヘッダ内容が違うのは state 安定性の観点でも疑わしい。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "ヘッダを 2 行に折り返すか、comp 名 + local 時刻を優先表示して残りを ellipsize(tooltip で全文)する。baseline と interact の capture で同一ヘッダが出ること。"
+      },
+      {
+        "id": "F-12",
+        "severity": "minor",
+        "area": "visual artifact",
+        "observation": "baseline-edit-4k と baseline-edit-fhd(および s1-edit-initial)の program 列下部、transport 行の直上に無印の灰色小矩形(約 26×14 px)が浮いている。ラベルもアイコンもAssociated な要素が見当たらない。",
+        "expected": "説明されない要素を置かないか、label/tooltip で役割を示すこと。",
+        "impact": "最も大きい列の空白に、壊れた/未完成の control のようなものが残り、表面が了一片の完成という主張を弱める。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "除去するか役割を明示する。F-04 が提案する空帯の再配分と併せて扱うとよい。"
+      },
+      {
+        "id": "F-13",
+        "severity": "minor",
+        "area": "affordance / trim 操作",
+        "observation": "s1-edit-trim-hero: `NEST TRIM · INSTANCE HERO-1` section の frame stepper(`−4 frames  +4 frames`)が素の inline テキストで、field の枠も button の上限もない。隣の `Source trim` は枠付き数値 field(+8 f)で描かれている。",
+        "expected": "編集可能な stepper は近傍の数値 field と同じ扱い(枠・アイコン)で「押せる」ことが分かること。",
+        "impact": "sequence 編集と comp 編集の境界操作(nest trim)が静的な注記に見える。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "frame stepper を枠付き field で描画し、現在値との差分(例 `+8 f → −4 f`)を常時表示する。"
+      },
+      {
+        "id": "F-14",
+        "severity": "note",
+        "area": "visual hierarchy / program と comp の同一 art",
+        "observation": "s1-edit-initial では program viewer と comp viewer が同じ NOVA ONE タイトルを併置し、program 側は clean projection(overlay なし)、comp 側に選択/matte overlay がある(State の一致は正しい)。ただし一眼で「どちらが親出力の monitor か」を示す差は header の小 chip のみで、program art は comp art より小さく、comp 側が画面内で最大かつ最も明るい。",
+        "expected": "親出力の確認面(program)と精密編集面(comp)が、視覚的に一目で主従が読めること。",
+        "impact": "主 work area の明示という観点では弱いが、投影規則(clean vs editing overlay)自体は文書どおり functioning している。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "program monitor に sequence 側の位置(例 `Master_90s · hero-1 · 0:00:38:12`)を常時 chip で明示し、comp 側の選択 overlay を編集時のみに限定する(現状通り)ことを維持する。"
+      },
+      {
+        "id": "F-15",
+        "severity": "note",
+        "area": "情報設計 / layer list の chip",
+        "observation": "inspector の `LAYERS — HERO_TITLE_12S` は右端に `◆curve` / `↳TitleRig` / `−accent` / `−product_name` / `−tagline` / `matte src` 等の chip を並べ、4K では列の右端(FHD では viewport 端)へ flush して並び、左側との間に大きな空白ができる。",
+        "expected": "chip 列は意味的に「その layer の属性」であることが読み取れる grouping を持ち、端に貼らないこと。",
+        "impact": "TitleRig の `curve src` chip は「どの layer が curve を持つか」を一目で示す強い device だが、右端 flush は実害(切れ/余裕の偏り)の余地がある。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "chip 列に右 padding を確保し、chip 群を左寄せの group として見せる(curve を持つ layer を強調する_chip_ の選択状態は維持)。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Premiere Pro",
+        "operation_or_layout": "program monitor sizing (panel fill, fit/zoom)",
+        "ours": "program art ≈1210×663 at 4K in a ≈1526 px column (79% fill); ≈380×207 at FHD in a ≈750 px column (49% fill), with a dead band under it",
+        "reference_behavior": "monitor fills its panel, fit/zoom to fill with a % readout; at 1080p the program monitor is roughly 40% of the window width",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve",
+        "operation_or_layout": "trim feedback after a drag",
+        "ours": "persistent badge on the clip (`trim +8f`, `t-32f`), inspector readouts (Source trim +8 f / Seq trim head +0 f · tail −32f), clip body visibly shortens",
+        "reference_behavior": "Premiere shows a transient frame delta on the clip during the drag and drops it on release; Resolve shows a numeric delta in the top toolbar",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "nested comp editing vs parent output",
+        "ours": "parent sequence output (program), nested comp, comp-local curve editor and the sequence timeline are on one screen simultaneously; selecting a nest instance retargets the comp column and swaps the inspector layer stack",
+        "reference_behavior": "AE shows one comp + AE timeline; confirming the parent output means leaving the comp for the parent project/footage panel",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro",
+        "operation_or_layout": "nested sequence round trip",
+        "ours": "instance identity carried across surfaces (`lt-2`, `via lt-2 @ Master_90s`, `Span 1:16–1:20 @Master_90s`, `local = seq − 1:16`), inspector switches between clip rows and layer rows in one column",
+        "reference_behavior": "nested sequence opens in its own timeline tab; parent clip is the only shared object and the time mapping stays implicit",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "Graph Editor value/speed views",
+        "ours": "value/speed toggle, plot with axis units, keyframe strip, drag readout; numeric key table present only at FHD",
+        "reference_behavior": "AE's Graph Editor shows value or speed, a per-key summary row, and highlights the edited key with an editable selected-value field",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects",
+        "operation_or_layout": "speed graph correctness",
+        "ours": "header range −8–28.7 px/s vs axis 34.3 / 10.4 / −13.5 px/s, single-step plotted speed not matching the value curve",
+        "reference_behavior": "AE's speed graph is the true per-segment derivative of the same keys, with matching scales and a single consistent set of keys",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve",
+        "operation_or_layout": "Inspector / Effects separation",
+        "ours": "one inspector column that switches context by selection and embeds the target comp's layer stack inside it",
+        "reference_behavior": "Resolve keeps Inspector and Effects as separate panels and never nests a layer list inside the inspector",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "After Effects / Premiere Pro",
+        "operation_or_layout": "out-of-extent / clamped indication",
+        "ours": "explicit `PINNED · OUT OF EXTENT · clamped 0:00:00:00` badge and a `before instance extent · pinned` note in the curve panel",
+        "reference_behavior": "AE clamps the comp to its start silently; Premiere shows only the clip's source timecode",
+        "assessment": "better"
+      },
+      {
+        "reference": "Figma (variables)",
+        "operation_or_layout": "instance override vs definition",
+        "ours": "inline note in the inspector: `lt-2.accent = #FF5A1F ≠ #E8FF47 — this instance only; definition unchanged`",
+        "reference_behavior": "Figma marks an overridden value with a colored indicator and offers an explicit reset; scope is not spelled out in prose",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro / Ableton Live",
+        "operation_or_layout": "transport controls",
+        "ours": "two transports (top bar, program panel footer); only the top bar reflects the playing state",
+        "reference_behavior": "Premiere has a single transport; Resolve separates local/remote master controls that are explicitly distinct",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Premiere Pro / Resolve",
+        "operation_or_layout": "timeline zoom control",
+        "ours": "explicit `fit / 2x / 4x` control, zoom is view-local and does not disturb the comp-local curve view",
+        "reference_behavior": "Premiere uses a zoom slider with no numeric scale; Resolve offers zoom-to-fit plus per-clip zoom; Ableton has horizontal zoom with no readout",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / Resolve (4K workspace)",
+        "operation_or_layout": "use of extra 4K area",
+        "ours": "4K widens the two viewers (≈1210 px / ≈1190 px art) and lane heights (≈115 px), but the inspector stretches label→value leaders instead of gaining structure",
+        "reference_behavior": "panels scale with the window; additional width yields wider timelines and larger viewers, but property rows stay compact",
+        "assessment": "comparable"
+      }
+    ],
+    "unverified": [
+      "+8f source trim 後に instance 末尾(0:44:16 以降、comp-local 0:12:08 以降)がどう描かれるか(空くか frozen か out-of-extent か)。提示された frame は最長 0:00:40:23 で instance 内であり、末尾の state は nenhuma evidence がない。",
+      "s1-edit-select-lower-text の inspector `Fill` 値が `#ff2f4f8` と読めたが、末尾の 1 桁が downscale で曖昧(valid な 6 桁 hex か 7 桁の誤記か)を確認できない。",
+      "4x zoom の ruler 左端の `0` が途切れたラベルか、scroll origin を示す別要素かを画像から確定できない(他の label は 5 秒格子に乗らない位置にある)。",
+      "program 列下部の無印の灰色小矩形の機能(selection box の残像か、独立 control か)を画像から特定できない。",
+      "baseline-edit-4k と s1-edit-initial が同一 build/同一 state か(comp ヘッダの来歴文字列の有無が異なる)。",
+      "position curve を編集したときに comp viewer の art が動くべきか(boolean)不明。viewer art は schematic であり、Position X 940–1060 px と画面配置の対応看不到なため、art が動かないのが意図か限界かを判定できない。",
+      "鍵一覧が FHD にのみ存在する理由(小型 curve plot への補償か、別 layout branch か)を実装なしで区別できない。",
+      "本 evidence set は edit 面のみのため、mix 面(routing/automation/mixer)・vars 面の空間配分・状態連続性は同一基準では評価していない。",
+      "各面積・px 値は 3840 画像を 2000 px へ(4K)/1920 を 2000 へ(FHD)縮小した表示からの概算で、±5〜10% の誤差を含む。",
+      "curve graph の凡例色(◆rig / ◆wipe の orange/red)と plot 線の blue の対応関係、および 0:04 の red key が speed plot に対応する feature を持たない点が、2 本の curve の重畳か凡例 Spurs か 実装なしには判別できない。",
+      "transport の 2 つのうち下部側が別 clock(before/after instance extent 用の local transport)",
+      "Don't verify できない — 共有 clock と一致する demonstration はない。"
+    ]
+  },
+  "repair": "trailing unescaped quote in unverified[] repaired post-hoc (raw preserved in .tmp/claude-out-edit.txt)"
+}

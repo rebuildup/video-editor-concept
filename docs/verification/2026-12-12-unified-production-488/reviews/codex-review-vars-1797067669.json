@@ -1,0 +1,84 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "7a10e4bdb5868de9b75f61626b1e92cdf72a0525",
+  "generatedAt": "2026-12-12T09:27:49.221823+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The captures show clear variable edits and JP/EN mode changes propagating to multiple deliverables, with definition values distinguished from instance overrides. The 4K layout gives the variable editor and previews room to work; FHD keeps all three previews visible but makes binding and override details harder to scan. The history-back edit capture visibly differs from the required preserved state.",
+    "findings": [
+      {
+        "id": "SA05-HISTORY-EDIT-CONTEXT",
+        "severity": "major",
+        "area": "State continuity",
+        "observation": "Reproduce by comparing image 13 (vars → edit) with image 15 (history.back() → edit). Both show shared time 0:00:40:00, but image 13 shows the Hero_Title_12s sequence clip, a +8f nest trim, and the speed curve; image 15 shows TitleRig selected, no trim, and the value curve.",
+        "expected": "Both edit returns should preserve the same selection, trim, and curve mode, as required for the round-trip evidence.",
+        "impact": "Returning through browser history loses editing context and changes the active graph, interrupting precise work even though the shared time remains.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Restore the edit selection, nest trim, and curve mode from the history entry; recapture both states to demonstrate matching context for SA-05."
+      },
+      {
+        "id": "SA05-FHD-VARS-SCANNING",
+        "severity": "minor",
+        "area": "FHD hierarchy and legibility",
+        "observation": "In images 2 and 12 at 1920×1080, the main variable values and output previews remain readable, but binding-target chips and instance-override explanations in the left pane are very small and wrap across multiple lines. The 9:16 preview takes most of the right-side height.",
+        "expected": "Secondary scope and dependency information should remain scannable at FHD while retaining the simultaneous output comparison.",
+        "impact": "It takes more effort to verify which comps are bound and which values are overridden, increasing the chance of overlooking scope while editing.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Recalibrate the FHD variable-pane hierarchy or disclose detailed binding and override text on demand; retain the three visible output previews for SA-05 evidence."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Figma-style variable collections and modes",
+        "operation_or_layout": "Edit a named text or color value, switch JP/EN mode, and inspect bound objects.",
+        "ours": "Shows typed Brand values, binding targets, mode status, instance overrides, and simultaneous previews of three deliverables.",
+        "reference_behavior": "Collection modes and bindings provide a comparable way to switch shared values across bound objects.",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects expressions and data-driven animation",
+        "operation_or_layout": "Drive title text or graphic properties from a shared control across compositions.",
+        "ours": "Names the variable and binding targets and makes definition versus instance scope visible, but does not show expression logic or computed dependencies.",
+        "reference_behavior": "Expressions can represent richer calculations and conditional relationships; their source logic is a separate authoring surface.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve captions and localization workflows",
+        "operation_or_layout": "Maintain language-specific title or caption content and inspect the resulting delivery.",
+        "ours": "Switches the Brand collection mode globally and immediately shows the result in multiple aspect-ratio previews.",
+        "reference_behavior": "Language-specific caption or graphics work is organized around timed content and its editing context; this capture focuses on project-level brand variants.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Motion-graphics template systems",
+        "operation_or_layout": "Change exposed template fields and compare resulting outputs.",
+        "ours": "Makes the shared values, their comp bindings, overrides, and all three output projections visible together.",
+        "reference_behavior": "Exposed controls support template customization; the authoring and preview layout varies by product.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton-style device automation and parameter binding",
+        "operation_or_layout": "Edit a device parameter or track automation at the current playhead.",
+        "ours": "Image 14 keeps the signal chain, selected Compressor controls, automation plots, mixer, and shared time visible in the mix scene.",
+        "reference_behavior": "Device controls and automation are tied to tracks and time; this concept carries the same project clock across audio and video work.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro / Resolve workspace and viewer layouts",
+        "operation_or_layout": "Review a program output while navigating the timeline and supporting panels.",
+        "ours": "The vars scene allocates space to a Brand editor and three concurrent deliverable previews, while keeping a compact timeline context visible.",
+        "reference_behavior": "Traditional editing layouts prioritize a program viewer and timeline; supporting panels are arranged for the current task.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "Still images cannot verify live interaction timing, keyboard or accessibility behavior, or whether the displayed edits persist through additional unshown operations.",
+      "Export fidelity and playback behavior are not demonstrated by these captures.",
+      "The comparisons are at the operation and layout-class level; current product-version-specific workflows were not independently checked."
+    ]
+  }
+}

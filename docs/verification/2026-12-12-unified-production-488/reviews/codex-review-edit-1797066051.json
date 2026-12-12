@@ -1,0 +1,63 @@
+{
+  "executor": "codex",
+  "scene": "edit",
+  "headCommit": "26df6967f59e59654903c54a402ecaf96d0eddba",
+  "generatedAt": "2026-12-12T09:00:51.431307+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "画像は、edit・mix・vars を共有状態のある一つの制作環境として一貫して示しています。選択、ネストのトリム、カーブ編集、再生と停止、出力への変数反映、シーン間の復帰が視覚的に追えます。Image 19 と Image 21 はバイト単位で一致し、履歴復帰後の状態保持も確認できます。SA-05の最終受け入れ判断は所有者の確認事項です。FHDでの操作状態の証拠が不足しています。",
+    "findings": [
+      {
+        "id": "SA05-FHD-01",
+        "severity": "minor",
+        "area": "FHD操作時の可読性・受け入れ証拠",
+        "observation": "Image 2 はFHDのベースラインですが、選択、トリム、カーブ編集、再生・停止、変数反映、シーン往復を示す後続画像は4Kです。FHDベースラインではタイムラインの小さなラベルやクリップ表示が密集して見えます。",
+        "expected": "主要な操作状態をFHDでも確認でき、時間・値・選択対象の表示が読めること。",
+        "impact": "FHDで操作結果を識別できるか判断できず、SA-05の画面証拠として解像度別の確認が不足します。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "選択、トリム、カーブ編集、変数反映の代表状態をFHDで記録し、読みづらいラベルや値があれば調整してください。"
+      },
+      {
+        "id": "UP-VIS-02",
+        "severity": "minor",
+        "area": "Editの階層・縦方向の配分",
+        "observation": "Image 1 と Image 3 では、Programモニターと再生コントロールの間に、ハッチやクリップ状の印がある細いストリップが見えます。下部には全幅のルーラーと複数レーンがあり、このストリップの役割は画面上で説明されていません。",
+        "expected": "タイムライン概観を表示する場合、操作対象やナビゲーション上の役割が見た目から分かること。",
+        "impact": "追加の時間軸表示として受け取られ、限られた縦方向の領域でわずかな曖昧さを生みます。主要な作業領域の階層は保たれています。",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "ストリップの用途が分かる短いラベルや操作状態を加えると、タイムラインとの関係が明確になります。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Premiere Pro / DaVinci Resolve のEditページ",
+        "operation_or_layout": "ネストされたタイトルクリップを選択して末尾をトリムし、親シーケンスを確認",
+        "ours": "Program、Comp、カーブ、Inspector、全幅タイムラインを同時表示し、シーケンス時刻とCompローカル時刻、トリム結果を並行して確認できます。",
+        "reference_behavior": "標準的なNLEのタイムラインとProgramモニターを基礎に、選択対象の効果やプロパティを別パネルで調整します。",
+        "assessment": "better"
+      },
+      {
+        "reference": "After Effects のGraph Editor",
+        "operation_or_layout": "プロパティのキーフレームをドラッグし、ValueまたはSpeedグラフで変化を調整",
+        "ours": "Image 10–12 ではドラッグ中の時刻・値の読出し、確定後のキー値、Speed表示への切り替えが追えます。表示されたカーブは TitleRig の Position X が中心です。",
+        "reference_behavior": "グラフエディタでは複数のプロパティや補間を扱い、接線やカーブ形状を細かく調整できます。",
+        "assessment": "worse"
+      },
+      {
+        "reference": "DaVinci Resolve のページ／ワークスペース構成",
+        "operation_or_layout": "Editから別の作業ビューへ移動し、再びEditへ戻る操作",
+        "ours": "Image 16–21 で共有時刻と選択状態を引き継いで vars と mix を行き来し、履歴で edit に戻った後もカーブ表示状態が維持されています。",
+        "reference_behavior": "ページ構成ごとに作業領域を切り替え、同一プロジェクト内の素材や編集データを使って作業します。",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "再生中の音声、フレームレートの安定性、音声と映像の同期は静止画像から確認できません。",
+      "ドラッグやクリックのヒット領域、連続操作時の挙動は画像だけでは完全に確認できません。",
+      "FHDでのインタラクティブ状態の可読性は、ベースライン画像以外の証拠がありません。"
+    ]
+  }
+}

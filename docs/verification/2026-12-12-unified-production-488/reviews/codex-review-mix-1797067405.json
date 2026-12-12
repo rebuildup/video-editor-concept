@@ -1,0 +1,51 @@
+{
+  "executor": "codex",
+  "scene": "mix",
+  "headCommit": "7a10e4bdb5868de9b75f61626b1e92cdf72a0525",
+  "generatedAt": "2026-12-12T09:23:25.769589+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "The mix scene reads as one production surface: routing on the left, device controls in the center, time-aligned automation on the right, and mixer/output below. Device selection, threshold editing, automation dragging, fader writing, and seeking mostly show clear linked results. One timestamp mismatch means the evidence does not show the playhead on the committed automation key.",
+    "findings": [
+      {
+        "id": "MIX-01",
+        "severity": "major",
+        "area": "Automation time and state continuity",
+        "observation": "Reproduction: image 6 shows dragged key k3 at 0:40:08 and -12.6 dB; image 7 shows that key committed. In image 8, the shared clock reads 0:00:40:00, while the lane shows the key at 0:40:08 and @playhead -17.9 dB. At 24 fps, the displayed playhead is 8 frames, or one-third of a second, before the key.",
+        "expected": "To demonstrate the key's evaluated value, seek to 0:00:40:08 and show the playhead on the key with the evaluated readout at -12.6 dB. If the intended seek is 0:00:40:00, label the evidence as a pre-key evaluation.",
+        "impact": "The sequence fails to establish that the shared clock, selected key, and evaluated device value agree at the key time. This weakens evidence for automation-to-time consistency.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Correct the seek or clarify the intended pre-key state, then recapture the committed-key evidence for SA-05 review."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Ableton Live Arrangement",
+        "operation_or_layout": "Selecting a device parameter, dragging its automation key, and evaluating it at the arrangement playhead",
+        "ours": "The device editor and automation lanes share the sequence clock, and the live drag shows the key time and value. The later seek evidence is 8 frames before the displayed key.",
+        "reference_behavior": "This is a comparable device-automation workflow: parameter identity and time-positioned automation are both visible. The submitted evidence does not confirm evaluation at the key itself.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Pro Tools / Resolve Fairlight class mixer",
+        "operation_or_layout": "Tracing an insert chain and pre-fader send through a return to the master, then adjusting channel gain",
+        "ours": "A1 → EQ → Compressor and the send to A4 Reverb → Master are explicit in one routing graph, with channel faders and meters below.",
+        "reference_behavior": "A channel-strip-centered mixer makes inserts, sends, and gain familiar in the channel context; this concept uses a separate routing graph and automation editor to expose the signal path.",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro audio work in a sequence workspace",
+        "operation_or_layout": "Adjusting audio while checking its position against the picture and sequence",
+        "ours": "The shared clock and small program monitor preserve picture context, while the sequence appears as a compact overview beneath the automation editor.",
+        "reference_behavior": "A conventional sequence workspace gives the picture monitor and editable sequence a stronger share of the screen. This mix layout prioritizes audio automation and offers less visual sequence context, especially at FHD.",
+        "assessment": "worse"
+      }
+    ],
+    "unverified": [
+      "The screenshots cannot verify actual audio routing, processing, meter response, undo behavior, or persistence of edits.",
+      "The screenshots do not establish that playhead values and key times remain synchronized across scene navigation."
+    ]
+  }
+}

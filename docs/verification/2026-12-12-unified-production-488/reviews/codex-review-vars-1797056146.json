@@ -1,0 +1,81 @@
+{
+  "executor": "codex",
+  "scene": "vars",
+  "headCommit": "4c03d384453d8f9d15eb276f7098fdc1d1eed3e7",
+  "generatedAt": "2026-12-12T06:15:46.970262+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "画像上では vars の編集・JP/EN 切替と edit/mix/vars の往復が一つの制作環境として概ね追えます。値の変更後、Master と Cutdown_15s_161 には「NOVA ONE Eval」が表示されますが、同じ時刻の Cutdown_15s_916 には旧テキスト「NOVA ONE」が残っており、複数成果物への反映に不整合があります。SA-05 の受入根拠として修正が必要です。",
+    "findings": [
+      {
+        "id": "SA05-VARS-01",
+        "severity": "major",
+        "area": "変数の出力反映・成果物比較",
+        "observation": "画像4（s3-vars-edit-product-name）では product_name が「NOVA ONE Eval」に変わり、Master と Cutdown_15s_161 に新しい文字列が表示されています。一方、同じ画面の Cutdown_15s_916 は「NOVA ONE」のままです。各出力は同じ local 0:00:08:00 と表示されています。",
+        "expected": "同じ Brand 値にバインドされた出力は、対応するプレビュー時刻で一貫して更新されるか、更新されない理由が画面上で識別できること。",
+        "impact": "複数成果物を比較する作業で、値が反映されていないのか、表示領域で切れているのかを判別できず、誤った版を採用するおそれがあります。",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Cutdown_15s_916 のテキストが更新されない原因を解消し、長いブランド名でも全文が見えることを確認してください。SA-05 の証拠では、同一時刻で全出力に変更後の値が見える状態を記録してください。"
+      },
+      {
+        "id": "SA05-VARS-02",
+        "severity": "minor",
+        "area": "変数編集の操作結果の可視性",
+        "observation": "画像4では product_name の入力値、未保存編集表示、Master と Cutdown_15s_161 のプレビュー更新を同時に確認できます。一方、画像5の EN 切替では値と Master・縦型出力は確認できますが、変更後の cutdown 161 の結果がこの画像では判別しづらく、3出力すべてへの結果確認が一画面で完結しません。",
+        "expected": "編集または mode 切替の対象値と、影響する各成果物の更新結果を見比べられること。",
+        "impact": "切替結果を複数成果物で確かめるために、時刻や表示を変えて確認する手間が残ります。",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "全成果物の更新状態を同じ時刻で比較できる表示と、値が未反映・範囲外・表示切れのどれかを区別する手掛かりを整えてください。"
+      },
+      {
+        "id": "SA05-STATE-01",
+        "severity": "note",
+        "area": "scene間の状態連続性",
+        "observation": "画像11〜14では edit→mix→history.back()→vars の遷移後も shared time 0:00:46:00 が保たれ、edit では Hero_Title_12s の選択、speed curve 表示、hero-1 の +8f trim が確認できます。mix では Compressor が選択され、vars では product_name の編集値が保持されています。画像15の plain ?scene= reload は時刻 0:00:38:12 に戻っており、通常の scene 間遷移とは区別されています。",
+        "expected": "通常の in-app 遷移では共有状態と scene ごとの局所状態が保たれ、reload の負例は別挙動として識別できること。",
+        "impact": "提示された往復では明確な状態消失は見られず、異なる制作面の連続性を支える証拠になっています。",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "SA-05 証跡では、この往復で確認できた共有時刻・selection・curve mode・trim・変数値を継続性の根拠として記録してください。"
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "After Effects — expressions / data-driven text animation",
+        "operation_or_layout": "変数値を複数のテキストレイヤーへバインドし、値変更を comp 出力へ反映する操作",
+        "ours": "vars の一覧で値を編集し、Master と複数 Cutdown のプレビューで結果を並べて確認できる。画像4では Cutdown_15s_916 に旧値が残る。",
+        "reference_behavior": "After Effects では式やデータ入力をレイヤーのプロパティに結び付け、comp viewer で結果を確認する。典型的な操作では値の参照元と個別レイヤーの関係を追う必要がある。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Premiere Pro / DaVinci Resolve — 字幕・ローカライズと出力確認",
+        "operation_or_layout": "言語別テキストを切り替えて、複数アスペクト比の出力を確認する操作",
+        "ours": "JP/EN の mode と複数出力を同じ workspace 内で比較できる。画像5では EN 値と縦型出力への反映が見えるが、出力反映の一貫性に問題がある。",
+        "reference_behavior": "字幕やローカライズ版を言語別トラック・版として確認し、Program viewer や出力設定で結果を確認する構成が中心で、ブランド変数の共通編集・成果物横断プレビューとは異なる。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "テンプレート／モーショングラフィックス系ツール — テキスト差し替え",
+        "operation_or_layout": "テンプレート内の公開テキスト値を変更し、タイトル出力をプレビューする操作",
+        "ours": "Brand collection の値と comp text/layer の binding が一覧に示され、変更が Master/Cutdown に伝播する設計。画像4の縦型出力では旧値が残り、意味モデルと表示結果の整合が不十分。",
+        "reference_behavior": "テンプレートの公開コントロールで編集し、主に一つの出力 viewer で結果を確認する。複数成果物の同時比較は製品や workspace によって異なる。",
+        "assessment": "different_by_design"
+      },
+      {
+        "reference": "Ableton Live / OSC 型パラメータバインディング",
+        "operation_or_layout": "共有パラメータを操作し、複数の受け手へ値を伝播させる操作",
+        "ours": "binding 行に変数から comp layer への関係を列挙し、出力プレビューを並べて結果を確認できる。",
+        "reference_behavior": "マクロ・automation・OSC mapping は値の送信先と変化を追うが、映像成果物を複数アスペクト比で並べる表示は主たるレイアウトではない。",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "ブラウザ上の実操作やDOM状態は確認していない。判定は提示画像と許可された設計文書に基づく。",
+      "画像3の説明にある shared time 0:00:39:23 と、画像上に表示された 0:00:42:00 が一致しない。意図した操作時刻は画像だけでは確定できない。",
+      "Cutdown_15s_916 の旧テキストが値伝播の失敗か、長い文字列のレイアウト・切り詰めによるものかは画像だけでは判別できない。"
+    ]
+  }
+}
