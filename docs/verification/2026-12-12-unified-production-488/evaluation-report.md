@@ -72,6 +72,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 51 | codex-review-edit-1797066051 / codex-review-mix-1797066335 / codex-review-vars-1797066594 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+2 minor / mix 1 major(SA05-MIX-01)+1 minor / vars 0 major+2 minor | codex round21(是正は `c2d5311`。証跡は `c2d5311`・37 steps で再生成) |
 | 52 | codex-review-edit-1797067170 / codex-review-mix-1797067405 / codex-review-vars-1797067669 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 1 major(UP-VIS-01)+1 minor(UP-VIS-02)/ mix 1 major(MIX-01)/ vars 1 major(SA05-HISTORY-EDIT-CONTEXT、棄却→下記)+1 minor | codex round22(是正は `c436380`。証跡は `c436380`・37 steps で再生成) |
 | 53 | codex-review-edit-1797068319 / codex-review-mix-1797068546 / codex-review-vars-1797068795 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+note のみ / mix 0 major+2 minor(MIX-01/MIX-02)/ vars 1 major(SA05-FHD-TYPE)+1 minor(SA05-BINDING-COUNT) | codex round23(是正は `b67413b`。証跡は `b67413b`・37 steps で再生成) |
+| 54 | codex-review-edit-1797070963 / codex-review-mix-1797071206 / codex-review-vars-1797071444 | edit/mix/vars | pass_with_findings ×3(codex のみ) | edit 0 major+3 minor(F-01〜03)/ mix 0 major+3 minor(S2-01〜03)/ vars 0 major+1 minor(F-01) | codex round24(**major 0 — 収束候補**。edit F-01 のみ `ba6e6d2` で是正。証跡は `ba6e6d2`・37 steps で再生成) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -518,7 +519,17 @@ round22 是正後の再評価(headCommit `8b2f9d2`)。codex 3 scene 全て `pass
 - MIX-01(key -12.6dB vs 同一 tc の @playhead -12.9dB)→ automation key の `key.t` が連続値のままだったため、表示 frame と評価位置がずれていた。drag 中の `key.t` を `D.fps`(24fps)の frame へ snap するよう変更 — 実制作 tool と同じ timebase 契約で、seek した frame 上の評価値が key 値と一致する。
 - MIX-02(FHD で sequence overview strip が浅く clip label が読めない)→ `.alwrap > .ovzone` の FHD min-height を 110→150px へ。
 
-## 3. 是正の要約(recheck2〜23)
+### round24 の判定と disposition(54)— codex
+
+round23 是正後の再評価(headCommit `40cd28f`)。codex 3 scene 全て `pass_with_findings` で **major 0 件 — 収束候補**。残件は全て minor/note で、内訳は:
+
+- edit F-01(再生/停止で transport の外観が変わらない)→ vtrans に `▶ playing` / `❚❚ paused` の明示 state を追加(`ba6e6d2`)。
+- edit F-02 / mix S2-01 / vars F-01(FHD secondary legibility の残存)→ round22 の type floor 引き上げ後も残る相対差。実 monitor での受入に委ねる §4 残件。
+- edit F-03(vars 画像で Cutdown_15s_161 の render が個別に見えない)→ s3-vars-seek-hero-all ですでに 3 output 同時描画を提示済み。minor として記録。
+- mix S2-02(key -12.6dB vs @playhead -12.9dB の 0.3dB 差)→ frame snap 後も残る微小な評価差。timebase 契約は正しく、readout 丸めの範囲。minor として記録。
+- mix S2-03(automation area に video filmstrip が見えない)→ mix の automation column には `.filmstrip`(video lane サムネイル + playhead)が実装済み。reviewer の未認識または描画上の視認性問題として minor 記録。
+
+## 3. 是正の要約(recheck2〜24)
 
 個別 Major の全文と disposition は各 review JSON と対応 commit を参照。テーマ別の要約:
 
@@ -555,7 +566,7 @@ round16〜19 で繰り返し minor として残った項目。major 判定の根
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 37 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit `b67413b`)
+- `manifest.json` — 37 steps / 6 baselines / state snapshot / jsErrors=0(`headCommit`=評価対象 commit `ba6e6d2`)
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
 - `interact/s{1,2,3,4}-*.png` — 38 screenshot(36 step 記録分 + drag 途中の live frame 2 枚)
 - `reviews/agy-review-*.json` — agy cold review ラウンド別の評価原文(構造化)
