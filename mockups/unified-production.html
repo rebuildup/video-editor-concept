@@ -71,6 +71,13 @@ body {
 #scene > * { height: 100%; }
 .upviewer { container-type: size; }
 .vframe { position: absolute; inset: 0; }
+/* in-viewer instance-override chip — sits above the comp art on every
+   surface (program monitor, comp viewer, vars outputs) so an overridden
+   instance reads as scoped, never as a mode-propagation bug */
+.ovrchip { position:absolute; top:6px; right:6px; z-index:6;
+  font-family:var(--font-mono); font-size:10px; color:#e8a0a0;
+  border:1px solid rgba(220,120,120,.55); border-radius:3px; padding:1px 6px;
+  background:rgba(10,8,8,.72); pointer-events:none; }
 .vframe .plate { position: absolute; inset: 0;
   background: radial-gradient(120% 90% at 50% 30%, #1a2030 0%, #0a0d14 55%, #05060a 100%); }
 .vframe .scan { position: absolute; inset: 0; opacity: .5;
@@ -307,13 +314,16 @@ body {
 .clip .fstrip { flex:1; display:flex; gap:2px; min-width:30px; margin:0 2px; }
 .clip .fstrip .thumb { flex:1; height:26px; border-radius:2px; margin:0; min-width:0; }
 .clip.nest .thumb { flex: 0 0 30px; min-width: 30px; }
-.thumb.drone { background:
+.thumb.drone,.vthumb.drone { background:
   radial-gradient(90% 70% at 50% 110%, rgba(90,140,255,.4), transparent 65%),
   linear-gradient(180deg,#0a0f1e,#05070d); }
-.thumb.stage { background:
+.thumb.stage,.vthumb.stage { background:
   radial-gradient(80% 60% at 50% 20%, rgba(255,214,140,.35), transparent 60%),
   linear-gradient(180deg,#141821,#0b0e15); }
-.thumb.bts { background: linear-gradient(180deg,#10160f,#1a2417 55%,#0d120c); }
+.thumb.bts,.vthumb.bts { background: linear-gradient(180deg,#10160f,#1a2417 55%,#0d120c); }
+.vthumb .vtl { display:block; font-family:var(--font-mono); font-size:8px;
+  color:var(--ink-tertiary); padding:2px 4px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
 .thumb.macro { background:
   radial-gradient(60% 45% at 62% 40%, rgba(232,255,71,.3), transparent 60%),
   linear-gradient(160deg,#141210,#0c0b09); }
@@ -491,7 +501,7 @@ body {
   grid-template-rows: minmax(0,1fr) 30px;
   grid-template-areas:
     "vars outs"
-    "seek seek";
+    "vars seek";
 }
 .area-seek { grid-area: seek; display:flex; min-height:0; border-top:1px solid var(--line-hairline); background:var(--bg-panel); }
 .area-seek .seeknote { flex:none; display:flex; align-items:center; padding:0 12px;
@@ -529,7 +539,8 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   box-shadow: 0 0 0 2px var(--accent-line), 0 0 16px rgba(134,170,255,.3); }
 .rnode .rn { font-size: var(--text-sm); font-weight:600; color:var(--ink-primary); display:flex; align-items:center; gap:8px; }
 .rnode .rn .dot { width:8px; height:8px; border-radius:50%; flex:none; }
-.rnode .rs { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); margin-top:3px; }
+.rnode .rs { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); margin-top:3px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rnode.fx .dot { background:#d08ad0; } .rnode.ret .dot { background:#8cc8dc; }
 .rnode.src .dot { background:#9fd8b4; } .rnode.out .dot { background:var(--accent-line); }
 .rnode.bus { border-style:dashed; }
@@ -570,9 +581,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .aulane .ayl { position:absolute; left:calc(var(--aulabel-w,170px) + 5px); transform:translateY(-50%);
   font-family:var(--font-mono); font-size:9px; color:var(--ink-secondary); pointer-events:none; z-index:2;
   text-shadow:0 0 3px var(--bg-panel),0 0 3px var(--bg-panel); }
-.aulane .aytop { top:7%; }
-.aulane .aybot { top:93%; }
-.aulane .aymid { color:var(--ink-primary); font-weight:600; }
+.aulane .aytop { top:5%; }
+.aulane .aybot { top:95%; }
+/* the zero/base tick sits near the top on −60..+6dB lanes — offset it
+   rightward so it can't collide with the max readout */
+.aulane .aymid { color:var(--ink-primary); font-weight:600; left:calc(var(--aulabel-w,170px) + 38px); }
 .auzero { position:absolute; left:var(--aulabel-w,170px); right:0; height:0; border-top:1px dashed var(--line-strong); opacity:.7; pointer-events:none; z-index:2; }
 .aupath { fill:none; stroke:var(--accent-line); stroke-width:1.5; vector-effect:non-scaling-stroke; }
 .audot { position:absolute; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; z-index:5;
@@ -597,6 +610,17 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
    the full timeline already carries clips + playhead */
 .ovzone { flex:1; min-height:0; display:flex; flex-direction:column; position:relative;
   border-top:1px solid var(--line-hairline); background:var(--bg-panel); }
+/* per-output local ruler — sits above the mini lanes inside each deliverable
+   cell so clips can be located in that output's own time base */
+.ovruler { flex:none; height:15px; display:flex; border-bottom:1px solid var(--line-hairline);
+  background:var(--bg-sunken); }
+.ovruler .ovrsp { width:var(--aulabel-w,170px); flex:none; display:flex; align-items:center;
+  padding:0 10px; font-family:var(--font-mono); font-size:8px; color:var(--ink-disabled);
+  border-right:1px solid var(--line-hairline); }
+.ovruler .ovticks { flex:1; position:relative; min-width:0; }
+.ovtick { position:absolute; top:2px; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:8px; color:var(--ink-disabled); white-space:nowrap; }
+.ovtick.major { color:var(--ink-tertiary); }
 .ovzone .auc-row { flex:1; min-height:0; display:flex; align-items:center; gap:0;
   border-bottom:1px solid var(--line-hairline); }
 .auc-name { width:var(--aulabel-w,170px); flex:none; padding:0 10px; font-family:var(--font-mono); font-size:10px;
@@ -616,11 +640,21 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .auc-empty { position:absolute; left:8px; top:50%; transform:translateY(-50%);
   font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); }
 .auc-clip.sel { outline:1px solid var(--accent-line); outline-offset:-1px; }
+/* instance-override clips keep a warm edge wherever the overview projects —
+   same signal as the edit timeline's .ovrbadge, scaled to the mini lane */
+.auc-clip.ovr { border-color:rgba(220,120,120,.6); }
+.auc-clip.ovr::after { content:"ovr"; position:absolute; right:2px; top:1px;
+  font-family:var(--font-mono); font-size:7px; color:#e8a0a0; }
 .auc-clip { container-type: inline-size; gap: 4px; }
 .auc-clip .auc-nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .auc-clip .srcspan { margin-left:auto; flex:none; }
-@container (max-width: 120px) {
+/* short clips can't fit name + src span — shed the span first, then shrink
+   type; the full name stays reachable via the clip's title attribute */
+@container (max-width: 200px) {
   .auc-clip .srcspan { display: none; }
+}
+@container (max-width: 90px) {
+  .auc-clip { font-size:8px; padding:0 4px; gap:2px; }
 }
 
 /* ---------- mixer ---------- */
@@ -709,7 +743,16 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .mpeak i { position:absolute; left:0; right:0; bottom:0; height:70%;
   background:linear-gradient(180deg,#6fd08a,#e8c07a 70%,#e07070); transition:height .12s linear; }
 
-.area-dev .s-body { padding: 0 var(--panel-pad) var(--space-2); }
+.area-dev .s-body { padding: 0 var(--panel-pad) var(--space-2); min-height: 100%; display: flex; flex-direction: column; }
+/* device automation section pins to the bottom of the panel body so the
+   param rows keep their designed spacing and the lane readout owns the
+   remaining height instead of leaving a dead block */
+.area-dev .dauto-sec { margin-top: auto; padding-top: var(--space-2); }
+.dauto { display:flex; align-items:baseline; gap:8px; padding:4px 0;
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-secondary); }
+.dauto .dl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dauto .db { color:var(--ink-disabled); flex:none; }
+.dauto .dv { color:var(--ink-primary); flex:none; }
 
 /* ---------- device editor ---------- */
 .eqwrap { padding: var(--space-3); position: relative; }
@@ -735,7 +778,9 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 /* ---------- variables editor ---------- */
 .vrow { display:flex; align-items:center; gap:8px; padding:6px 12px; border-bottom:1px solid var(--line-hairline); }
 .vrow .vn { width:104px; flex:none; font-family:var(--font-mono); font-size:var(--text-xs); color:var(--ink-primary);
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  display:flex; align-items:baseline; gap:4px; }
+.vrow .vn .vtype { font-style:normal; font-size:8px; color:var(--ink-disabled); letter-spacing:.04em; }
+.vrow .vn { overflow:hidden; }
 .vrow .vv { flex:1 1 130px; min-width:120px; display:flex; align-items:center; gap:6px; }
 .vrow .vv input { flex:1; min-width:0; border:none; outline:none; background:transparent; color:var(--ink-primary);
   font-family:var(--font-mono); font-size:var(--text-sm); }
@@ -756,6 +801,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   border-radius:3px; cursor:pointer; }
 .vloc:hover { color:var(--ink-primary); border-color:var(--line-strong); }
 .bindrow .bvars { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bindrow .bloc { flex:none; display:flex; gap:4px; }
 .oclip { color:var(--ink-secondary); }
 .oupchip { font-family:var(--font-mono); font-size:9px; color:#e8a0a0; border:1px solid rgba(220,120,120,.45);
   border-radius:3px; padding:0 5px; flex:none; }
@@ -1082,14 +1128,18 @@ const D = {
       LowerThird_Brand: 'lower_text · accent_edge',
       EndCard_4s: 'end_text · tagline · cta_label',
     },
-    /* variable → comps that consume it; drives per-row binding counts so the
-       "N comps" claim matches the actual projection, not a global total */
-    varComps: {
-      product_name: ['Hero_Title_12s','LowerThird_Brand','EndCard_4s'],
-      tagline: ['Hero_Title_12s','LowerThird_Brand','EndCard_4s'],
-      accent: ['Hero_Title_12s','LowerThird_Brand','EndCard_4s'],
-      cta_label: ['EndCard_4s'],
+    /* variable → comp → bound targets; the per-row "N comps" count and the
+       BINDINGS list both derive from this one map, so the propagation scope
+       claim can always be reconciled with what is displayed */
+    varTargets: {
+      product_name: { 'Hero_Title_12s':'text1', 'LowerThird_Brand':'lower_text', 'EndCard_4s':'end_text' },
+      tagline: { 'Hero_Title_12s':'text2', 'LowerThird_Brand':'lt_line2', 'EndCard_4s':'tagline' },
+      accent: { 'Hero_Title_12s':'accent_bar + wipe_bar', 'LowerThird_Brand':'accent_edge', 'EndCard_4s':'cta_frame' },
+      cta_label: { 'EndCard_4s':'cta_label' },
     },
+    /* declared value types — a colour variable shows a swatch, text
+       variables show plain strings; the type is part of the contract */
+    varTypes: { product_name:'text', tagline:'text', accent:'color', cta_label:'text' },
   },
   seqs: {
     'Master_90s': { dur:90, in:0, out:90, w:3840, h:2160,
@@ -1194,9 +1244,9 @@ const D = {
       ],
       auto: [
         { param:'bq', label:'EQ · Low shelf 120Hz', unit:'dB', min:-15, max:15, zero:2,
-          keys:[{t:0,v:2},{t:30,v:2},{t:31,v:5},{t:60,v:5},{t:61,v:-1},{t:90,v:0}] },
+          keys:[{t:0,v:2},{t:30,v:2},{t:31,v:2.5},{t:60,v:2.5},{t:61,v:1.5},{t:90,v:2}] },
         { param:'hq', label:'EQ · High 8kHz', unit:'dB', min:-15, max:15, zero:-1,
-          keys:[{t:0,v:-1},{t:45,v:-1},{t:46,v:-4},{t:90,v:-2}] },
+          keys:[{t:0,v:-1},{t:45,v:-1},{t:46,v:-1.8},{t:90,v:-1.2}] },
       ]},
       comp: { name:'Compressor', params:[
         { id:'thr', label:'Threshold', val:'−12 dB', kind:'num' },
@@ -1205,10 +1255,10 @@ const D = {
         { id:'rel', label:'Release', val:'120 ms', kind:'num' },
       ],
       auto: [
-        { param:'thr', label:'Comp · Threshold', unit:'dB', min:-60, max:0, zero:-12,
-          keys:[{t:0,v:-12},{t:25,v:-12},{t:26,v:-24},{t:55,v:-24},{t:56,v:-8},{t:90,v:-10}] },
-        { param:'rel', label:'Comp · Release', unit:'ms', min:10, max:500, zero:120,
-          keys:[{t:0,v:120},{t:40,v:120},{t:41,v:250},{t:70,v:250},{t:71,v:120},{t:90,v:120}] },
+        { param:'thr', label:'Compressor · Threshold', unit:'dB', min:-60, max:0, zero:-12,
+          keys:[{t:0,v:-12},{t:30,v:-12},{t:31,v:-14},{t:60,v:-14},{t:61,v:-10},{t:90,v:-12}] },
+        { param:'rel', label:'Compressor · Release', unit:'ms', min:10, max:500, zero:120,
+          keys:[{t:0,v:120},{t:40,v:120},{t:41,v:150},{t:70,v:150},{t:71,v:120},{t:90,v:120}] },
       ]},
       verb: { name:'A4 Reverb', params:[
         { id:'mix', label:'Mix', val:'18 %', kind:'num' },
@@ -1219,10 +1269,10 @@ const D = {
          lanes so selecting a device in the routing graph changes what the
          automation surface edits, not just the device panel */
       auto: [
-        { param:'mix', label:'A4 · Mix', unit:'%', min:0, max:100, zero:18,
-          keys:[{t:0,v:18},{t:35,v:18},{t:36,v:33},{t:65,v:33},{t:66,v:12},{t:90,v:18}] },
-        { param:'dec', label:'A4 · Decay', unit:'s', min:.3, max:8, zero:2.8,
-          keys:[{t:0,v:2.8},{t:50,v:2.8},{t:51,v:5.5},{t:80,v:5.5},{t:81,v:2.2},{t:90,v:2.8}] },
+        { param:'mix', label:'A4 Reverb · Mix', unit:'%', min:0, max:100, zero:18,
+          keys:[{t:0,v:18},{t:35,v:18},{t:36,v:20},{t:65,v:20},{t:66,v:14},{t:90,v:18}] },
+        { param:'dec', label:'A4 Reverb · Decay', unit:'s', min:.3, max:8, zero:2.8,
+          keys:[{t:0,v:2.8},{t:50,v:2.8},{t:51,v:3.4},{t:80,v:3.4},{t:81,v:2.4},{t:90,v:2.8}] },
       ]},
     },
     automation: [
@@ -1235,7 +1285,7 @@ const D = {
         keys:[{t:0,v:-18},{t:45,v:-24},{t:90,v:-14}] },
       { id:'a1pan', label:'A1 · pan', unit:'', min:-100, max:100, zero:0, pan:true,
         keys:[{t:0,v:-45},{t:45,v:-45},{t:46,v:45},{t:90,v:45}] },
-      { id:'a4ret', label:'A4 · return vol', unit:'dB', min:-60, max:6, zero:0,
+      { id:'a4ret', label:'A4 Reverb · return vol', unit:'dB', min:-60, max:6, zero:0,
         keys:[{t:0,v:-14},{t:34,v:-14},{t:35,v:-22},{t:46,v:-22},{t:47,v:-8},{t:90,v:-8}] },
       { id:'mst', label:'MST · master', unit:'dB', min:-60, max:6, zero:0,
         keys:[{t:0,v:-4},{t:45,v:2},{t:90,v:-1}] },
@@ -1245,7 +1295,7 @@ const D = {
       { id:'a2', name:'A2', db:-12.0, pan:0, wave:3 },
       { id:'v1', name:'V1', db:0.0, pan:0, vid:true },
       { id:'v2', name:'V2', db:-3.0, pan:0, vid:true },
-      { id:'a4', name:'A4', db:0.0, ret:true },
+      { id:'a4', name:'A4 Reverb', db:0.0, ret:true },
       { id:'mst', name:'MST', db:0.0, master:true },
     ],
   },
@@ -1518,7 +1568,12 @@ function compArt(compName, localT, instIdArg, annotate = false) {
   const instId = instIdArg !== undefined ? instIdArg : (info && info.viaInst ? info.inst : null);
   const selId = (S.sel && S.sel.kind==='layer' && S.sel.comp===compName) ? S.sel.id : null;
   const t = localT ?? (info ? info.local : 0);
-  return COMP_ART[comp.art](compName, instId, selId, t, annotate);
+  const art = COMP_ART[comp.art](compName, instId, selId, t, annotate);
+  // an instance-scope override changes what this instance renders — mark it
+  // in the picture itself so the scoped value is identifiable on every
+  // surface that shows the comp, not only inside the vars override table
+  const ovr = instId && overrideFor(instId);
+  return art + (ovr ? `<div class="ovrchip">${esc(instId)} · ${esc(ovr.variable)} override</div>` : '');
 }
 function seqArt(seqName, annotate = false) {
   const seq = D.seqs[seqName], local = seqLocal(seqName);
@@ -1553,18 +1608,44 @@ function overviewRowsHTML(sn) {
       // sequence context stays visible inside the mix automation column
       const hot = local >= a && local < b ? ' hot' : '';
       const sel = S.sel && S.sel.kind === 'clip' && S.sel.id === c.id ? ' sel' : '';
-      return `<div class="auc-clip${l.audio ? ' audio' : ''}${l.ret ? ' ret' : ''}${c.nest ? ' nest' : ''}${hot}${sel}" style="left:${(a / seq.dur) * 100}%;width:${((b - a) / seq.dur) * 100}%"><span class="auc-nm">${esc(c.name)}</span>${c.src ? `<span class="srcspan">src ${tcShort(c.src[0])}</span>` : ''}</div>`;
+      const ovrMk = c.inst && overrideFor(c.inst) ? ' ovr' : '';
+      return `<div class="auc-clip${l.audio ? ' audio' : ''}${l.ret ? ' ret' : ''}${c.nest ? ' nest' : ''}${hot}${sel}${ovrMk}" title="${esc(c.name)}${c.src ? ` · src ${tcShort(c.src[0])}` : ''}${ovrMk ? ' · instance override' : ''}" style="left:${(a / seq.dur) * 100}%;width:${((b - a) / seq.dur) * 100}%"><span class="auc-nm">${esc(c.name)}</span>${c.src ? `<span class="srcspan">src ${tcShort(c.src[0])}</span>` : ''}</div>`;
     }).join('') : `<div class="auc-empty">${l.ret ? 'return — fed by sends' : 'empty lane'}</div>`;
     return `<div class="auc-row"><span class="auc-name">${esc(l.id)} · ${esc(l.name)}</span><div class="auc-track" data-ovseek="${sn}">${clips}</div></div>`;
   }).join('');
 }
 const ovFrac = (sn) => { const sq = D.seqs[sn]; return Math.min(0.998, Math.max(0, (S.t - sq.in) / sq.dur)); };
+/* per-output local ruler — ticks are in each sequence's own local time so a
+   clip in any deliverable can be located against the lanes below it; the
+   shared-clock ruler below the cells stays in master seconds */
+function ovRulerHTML(sn) {
+  const sq = D.seqs[sn];
+  const st = sq.dur > 30 ? 5 : 1;
+  let t = '';
+  for (let s = 0; s <= sq.dur; s += st) {
+    const edge = s === sq.dur ? 'transform:translateX(-100%)' : '';
+    const major = s % (st * 2) === 0;
+    t += `<span class="ovtick${major ? ' major' : ''}" style="left:${(s / sq.dur * 100).toFixed(2)}%;${edge}">${major ? tcShort(s) : ''}</span>`;
+  }
+  // the tick track mirrors .auc-row's name-column + track split so tick %
+  // positions line up exactly with the clip rectangles below them
+  return `<div class="ovruler"><span class="ovrsp">local</span><span class="ovticks">${t}</span></div>`;
+}
 /* automation lane source — 'track' shows the sequence's track/clip/master
    lanes; 'device' shows the selected device's automatable params so the
    routing selection and the automation surface edit the same object */
-const autoLanes = () => S.autoView==='device'
-  ? (((D.sig.devices[S.selDev]||{}).auto)||[])
-  : D.sig.automation;
+const autoLanes = () => {
+  if (S.autoView !== 'device') return D.sig.automation;
+  const dv = D.sig.devices[S.selDev] || {};
+  /* each lane carries its param's base (non-automated) value so the surface
+     can show automation-vs-base side by side — a lane reading −24dB next to
+     a param reading −12dB is only coherent when the base is named */
+  return ((dv.auto) || []).map((l) => {
+    const p = (dv.params || []).find((p) => p.id === l.param);
+    const base = p ? ((S.devEdits[S.selDev] && S.devEdits[S.selDev][p.id]) ?? p.val) : null;
+    return { ...l, base };
+  });
+};
 
 /* ---------- renderers ---------- */
 const $ = (s)=>document.querySelector(s);
@@ -2109,7 +2190,7 @@ function mixHTML() {
       sub+=` · ${lv.toFixed(1)}dB${cid==='a1'?' '+panStr(chanPan('a1')):''}`;
     }
     const indent = n.branch ? i*14+72 : i*14;
-    return `<div class="${cls}" ${act} style="margin-left:${indent}px"><div class="rn"><span class="dot"></span>${esc(n.name)}</div><div class="rs">${esc(sub)}</div></div>`;
+    return `<div class="${cls}" ${act} title="${esc(n.name)} — ${esc(sub)}" style="margin-left:${indent}px"><div class="rn"><span class="dot"></span>${esc(n.name)}</div><div class="rs">${esc(sub)}</div></div>`;
   }).join('');
   const rgraph = rnodes
     + `<div class="rlegend">solid = serial insert path · dashed = pre-fader send / return merge</div>`;
@@ -2135,7 +2216,7 @@ function mixHTML() {
     const fmtV = (v) => (lane.pan ? panStr(v) : `${v.toFixed(1)}${esc(lane.unit)}`);
     const alvTxt = `@playhead ${fmtV(envAt)}` + (selK ? ` · sel k${selIdx + 1}·${selK.t.toFixed(1)}s·${fmtV(selK.v)}` : '');
     return `<div class="aulane">
-      <div class="alabel">${esc(lane.label)}<span class="alv num">${alvTxt}</span><span class="alrng num">${lane.pan ? 'L100–R100' : `${lane.min}–${lane.max}${esc(lane.unit)}`}</span></div>
+      <div class="alabel">${esc(lane.label)}<span class="alv num">${alvTxt}</span><span class="alrng num">${lane.pan ? 'L100–R100' : `${lane.min}–${lane.max}${esc(lane.unit)}`}${lane.base ? ` · base ${esc(lane.base)}` : ''}</span></div>
       <span class="ayl aytop num">${lane.pan?'R100':fmtV(lane.max)}</span><span class="ayl aymid num" style="top:${(Y(lane.zero)/H*100).toFixed(2)}%">${lane.pan?'C':fmtV(lane.zero)}</span><span class="ayl aybot num">${lane.pan?'L100':fmtV(lane.min)}</span>
       <svg class="plot" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-lane-svg="${li}">${gl}<polyline class="aupath" points="${pts}"/></svg>
       <div class="apdots">${dots}</div>
@@ -2149,6 +2230,19 @@ function mixHTML() {
   // the device panel's selection context is the device itself — echoing the
   // comp-layer sel here made two different selection domains look identical
   const devHead = `<div class="s-head">Device — ${esc(dv.name)} <span class="where">A1 Music insert chain · sel ${esc(dv.name)}</span></div>`;
+  // device automation readout — each automatable param shows its base value
+  // next to the lane's value at the shared playhead, so the automation
+  // surface and the device panel can never disagree about which is which
+  const devAutoSec = ((dv.auto)||[]).length ? (()=>{
+    const rows=(dv.auto||[]).map(l=>{
+      const p=(dv.params||[]).find(p=>p.id===l.param);
+      const base=p?devVal(p):'—';
+      const at=curveAt(l.keys,seqLocal('Master_90s'));
+      const fv=(v)=>`${v.toFixed(1)}${l.unit}`;
+      return `<div class="dauto"><span class="dl">${esc(l.label)}</span><span class="db">base ${esc(base)}</span><span class="dv num">@ ${fv(at)}</span></div>`;
+    }).join('');
+    return `<div class="dauto-sec"><div class="sec-title" style="padding:10px 0 4px">AUTOMATION · lanes on this device</div>${rows}</div>`;
+  })() : '';
   let devBody='';
   if (S.selDev==='eq') {
     // EQ curve: HP 80Hz, +2dB@120Hz, -1dB@8k on log axis 20-20k.
@@ -2181,7 +2275,7 @@ function mixHTML() {
     grid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}" style="stroke:var(--line-strong);stroke-dasharray:4 3"/>`;
     devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<path class="ckpath" d="${path}"/></svg>
       <div class="eqmarks">${dbLbl}${freqLbl}${marks}</div></div>
-      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p))).join('')}</div></div>`;
+      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p))).join('')}${devAutoSec}</div></div>`;
   } else if (S.selDev==='comp') {
     // compressor transfer curve + gain-reduction meter — the panel shows what
     // the threshold/ratio numbers mean and how much GR the signal gets now,
@@ -2204,7 +2298,10 @@ function mixHTML() {
     // runs from the plot floor to the threshold knee, not a horizontal 0dB
     cgrid+=`<line x1="${X(-60).toFixed(1)}" y1="${Y(-60).toFixed(1)}" x2="${X(thr).toFixed(1)}" y2="${Y(thr).toFixed(1)}" stroke="var(--accent-line)" stroke-dasharray="3 3" opacity=".65"/>`;
     const thrFx=((X(thr)-PL)/(W-PL-PR)*100).toFixed(2), thrFy=((Y(out(thr))-PT)/(H-PT-PB)*100).toFixed(2);
-    const cmarks=`<i class="eqmk" style="left:${thrFx}%;top:${thrFy}%"></i><span class="eqlbl" style="left:${thrFx}%;top:${thrFy}%">thr</span>`;
+    const cmarks=`<i class="eqmk" style="left:${thrFx}%;top:${thrFy}%"></i><span class="eqlbl" style="left:${thrFx}%;top:${thrFy}%">thr ${thr}dB · ${rat}:1</span>`;
+    // signal marker — where the current clip level actually lands on the
+    // curve, so the knee's compression is visible as a measured offset, not
+    // just a drawn shape (computed after inDb below; filled in later)
     const cfx=(db)=>((X(db)-PL)/(W-PL-PR)*100).toFixed(2);
     const cfy=(db)=>((Y(db)-PT)/(H-PT-PB)*100).toFixed(2);
     const cxLbl=[-60,-36,-12,0].map(db=>`<span class="eqlbl" style="left:${cfx(db)}%;top:95%;transform:translate(-50%,0)">${db}</span>`).join('');
@@ -2214,13 +2311,15 @@ function mixHTML() {
     const tl=laneById('a1vol'); const inDb=tl?curveAt(tl.keys,seqLocal('Master_90s')):-6;
     const gr=Math.max(0,inDb-out(inDb));
     const grPct=Math.min(100,gr/24*100);
+    const inFx=((X(inDb)-PL)/(W-PL-PR)*100).toFixed(2), inFy=((Y(out(inDb))-PT)/(H-PT-PB)*100).toFixed(2);
+    const cmarks2=`<i class="eqmk" style="left:${inFx}%;top:${inFy}%;border-color:var(--accent-line)"></i><span class="eqlbl" style="left:${inFx}%;top:${inFy}%">in ${inDb.toFixed(0)}→${out(inDb).toFixed(1)}</span>`;
     devBody=`<div class="cmpwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${cgrid}<path class="ckpath" d="${cpath}"/></svg>
-      <div class="cmpmarks">${cyLbl}${cxLbl}${cmarks}</div>
+      <div class="cmpmarks">${cyLbl}${cxLbl}${cmarks}${cmarks2}</div>
       <div class="grm"><span class="gl">GR</span><div class="gbar"><i style="width:${grPct.toFixed(0)}%"></i></div><span class="gv num">−${gr.toFixed(1)}dB</span></div>
       <div class="gticks num"><span>0</span><span>−6</span><span>−12</span><span>−24</span></div></div>
-      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}</div></div>`;
+      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}${devAutoSec}</div></div>`;
   } else {
-    devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}</div></div>`;
+    devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p))).join('')}${devAutoSec}</div></div>`;
   }
   // mixer — fixed-width channel strips; video lanes carry no audio path so
   // they get no fader. M/S + automation mode live on each strip; the master
@@ -2233,12 +2332,21 @@ function mixHTML() {
   const DEV_CHAN={eq:'a1',comp:'a1',verb:'a4'};
   const devOnChan=(id)=>Object.keys(DEV_CHAN).some(d=>DEV_CHAN[d]===id&&S.selDev===d);
   const strip=(c)=>{
-    if(c.vid) return `<div class="chan vid${anySolo?' dim':''}">
+    if(c.vid) {
+      // video channel strip — the thumb shows the clip under the shared
+      // playhead on the matching sequence lane so the strip isn't an empty
+      // placeholder between audio channels
+      const lane=D.seqs['Master_90s'].lanes.find(l=>l.id===c.id.toUpperCase());
+      const local=seqLocal('Master_90s');
+      const vc=lane?lane.clips.find(c2=>{const [a,b]=clipSpan(c2);return local>=a&&local<b;}):null;
+      const artCls=vc?(vc.nest?'nest':(vc.art||'drone')):'drone';
+      return `<div class="chan vid${anySolo?' dim':''}">
     <span class="cn">${esc(c.name)}<span class="m" style="color:#9fd8b4;border-color:#9fd8b4">V</span></span>
-    <div class="vthumb"></div>
+    <div class="vthumb ${artCls}">${vc?`<span class="vtl">${esc(vc.name)}</span>`:''}</div>
     <span class="cv num">—</span>
     <span class="cnote">video lane · no audio path</span>
   </div>`;
+    }
     if(c.master) return '';
     const lvl=chanLevel(c.id);
     const pct=Math.max(4,Math.min(100,(lvl+60)/66*100));
@@ -2253,7 +2361,7 @@ function mixHTML() {
       <button class="amode${chanModeAllowsWrite(c.id)?' wr':''}" data-act="chanmode" data-ch="${c.id}" title="automation mode — click to cycle">${chanMode(c.id)}</button></span>
     <div class="frow"><div class="fader" data-fader="${c.id}"><i style="height:${pct}%"></i><span class="cap" style="bottom:calc(${pct}% - 4px)"></span></div>
     <div class="meter"><i data-live="meter:${c.id}" style="height:${(chanMeter(c.id)*100).toFixed(0)}%"></i></div></div>
-    <span class="cv num">${lvl.toFixed(1)}</span>
+    <span class="cv num">${lvl.toFixed(1)}dB</span>
     ${hasPan?`<div class="panrow"><span class="pl">L</span><div class="pan" data-pan="${c.id}"><i style="left:${panPct.toFixed(1)}%"></i></div><span class="pr">R</span><span class="pv num">${panStr(pan)}</span></div>`:'<span class="cnote">&nbsp;</span>'}
   </div>`;
   };
@@ -2266,7 +2374,7 @@ function mixHTML() {
       <span class="cn" style="color:var(--accent-line)">${esc(mst.name)}</span>
       <div class="frow tall"><div class="fader" data-fader="mst"><i style="height:${mpct}%"></i><span class="cap" style="bottom:calc(${mpct}% - 4px)"></span></div>
       <div class="meter tall"><i data-live="meter:mst" style="height:${(chanMeter('mst')*100).toFixed(0)}%"></i></div></div>
-      <span class="cv num">${mlvl.toFixed(1)}</span>
+      <span class="cv num">${mlvl.toFixed(1)}dB</span>
     </div>
     <div class="mout">
       <div class="mlarge"><span class="mlabel">out L/R</span><div class="mbig"><i data-live="meter:mst" style="height:${(chanMeter('mst')*100).toFixed(0)}%"></i></div></div>
@@ -2346,16 +2454,25 @@ function varsHTML() {
   const anyEdit=Object.keys(v.modes[S.varMode]).some(edited);
   const modeDirty=(m)=>Object.keys(S.varEdits[m]||{}).length;
   const rows=Object.keys(v.modes[S.varMode]).map(k=>{
-    const isCol=k==='accent', dirty=edited(k);
-    const nComp=(v.varComps[k]||[]).length;
+    const dirty=edited(k);
+    const targets=v.varTargets[k]||{};
+    const nComp=Object.keys(targets).length;
     const val=valOf(k);
-    return `<div class="vrow${dirty?' dirty':''}"><span class="vn" title="${esc(k)}">${esc(k)}</span>
-      <span class="vv">${isCol?`<span class="sw" style="background:${esc(val)}"></span>`:''}
+    const vtype=v.varTypes[k]||'text';
+    return `<div class="vrow${dirty?' dirty':''}"><span class="vn" title="${esc(k)} · ${esc(vtype)}">${esc(k)}<i class="vtype">${esc(vtype)}</i></span>
+      <span class="vv">${vtype==='color'?`<span class="sw" style="background:${esc(val)}"></span>`:''}
       <input data-vkey="${esc(k)}" value="${esc(val)}" title="${esc(val)}" spellcheck="false"></span>
-      <span class="vbind${dirty?' edited':''}" title="bound comps: ${(v.varComps[k]||[]).join(', ')}">${nComp} comp${nComp===1?'':'s'}</span>
+      <span class="vbind${dirty?' edited':''}" title="bound targets: ${Object.entries(targets).map(([c,t])=>`${c}·${t}`).join(', ')}">${nComp} comp${nComp===1?'':'s'}</span>
       <button class="vreset" data-act="varreset" data-vkey="${esc(k)}" title="${dirty?'reset to mode value':'clean'}">↺</button></div>`;
   }).join('');
-  const binds=Object.entries(v.usedBy).map(([c,u])=>`<div class="bindrow"><span class="dst">${esc(c)}</span><span class="arrow">←</span><span class="bvars">${esc(u)}</span><button class="vloc" data-act="varloc" data-comp="${esc(c)}" title="seek shared clock to ${esc(c)}">locate</button></div>`).join('');
+  // BINDINGS lists variable → comp · target, derived from the same
+  // varTargets map that drives the per-row "N comps" counts — the scope
+  // claim and the list can never disagree
+  const binds=Object.entries(v.varTargets).map(([k,comps])=>{
+    const detail=Object.entries(comps).map(([c,t])=>`${c}·${t}`).join('  ');
+    const locs=[...new Set(Object.keys(comps))].map(c=>`<button class="vloc" data-act="varloc" data-comp="${esc(c)}" title="seek shared clock to ${esc(c)}">${esc(c.length>14?c.slice(0,13)+'…':c)}</button>`).join('');
+    return `<div class="bindrow" title="${esc(k)} → ${esc(detail)}"><span class="dst">${esc(k)}</span><span class="arrow">→</span><span class="bvars">${esc(detail)}</span><span class="bloc">${locs}</span></div>`;
+  }).join('');
   const ovr=v.overrides.map(o=>{
     const base=v.modes[S.varMode][o.variable];
     const rel=o.value===base?'<span style="color:var(--ink-disabled)">same as mode value</span>':`≠ ${esc(base)}`;
@@ -2375,15 +2492,16 @@ function varsHTML() {
         <div class="vtime num"><span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'out of range'}</span></div>
       </div></div>
       <div class="outmeta"><span class="on">${esc(sn)}</span><span>local <span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'——'}</span></span><span class="oclip" data-live="oclip:${sn}">${outClipInfo(sn)}</span><span>mode ${S.varMode.toUpperCase()}</span><span style="margin-left:auto">shared ✓</span></div>
-      <div class="ovzone">${overviewRowsHTML(sn)}</div>
+      <div class="ovzone">${ovRulerHTML(sn)}${overviewRowsHTML(sn)}
+        <div class="upph" data-live="phov:${sn}" style="left:calc(var(--aulabel-w,170px) + (100% - var(--aulabel-w,170px)) * ${ovFrac(sn).toFixed(4)})"></div>
+      </div>
     </div>`;
   }).join('');
   return `<div class="main-vars">
     <section class="surface area-vars">
-      <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
-      <span class="seg full" style="margin:8px 12px 0"><button data-act="varmode" data-m="jp" class="${S.varMode==='jp'?'active':''}">JP${modeDirty('jp')?` <i class="mdot" title="${modeDirty('jp')} unsaved edit(s) in JP"></i>`:''}</button><button data-act="varmode" data-m="en" class="${S.varMode==='en'?'active':''}">EN${modeDirty('en')?` <i class="mdot" title="${modeDirty('en')} unsaved edit(s) in EN"></i>`:''}</button></span>
+      <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · mode=${S.varMode.toUpperCase()}${modeDirty(S.varMode)?` · ${modeDirty(S.varMode)} unsaved`:''}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
       <span class="seg full" style="margin:6px 12px 0"><button data-act="annotate" class="${S.annotate?'active':''}" title="show layer boxes / guides on output previews">edit overlay ${S.annotate?'on':'off'}</button></span>
-      <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to ${new Set(Object.values(v.varComps).flat()).size} comps</div>${rows}
+      <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to ${new Set(Object.values(v.varTargets).flatMap(t=>Object.keys(t))).size} comps</div>${rows}
         <div class="sec-title" style="padding:10px 12px 4px">BINDINGS · definition scope</div>${binds}
         <div class="sec-title" style="padding:10px 12px 4px">INSTANCE OVERRIDES</div>${ovr}
         <div style="padding:10px 12px;font-size:10px;color:var(--ink-disabled);font-family:var(--font-mono)">edit a value → all bound comps + outputs re-render. lt-2 override stays instance-scoped.</div>
@@ -2446,7 +2564,14 @@ function renderAll() {
   host.innerHTML = S.scene==='edit'?editHTML():S.scene==='mix'?mixHTML():varsHTML();
   host.className='';
   topbarTC();
-  document.querySelectorAll('#modeswitch button').forEach(b=>b.classList.toggle('active',b.dataset.m===S.varMode));
+  /* the header mode switch is the single JP/EN control — it also carries the
+     per-mode unsaved-edit dots so the vars panel doesn't need a duplicate */
+  document.querySelectorAll('#modeswitch button').forEach(b=>{
+    b.classList.toggle('active',b.dataset.m===S.varMode);
+    const n=Object.keys((S.varEdits&&S.varEdits[b.dataset.m])||{}).length;
+    const want=b.dataset.m.toUpperCase()+(n?` <i class="mdot" title="${n} unsaved edit(s) in ${b.dataset.m.toUpperCase()}"></i>`:'');
+    if(b.dataset.lbl!==want){b.dataset.lbl=want;b.innerHTML=want;}
+  });
   $('#playbtn').textContent=S.playing?'❚❚':'▶';
   $('#playbtn').classList.toggle('active',S.playing);
   document.querySelectorAll('.pvplay').forEach(b=>{b.textContent=S.playing?'❚❚':'▶';b.classList.toggle('active',S.playing);});
@@ -2533,8 +2658,7 @@ const seqCutTimes = () => {
   D.seqs['Master_90s'].lanes.forEach(l=>l.clips.forEach(c=>{const s=clipSpan(c); t.add(s[0]); t.add(s[1]);}));
   return [...t].sort((a,b)=>a-b);
 };
-function seekFromEvent(e, seqName){
-  const el=e.currentTarget;
+function seekFromEvent(e, seqName, el){
   const ref=el.querySelector('.ticks')||el;   // exclude the track-header corner
   const r=ref.getBoundingClientRect();
   const frac=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
@@ -2556,9 +2680,9 @@ document.addEventListener('click',e=>{
   const clip=e.target.closest('.clip[data-clip]');
   if(clip){const f=clipById(clip.dataset.clip);S.sel={kind:'clip',id:clip.dataset.clip};if(f&&f.clip.nest)S.clipMem[f.clip.nest]=f.clip;renderAll();return;}
   const seek=e.target.closest('[data-seek]');
-  if(seek){seekFromEvent(e,seek.dataset.seek);return;}
+  if(seek){seekFromEvent(e,seek.dataset.seek,seek);return;}
   const ov=e.target.closest('.auc-track[data-ovseek]');
-  if(ov){seekFromEvent(e,ov.dataset.ovseek);return;}
+  if(ov){seekFromEvent(e,ov.dataset.ovseek,ov);return;}
   const actEl=e.target.closest('[data-act]');
   if(!actEl) return;
   const act=actEl.dataset.act;
@@ -2663,7 +2787,10 @@ document.addEventListener('pointerdown',e=>{
     dot.style.top=`${(Y(key.v)/H*100).toFixed(3)}%`;
     syncNear();
     const alv=laneEl.querySelector('.alv');
-    alv.textContent=`k${ki+1}/${lane.keys.length} · ${key.t.toFixed(1)}s · ${fmtKV(key.v)} · Δ${(key.t-startT>=0?'+':'')}${(key.t-startT).toFixed(1)}s/${(key.v-startV>=0?'+':'')}${(key.v-startV).toFixed(1)}${lane.unit}`;
+    // keep the playhead value visible during the drag — replacing it with
+    // only the dragged key's readout hid the lane's effective value
+    const atV=curveAt(lane.keys,seqLocal('Master_90s'));
+    alv.textContent=`k${ki+1}/${lane.keys.length} · ${key.t.toFixed(1)}s · ${fmtKV(key.v)} · Δ${(key.t-startT>=0?'+':'')}${(key.t-startT).toFixed(1)}s/${(key.v-startV>=0?'+':'')}${(key.v-startV).toFixed(1)}${lane.unit} · @${fmtKV(atV)}`;
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);renderAll();};
   document.addEventListener('pointermove',move);

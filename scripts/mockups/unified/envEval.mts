@@ -365,6 +365,17 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-locate-override");
 await record(page, "S3-05", "locate lt-2 instance override on shared clock", before, after, image);
 
+/* return the shared clock into the range all three outputs cover
+   (Master 0–90s · both cutdowns derive Master 0:34–0:49) so the round-trip
+   captures show live frames in every deliverable, not 'out of range' */
+const vSeek = await page.locator('.area-seek .ticks').boundingBox();
+await page.click('.area-seek .ticks', { position: { x: (vSeek?.width ?? 600) * (40 / 90), y: 8 } });
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-seek-outputs");
+await record(page, "S3-06", "seek shared clock into all-output range", before, after, image);
+
 /* ---------- S4: vars -> edit -> mix round-trip and history.back ---------- */
 await page.click('.js-scene[data-scene="edit"]');
 await page.waitForTimeout(280);
