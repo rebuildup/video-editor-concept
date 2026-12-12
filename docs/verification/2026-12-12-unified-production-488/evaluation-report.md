@@ -41,8 +41,11 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 21 | claude-review-edit-1797033415 | edit | pass_with_findings | 4 major + 9 minor/note | claude-minimax round1 (`92b5a1b`/`40632a7` で是正) |
 | 22 | claude-review-mix-1797034055 | mix | fail | 7 major + 5 minor/note | 同上 |
 | 23 | claude-review-vars-1797034502 | vars | pass_with_findings | 4 major + 8 minor/note | 同上 |
-| 24 | claude-review-* (round2) | edit/mix/vars | (再評価) | — | §5 |
-| 25 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
+| 24 | claude-review-edit-1797035900 | edit | pass_with_findings | 1 major + 8 minor/note | claude-minimax round2 (`ca53f11` で是正) |
+| 25 | claude-review-mix-1797036152 | mix | review-failed | no-json(出力が文途中で打ち切り) | transient — round3 で再実施 |
+| 26 | claude-review-vars-1797036408 | vars | pass_with_findings | 2 major + 9 minor/note | claude-minimax round2 (`ca53f11` で是正) |
+| 27 | claude-review-* (round3) | edit/mix/vars | (再評価) | — | §5 |
+| 28 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -53,6 +56,14 @@ agy quota 枯渇のため executor を claude-minimax(MiniMax-M3.1-Flash、別�
 - **mix**: automation 5 lane の value curve が全て上端 flat(line が max 近傍に張り付いていた)→ fixture key 値を lane レンジ中央へ分散。A1 track vol の playhead 値と lane 表示の不整合も解消。device param value 列の ellipsis(EQ「80 Hz / +2.0…」)→ `.area-dev .prop` の value 共有を拡大。compressor の二重 axis label → 冗長 caption を除去。`out L/R` master meter が band の ~75% を占有 → `.mbig` を 620/1100px に cap。routing wire を 1.2px/0.65 → 2px/0.8 へ。channel strip footer の M/S/amode を `.cbtns` 独立行へ分離し pan readout との衝突を解消。monitor/out caption の 4K 衝突 → `.monrow .mlabel` を内容幅へ。
 - **edit**: 4K の track/clip/inspector/title/value truncate → inspector section head の wrap 復帰、`Comp local @ shared` を 2 prop へ分割、`Nest … comp` 短縮、pv-text の高さ clip 解消、clip の 4K font/badge 縮小 + 狭 clip での thumb/badge 段階的非表示。comp viewer が comp column の ~21% しか占めなかった → 4K では viewer|curve の side-by-side を縦積みへ変更し comp frame を ~1150px 幅へ(旧 ~826px)。keyframe strip の union diamond が編集中 curve の key と誤読される → curve ごとの hue を付与し foreign key を dim+tint。comp art の文字同士の重なり → cqw のみだった font cap に cqh を追加し wide-short frame での衝突を防止、`vmatte` label を chip 化。
 - **vars**: variables panel の 4K truncate(product_name→produ…)→ panel 列を 600–680px へ拡幅、`.vn`/`.vv`/`.vbind` の 4K size 調整、`.bvars` を wrap 許可。output 3 cell の列比(1.5fr/1fr/1fr)と aspect 差による不揃い → 等幅 3 列 + top-align。
+
+### claude-minimax round2 の major と是正(24–26)
+
+round1 是正後の再評価。edit/vars は `pass_with_findings`、mix は executor の出力が JSON を出さず途中終了したため `review-failed`(round3 で再実施)。残った major は以下を是正した(`ca53f11`):
+
+- **edit F01**: key 時刻表記が tooltip `0:03`(tcKey, 秒丸め)・live readout `0:00:02:18`(tcOf)・strip label `0:02:18` で不一致 → key に関わる全表示を `tcKey`(M:SS:FF、frame 精度)へ統一。
+- **vars F01**: 4K で output cell 上部の viewer 以外が空白 → 各 cell に per-sequence overview lanes(`overviewRowsHTML` 再利用、`data-ovseek` で shared clock seek 可能)を追加し、空間を実情報で充填。
+- **vars F02**: `lt-2 accent=#FF5A1F` の instance override が shared playhead 位置では画面上に出ず scope を観測不能 → envEval に S3-05(locate → screenshot `s3-vars-locate-override.png`)を追加し、override が output に反映される証跡を生成。
 
 ## 3. 是正の要約(recheck2〜16)
 
