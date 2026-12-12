@@ -339,6 +339,15 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s3-vars-mode-back-jp");
 await record(page, "S3-04", "switch Brand mode EN -> JP", before, after, image);
 
+/* locate the lt-2 instance override — the shared clock jumps to where the
+   overridden instance is live so the outputs show the scoped value */
+await page.click('.area-vars [data-act="varlocinst"][data-inst="lt-2"]');
+await page.waitForTimeout(300);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s3-vars-locate-override");
+await record(page, "S3-05", "locate lt-2 instance override on shared clock", before, after, image);
+
 /* ---------- S4: vars -> edit -> mix round-trip and history.back ---------- */
 await page.click('.js-scene[data-scene="edit"]');
 await page.waitForTimeout(280);
