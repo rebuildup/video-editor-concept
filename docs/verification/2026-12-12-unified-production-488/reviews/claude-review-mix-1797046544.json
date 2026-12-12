@@ -1,0 +1,259 @@
+{
+  "executor": "claude-minimax",
+  "model": "MiniMax-M3.1-Flash",
+  "scene": "mix",
+  "headCommit": "3a0eddb4bfc71f33a60fbc2a3a7363a1b5ab6133",
+  "generatedAt": "2026-12-12T03:35:44.872707+00:00",
+  "classification": "review-completed",
+  "verdict": {
+    "verdict": "pass_with_findings",
+    "summary": "Judged only from the nine rendered frames (2 baselines + 7 interaction steps) as one continuous production session. The mix scene does behave like a single environment rather than a set of screens: the shared clock (0:00:40:23 -> 0:00:40:00) propagates to header clock, program monitor timecode, lane @playhead values, A1 fader (-12.1 -> -12.2 dB), MASTER value (1.5 -> 1.3 dB) and the sequence overview strip; the carried selection and trim state (sel Hero_Title_12s, trims hero-1+8f, var JP) persist across all steps; selecting the Compressor node in the SIGNAL graph re-titles the device panel and re-scopes the automation editor to device lanes; the automation drag is the best-instrumented operation in the set (live tooltip 'k3 · 37.0s · -7.6dB', key identity k3/6, delta vs drag start +6.0s/+6.4dB, committed frame keeping the key and marking 'sel k3'); and the fader write is the clearest causal chain in the set (fader -12.1 dB -> 'A1 · track vol' lane @playhead -12.1 dB -> routing card @playhead -12.1 dB). Against that, the evidence shows several real defects that a production operator would hit: two surfaces report different values for the same quantity (routing card @playhead vs clip-vol lane; automation lane @playhead vs the device list @playhead, which does not update after the drag), the Compressor device graph is a straight rising line with labels drawn on top of the curve rather than a transfer curve with a knee, the edited parameter value is not shown at its control but only in a 9px footnote list whose values at FHD overflow their column, the automation lanes waste most of their height because the value range is fixed, and the FHD automation editor is the least legible part of the screen (15 repeated dB axis labels, unit strings broken across lines). The routing graph is the weakest link in the hierarchy: it is a stack of wide cards with hairline connectors whose topology needs a legend sentence, while the largest surface (automation) is governed by a scope toggle far away in the top-right corner that also switches implicitly. Note also that the evidence captions do not match the frames: the arrival frame shows 0:00:40:23 (not 0:00:17:23), the automation drag is on Compressor Threshold (not an A1 volume key), and the 'seek into Hero_Title range' step only moves 23 frames backwards inside a range that was already entered - so no A1-volume key drag and no range entry are actually evidenced.",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "major",
+        "area": "meaning-model / routing graph vs automation lanes",
+        "observation": "In baseline-mix-fhd.png the SIGNAL node card reads 'A1 clip / music_full · clip vol -26.0dB @playhead -23.1dB L45', while the automation lanes in the same frame read 'A1 music_full · clip vol @playhead -26.0dB' and 'A1 · track vol @playhead -23.1dB'. The card's @playhead figure equals the TRACK value, not the clip volume named on the card. In s2-mix-fader.png, after the A1 fader is moved, the same card's @playhead becomes -12.1dB, matching 'A1 · track vol @playhead -12.1dB', while the clip-vol lane stays -26.0dB. The same pattern appears at 4K (baseline-mix-4k.png: card '@playhead -23.5dB' vs lane '@playhead -26.0dB').",
+        "expected": "Every readout names the parameter and scope it reports (clip vol @playhead vs track vol @playhead), and the same quantity reads identically wherever it is shown.",
+        "impact": "In the mix scene the number next to 'clip vol' in the signal graph is not the clip's level at the playhead; a level judgement taken from the routing graph is taken on the wrong parameter. The clip/track distinction that the lane names work hard to make explicit is lost exactly in the panel that is supposed to establish the signal chain.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Make the scope part of the readout text itself ('clip vol -26.0dB · track @playhead -23.1dB' or a separate 'clip @playhead' figure), and use one identical phrasing in the card, the lane label and the device list so the same quantity is recognisable across surfaces."
+      },
+      {
+        "id": "F2",
+        "severity": "major",
+        "area": "state continuity / device list vs automation lane",
+        "observation": "In s2-mix-select-comp.png the Compressor Threshold lane label reads '@playhead -14.0dB · rng -60-0dB · base -12 dB' and the bottom-left list reads 'Compressor · Threshold - param -12 dB @playhead -14.0dB'. After the key drag (s2-mix-automation-drag.png) the lane reads '@playhead -8.7dB · sel k3 / 37.0s -7.6dB · rng -60-0dB · base -18 dB', but the same bottom-left list still reads 'param -18 dB @playhead -14.0dB' - unchanged from before the drag, while s2-mix-automation-drag-live.png shows the same list unchanged mid-drag.",
+        "expected": "All projections of the same parameter value update on the same state change, which the mockup's own footer asserts ('one store - every surface is a projection').",
+        "impact": "Two numbers for the same quantity are on screen at once and disagree by 5.3 dB, and the one that is stale is the one in the list the operator uses to check the device. The evidence set therefore contradicts the environment's central claim for the one operation in the set that changes a device parameter.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Evaluate the envelope once and drive both the lane label and the device list from that single value; if the two figures genuinely mean different things (base vs evaluated), label them so instead of using '@playhead' twice."
+      },
+      {
+        "id": "F3",
+        "severity": "major",
+        "area": "device panel / action-result of a parameter edit",
+        "observation": "In s2-mix-device-edit.png the DEVICE - COMPRESSOR panel draws a single straight line rising from lower-left to upper-right across a dashed 0 dB reference, with a 'thr -18dB · 2.5:1' annotation and an 'in -26->-26.0' annotation drawn on top of the line, their circular markers overlapping the label glyphs; the axes present are 0/-12/-24 (input) plus a separate -36/-60 'GR' scale. The 'in -26->-26.0' string carries no meaning. Between select-comp and device-edit the only visible change in this panel is that annotation string changing -12dB -> -18dB.",
+        "expected": "A compressor display with an input/output transfer curve, a visible knee at the threshold and a gain-reduction axis, where the knee moves when the threshold is changed; annotations that do not sit on the curve or on each other.",
+        "impact": "Changing the Threshold produces no legible graph change: the operator cannot see what -18 dB threshold does to the signal, so the device panel does not carry the action->result relation that selecting the node promised. A drawn line that is not a compressor curve is also a truthfulness problem in a concept that claims precise signal modelling.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Draw a real input/output curve with a knee at the threshold (and a GR trace), move the labels off the curve, and drop or reformat the 'in -26->-26.0' string."
+      },
+      {
+        "id": "F4",
+        "severity": "major",
+        "area": "device panel / visual hierarchy (4K and FHD)",
+        "observation": "In s2-mix-device-edit.png the Threshold row is a label, a bare track and a chevron glyph with no value; the edited value (-18 dB) appears only in the 'AUTOMATION · lanes on this device' list, whose rows are ~9 px CSS at 4K and ~7 px at FHD, while the device rows they duplicate are ~24 px. The list's values are right-aligned far from their row labels (in baseline-mix-fhd.png the 'EQ · Low shelf 120Hz' row ends near x=270 while its value sits near x=690-830, i.e. beyond the left column's right edge at x=690, landing directly beside the automation column's overview-strip rows).",
+        "expected": "The value of a parameter readable at the control that sets it (Pro Tools / Ableton / Logic all show it in the control), and any secondary list aligned with its own rows and confined to its own column.",
+        "impact": "After editing a parameter the operator has to find a 7-9 px caption to learn the result, and at FHD that caption is detached from its row and from its column, so value->control association breaks precisely at the smallest supported viewport.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Put the value in the parameter row ('Threshold -18.0 dB'), keep the lanes-on-device list as a compact in-column summary, and give the value column a width that fits inside the left column at FHD."
+      },
+      {
+        "id": "F5",
+        "severity": "major",
+        "area": "automation editor / FHD density",
+        "observation": "In baseline-mix-fhd.png each of the five lanes prints '6.0dB' at its top and '0.0dB' immediately below it inside the plot, and '-60.0dB' at the lane's bottom, so the bottom label of one lane sits directly above the top label of the next (15 dB labels in one vertical stack). Lane label blocks wrap to three lines and break the unit string mid-token ('@playhead -23.1dB · rng' / '-60-6dB'), and the plot's left gutter stays empty for roughly 170 px before the first key.",
+        "expected": "One value axis frame per lane set (or per lane), range text kept on one line ('rng -60..+6 dB'), and a gutter sized to the label column.",
+        "impact": "The automation editor is the largest and primary surface at both viewports, and at FHD its scale is the least legible thing on screen: the reader must parse a 15-label column of repeated dB numbers to learn the range of the lane they are editing.",
+        "confidence": "high",
+        "fix_needed": true,
+        "recommendation": "Draw one shared left axis for the lane stack, keep the range on a single line, and either widen the label column to fit or shorten the label text ('@pl -23.1dB' / 'rng -60..+6')."
+      },
+      {
+        "id": "F6",
+        "severity": "major",
+        "area": "spatial allocation / 4K automation editor",
+        "observation": "In baseline-mix-4k.png the automation column carries five lanes (A1 music_full clip vol, A1 track vol, A4 Reverb return vol, MASTER track, A1 pan) in roughly 1900 px of height, about 380 px each. In s2-mix-select-comp.png the device scope shows two lanes whose curves sit at the very top (-12 dB on a -60..0 range) and at the very bottom (120 ms on a 10..500 ms range) of their lanes, leaving the middle empty. The pan lane draws two lines and a 'C' label in a lane of the same height.",
+        "expected": "Envelope lanes that scale to their data (Ableton and Logic auto-fit the envelope view), or lane heights sized to the number of lanes rather than to the remaining column height.",
+        "impact": "The most prominent surface of the mix scene is mostly empty at 4K; the documented 4K benefit ('key 編集の視覚的余裕') is realised as blank space rather than as precision, and the empty middle of each lane makes it harder, not easier, to read a curve that stays near the top of its range.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Auto-fit each lane's value range to its envelope data (updating the printed range), or cap lane height and give the reclaimed area to the sequence overview strip, which is currently compressed to ~160 px."
+      },
+      {
+        "id": "F7",
+        "severity": "minor",
+        "area": "routing graph",
+        "observation": "In baseline-mix-fhd.png the SIGNAL column renders A1 clip, EQ · 3-Band, Compressor and Master as four full-width cards stacked with a 1 px hairline and a small triangle marker at the horizontal centre; the arrowheads sit on top of the card borders. The A4 Reverb card is a separate dashed-bordered card to the right, connected by a short dashed stub whose arrowhead overlaps its own border and by a long solid diagonal that crosses about 600 px of empty space on its way to Master. The only explanation of the topology is a 10 px sentence: 'solid = serial insert path · dashed = pre-fader send leaves A1 · return merges into Master'.",
+        "expected": "A node-link diagram whose topology and send levels are readable at a glance (Ableton's session routing matrix, Pro Tools' insert/send columns), where a send is a value as well as a line.",
+        "impact": "UP-07's signal-path claim is carried by a legend sentence rather than by the graphic, and the send level exists only as text on a card; the entry point to the whole mix story is the least self-explanatory surface in the scene.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Redraw SIGNAL as a compact left-to-right chain with explicit send/return edges and per-edge values (send level, pre/post), and drop the full-width card layout so the branch does not cross empty space."
+      },
+      {
+        "id": "F8",
+        "severity": "minor",
+        "area": "responsive behaviour / text truncation",
+        "observation": "The same A4 Reverb card reads 'mix 18 % · 2.8 s · send 35% pre-fader' in baseline-mix-fhd.png but 'mix 18 % · 2.8 s · send 35% pre-fad…' in the 4K frames (baseline-mix-4k.png, s2-mix-*.png), even though the 4K card is physically wider. In the 4K sequence overview strip, clip names are also cut ('Lower…', 'EndCa…').",
+        "expected": "The primary 4K viewport shows at least as much text as the reduced FHD viewport; truncation, if any, should fall on FHD.",
+        "impact": "The primary viewport loses a routing value that the reduced viewport keeps - the opposite of the intended 4K story - and the truncated names in the overview strip are the identifiers used to locate clips.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Size the card to the type scale (or wrap the summary onto a second line instead of ellipsis) and give overview-strip clips room for their names at 4K."
+      },
+      {
+        "id": "F9",
+        "severity": "minor",
+        "area": "master / output area",
+        "observation": "In s2-mix-arrival.png (MASTER 1.5dB) and s2-mix-ruler-seek-hero.png (MASTER 1.3dB) the MASTER out area shows an identical horizontal bar filled top-to-bottom with a green-to-orange gradient, a fixed 0/-12/-36/-60 scale and the same 'pk -3.7' label; no fill boundary or height changes with the value.",
+        "expected": "A meter that reflects the current output level with peak hold (Pro Tools, Ableton, Fairlight and Premiere all do), or no meter at all if only a numeric readout is intended.",
+        "impact": "The only output-level surface in the mix scene carries no level information, so it cannot support the mix decision it appears to offer; it reads as decoration in the most outcome-relevant corner of the layout.",
+        "confidence": "medium",
+        "fix_needed": true,
+        "recommendation": "Bind the bar to the evaluated master level and the peak label to the current peak, or replace the bar with a numeric meter that is explicitly a value, not a level display."
+      },
+      {
+        "id": "F10",
+        "severity": "note",
+        "area": "evidence integrity / caption-to-frame mismatch",
+        "observation": "s2-mix-arrival.png shows shared time 0:00:40:23 consistently (header clock, program monitor timecode, footer 'Shared 0:00:40:23'), not the 0:00:17:23 stated for that step. The automation drag frames (s2-mix-automation-drag-live.png / -drag.png) show a drag of Compressor · Threshold key k3 (37.0s, -7.6dB), not an A1 volume key, and no A1 volume key drag appears anywhere in the set. The ruler seek (s2-mix-ruler-seek-hero.png) moves the clock from 0:00:40:23 to 0:00:40:00, i.e. 23 frames backwards inside Hero_Title_12s's 0:34-0:46 range, which the previous frame already occupied.",
+        "expected": "Step captions matching the captured frames, or a manifest naming the operations actually performed, including the range entry that the step claims to demonstrate.",
+        "impact": "As labelled, the set does not evidence an A1 volume key drag or a seek into the Hero_Title range, so those operations cannot be counted as verified behaviour for SA-05; the frames themselves are internally consistent.",
+        "confidence": "high",
+        "fix_needed": false,
+        "recommendation": "Correct the captions/manifest to the frames, and capture an A1 clip/track volume key drag and a seek that crosses into the Hero_Title range if those operations are part of the acceptance set."
+      },
+      {
+        "id": "F11",
+        "severity": "note",
+        "area": "time base / UP-07 beat correspondence",
+        "observation": "Every mix frame shows a '120BPM grid' chip in the automation footer next to 'A1 music_full', but the automation ruler shows only uniform minor ticks with second labels (0:00 to 1:30) in all nine frames; no bar or beat lines are visible at any point.",
+        "expected": "Beat/bar gridlines in the ruler, or an explicit 'no beat grid' state, so the 120 BPM claim is either usable in the view or clearly a label for something not yet drawn.",
+        "impact": "The beat-to-frame correspondence UP-07 asks for is asserted in a chip but not available in the view; an operator aligning music to picture has no beat reference to aim at.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Either render the beat/bar gridlines behind the envelope (with the toggle state visible) or state in the chip that the grid is not drawn in this build."
+      },
+      {
+        "id": "F12",
+        "severity": "minor",
+        "area": "state continuity / selection semantics in the mix scene",
+        "observation": "The carried selection in every mix frame is a comp/layer ('sel TitleRig (Hero_Title_12s)' in the SIGNAL header, 'sel Hero_Title_12s · Graphics var JP · trims hero-1+8f spans:1' in the status bar) while every mix surface is scoped to A1 / Compressor / A4; no mix surface highlights or references the selected title comp.",
+        "expected": "Either a selection that is actionable in the scene, or an explicit reason why it is carried here (for example the nested comp's own audio path drawn in the chain).",
+        "impact": "The header of the signal panel names a subject ('A1 MUSIC_FULL') while its selection line names a different one (TitleRig), which weakens the reading that all surfaces are projections of one object graph and leaves the user unsure whether the title comp has any audio in this scene.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Make the routing panel's selection line describe the routing subject, and show the carried comp selection in a dedicated place or as a node in the chain when it has a signal path."
+      },
+      {
+        "id": "F13",
+        "severity": "minor",
+        "area": "visual hierarchy / 4K spatial allocation",
+        "observation": "In baseline-mix-4k.png the program monitor occupies a ~400x200 px box at the left of the SIGNAL column, next to a metadata block set in ~9 px type ('MASTER_90s · 3840x2160 · 24fps / out = MASTER · limiter -18dBTP / clean preview = edit overlays off'), while the automation editor takes roughly two thirds of the width. The region under the A4 Reverb card is empty except for the routing diagonal, and the mixer occupies only the left ~90 % of the width with each strip ~340 px wide containing a ~80 px fader.",
+        "expected": "At 4K the surface that answers 'is the output right' sized to be judged, body-sized metadata, and channel strips without large internal voids.",
+        "impact": "The mix scene allocates its largest area to one of five sub-tasks while the output-confirmation question gets the smallest area and its context text is below a readable size at 4K; the empty region under the routing branch is exactly where that space could have gone.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Enlarge the program monitor to the column width (or move it to the bottom-left of the column), raise the metadata to body size, and tighten the mixer strips so the master output can use the reclaimed width."
+      },
+      {
+        "id": "F14",
+        "severity": "minor",
+        "area": "control placement / implicit scope switching",
+        "observation": "The scope of the largest surface on screen is controlled by a two-option 'track | device' toggle in the far top-right corner of the automation header, roughly 2500 px from the SIGNAL node that determines it; it reads 'device' after the Compressor is selected (s2-mix-select-comp.png) and 'track' after the fader is moved (s2-mix-fader.png), with no captured frame showing a manual toggle.",
+        "expected": "The scope of the primary surface is stated near the object that sets it, and the rule that changes it is either visible or explicit.",
+        "impact": "A user who has just dragged a device node has to look across the screen to discover that the big panel changed meaning, and a user who has just moved a fader may not notice that the panel silently switched scopes - the largest surface on screen changes content as a side effect of an action taken elsewhere.",
+        "confidence": "medium",
+        "fix_needed": false,
+        "recommendation": "Name the scope on the routing node that is active ('Compressor · device lanes') and state the switching rule in the panel header, so the panel's meaning is legible without a cross-screen scan."
+      }
+    ],
+    "comparisons": [
+      {
+        "reference": "Pro Tools (inserts/sends in the mixer strip) / Ableton Live Session view routing matrix",
+        "operation_or_layout": "Where the signal chain and the send/return levels are shown",
+        "ours": "A separate SIGNAL column of wide node cards (A1 clip → EQ → Compressor → Master, plus an A4 Reverb card on a dashed send) whose edges carry no values; the topology is explained by a 10 px legend sentence and the send level only as text on a card.",
+        "reference_behavior": "Ableton shows each track's input, output, send and return as a labelled matrix in the mixer; Pro Tools lists inserts and sends per channel in the strip, expandable in place, with the values on the controls.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live / Logic Pro / Pro Tools plug-in window",
+        "operation_or_layout": "Editing a device parameter",
+        "ours": "Device params live in a left-column panel as label + track + chevron with no value on the row; the Compressor graph is a straight rising line with labels drawn over the curve; the value is only in a 7-9 px list at the bottom of the column.",
+        "reference_behavior": "The device panel shows the value next to the control and a device-appropriate display (a real compressor graph with knee and gain-reduction axis in Pro Tools; knob-plus-value in Ableton).",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Ableton Live Arrangement / Logic Pro Automation",
+        "operation_or_layout": "Dragging an automation breakpoint",
+        "ours": "Live tooltip 'k3 · 37.0s · -7.6dB' at the key, lane label giving key identity 'k3/6', the value and the delta against drag start (+6.0s / +6.4dB), and a committed frame that keeps the key in place and marks it 'sel k3'.",
+        "reference_behavior": "Ableton and Logic show the value under the cursor while dragging; Logic also names the parameter and lane, but neither reports a key index nor a delta against the drag origin.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Ableton Live / Logic Pro automation lanes",
+        "operation_or_layout": "Envelope lane scaling and value-axis labelling",
+        "ours": "Each lane is allocated an equal share of the remaining column height (~380 px at 4K) with a fixed printed range (-60..+6 dB, 10..500 ms), so curves sit at the top or bottom of mostly empty lanes; at FHD every lane repeats '6.0dB / 0.0dB / -60.0dB' inside the plot, 15 labels in one stack.",
+        "reference_behavior": "Both auto-fit the envelope to the data and draw one value axis per lane, with the range implied by the grid rather than repeated per lane.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Pro Tools automation modes (read/touch/latch/write) / Ableton arm buttons",
+        "operation_or_layout": "Fader writing a track-volume breakpoint",
+        "ours": "Per-channel M / S / write buttons, an explicit mixer footer statement 'fader writes track-vol key at playhead', the new key appearing in the 'A1 · track vol' lane at the playhead, and the fader, lane and routing card all reading -12.1 dB afterwards.",
+        "reference_behavior": "Pro Tools' write mode makes the fader create a breakpoint and shows the breakpoint in the automation lane; Ableton's arm buttons plus the envelope give the same causal chain, but the rule is implicit.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "DaVinci Resolve (Fairlight as a separate page) / Premiere Pro (Audio workspace)",
+        "operation_or_layout": "Whether audio work is a separate room with its own clock",
+        "ours": "One shared clock across edit / mix / vars, with scene tabs as working arrangements of the same project, the sequence overview strip as a minimap, and the clock, selection and trims carried across the switch (s2-mix-arrival.png shows shared 0:00:40:23, sel Hero_Title_12s, trims hero-1+8f).",
+        "reference_behavior": "Resolve splits work into pages and switching to Fairlight replaces the whole context with its own timeline and mixer; Premiere keeps audio in a dockable workspace.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Avid Media Composer (one timeline shared by Media / Composer / Record modes)",
+        "operation_or_layout": "Sharing one time continuum across different working modes",
+        "ours": "The mix scene's automation lanes, the sequence overview strip, the program monitor and the mixer all read the same shared clock (s2-mix-ruler-seek-hero.png: header, monitor, lanes, fader -12.2 dB, MASTER 1.3 dB and overview playhead all move together).",
+        "reference_behavior": "Avid keeps a single timeline and a single playhead across its modes, with mode-specific panels around it.",
+        "assessment": "comparable"
+      },
+      {
+        "reference": "Premiere Pro Audio Track Mixer / Resolve Fairlight / Pro Tools mixer",
+        "operation_or_layout": "Mixer strip and master metering",
+        "ours": "Compact strips with a fader, a scale of 0/-12/-24/-60 and a tiny meter; two strips (V1, V2) are empty boxes labelled 'video lane · no audio path'; the MASTER out area is a horizontal static green-to-orange gradient bar with a fixed scale and a constant 'pk -3.7' label, unchanged while the master value moves 1.5 → 1.3 dB.",
+        "reference_behavior": "Live meters with peak hold per channel and a master meter that tracks the output; video tracks are simply absent from an audio mixer.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Pro Tools plug-in window (opened separately from the automation editor)",
+        "operation_or_layout": "Seeing a device's parameters and its automation at the same time on one clock",
+        "ours": "Selecting Compressor (s2-mix-select-comp.png) shows the Compressor parameters in the left device panel and the Compressor Threshold / Release lanes in the right automation editor simultaneously, on the shared clock, with the scope toggle switched to 'device'.",
+        "reference_behavior": "Pro Tools opens the plug-in window on top of the Edit window, and the plug-in's automation is a separate window again; the two are not co-visible on one timeline.",
+        "assessment": "better"
+      },
+      {
+        "reference": "Premiere Pro timeline ruler (SMPTE timecode) / Ableton Live Arrangement ruler (bars+beats or min:sec, user-selected)",
+        "operation_or_layout": "One time notation for the whole surface",
+        "ours": "The automation ruler is labelled in MM:SS with uniform ticks while the transport header shows HH:MM:SS:FF (0:00:40:23) and the program monitor shows 0:00:40:23, with no stated relation between the two notations; a '120BPM grid' chip sits beside the ruler with no beat ticks drawn.",
+        "reference_behavior": "Premiere shows HH:MM:SS:FF in the ruler; Ableton lets the user pick one ruler format and draws beat/bar divisions for it.",
+        "assessment": "worse"
+      },
+      {
+        "reference": "Resolve / Premiere workspace model (only the panels needed for the task are shown, by preset)",
+        "operation_or_layout": "Showing routing, device, automation, mixer and a sequence overview simultaneously",
+        "ours": "All five sub-tasks are permanently on screen at both viewports; at 4K the SIGNAL column holds a routing graph, a small program monitor, a device panel and a footnote list, while the automation column takes two thirds of the width; at FHD routing and device are stacked vertically and the automation keeps the largest area.",
+        "reference_behavior": "Resolve and Premiere hide panels by default and swap them by workspace preset; the project's own research notes that 'panels are not all visible by default' and that audio is a separate room.",
+        "assessment": "different_by_design"
+      }
+    ],
+    "unverified": [
+      "Whether the Threshold slider handle position encodes the value: the knob sits about two thirds along the track in both the pre- and post-edit frames and no readable axis mapping for that row is visible, so the handle's correspondence to -18 dB could not be confirmed from the images.",
+      "Whether the '120BPM grid' chip toggles beat/bar lines: no beat grid is visible in any of the nine frames and no interaction with the chip was captured.",
+      "Whether the 'track | device' scope control is directly operable or only set implicitly by the last action: no captured frame shows a manual toggle.",
+      "Whether the device list's '@playhead -14.0dB' is a stale render or a different metric from the lane's '@playhead' - the two are never shown with an explicit definition.",
+      "Whether the A1 clip node's '@playhead' figure is intended to be the track-level value (my reading, inferred from the fader frame where it matches the A1 track-vol lane); no label states the scope.",
+      "The edit scene and the vars scene are not part of this evidence set, so timecode/ruler consistency with the edit scene, and continuity of the trim and mode state across edit→vars, could not be checked directly; only the mix scene's embedded sequence overview strip was visible.",
+      "The meaning of the Compressor annotation 'in -26->-26.0' and of the extra -36/-60 'GR' scale in the device panel.",
+      "Automation key mechanics beyond a single drag: multi-key selection, vertical-only drag, key deletion, and behaviour of the 'A1 volume' drag that the captions describe but the frames do not show.",
+      "Whether the MASTER out bar is bound to any level at all - no frame shows a different fill, so a static scale legend and a level meter cannot be distinguished from the images alone.",
+      "The recorded arrival time in the verification manifest: the frames show 0:00:40:23 while the step description states 0:00:17:23, and the manifest itself was out of scope for this review."
+    ]
+  }
+}

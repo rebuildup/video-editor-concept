@@ -55,7 +55,7 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 35 | claude-review-vars-1797041724 | vars | pass_with_findings | 2 major + 6 minor(fix)/5 note | 同上(`4bfcff1` で是正) |
 | 36 | claude-review-edit-1797042344 / claude-review-mix-1797042756 / claude-review-vars-1797043493 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 7 major / vars 1 major | claude-minimax round6(是正は本 commit) |
 | 37 | claude-review-edit-1797044256 / claude-review-mix-1797044555 / claude-review-vars-1797045234 | edit/mix/vars | pass_with_findings ×3 | edit 3 major / mix 6 major / vars 5 major | claude-minimax round7(是正は `583d5c6`) |
-| 38 | claude-review-* / codex-review-* (round8) | edit/mix/vars | (再評価) | — | §5 |
+| 38 | claude-review-edit-1797045723 / claude-review-mix-1797046544 / claude-review-vars-1797047440 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 6 major / vars 1 major | claude-minimax round8(是正は `f094bd5`) |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -157,6 +157,22 @@ round6 是正後の再評価(headCommit `ca94f3e` 時点の証跡)。3 scene 全
 - **vars F-02/F-03**: vars scene 下半分が 3 列の重複 timeline で master preview が縮小、4K が FHD の単純拡大 → `.outcell .ovzone` に `max-height:190px` で per-column timeline stack を cap し frame へ高さを返却。4K 証跡の解釈を `environment-evaluation.md` に明記(DPR1 実レイアウト・情報集合は同一・効果は物理的可読性)。
 - **vars F-04**: 他 mode の未保存編集が mode chip から読めない → `.mdot` を件数 badge 化(`JP 1` 等)、vars header に `EN 1 kept` 表記を追加。
 - **vars F-08**: INSTANCE OVERRIDES が read-only で解除/復元不能 → `S.ovrCleared` + `varovrclr`(reset)を追加、BINDINGS に `varunbind`(unbind/bind toggle、`S.unbound`)を追加し unbound 状態を行・chip 双方へ表示。
+
+### claude-minimax round8 の major と是正(38)
+
+round7 是正後の再評価。3 scene 全て `pass_with_findings`。round8 で残った major は以下を是正した(`f094bd5`、証跡再生成は同 commit 内):
+
+- **edit F-01**: PROGRAM column が comp frame より大幅に広く余白が program 側へ偏る → monitor column の配分を再調整し program/comp の frame 幅を再均衡化。
+- **edit F-02**: TitleRig Position X key drag が comp viewer に反映されるが program viewer へ投影されない → curve/key drag の live 更新経路を program art へも接続。
+- **edit F-03**: nest `Source trim +8 f` の inspector 表示と実 mapping が不整合 → trim readout を実効 span/head/tail 写像と一致させる表現へ修正。
+- **edit F-04**: comp header が 3840×2160 を宣言する一方 program 側の解釈が異なる → header/design-space 表記を統一。
+- **mix F1**: SIGNAL card の `clip vol -26.0dB @playhead` が実は TRACK 値で lane と同一 quantity に見える → card 側を clip scope と明示し lane との語彙衝突を解消。
+- **mix F2**: automation drag 後に lane label の `@playhead` と device list が再評価されず diverge → dauto row / lane meta の評価を live 状態へ追従。
+- **mix F3**: compressor graph が flat line に見え knee と `in -26->-26.0` 注記が判読不能 → knee の可視化と注記の明確化(`in X → out Y dB` + vertical knee guide)。
+- **mix F4**: device param row の value が読めない根本原因を特定 — `.area-dev .prop`(3列 grid)が `.dparam`(4列)と同詳細度で競合し value 列が ~16px に潰れていた → `.prop.dparam` へ改名し 4 列 `var(--prop-affix-w) minmax(72px,170px) 1fr minmax(76px,120px)` に確定。4K/FHD probe で value 幅 120px を確認。
+- **mix F5**: per-lane `.ayl` top/bot scale label(6.0dB/0.0dB/−60dB)が 15 label に衝突 → top/bot label を撤去し `.aymid` zero label のみ残す(range は lane meta が担う)。
+- **mix F6**: automation lane が envelope data に auto-fit しない → `laneRange(lane)`(±25% pad・lane.min/max clamp・pan 除外)を新設し、render と drag handler の双方で `dr.dmin/dr.dmax` を表示 range として使用。`.auzero` は fitted range 内に zero がある時のみ描画、`.aymid` は off-range/edge 衝突時に非表示。
+- **vars F-01**: BINDINGS の variable-name 列が狭く rows 2–4 が truncate、FHD では unbind が panel 外へ押出 → `.bindrow` を `flex-wrap:wrap` 化、`.dst` を `flex:none` で固定、`.bvars` を `flex:1 1 180px`、`.bloc` を wrap 許容に変更。4K/FHD probe で全行 unbind 可視・clip 無しを確認。
 
 ## 3. 是正の要約(recheck2〜16)
 
