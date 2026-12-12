@@ -4,7 +4,7 @@
 
 経緯: PR #465 の独立評価(docs/verification/2026-12-12-unified-production-eval/)で edit/mix が fail、vars が pass_with_findings と判定され、#466〜#472 として Issue 化。本 Issue #488 は recheck2 で残った Major の是正と、統合候補への独立 cold review 再実施を担う。
 
-証跡: 本 directory。`manifest.json` は envEval 25 steps / 6 baseline / JS error 0。`baseline/` 6 枚 + `interact/` 24 枚。評価者には rendered PNG と正本(environment-evaluation.md / workspace-editing.md / meaning-contract.md / spec.md / scenario.md / research 2 件)のみを渡し、実装コンテキストを与えない cold review とした。
+証跡: 本 directory。`manifest.json` は envEval 27 steps / 6 baseline / JS error 0。`baseline/` 6 枚 + `interact/` 28 枚。評価者には rendered PNG と正本(environment-evaluation.md / workspace-editing.md / meaning-contract.md / spec.md / scenario.md / research 2 件)のみを渡し、実装コンテキストを与えない cold review とした。
 
 ## 1. 評価主体と方法
 
@@ -44,8 +44,11 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 24 | claude-review-edit-1797035900 | edit | pass_with_findings | 1 major + 8 minor/note | claude-minimax round2 (`ca53f11` で是正) |
 | 25 | claude-review-mix-1797036152 | mix | review-failed | no-json(出力が文途中で打ち切り) | transient — round3 で再実施 |
 | 26 | claude-review-vars-1797036408 | vars | pass_with_findings | 2 major + 9 minor/note | claude-minimax round2 (`ca53f11` で是正) |
-| 27 | claude-review-* (round3) | edit/mix/vars | (再評価) | — | §5 |
-| 28 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
+| 27 | claude-review-edit-1797037188 | edit | pass_with_findings | 4 major + 11 minor/note | claude-minimax round3 (`f478562` で是正) |
+| 28 | claude-review-mix-1797037587 | mix | pass_with_findings | 7 major + 10 minor/note | 同上 |
+| 29 | claude-review-vars-1797037858 | vars | pass_with_findings | 2 major + 16 minor/note | 同上(現行 build で再検証済み) |
+| 30 | claude-review-* (round4) | edit/mix/vars | (再評価) | — | §5 |
+| 31 | codex-review-* | edit/mix/vars | (最終評価・第2意見) | — | §5 |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -64,6 +67,22 @@ round1 是正後の再評価。edit/vars は `pass_with_findings`、mix は exec
 - **edit F01**: key 時刻表記が tooltip `0:03`(tcKey, 秒丸め)・live readout `0:00:02:18`(tcOf)・strip label `0:02:18` で不一致 → key に関わる全表示を `tcKey`(M:SS:FF、frame 精度)へ統一。
 - **vars F01**: 4K で output cell 上部の viewer 以外が空白 → 各 cell に per-sequence overview lanes(`overviewRowsHTML` 再利用、`data-ovseek` で shared clock seek 可能)を追加し、空間を実情報で充填。
 - **vars F02**: `lt-2 accent=#FF5A1F` の instance override が shared playhead 位置では画面上に出ず scope を観測不能 → envEval に S3-05(locate → screenshot `s3-vars-locate-override.png`)を追加し、override が output に反映される証跡を生成。
+
+### claude-minimax round3 の major と是正(27–29)
+
+round2 是正後の再評価。3 scene 全て `pass_with_findings`。round3 で残った major は以下を是正した(`f478562`):
+
+- **edit F-01**: inspector NEST TRIM の `Shared` prop が render 時点の値で stale → `data-live="sct"` 化し、`Comp local` も `iclo` live kind で追従。
+- **edit F-02**: keyframe strip が全 comp curve の union diamond を描き graph/inspector の active curve key 数と不一致 → curve ごとの hue + legend を付与し foreign key を dim・無ラベル化、playhead(`kplay`)を追加。
+- **edit F-03**: comp viewer(1123×614)が program viewer(1510×864)より小さい → 4K では comp-split を縦積みに変更 + `syncFrameWidths()` で program/comp の frame 幅を一致(実測 1227×690 で一致を確認)。
+- **edit F-04**: 4K が fit 表示のままで情報密度が増えない → timeline zoom(fit/2×/4×)を追加。ruler ticks と lane rows を同期 scroll する `.tl-scroll`/`.tl-inner` 構成とし、clip の container query が zoom で自動的に多くの内訳を表示する。
+- **mix MIX-01/02**: mixer band が画面の ~7%・左 1/3 のみ → band 高を 230/240/340px(FHD/中間/4K)へ、video lane も strip 化して帯幅へ分散、fader 20px 化 + 目盛線、pan に中央 marker + 目盛。
+- **mix MIX-03**: automation lane に縦振幅軸が読めない → `.ayl`(min/zero/max)を視認可能な size/contrast へ。
+- **mix MIX-04**: device 選択が automation lane に反映されない → `S.autoView`(track|device)を追加し device の automatable params を lane 化。routing graph での device 選択(`devsel`)は自動で device view へ切替え、seg で往復可能。device param lane の key drag は既存機構でそのまま編集可能。
+- **mix MIX-05**: overview strip が一部 lane のみ → `overviewRowsHTML` が全 lane(空 lane は `empty lane`/`return — fed by sends` placeholder)を描画。
+- **mix MIX-06**: mix 面に映像が無い → signal column 下部に live program monitor(`.rmon`、seqArt + playhead/clip live)を追加。
+- **mix MIX-07**: 4K routing card が 720px cap で ~40% 空白 → `max-width:none` で signal column 全幅化。
+- **vars F01/F02**: round3 review は旧証跡を参照。現行 build で `varlocinst` locate → Master_90s cell が `LowerThird_Brand · lt-2 ·ovr` + accent `#FF5A1F` で描画されることを DOM probe で再検証し、`outClipInfo` に override marker(`·ovr`)を追加して scope を全 surface で識別可能にした。
 
 ## 3. 是正の要約(recheck2〜16)
 
@@ -98,9 +117,9 @@ round1 是正後の再評価。edit/vars は `pass_with_findings`、mix は exec
 
 ## 7. 証跡一覧
 
-- `manifest.json` — 25 steps / 6 baselines / state snapshot / jsErrors=0
+- `manifest.json` — 27 steps / 6 baselines / state snapshot / jsErrors=0
 - `baseline/baseline-{edit,mix,vars}-{4k,fhd}.png`
-- `interact/s{1,2,3,4}-*.png` — 24 操作 screenshot
+- `interact/s{1,2,3,4}-*.png` — 28 操作 screenshot
 - `reviews/agy-review-*.json` — ラウンド別の独立評価原文(構造化)
 - `reviews/codex-review-*.json` — 最終評価の原文(構造化)
 - `docs/verification/2026-12-12-unified-production-remediation/` — Issue 単位(#466〜#472, #482〜#484)の局所検証証跡

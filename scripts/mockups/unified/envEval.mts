@@ -216,6 +216,23 @@ after = await page.evaluate(snapshot());
 image = await shot(page, "s1-edit-ruler-seek");
 await record(page, "S1-06", "seek Master_90s ruler into Hero extent", before, after, image);
 
+/* timeline zoom — 4K fit view must gain real density: magnify 4x and scroll
+   into the Hero/LowerThird region so clip internals (filmstrip frames, fx
+   chips, src spans, trim badges) become readable */
+await page.click('[data-act="tlzoom"][data-z="4"]');
+await page.waitForTimeout(150);
+await page.evaluate(() => {
+  const r = document.querySelector('.uptl-rows .tlsync') as HTMLElement | null;
+  if (r) r.scrollLeft = (r.scrollWidth - r.clientWidth) * 0.45;
+});
+await page.waitForTimeout(200);
+before = after;
+after = await page.evaluate(snapshot());
+image = await shot(page, "s1-edit-timeline-zoom");
+await record(page, "S1-06b", "timeline zoom 4x scrolled into clip region", before, after, image);
+await page.click('[data-act="tlzoom"][data-z="1"]');
+await page.waitForTimeout(120);
+
 await page.click('[data-act="curvemode"][data-m="value"]');
 await page.waitForTimeout(120);
 const dot = page.locator('.curvebox .ckdot[data-curve="rig"][data-ki="1"]');
