@@ -54,7 +54,8 @@ review JSON は mtime 順。scene は summary/ findings の内容から判定。
 | 34 | claude-review-mix-1797041249 | mix | pass_with_findings | 6 major + 9 minor/note | 同上 |
 | 35 | claude-review-vars-1797041724 | vars | pass_with_findings | 2 major + 6 minor(fix)/5 note | 同上(`4bfcff1` で是正) |
 | 36 | claude-review-edit-1797042344 / claude-review-mix-1797042756 / claude-review-vars-1797043493 | edit/mix/vars | pass_with_findings ×3 | edit 4 major / mix 7 major / vars 1 major | claude-minimax round6(是正は本 commit) |
-| 37 | claude-review-* (round7) / codex-review-* | edit/mix/vars | (再評価) | — | §5 |
+| 37 | claude-review-edit-1797044256 / claude-review-mix-1797044555 / claude-review-vars-1797045234 | edit/mix/vars | pass_with_findings ×3 | edit 3 major / mix 6 major / vars 5 major | claude-minimax round7(是正は `583d5c6`) |
+| 38 | claude-review-* / codex-review-* (round8) | edit/mix/vars | (再評価) | — | §5 |
 
 quota 枯渇・deferred の試行(75b36237, 0d57fd58, 67aa9f77, 6bab7856, f85d1dd8)も試行記録として保存した。
 
@@ -138,6 +139,24 @@ round5 是正後の再評価(headCommit `b504838` 時点の証跡)。3 scene 全
 - **mix MIX-06**: FHD で secondary text が ≤6px → FHD block に type floor を追加(`.dauto`/`.auc-name`/`.ayl`/`.alm`/`.rsp` 11px、`.fscale`/`.mbscale`/`.rnode .rs` 10–11px、`.rlegend` 10px 等)。
 - **mix MIX-07**: automation curve が 1px hairline で meter が最高 contrast → `.aupath` stroke 2.4px、`.audot` を 14px solid accent + ring(4K 28px)、meter gradient を `opacity:.72` へ減衰。
 - **vars F-01(証跡)**: lt-1(definition accent)と lt-2(override accent)が Master_90s 上で同時に映らず比較不能 → envEval に S3-04b(lt-1 extent ~0:52 へ seek)と S3-05b(lt-2 override 表示中の EN mode)を追加し、definition vs override を同一 session の別 frame で比較可能にした。vars prompt の image list も capture 順へ更新。
+
+### claude-minimax round7 の major と是正(37)
+
+round6 是正後の再評価(headCommit `ca94f3e` 時点の証跡)。3 scene 全て `pass_with_findings`。round7 で残った major は以下を是正した(`583d5c6`、証跡再生成 `d518427`):
+
+- **edit F-01**: inspector の `Local ↔ seq` 写像式が source trim を含まず表示値を再現しない → 式へ `+ Nf src trim` 項と `clamped <dur>` を追加し、同一 section の `Comp local` と一致する実効写像にした。
+- **edit F-02**: +8f source trim 後の comp 末尾超過が無表示 → `Content ends` 行を追加し、trim>0 のとき `seq <end> → tail pinned <span end>`、0 のとき `full span live` を明示(head 側 `PINNED · OUT OF EXTENT` と対になる tail 側の徵候)。
+- **edit F-03**: speed graph の axis range が padding 込みで header/軸刻みと食い違い、legend 色が plot 色と不一致 → `speedStats` の range を slope extrema そのものへ統一(flat 時のみ ±1)、stepped path を multi-segment で生成、`curveCol(compName,ck)` を新設して curve path/dots・strip legend・kflist が同一 hue を共有。
+- **mix F-01/F-02**: FHD で DEVICE param row と device automation readout が fold 外で到達不能 → `.dauto-sec` を param scroller の外の固定 footer へ移し、`.scroll.ovf`(scrollHeight>clientHeight で JS toggle)の inset shadow + webkit scrollbar で overflow を常時明示。FHD probe で `scrollOvF:true`・dauto-sec 可視を確認。
+- **mix F-03**: device param row の数値が編集点で読み戻せない → `.dparam` の value 列を `minmax(76px,120px)` へ拡幅(`pv-num editable` + `devedit` は既存、列幅不足で潰れていた可能性を排除)。
+- **mix F-04**: 同一 parameter の値が `now`/`base`/drag readout で別語彙 → lane meta を `@playhead`(automation 評価値)へ改名し title で base/rng との関係を定義、dauto row も `param <base>` / `@playhead <at>` に統一。
+- **mix F-05**: MASTER out が情報を持たない単一 gradient 帯 → L/R 2 bar(`meterst`・左右 gain 差)+ `pk` peak readout(`mpeak`)+ dB scale を追加し `chanMeter('mst')` に連動。
+- **mix F-06**: device mode で主作業 lane が overview strip に押し出される → `.aulane` を `flex:1 1 auto`(min-height 88/92/200px)+ `.autolanes` scrollbar、`.ovzone` に `max-height` を設定し lane 数に応じた高さ配分へ。
+- **mix(追加 major)**: footer が `120BPM grid` を宣言するが `S.beat=false` で未描画 → `beat:true` 既定化、mix automation ruler に 0.5s beat tick を描画、footer の宣言を toggle button 化(`data-act="beat"`)。
+- **vars F-01**: VALUES 行が定義値のみで live override の実効値・出所を示さない → playhead が override instance extent 内のとき `.veff` chip(`→ <value> @<inst>`)を行へ追加。
+- **vars F-02/F-03**: vars scene 下半分が 3 列の重複 timeline で master preview が縮小、4K が FHD の単純拡大 → `.outcell .ovzone` に `max-height:190px` で per-column timeline stack を cap し frame へ高さを返却。4K 証跡の解釈を `environment-evaluation.md` に明記(DPR1 実レイアウト・情報集合は同一・効果は物理的可読性)。
+- **vars F-04**: 他 mode の未保存編集が mode chip から読めない → `.mdot` を件数 badge 化(`JP 1` 等)、vars header に `EN 1 kept` 表記を追加。
+- **vars F-08**: INSTANCE OVERRIDES が read-only で解除/復元不能 → `S.ovrCleared` + `varovrclr`(reset)を追加、BINDINGS に `varunbind`(unbind/bind toggle、`S.unbound`)を追加し unbound 状態を行・chip 双方へ表示。
 
 ## 3. 是正の要約(recheck2〜16)
 
