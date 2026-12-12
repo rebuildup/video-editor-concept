@@ -175,6 +175,10 @@ body {
 .vbox .tag { position: absolute; top: calc(-20px - var(--tl, 0) * 15px); left: -1px; font-size: 12px; color: var(--accent-line);
   font-family: var(--font-mono); background: var(--bg-panel); padding: 0 5px; white-space: nowrap; z-index: 2; }
 .vbox.dim { border-color: rgba(134,170,255,.35); }
+/* unrelated guides collapse to a faint hint while a layer is selected —
+   the picture stays readable and the active target is unambiguous */
+.vbox.far { border-color: rgba(134,170,255,.12); opacity:.5; }
+.vbox.far .tag { display:none; }
 .vbox.dim .tag { color: var(--ink-tertiary); border: 1px solid var(--line-hairline); }
 /* layer-bound labels appear on hover only — at FHD/4K any always-on tag
    lands on the artwork, and selected/role boxes are already identifiable
@@ -405,7 +409,12 @@ body {
    visible below, and let .layerstack scroll internally past the cap */
 .layerstack-sec { flex: 0 1 auto; max-height: 44%; min-height: 120px; display: flex; flex-direction: column; }
 .layerstack-sec .s-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.layerstack { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); padding-bottom: 8px; }
+.layerstack { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line-hairline); background: var(--bg-panel); padding-bottom: 8px;
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  /* snap keeps a half-clipped row from resting on the section boundary —
+     rows clip at row units, never mid-glyph (round15 claude ID-01) */
+  scroll-snap-type: y proximity; }
+.layerstack .lrow { scroll-snap-align: start; }
 .lrow { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: var(--text-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); cursor: pointer; user-select: none; overflow: hidden; }
 .lrow:hover { background: var(--bg-hover); }
 .lrow .sw2 { width: 12px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--line-strong); }
@@ -417,6 +426,10 @@ body {
 .lrow .tag2.var { color: var(--accent-line); }
 .lrow .key { font-size: 10px; color: var(--accent-line); flex: none; }
 .lrow.cksrc { box-shadow: inset 3px 0 0 var(--accent-line); }
+/* nest-trim stepper row — the ±4f buttons need a labeled control group,
+   not two bare labels floating at the section's end (round15 ID-04) */
+.trimstep { display:flex; align-items:center; gap:6px; padding:4px 0 var(--space-2); }
+.trimstep .tslbl { font-family:var(--font-mono); font-size:9px; color:var(--ink-tertiary); letter-spacing:.06em; text-transform:uppercase; }
 .lrow .tag2.cks { color: var(--accent-line); }
 
 /* ---------- value/speed graph ----------
@@ -433,6 +446,14 @@ body {
 .curvebox .cb-head .cksel { font-family:var(--font-mono); font-weight:400; color:var(--accent-line); text-transform:none; font-size:9px;
   flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .curvebox .cb-head .seg { margin-left:auto; display:flex; flex:none; }
+/* compact key index — only the FHD media block reveals it; 4K uses the
+   full .kf4k column instead */
+.cb-kfhd { display:none; }
+@media (max-width:2200px) {
+  .cb-kfhd { display:block; flex:none; padding:3px 12px; font-family:var(--font-mono);
+    font-size:10px; color:var(--ink-tertiary); border-bottom:1px solid var(--line-hairline);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}
 .curvebox .cb-head .seg button { height:20px; padding:0 8px; font-size:10px; font-family:var(--font-mono); }
 .cb-plot { flex:1; position:relative; min-height:0; }
 /* no-keys state: node inventory fills the pane so an unkeyed comp does not
@@ -490,7 +511,9 @@ body {
 .ktl .kleg.on { color:var(--ink-primary); font-weight:600; }
 .ckph { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.55; pointer-events:none; z-index:2; }
 .ckdrag { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); opacity:.8; pointer-events:none; z-index:2; }
-.ckread { position:absolute; top:6px; right:8px; font-family:var(--font-mono); font-size:10px;
+/* drag readout docks at the plot's lower-right, clear of the header row,
+   the left value-axis labels and the bottom time labels (round15 ID-03) */
+.ckread { position:absolute; bottom:24px; right:8px; font-family:var(--font-mono); font-size:10px;
   color:var(--ink-primary); background:var(--bg-panel); border:1px solid var(--line-hairline);
   padding:2px 6px; pointer-events:none; z-index:4; white-space:nowrap; }
 .ckdot.spd { pointer-events:none; border-style:dashed; opacity:.8; }
@@ -554,6 +577,10 @@ body {
 .area-timeline { grid-area: timeline; display: flex; flex-direction: column; min-height: 0; }
 /* production inspector runs a wider value column than the 100px STRATA
    default — read-only bindings and nest offsets need the room */
+/* inspector labels wrap rather than ellipsize — 'Sequence clip span' and
+   'Nest instance span' truncated to 'Sequence clip s…' even at 4K because
+   the value column's 1.15fr share starved the label track (round15 ID-04) */
+.area-insp .prop .p-label { white-space: normal; line-height: 1.15; }
 .area-insp .prop { grid-template-columns: var(--prop-affix-w) minmax(var(--prop-label-min-w),1fr) minmax(var(--prop-value-w),1.15fr); }
 /* the device pane is narrower than the inspector — EQ/compressor values like
    "80 Hz / +2.0 dB" need a wider value share or they ellipsize to noise */
@@ -1145,8 +1172,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
        own labels — it now takes the widest share; the routing column
        narrows to a dense strip and the device pane keeps a usable param
        width. Mixer band grows 240→280 for readable strip scale */
-    grid-template-columns: minmax(0,24fr) minmax(0,32fr) minmax(0,44fr);
-    grid-template-rows: minmax(0,1fr) 280px;
+    /* round15 codex SA05-MIX-01/02: automation still leads but 44% read as
+       dominating — route/dev need readable context for the select→edit→
+       automate workflow, so the split evens toward 26/34/40 */
+    grid-template-columns: minmax(0,26fr) minmax(0,34fr) minmax(0,40fr);
+    grid-template-rows: minmax(0,1fr) 300px;
     grid-template-areas:
       "route dev automation"
       "mixer mixer mixer";
@@ -1163,6 +1193,10 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .uptl-head { font-size: 12px; }
   .uptl-head .hctl button { width: 19px; height: 19px; font-size: 10px; }
   .uptl-foot { font-size: 11px; }
+  /* FHD layer stack: 7 rows must fit the capped section without a mid-row
+     clip reading as truncation — tighten rows and let tags ellipsize */
+  .lrow { height: 26px; font-size: 11px; }
+  .lrow .tag2 { font-size: 9px; }
   /* comp-column provenance/curve chrome was 8-9px at FHD — the local↔seq
      mapping string and axis labels must stay readable at the baseline
      viewport (round13 F-03) */
@@ -1281,7 +1315,10 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
        slack at 30% and the absolute dead area shrinks with the column —
        while the freed share goes to the device pane (param rows flex to
        fill, below) and automation (codex MIX-02 + claude F03) */
-    grid-template-columns: minmax(0,22fr) minmax(0,30fr) minmax(0,48fr);
+    /* round15 codex SA05-MIX-02: the 22/30/48 split left the routing graph
+       visibly stranded; 24/32/44 keeps automation widest while giving the
+       device pane real working width */
+    grid-template-columns: minmax(0,24fr) minmax(0,32fr) minmax(0,44fr);
     grid-template-rows: minmax(0,1fr) 400px;
     grid-template-areas:
       "route dev automation"
@@ -1937,11 +1974,31 @@ function compBoxes(compName, instId, selId, localT) {
     shape_luma: { l: 40, t: 53.4, w: 20, h: 1.8 },
   };
   const FALLBACK = { l: 20, t: 30, w: 60, h: 40 };  // posless node selected
+  /* isolate the active target: with a layer selected, boxes outside its
+     parent/child chain fade to a hint so the guides stop competing with
+     the artwork (round15 codex edit F-01) */
+  const related = selId ? new Set([selId]) : null;
+  if (related) {
+    // ancestors: walk the parent chain up from the selection; descendants:
+    // nodes whose own parent chain reaches a related node. parent links
+    // name the parent NODE (e.g. 'TitleRig'), not its id ('rig') — resolve
+    // by id first, then by name
+    const byId = new Map(comp.nodes.map((n) => [n.id, n]));
+    const byName = new Map(comp.nodes.map((n) => [n.name, n]));
+    const parOf = (n) => (n && n.parent) ? (byId.get(n.parent) || byName.get(n.parent)) : null;
+    let cur = byId.get(selId);
+    while (cur && parOf(cur)) { related.add(parOf(cur).id); cur = parOf(cur); }
+    for (const n of comp.nodes) {
+      let c = n, hops = 0;
+      while (c && hops++ < 8) { const p = parOf(c); if (!p) break; if (related.has(p.id)) { related.add(n.id); break; } c = p; }
+    }
+  }
   // --tl staggers tag lanes so overlapping layer bounds don't stack labels
   // on top of each other (and on the vtitle/vtag artwork below)
   return comp.nodes.filter((n)=>n.pos || selId===n.id).map((n,i)=>{
     const isSel = selId===n.id;
-    const cls = (isSel?'vbox sel':'vbox dim') + (n.role ? ' hasrole' : '');
+    const far = related && !related.has(n.id);
+    const cls = (isSel?'vbox sel':far?'vbox far':'vbox dim') + (n.role ? ' hasrole' : '');
     const tag = n.id==='rig'?'TitleRig (parent)':n.name;
     const live = LIVE[n.id];
     const p = live ? { ...n.pos, ...live } : (n.pos ? { ...n.pos } : { ...FALLBACK });
@@ -2422,11 +2479,17 @@ function curvePanelHTML(compName) {
     <span class="cksel num" title="${fromSel?'curve follows layer selection':clipCtx?'comp default curve — clip selected, no layer context':'comp default curve — select a layer to retarget'}">${fromSel?'sel':clipCtx?'default · clip':'default'}${selKeyInfo?` · k${S.selKey.index+1} t=${tcKey(selKeyInfo.t)} v=${fmtNum(selKeyInfo.v)}${esc(cv.unit)}`:''}</span>
     ${S.curveMode==='speed'?'<span class="cknote num">slope per segment</span>':''}
     <span class="seg"><button data-act="curvemode" data-m="value" class="${S.curveMode==='value'?'active':''}">value</button><button data-act="curvemode" data-m="speed" class="${S.curveMode==='speed'?'active':''}">speed</button></span></div>
+    /* FHD has no room for the 4K keyframe column — a one-line key index keeps
+       every key's time/value readable at the baseline viewport (ID-02) */
+    <div class="cb-kfhd num">${[...cv.keys].sort((a,b)=>a.t-b.t).map((k,i)=>`k${i+1} ${tcKey(k.t)} ${fmtNum(k.v)}${esc(cv.unit)}`).join(' · ')}</div>
     <div class="cb-plot" style="--ckh:${curveCol(compName,curveKey)}"><svg viewBox="0 0 ${CURVE_W} ${CURVE_H}" preserveAspectRatio="none">${grid}${path}</svg>
     ${compGridTimes(dur).map((t,i,arr)=>{const fx=curveFX(t,dur)*100;
       const tr=i===0?'translateX(0)':i===arr.length-1?'translateX(-100%)':'translateX(-50%)';
       return `<div class="ckxt num" style="left:${fx.toFixed(3)}%;transform:${tr}">${tcShort(t)}</div>`;}).join('')}
     ${[0,.5,1].map(f=>{const v=rng.a+(rng.b-rng.a)*(1-f);const y=CURVE_PT+f*(CURVE_H-CURVE_PT-CURVE_PB);
+      /* in speed mode the .ckzr zero rule already names the mid value when
+         the range straddles 0 — a second mid label lands on it (ID-03) */
+      if(spd&&f===.5&&spd.a<0&&spd.b>0) return '';
       return `<div class="cky" style="top:${((y/CURVE_H)*100).toFixed(2)}%">${fmtNum(v)}${esc(cv.unit)}${spd?' /s':''}</div>`;}).join('')}
     ${spd && spd.a < 0 && spd.b > 0 ? `<div class="ckzr" style="top:${((Y(0)/CURVE_H)*100).toFixed(2)}%">0 ${esc(cv.unit)}/s</div>` : ''}
     <div class="cpdots">${dots}</div>${ph}${near}<div class="ckread"></div></div>`;
@@ -2621,13 +2684,13 @@ function inspectorHTML() {
         PROP('FX', pvRead(`${(c.fx || []).join(' · ') || '—'}${c.send ? ` · send→${c.send}` : ''}`))) : '') +
       (ovr ? `<div class="section"><div class="s-body"><div class="ovrbox">${esc(ovr.inst)}.${esc(ovr.variable)} = <span class="okv">${esc(ovr.value)}</span> ≠ ${esc(D.vars.modes[S.varMode][ovr.variable])} — this instance only; definition unchanged</div></div></div>` : '') +
       (c.nest && c.inst ? SEC(`NEST TRIM · instance ${c.inst}`,
-        PROP('Slip · content offset', pvNum(`+${S.trims[c.inst] || 0}`, 'f', true)) +
-        PROP('Nest instance span', pvRead(`${D.comps[c.nest].dur}s comp · edges fixed`)) +
-        (S.spans[c.id] ? PROP('Edge trim', pvRead(`head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f`)) : '') +
+        PROP('Content offset (slip)', pvNum(`+${S.trims[c.inst] || 0}`, 'f', true)) +
+        PROP('Instance edge trim', pvRead(S.spans[c.id] ? `head +${Math.round((a - c.span[0]) * D.fps)}f · tail −${Math.round((c.span[1] - b) * D.fps)}f` : 'none — edges fixed')) +
+        PROP('Nest instance span', pvRead(`${D.comps[c.nest].dur}s comp`)) +
         PROP('Comp local', pvRead(tcOf(compLocalInfo(c.nest, c)?.local ?? 0), `data-live="iclo:${c.id}"`)) +
         PROP('Content ends', pvRead((()=>{const tr=(S.trims[c.inst]||0)/D.fps;const end=a+D.comps[c.nest].dur-tr;return tr>0?`seq ${tcKey(end)} → tail pinned ${tcKey(b)}`:'full span live';})())) +
         PROP('Shared', pvRead(tcOf(S.t), 'data-live="sct"')) +
-        `<div style="display:flex;gap:6px;padding:2px 0 var(--space-2)"><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="-4">−4 frames</button><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="4">+4 frames</button></div>`) : '');
+        `<div class="trimstep" title="slip — shift comp content under fixed clip edges"><span class="tslbl">slip</span><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="-4">−4f</button><button class="btn sm" data-act="trim" data-inst="${esc(c.inst)}" data-d="4">+4f</button></div>`) : '');
   } else if (s && s.kind === 'dev') {
     const dv = D.sig.devices[s.id];
     title = `Inspector — ${dv.name}`;
