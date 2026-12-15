@@ -132,6 +132,43 @@ const PROBES: Record<string, Probe[]> = {
       }
       return { pass: false, detail: `tried ${Math.min(n, 4)} dots, none selected` };
     } },
+    { id: "ktlkey-select", run: async (p) => {
+      // Keyframe strip diamonds are a real selection surface: clicking one
+      // retargets the curve and marks the key. Runs right after curve-edit
+      // while the keyed comp context is still active. Postcondition is the
+      // curve header's key readout MOVING — a stale .ckdot.sel left by
+      // curve-edit must not count as proof the strip worked.
+      const keys = p.locator(".ktl .kkey");
+      const n = await keys.count();
+      const dots = await p.locator(".ckdot:not(.spd)").count();
+      if (!n) return { pass: dots === 0, detail: `kkey=0 ckdot=${dots}` };
+      const cksel = () => p.evaluate(() => document.querySelector(".curvebox .cksel")?.textContent || "");
+      const before = await cksel();
+      for (let i = 0; i < Math.min(n, 8); i++) {
+        const k = keys.nth(i);
+        if (!(await k.isVisible().catch(() => false))) continue;
+        await k.click({ timeout: 2000 }).catch(() => {});
+        await sleep(140);
+        const after = await cksel();
+        if (after !== before && /k\d+/.test(after)) {
+          // strip works — also exercise the 4K keyframe LIST rows (.kf4k),
+          // the same selection surface in list form (absent below 2560px).
+          const fl = p.locator(".kf4k .kfl:visible");
+          const fn = await fl.count();
+          if (!fn) return { pass: true, detail: `${before.slice(0, 34)}→${after.slice(0, 34)}; kfl n/a` };
+          const before2 = await cksel();
+          for (let j = 0; j < Math.min(fn, 6); j++) {
+            await fl.nth(j).click({ timeout: 2000 }).catch(() => {});
+            await sleep(140);
+            const rowSel = await fl.nth(j).evaluate((el: any) => el.classList.contains("sel")).catch(() => false);
+            const after2 = await cksel();
+            if (rowSel || (after2 !== before2 && /k\d+/.test(after2))) return { pass: true, detail: `kkey[${i}] + kfl[${j}]` };
+          }
+          return { pass: false, detail: `kkey ok but ${fn} kfl rows dead` };
+        }
+      }
+      return { pass: false, detail: `${n} kkeys, selection did not move (${before.slice(0, 40)})` };
+    } },
     { id: "clip-select", run: async (p) => {
       if (!(await p.locator('.clip[data-clip="n-lt2"]').count())) return { pass: false, detail: "clip absent" };
       await p.locator('.clip[data-clip="n-lt2"]').first().click({ timeout: 2500 }).catch(() => {});
@@ -327,6 +364,23 @@ const PROBES: Record<string, Probe[]> = {
       await sleep(220);
       const after = await prop.textContent().catch(() => "");
       return { pass: before !== after || /-18/.test(after || ""), detail: `prop ${JSON.stringify((before||"").slice(0,30))}→${JSON.stringify((after||"").slice(0,30))}` };
+    } },
+    { id: "devslide-drag", run: async (p) => {
+      // The param slider strip is a direct-manipulation surface: a horizontal
+      // drag must move the fill/thumb. At 4K it spans the row's second line.
+      const sl = p.locator('.area-dev .dpslide[data-dev]').first();
+      if (!(await sl.count())) return { pass: false, detail: "no dpslide" };
+      const b = await sl.boundingBox({ timeout: 2000 }).catch(() => null);
+      if (!b || b.width < 20 || b.height < 4) return { pass: false, detail: "dpslide not visible" };
+      const iw = () => sl.locator("i").first().evaluate((el: any) => el.style.width).catch(() => "");
+      const before = await iw();
+      const y = b.y + b.height / 2;
+      await p.mouse.move(b.x + b.width * 0.2, y);
+      await p.mouse.down();
+      await p.mouse.move(b.x + b.width * 0.8, y, { steps: 6 });
+      await p.mouse.up(); await sleep(240);
+      const after = await iw();
+      return { pass: before !== after, detail: `fill ${before}→${after}` };
     } },
     { id: "automation-key", run: async (p) => ({
       pass: (await p.locator(".audot").count()) > 0 && await hitTop(p, ".audot"),
@@ -608,18 +662,22 @@ const elForZone = `(zone) => {
 // to the re-created elements. The target element is addressed by a unique
 // ancestor path selector computed in-page.
 const uniqueSel = `(el) => {
+  // Class-path selectors cannot disambiguate same-tag same-class siblings
+  // (inspector .section rows, repeated chrome) — walk to body without ever
+  // reaching uniqueness and return null. nth-of-type at every level is a
+  // stable fingerprint: renderAll rebuilds identical structure for the same
+  // state, so the path still resolves after re-render.
   const parts = [];
   let cur = el;
   while (cur && cur !== document.body && cur !== document.documentElement) {
-    let sel = cur.tagName.toLowerCase();
+    const tag = cur.tagName.toLowerCase();
+    const parent = cur.parentElement;
+    const idx = parent ? [...parent.children].filter((c) => c.tagName === cur.tagName).indexOf(cur) + 1 : 1;
     const cls = [...cur.classList].filter((c) => /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(c)).slice(0, 2);
-    if (cls.length) sel += '.' + cls.join('.');
-    parts.unshift(sel);
-    const path = parts.join(' > ');
-    try { if (document.querySelectorAll(path).length === 1) return path; } catch { /* invalid selector */ }
-    cur = cur.parentElement;
+    parts.unshift(tag + (cls.length ? '.' + cls.join('.') : '') + ':nth-of-type(' + idx + ')');
+    cur = parent;
   }
-  return null;
+  return parts.length ? 'body > ' + parts.join(' > ') : null;
 }`;
 
 async function experimentCombo(browser: any, layout: string, vp: any, state: any) {
@@ -669,6 +727,15 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
   // cssFnSrc: `(el, uniq) => cssText` evaluated in-page; uniq is the unique
   // selector for the resolved element.
   const tryMutation = async (zone: any, kind: string, cssFnSrc: string, opts: { remeasure?: boolean; cheapTarget?: boolean; meta?: any } = {}) => {
+    // The capability probes mutate app state (seek moves the clock, clip /
+    // layer selection re-flows the inspector and curve context). Without a
+    // reload each experiment resolves its zone against drifted geometry —
+    // real elements then skip as not-found or bind to the wrong sibling.
+    // Restore the exact ledger state before every falsification attempt.
+    await page.goto(pageUrl(layout, q), { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(320);
+    await applyStateAction(page, (state as any).actions);
+    await page.waitForTimeout(160);
     let prep: any = null;
     try {
       prep = await page.evaluate(`(() => {

@@ -3042,7 +3042,12 @@ function editHTML() {
   const comp = D.comps[compName];
   const compInstId = info.viaInst ? info.inst : (tgt.inst ? tgt.inst.inst : null);
   const stateNote = compStateNote(info);
-  const kflHTML = keyListHTML(compName);
+  /* The 4K keyframe list is a third selection surface duplicating what the
+     .ktl strip diamonds + curve keys + cksel readout already provide — the
+     falsification probes confirm capability survives without it, so the
+     space candidates drop it and reclaim the column (the no-kfl class
+     collapses --kflw). The frozen baseline keeps it for comparison. */
+  const kflHTML = S.layout === 'current' ? keyListHTML(compName) : '';
   const tall = seq.h > seq.w;
   const tlW = S.tlZoom * 100;
   const progViewer = `<div class="upviewer" style="--ar:${seq.w}/${seq.h}">
