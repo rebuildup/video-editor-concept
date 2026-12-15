@@ -1,5 +1,8 @@
 # 制作空間の無駄領域 — before/after 定量比較(#518 / SE-01〜04)
 
+> **受入未達 — 探索記録（a52888e）**: 以下は旧判定器で得た測定と実施者の判断を保存したものであり、W=0/X=0・space 採用・操作非退行の成立を意味しない。判定の正本は [space-efficiency.md](../../concept/unified-production/records/space-efficiency.md)。[再監査](https://github.com/rebuildup/video-editor-concept/pull/519#issuecomment-7726910756) で、分類基準の候補間の不一致、5件の actionable 減少/occluded 増加、4K の過大 preview、操作結果・証跡の未検証を確認した。旧測定の数値は再現のため保持する。
+
+
 測定仕様・判定契約の正本は [records/space-efficiency.md](../../concept/unified-production/records/space-efficiency.md)。本書は同一 fixture・同一 state・同一 viewport における `current`(探索履歴 baseline、`?layout=current`)と 2 つの是正候補 `space`(既定)・`alt`(別 topology)の対応比較と、採用根拠・未検証事項の記録である。
 
 ## 測定条件
