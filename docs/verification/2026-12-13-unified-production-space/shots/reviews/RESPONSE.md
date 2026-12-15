@@ -52,3 +52,31 @@ rendered screenshot 9 枚(scene 3 × layout 3、FHD 1920×1080・DPR1)を codex 
 ## 結論
 
 実 defect 3 件(ktl の caption 折返しオーバーフロー・expand/collapse の発見性・QHD compcol の状態依存 matte)を修正し、残りは設計トレードオフまたは DOM 非再現の主観指摘として証跡付きで記録した。さらにその後の計測で comp header の選択状態 2 行化による viewer-wrap 縮小(4K edit-selected/edit-pinned の側帯 matte W=41,924)を `.stitle` ellipsis で、FHD comp-curve の対称マット帯を flex-basis 調整で、それぞれ実 defect として追加修正した。最終計測では edit 全 state × 全 viewport × 全候補で W=0/X=0、ops postconditions は focus/space/alt で 24/24(current/QHD のみ baseline 既知 defect で 22/24)。vars の残差(旧記録の 17,432〜47,169)は ovzone/outmeta の状態非依存化と `.ovinfo` の flow 内配置で構造的に解消し、全候補 vars W=0 を回復した。
+
+---
+
+# 追記: 4K(3840×2160)rendered の独立レビュー(#518 / PR #519、2026-12-15)
+
+監査指摘「主条件4Kを含め修正後の実画像で判断する」に対応し、`shots/4k/` に 4K rendered を追加取得した。codex CLI の独立セッションで current/space の scene 3 + focus の edit/展開状態の計 8 枚をレビューした(verdict JSON は `4k/reviews/`)。全件 `request-changes`。finding を rendered DOM の実測で検証した記録を以下に置く。
+
+## 修正済み(実 defect)
+
+| finding | 検証 | 対応 |
+| --- | --- | --- |
+| edit-focus / edit-focus-open: curve header で keyframe 情報が重なる(4K でも再発) | 実測で確認 — focus の compact ktl 指定(88px)が全 viewport に効いており、≥2560px の大フォント scale(19px)では `.kcap` が ~4 行(74px)に折り返し `.crow` へ 39px はみ出していた。FHD 修正が viewport 非依存だったのが原因 | compact 指標を `max-width:2200px` に限定し、≥2560px は ktl 150px・kl top:52・kcap top:96 + caption 本文を `.kcap-txt` で非表示化(legend のみ残す — caption は curve header と重複情報)。4K/QHD/FHD 全てで kl/kcap/crow の非交差を実測確認 |
+| mix-space: 「MASTER out 見出しが不自然に折り返す」 | `.mlabel` が 2 行(72px)になることを実測確認 | `.mlarge .mlabel` に `white-space:nowrap` を付与 |
+
+## 棄却・設計上のトレードオフとして記録
+
+| finding | 反証・根拠 |
+| --- | --- |
+| edit-space: 「sequence range が 90 秒の終端に達していない」 | DOM 実測で ruler の最終 tick は `1:30`(=90s)に達する。fit 表示の設計どおりであり指摘は画像の読み違い |
+| edit-focus-open: 「展開 monitor が curve/inspector/timeline を覆い部分だけ見える」 | overlay 展開は modal 的な一時状態で、背面 pane の部分可視は仕様どおり。collapse 操作は `⤢ collapse` ラベルで常時提示(FHD レビューで修正済み) |
+| focus strip / 4K の「文字が小さい・低コントラスト」 | FHD レビューと同じ disposition — 全 layout 共通の型階層への主観指摘。DOM 計測では検証不能、`needs-verification` として記録 |
+| vars-space: 「output timeline が縦に窮屈で master track list が切れる」 | `.ovruler`/`.ovrsp`/`.ovticks`/`vtitle` は設計上の `overflow` scroll 領域(FHD RESPONSE と同じ棄却根拠)。3 output の同時比較という scene の目的に対し縦配分は面積台帳で J/U として検証済み |
+| mix-space: 「program monitor のラベルがヘッダ内で切れる」 | DOM 実測で `.rmon` 内の vtitle/vtag は scrollWidth=clientWidth で truncation なし。`⤢` 系の視認性は主観評価 |
+| 「monitor が workspace を支配」「param labels が小さい」等の面積配分への指摘 | 採用判断は W=0/X=0・操作コスト・同時対象数の定量比較で行い、面積の主観的配分評価は別指標として記録。space の U 最大化は目的ではなく制作能力への配分が根拠(report.md 採用判断節) |
+
+## 結論
+
+4K での実 defect は 2 件(ktl の viewport 非依存 compact 指定による大フォント overflow・mlabel の折返し)で、いずれも修正し全 viewport で非交差を実測確認した。残りは timeline 端の読み違い・modal overlay の仕様・scroll 設計・主観的判読性評価であり、DOM 実測で棄却または記録した。claude CLI は依然未認証のため codex CLI による代替経路を継続し、正式経路の未実施は未検証事項として残す。

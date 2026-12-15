@@ -1031,7 +1031,7 @@ body.ls-space .mixer .mout .monrow { flex: 1 0 auto; }
 /* large output meter — the monitor section owns the band's remaining width
    with a real level display instead of a thin row of buttons */
 .mlarge { display:flex; align-items:center; gap:8px; }
-.mlarge .mlabel { width:auto; }
+.mlarge .mlabel { width:auto; white-space:nowrap; }
 /* the out meter is a fixed-width instrument, not a banner — an uncapped flex:1
    bar swallowed ~75% of the mixer band's width and dominated the whole row */
 .mbig { flex:0 1 620px; height:44px; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:3px; position:relative; overflow:hidden; }
@@ -1872,10 +1872,23 @@ body.ls-focus .area-curve .comp-curve > .ktl { margin-right: 0; }
 body.ls-focus .area-curve .ktl .ktick:nth-of-type(even) { display: none; }
 /* the caption + legends wrap to two lines in this narrow column, so the
    strip needs real height — the FHD 56px box let .kcap spill into the
-   curve header below (visual review, overlapping labels) */
-body.ls-focus .area-curve .ktl { height: 88px; }
-body.ls-focus .area-curve .ktl .kl { top: 33px; }
-body.ls-focus .area-curve .ktl .kcap { top: 52px; }
+   curve header below (visual review, overlapping labels). The compact
+   metrics are FHD-only: at >=2560px the global scale-up (120px strip,
+   19px type) applies and an 88px box overflows the same way (4K review) */
+@media (max-width: 2200px) {
+  body.ls-focus .area-curve .ktl { height: 88px; }
+  body.ls-focus .area-curve .ktl .kl { top: 33px; }
+  body.ls-focus .area-curve .ktl .kcap { top: 52px; }
+}
+@media (min-width: 2560px) {
+  body.ls-focus .area-curve .ktl { height: 150px; }
+  body.ls-focus .area-curve .ktl .kl { top: 52px; }
+  body.ls-focus .area-curve .ktl .kcap { top: 96px; }
+  /* the long caption wraps to ~4 lines at 19px in the narrow column and
+     still overflowed a 140px strip (4K review); the caption duplicates the
+     curve header, so only the curve legends remain at this size */
+  body.ls-focus .area-curve .ktl .kcap-txt { display: none; }
+}
 
 /* space/alt single-column chain: cards span the graph width — the chain
    topology draws no inter-column wires, so centred gutters were dead
@@ -3227,7 +3240,7 @@ function keyStripHTML(compName, prefClip) {
      keys of the graphed curve */
   const legend=cks.filter(ck=>comp.curves[ck].keys.length).map(ck=>
     `<span class="kleg${ck===activeK?' on':''}"><i style="background:${kcol(ck)}"></i>${esc(ck)}</span>`).join('');
-  return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span class="kcap">keyframe strip · ${esc(compName)} · axis 0–${comp.dur}s comp local · all curves<span class="klegends">${legend}</span></span></div>`;
+  return `<div class="ktl"><div class="kticks">${kTicks}</div>${kDiamonds}${kPlay}<span class="kcap"><span class="kcap-txt">keyframe strip · ${esc(compName)} · axis 0–${comp.dur}s comp local · all curves</span><span class="klegends">${legend}</span></span></div>`;
 }
 
 /* layer stack — the edit target comp's layer list, selection-adjacent */

@@ -1256,6 +1256,9 @@ try {
         await runOps(browser, layout, vp);
       }
     }
+    // Derived summaries describe the FULL matrix — a filtered run (--only /
+    // --layouts subset) must not clobber them with partial rows.
+    if (!onlyIds.length && LAYOUTS.length === 4) {
     const rows = [];
     for (const layout of LAYOUTS) for (const vp of VIEWPORTS) {
       const ops = JSON.parse(readFileSync(`${OUT}/ops/ops-${vp.tag}-${layout}.json`, "utf8"));
@@ -1264,17 +1267,18 @@ try {
     const opKinds = ["click", "key", "drag", "scroll"];
     writeFileSync(`${OUT}/ops-summary.csv`, "layout,viewport,pointer_path_px,leg_distance_px,leg_count," + opKinds.join(",") + ",scene_switches,fitts_mean_id,postconditions_pass,postconditions_total\n" + rows.map((r) => [r.layout, r.viewport, r.pointerPath, r.legDistance, r.legCount, ...opKinds.map((k) => r.ops?.[k] ?? 0), r.sceneSwitches, r.fittsMeanId ?? "", r.pcPass, r.pcTotal].join(",")).join("\n") + "\n");
     // Area ledger summary: one row per measured state x viewport x layout.
-    const areaRows: string[] = ["state,layout,viewport,U_px,J_px,W_px,X_px,waste_pct,ledger_err_pct,overlap_px,max_connected_W_px,targets_actionable,targets_occluded,targets_hit_area_px,target_ops_sampled,target_ops_verified,js_errors,schema_violations"];
+    const areaRows: string[] = ["state,layout,viewport,U_px,J_px,W_px,X_px,waste_pct,ledger_err_pct,overlap_px,max_connected_W_px,targets_actionable,targets_occluded,targets_hit_area_px,target_ops_sampled,target_ops_verified,target_ops_failed,js_errors,schema_violations"];
     for (const layout of LAYOUTS) for (const vp of VIEWPORTS) for (const state of states) {
       try {
         const d = JSON.parse(readFileSync(`${OUT}/states/${state.id}-${vp.tag}-${layout}.json`, "utf8"));
-        const opsSum = (d.targetsOps || []).reduce((a: any, c: any) => ({ s: a.s + (c.sampled || 0), v: a.v + (c.verified || 0) }), { s: 0, v: 0 });
-        areaRows.push([state.id, layout, `${vp.width}x${vp.height}`, Math.round(d.totals.U), Math.round(d.totals.J), Math.round(d.totals.W), Math.round(d.totals.X), d.totals.wastePct.toFixed(2), d.totals.ledgerErrorPct.toFixed(3), d.overlapArea ?? 0, d.maxConnectedWaste?.area ?? 0, d.targets?.actionable ?? "", d.targets?.occluded ?? "", d.targets?.hitAreaPx ?? "", opsSum.s, opsSum.v, (d.jsErrors || []).length, (d.schemaViolations || []).length].join(","));
+        const opsSum = (d.targetsOps || []).reduce((a: any, c: any) => ({ s: a.s + (c.sampled || 0), v: a.v + (c.verified || 0), f: a.f + (c.ops || []).filter((x: any) => !x.pass).length }), { s: 0, v: 0, f: 0 });
+        areaRows.push([state.id, layout, `${vp.width}x${vp.height}`, Math.round(d.totals.U), Math.round(d.totals.J), Math.round(d.totals.W), Math.round(d.totals.X), d.totals.wastePct.toFixed(2), d.totals.ledgerErrorPct.toFixed(3), d.overlapArea ?? 0, d.maxConnectedWaste?.area ?? 0, d.targets?.actionable ?? "", d.targets?.occluded ?? "", d.targets?.hitAreaPx ?? "", opsSum.s, opsSum.v, opsSum.f, (d.jsErrors || []).length, (d.schemaViolations || []).length].join(","));
       } catch { /* state not measured for this filter */ }
     }
     writeFileSync(`${OUT}/area-summary.csv`, areaRows.join("\n") + "\n");
     const manifest = { generatedAt: new Date().toISOString(), headCommit: execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim(), artifactCommit: execSync("git log -1 --format=%H -- mockups/unified-production.html", { cwd: ROOT }).toString().trim(), baseline: { file: BASELINE_FILE, commit: BASELINE_COMMIT }, branch: execSync("git rev-parse --abbrev-ref HEAD", { cwd: ROOT }).toString().trim(), base: BASE, layouts: LAYOUTS, viewports: VIEWPORTS, states: STATES.map((s) => s.id), out: OUT };
     writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");
+    }
   }
 } finally {
   await browser.close();
