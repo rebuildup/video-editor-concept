@@ -98,7 +98,8 @@ postcondition の失敗 3 件はいずれも実測で原因を特定した:
 - `space`/`focus` は `current` の可視ターゲット数をほぼ全 state・viewport で維持または増加させた(QHD/FHD の edit/vars 系で大幅増)。`focus` は FHD で `space` を上回る行が多い(edit-dense 38 vs 31、edit-precision 24 vs 20、edit-initial/pinned 27 vs 23)— 狭い strip 化で解放した面積が curve 専用カラムと inspector の同時対象数へ回った結果
 - 唯一の減少は **edit-dense/QHD で focus 42 = space 42**(同等)、**edit-selected/QHD で focus 17 vs space 18(−1)** — 単一対象の hit-test 微差であり能力削減の証拠ではない
 - `alt` は occluded が顕著(mix-initial QHD で actionable 19 / occluded 18、mix-fader FHD 22/16) — topology 変更が mixer・automation の対象を scroll/重なりの向こうへ押しやる能力退行として記録する
-- hit 領域の実効性は `targetsOps` で別途検証: 各 state で clip/layer/device/varrow/bind/vloc/fader/key/prop/outcell から最大 5 件ずつ実際に click/drag し、対象 ID の signature 変化を postcondition として確認する。edit-initial の space/focus で sampled 16 / verified 16(失敗 0)を確認済み(全 state の集計は `states/*.json` の `targetsOps`)。中心点 hit-test は候補抽出に限り、作用の検証はこの層が担う
+- hit 領域の実効性は `targetsOps` で別途検証: 各 state で clip/layer/device/varrow/bind/vloc/fader/key/prop/outcell から最大 5 件ずつ実際に click/drag/edit し、対象 ID の signature と操作結果を postcondition として確認する。device は `data-act="devsel"` を持つ選択可能ノードのみに限定し、locate 系は共有時計が対象の期待時刻へ着地することを `S.t` で検証する(no-op や無関係 mutation は失敗)。各 op の直前に signature で要素を再解決し、`renderAll()` による DOM 再構築で index がずれる flake を排除した
+- 最終集計: space 407/407・alt 410/410・focus 396/396 ops verified(失敗 0)。`current` baseline は 366/375 — 失敗 9 件は全て QHD の `curveKey rig|*` drag で、ops postcondition の `curve-key-drag` 失敗と同一原因(timeline ruler が ckdot を遮蔽する baseline 既知 defect)。候補側で同 defect がないことを両証跡で確認した
 
 ## 反証試験(probe suite — 実際の縮小・削除・非表示)
 

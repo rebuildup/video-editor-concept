@@ -680,9 +680,9 @@ async function measureTargetOps(page: any, scene: string) {
     { cat: "layer", sel: ".lrow", sample: 5, sigSrc: "(el)=>el.dataset.comp+'|'+el.dataset.node",
       op: "click",
       verifySrc: "(sig)=>{const[c,n]=sig.split('|');return !!document.querySelector('.lrow.sel[data-comp=\"'+c+'\"][data-node=\"'+n+'\"]')}" },
-    { cat: "device", sel: ".rnode", sample: 4, sigSrc: "(el)=>(el.textContent||'').trim().slice(0,24)",
+    { cat: "device", sel: ".rnode[data-act=\"devsel\"]", sample: 4, sigSrc: "(el)=>el.dataset.dev||''",
       op: "click",
-      verifySrc: "(sig)=>{const h=document.querySelector('.area-dev .s-head');return !!h&&h.textContent.toLowerCase().includes(sig.toLowerCase().slice(0,12))}" },
+      verifySrc: "(sig)=>!!document.querySelector('.rnode.sel[data-dev=\"'+sig+'\"]')" },
     { cat: "curveKey", sel: ".ckdot:not(.spd)", sample: 3, sigSrc: "(el)=>el.dataset.curve+'|'+el.dataset.ki",
       op: "drag", drag: { dx: 30, dy: -12 },
       verifySrc: "(sig)=>{const[c,i]=sig.split('|');return !!document.querySelector('.ckdot.sel[data-curve=\"'+c+'\"][data-ki=\"'+i+'\"]')}" },
@@ -701,12 +701,12 @@ async function measureTargetOps(page: any, scene: string) {
     { cat: "varrow", sel: ".vrow input[data-vkey]", sample: 4, sigSrc: "(el)=>el.dataset.vkey||''",
       op: "edit",
       verifySrc: "(sig)=>{const i=document.querySelector('input[data-vkey=\"'+sig+'\"]');return !!i}" },
-    { cat: "bindrow", sel: ".bindrow .vloc", sample: 3, sigSrc: "(el)=>el.dataset.inst||el.dataset.comp||''",
+    { cat: "bindrow", sel: ".bindrow .vloc[data-act=\"varlocinst\"]", sample: 3, sigSrc: "(el)=>el.dataset.inst||''",
       op: "seek",
-      verifySrc: "(sig)=>true" }, // seek verify handled node-side via sct delta
+      verifySrc: "(sig)=>{const inst=INSTANCES.find(i=>i.inst===sig);if(!inst)return false;const exp=D.seqs[inst.seq].in+clipSpan(inst.clip)[0]+0.05;return Math.abs(S.t-exp)<0.02}" },
     { cat: "vloc", sel: ".vloc[data-act=\"varloc\"]", sample: 3, sigSrc: "(el)=>el.dataset.comp||''",
       op: "seek",
-      verifySrc: "(sig)=>true" },
+      verifySrc: "(sig)=>{const inst=INSTANCES.find(i=>i.comp===sig&&i.seq==='Master_90s')||INSTANCES.find(i=>i.comp===sig);if(!inst)return false;const exp=D.seqs[inst.seq].in+clipSpan(inst.clip)[0]+0.05;return Math.abs(S.t-exp)<0.02}" },
     { cat: "outcell", sel: ".outcell", sample: 4, sigSrc: "(el)=>''",
       op: "inspect",
       verifySrc: "(sig)=>{const c=document.querySelector('.outcell .vframe');return !!c&&c.childElementCount>0}" },
@@ -733,7 +733,16 @@ async function measureTargetOps(page: any, scene: string) {
     else for (let k = 0; k < def.sample; k++) picks.push(visible[Math.floor((k * visible.length) / def.sample)]);
     const results: any[] = [];
     for (const it of picks) {
-      const el = loc.nth(it.i);
+      // renderAll() rebuilds the DOM after every op, so a stale nth() index
+      // can resolve to a different element. Re-resolve the target by its
+      // signature immediately before acting on it.
+      const fresh = await loc.evaluateAll((els: any, arg: any) => {
+        const fn = eval(arg.src) as (el: Element) => string;
+        for (let i = 0; i < els.length; i++) if (fn(els[i]) === arg.sig) return i;
+        return -1;
+      }, { src: def.sigSrc, sig: it.sig }).catch(() => -1);
+      if (fresh < 0) { results.push({ sig: it.sig, pass: false, detail: "target detached" }); continue; }
+      const el = loc.nth(fresh);
       let pass = false, detail = "";
       try {
         if (def.op === "click") {
@@ -782,7 +791,9 @@ async function measureTargetOps(page: any, scene: string) {
           await el.click({ timeout: 2500 }).catch(() => {});
           await sleepOps(180);
           const s1 = await sctNow();
-          pass = s0 !== s1;
+          // semantic postcondition: the shared clock must land on the
+          // target's located time — a no-op or unrelated mutation fails
+          pass = await page.evaluate(`(() => { const sig = ${JSON.stringify(it.sig)}; return (${def.verifySrc})(sig); })()`);
           detail = `${s0}→${s1}`;
         } else if (def.op === "inspect") {
           await el.scrollIntoViewIfNeeded().catch(() => {});
