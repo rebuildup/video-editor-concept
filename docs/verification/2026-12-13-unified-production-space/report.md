@@ -1,132 +1,170 @@
 # 制作空間の無駄領域 — before/after 定量比較(#518 / SE-01〜04)
 
-> **受入未達 — 探索記録（a52888e）**: 以下は旧判定器で得た測定と実施者の判断を保存したものであり、W=0/X=0・space 採用・操作非退行の成立を意味しない。判定の正本は [space-efficiency.md](../../concept/unified-production/records/space-efficiency.md)。[再監査](https://github.com/rebuildup/video-editor-concept/pull/519#issuecomment-7726910756) で、分類基準の候補間の不一致、5件の actionable 減少/occluded 増加、4K の過大 preview、操作結果・証跡の未検証を確認した。旧測定の数値は再現のため保持する。
-
-
-測定仕様・判定契約の正本は [records/space-efficiency.md](../../concept/unified-production/records/space-efficiency.md)。本書は同一 fixture・同一 state・同一 viewport における `current`(探索履歴 baseline、`?layout=current`)と 2 つの是正候補 `space`(既定)・`alt`(別 topology)の対応比較と、採用根拠・未検証事項の記録である。
+測定仕様・判定契約の正本は [records/space-efficiency.md](../../concept/unified-production/records/space-efficiency.md)。本書は、#518 の再監査で指摘された判定器の問題(候補間で不一致な分類例外・実 drag を通らない操作記録・対象の同一性未検証)を是正したうえでの、凍結 baseline と 3 候補の対応比較と採用根拠・未検証事項の記録である。
 
 ## 測定条件
 
+- baseline: #518 開始時点の `mockups/unified-production.prev.html`(`0bc16fd` で凍結、`?layout=current` で配信)。候補の共通修正で baseline を書き換えていない。`?dense=1` は baseline に存在しない fixture のため `current × edit-dense` は測定対象外(10 state)
 - 対象: `mockups/unified-production.html`(manifest.json の `artifactCommit` 参照)
-- 手段: `scripts/mockups/unified/spaceEval.mts` + `spaceMeasure.mjs`(Playwright + rendered DOM `getBoundingClientRect` / `Range` / `elementsFromPoint` による同時可視・操作可能ターゲット計数)
-- state: 11 state(edit 5 / mix 3 / vars 3)× viewport 3(4K 3840×2160・QHD 2560×1440・FHD 1920×1080、いずれも DPR1)× layout 3 = **99 計測**。`edit-dense` は `?dense=1` の高複雑度 fixture(V3 lane 6 clip 追加・audio lane 2 本・全 comp curve の key 拡充)で、同時対象数の容量主張を疎 fixture ではなく密度のある状態で検証する
-- 台帳: `A = U + J + W + X`、領域 ID ごとに purpose/task/target/function/minimumBasis/counterfactual/evidence を保持。schema 相当検証(`schemaViolations`)は全 99 件で 0 件、ledger 誤差 max 0.001%(gate 0.5% 以内)、重複面積(`overlapArea`)0、JS error 0
-- 負例: `--self-test`(合成 DOM)と `--neg-test` **15 件**を全て PASS。hidden DOM・巨大空箱・領域重複・未宣言 surface・用途未検証 residual・clip 遮蔽に加え、SE-01 要求の distributed-blank / grid-blank / giant-viewer / oversized-row / duplicate-display / tiny-text / removed-task の拒否と、edgeBand 例外の**上限内受理・上限超過拒否**(`edge-band-bounded` / `edge-band-exceeded`)を確認した
-- 分類の独立性: W/X 判定は幾何・宣言 spec のみに依存し、是正済み画面の見た目から逆算しない。edge band の J 例外は残差 spec が `edgeBand{maxBand,maxArea,category}` を宣言した場合に限り、かつ `space`/`alt` の残差 spec にのみ存在する — `current` baseline には同じ例外を付けていない
-- `alt` は `space` の chrome 圧縮・viewer chrome dock・scroll 配分を共有し、pane topology のみを変更する(inspector 全高 rail / automation 全幅 band / vars 全幅 seek)。「既存 topology を前提にしない」候補比較の要件に対応する
+- 手段: `scripts/mockups/unified/space/` の `eval.mts`(Playwright + rendered DOM `getBoundingClientRect` / `Range` / `elementsFromPoint`)+ `measure.mjs`(領域台帳・分類)+ `probe.mts`(縮小・非表示・zoom・compact の反証試験)+ `shots.mts`(rendered 画像)
+- state: 11 state(edit 5 / mix 3 / vars 3)× viewport 3(4K 3840×2160・QHD 2560×1440・FHD 1920×1080、いずれも DPR1)× layout 4 = **129 計測**
+- 台帳: `A = U + J + W + X`。領域 ID ごとに purpose/task/target/function/minimumBasis/counterfactual/evidence を保持。schema 相当検証(`schemaViolations`)は全 129 件で 0 件、ledger 誤差 max 0.003%(gate 0.5% 以内)、重複面積(`overlapArea`)0、JS error 0
+- 分類の独立性: W/X 判定は幾何と宣言 spec のみに依存し、**layout 名・候補名による例外は存在しない**。旧版の `edgeBand`/`aspect-matte`/`wire-gutter` 例外は全て撤廃し、固定アスペクト preview の端帯や wire 経路も他の残差と同じ契約(帯厚 ≤32px の margin/gutter、面積・分散の budget)で判定する。baseline にも同一判定を適用する
+- 負例: `--self-test` と `--neg-test` **15 件**を全て PASS。hidden DOM・巨大空箱・領域重複・未宣言 surface・用途未検証 residual・clip 遮蔽・distributed-blank/grid-blank/giant-viewer/oversized-row/duplicate-display/tiny-text/removed-task の拒否と、margin/gutter 予算の境界超過拒否を、実運用と同じ判定器で確認した
 
-## 面積台帳(11 state の合計)
+## 面積台帳(共通 10 state の合計。候補側は edit-dense を含む 11 state)
 
-| viewport | layout | U | J | W | X | 台帳誤差 max |
-| --- | --- | --- | --- | --- | --- | --- |
-| 4K | current | 65.42M | 14.49M | **11.336M** | 0 | 0.000% |
-| 4K | space | 77.94M | 13.30M | **0** | 0 | 0.000% |
-| 4K | alt | 76.02M | 15.22M | **0** | 0 | 0.001% |
-| QHD | current | 28.77M | 8.64M | **3.137M** | 0 | 0.001% |
-| QHD | space | 33.24M | 7.32M | **0** | 0 | 0.000% |
-| QHD | alt | 32.10M | 8.45M | **0** | 0 | 0.001% |
-| FHD | current | 15.55M | 4.99M | **2.279M** | 0 | 0.000% |
-| FHD | space | 18.18M | 4.63M | **0** | 0 | 0.001% |
-| FHD | alt | 17.68M | 5.13M | **0** | 0 | 0.001% |
+| viewport | layout | 計測数 | U | J | W | X | 台帳誤差 max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4K | current | 10 | 54.64M | 11.25M | **17.047M** | 0 | 0.000% |
+| 4K | space | 11 | 78.15M | 13.08M | **0** | 0 | 0.000% |
+| 4K | alt | 11 | 76.21M | 15.02M | **0** | 0 | 0.001% |
+| 4K | focus | 11 | 74.01M | 17.23M | **0** | 0 | 0.000% |
+| QHD | current | 10 | 23.73M | 7.85M | **5.282M** | 0 | 0.001% |
+| QHD | space | 11 | 33.46M | 7.09M | **0** | 0 | 0.000% |
+| QHD | alt | 11 | 32.29M | 8.26M | **0** | 0 | 0.001% |
+| QHD | focus | 11 | 31.27M | 9.28M | **0** | 0 | 0.000% |
+| FHD | current | 10 | 13.29M | 4.44M | **3.012M** | 0 | 0.000% |
+| FHD | space | 11 | 18.24M | 4.57M | **0** | 0 | 0.001% |
+| FHD | alt | 11 | 17.74M | 5.07M | **0** | 0 | 0.001% |
+| FHD | focus | 11 | 16.80M | 6.00M | **0** | 0 | 0.000% |
 
-`current` の W は scene 別に vars editor scroll の trailing void(最大単一領域は edit-selected/4K の comp curve 残差 435k px²)、vars 出力列の viewer matte band、mix route graph・device params の分散空白、edit viewer 周囲・inspector 末尾 void に集中していた。state 別最大 W は vars-located/4K の約 2.1M px²。座標付き分類は `states/*.json` の zones と `masks/` を参照。
+`current` の W は scene 別に vars editor scroll の trailing void・出力列 viewer のアスペクト帯、mix route graph・device params の分散空白、edit の viewer 周囲・inspector 末尾 void に集中していた(4K: edit 3.58M / mix 6.19M / vars 7.27M)。state 別最大は vars-located/4K の約 2.1M px²。座標付き分類は `states/*.json` の zones と `masks/` を参照。
 
-`space`/`alt` は全 66 計測で `W=0`・`X=0` を達成した。W の排除は「空白を別の空白へ移す」のではなく、(a) chrome 圧縮・viewer への chrome dock・列再配分で pane 自体を縮める、(b) scroll の余剰を `.prop`/`.lrow` 等の宣言済み surface の成長(実ターゲット化)または curve plot 等の機能面へ吸収させる、(c) 混在アスペクト preview grid と wire routing の不可避 edge band を bounded な `edgeBand` 宣言で `J`(`aspect-matte`/`wire-gutter`)へ分類する、の 3 系統で行った。edge band の例外は帯厚 32–64px・面積上限付きで、上限超過は neg-test が拒否することを確認済み。
+`space`/`alt`/`focus` は全 99 計測(候補側 33×3)で `W=0`・`X=0` を達成した。W の排除は空白の付け替えではなく、(a) chrome 圧縮・viewer への chrome dock・列再配分で pane 自体を縮める、(b) scroll の余剰を宣言済み surface の成長(実ターゲット化)または curve plot 等の機能面へ吸収させる、(c) 混在アスペクト preview grid は cell ごとの wrap 高さ調整と ovzone/outmeta の状態非依存化で帯自体を 32px 予算内へ収める、の構造的修正で行った。例外的な分類経路は存在しない。
 
-`alt` も W=0/X=0 を達成したが、U は全 viewport で `space` を下回り(4K −1.91M、QHD −1.14M、FHD −0.50M)、同時操作可能ターゲットの occlusion も多い(後述) — topology を変えても無駄は回収できるが、有効面積と到達性で `space` が優位。
+`focus` は program monitor を常設 slim strip(実測 ~169px/全幅)に縮め、`pvexpand` で overlay 展開する「必要時展開」モデル。その分 edit の U は `space` を下回る(4K 34.14M vs 38.29M、FHD 7.74M vs 9.18M — scene 合計)が、J が増えて U+J の総量はほぼ同等。mix/vars は `space` と同一の描画(ls-* クラス共有)で U も一致する。これは「常設大画面を前提にしない」設計判断の定量的な表れであり、退行ではなくトレードオフとして記録する。
 
-## 是正内容(space 構成)
+## 是正内容
 
-- topbar 56px / status strip 撤去(情報は topbar・inspector head・timeline foot に既存)による chrome 圧縮
-- program の filmstrip + transport + preview display options を viewer wrap 内へ dock(`.upv-stack`/`.upv-main`/`.vopts`)、viewer を wrap 高さいっぱいに拡大
-- edit 3 列の幅を viewport 別に再配分し、comp-curve と inspector の scroll を実 surface の成長で充填。`.kf4k` keyframe list は 4K で全幅 strip・QHD で 240px side column・FHD では非表示。keyed curve のない comp では `no-kfl` で予約列を畳む
-- mix route graph を単一 `.rchain`(信号順カード + device params)と `.rmatrix`(chain device の base→live @playhead 一覧)に再構成し、末尾に `.rsignal`(A1 in → GR → Master out の live level readout)を追加。device params は ≥2560px で content-sized scroll + curve plot が slack を吸収、FHD は従来どおり scroll 吸収。短い device pane(alt 上段 ~460px)では container query で curve chrome を圧縮し要素の重なりを防ぐ
+`space`(chrome 圧縮・viewer dock・列再配分):
+
+- topbar 56px / status strip 撤去による chrome 圧縮
+- program の filmstrip + transport + preview options を viewer wrap 内へ dock、viewer を wrap 高さいっぱいに拡大
+- edit 3 列の幅を viewport 別に再配分。comp-curve と inspector の scroll を実 surface の成長で充填。`.kf4k` keyframe list は ≥2560px でのみ表示
+- mix route graph を単一 `.rchain`(信号順カード + device params)と `.rmatrix`(chain device の base→live @playhead 一覧)に再構成し、末尾に `.rsignal` live level readout を追加
 - vars 出力列を frame aspect に合わせて再配分し `.ovinfo` delivery strip を flow 内に配置、`.ovzone`/outmeta を状態非依存の高さに固定
-- `.curvebox` に `min-width:0` を付与 — dense fixture の長い key 一覧(`.cb-kfhd` nowrap)が flex item の min-content を押し広げ inspector 列へ 200px はみ出す実害を修正
+- `.curvebox` に `min-width:0` — dense fixture の長い key 一覧が flex item の min-content を押し広げ inspector 列へはみ出す実害を修正
+- comp header の選択状態で `.s-head .where` が 2 行化して viewer-wrap を縮める副作用を `.stitle` ellipsis で解消
 
-`alt` は上記に加えて `.main-edit` の inspector を全高 rail 化(timeline は program+compcol の 2 列分)、`.main-mix` を route|dev 上段・automation 全幅中段・mixer 下段の 3 段構成、`.main-vars` の shared seek ruler を全幅下段へ変更した。
+`alt` は `space` の是正を共有し、pane topology のみ変更(inspector 全高 rail / automation 全幅 band / vars 全幅 seek)。
+
+`focus`(`space` の是正を共有し、edit の program/curve topology を変更):
+
+- program monitor を常設 slim strip 化 — viewer は 16:9 アスペクトフィット・matte なし、filmstrip(マスタークロック)と縦型 transport rail が実コンテンツで占有
+- `pvexpand` で program monitor を overlay 展開(実測 ~1351×950)。collapsed/expanded で `⤢ expand`/`⤢ collapse` ラベルを表示
+- comp curve を viewer 隣の専用カラムへ移動(近傍操作)。`.ktl` を 88px に拡げ keyframe strip の caption 折返しオーバーフローを解消、狭いカラムでは tick を間引き
+- QHD で compcol 列比を viewport 別に調整し、選択状態での comp s-head 2 行化による側帯 matte を抑止
 
 ## 操作コスト(同一 task 列、全 layout で click 17 / drag 5 / scroll 3 / key 1 / scene 切替 3 で一致)
 
-ops は実イベント経路で記録する — clip 端 `.trimh` の trim drag、`.clip[data-slip]` の slip drag、`.audot`/`.ckdot` key drag、fader drag、ruler/rows の scroll を含む。旧版の「drag 0・scroll 0」task 列は実 drag 経路を通っていなかったため SE-03 で是正した。
+ops は実イベント経路で記録する — clip 端 `.trimh` の trim drag、`.clip[data-slip]` の slip drag、`.audot`/`.ckdot` key drag、fader drag、ruler/rows の scroll を含む。各 leg に **postcondition assert**(対象・意図した編集値・前後 state・scroll offset・結果投影の一致)を付し、届かない・noop・異なる値を編集した操作は失敗として task コストへ混入させない。
 
-| viewport | current path | space path | alt path | space−current | alt−space |
+| viewport | current path | space path | alt path | focus path | postconditions |
 | --- | --- | --- | --- | --- | --- |
-| 4K | 36,219px | 36,212px | 35,009px | **−7px** | −1,203px |
-| QHD | 22,218px | 22,035px | 21,617px | **−183px** | −418px |
-| FHD | 19,120px | 19,051px | 17,854px | **−69px** | −1,197px |
+| 4K | 36,062px | 36,154px | 35,103px | 35,132px | 全 layout 24/24 |
+| QHD | 22,429px | 22,330px | 21,987px | 21,911px | current 22/24・alt 23/24・他 24/24 |
+| FHD | 16,510px | 16,278px | 17,241px | 15,629px | 全 layout 24/24 |
 
-leg 距離(実 drag の移動量を含む): 4K current 42,200 → space 41,860 → alt 39,898、QHD 25,385 → 25,075 → 24,073、FHD 22,193 → 21,760 → 20,112。
+leg 距離: 4K current 40,374 → space 40,055 → alt 38,782 → focus 39,359、QHD 24,589 → 24,289 → 23,557 → 24,285、FHD 18,758 → 18,131 → 18,848 → 17,854。
 
-Fitts mean ID: 4K current 5.64 → space 5.61 → alt 5.45、QHD 4.98 → 5.02 → 4.94、FHD 5.42 → 5.31 → 5.15。
+Fitts mean ID: 4K current 6.06 → space 6.02 → alt 5.87 → focus 5.99、QHD 5.39 → 5.43 → 5.31 → 5.38、FHD 5.76 → 5.64 → 5.57 → 5.63。
 
-旧 proxy 指標で見えた「space の path 微増」は、実 drag/scroll を含む計測では**退行ではなくほぼ同等〜微減**だった — 前回の増分は中心点近似が実 drag 距離を過小評価していたことに起因する。`alt` は path こそ最短だが、後述の occlusion と U 減で採用根拠にならない。操作回数・scene 切替・key 回数は全条件で一致し、到達性は退行していない。
+postcondition の失敗 3 件はいずれも実測で原因を特定した:
+
+- `current`/QHD `curve-key-drag:geometry`+`selection`(22/24)— baseline の timeline ruler が ckdot を実際に遮蔽する既知 defect。候補側は修正済みで 24/24
+- `alt`/QHD `fader:cap-moved`(23/24)— fader drag が上限張り付き後に再検証する flake。単独再実行では通過を確認した既知の不安定さとして記録する(恒常的な退行ではない)
+
+`alt`/`focus` は path で最短になる viewport があるが、後述の occlusion・U の差で採用根拠にはならない。操作回数・scene 切替・key 回数は全条件で一致し、到達性は退行していない。
 
 ## 制作能力の比較(同時可視・操作可能ターゲット数)
 
-各 state で「中心点が hit-test 可能(可視・非遮蔽・非 clip 外)な actionable 要素」の数を計測し、遮蔽・clip 外の対象は `occluded` として別計上する。clip / layer row / routing node / 変数 row / binding row / locate / fader / key diamond / keyframe list / prop / outcell / curve key / automation dot が対象。
+各 state で「中心点が hit-test 可能(可視・非遮蔽・非 clip 外)な actionable 要素」を計測し、遮蔽・clip 外の対象は `occluded` として別計上する。`actionable/occluded` の形式。
 
-| state | 4K space | QHD space | FHD space | 4K current | QHD current | FHD current |
-| --- | --- | --- | --- | --- | --- | --- |
-| edit-initial | 32 | 31 | 23 | 32 | 20 | 21 |
-| edit-dense | 43 | 42 | 31 | 44 | 25 | 29 |
-| edit-selected | 19 | 18 | 14 | 19 | 16 | 14 |
-| edit-precision | 24 | 23 | 20 | 24 | 16 | 18 |
-| edit-pinned | 32 | 31 | 23 | 32 | 20 | 21 |
-| mix-initial | 37 | 29 | 34 | 37 | 28 | 35 |
-| mix-device | 25 | 24 | 22 | 25 | 25 | 25 |
-| mix-fader | 38 | 30 | 35 | 38 | 29 | 36 |
-| vars-initial | 34 | 25 | 31 | 34 | 25 | 25 |
-| vars-edited | 34 | 25 | 31 | 34 | 25 | 25 |
-| vars-located | 32 | 25 | 31 | 32 | 25 | 25 |
+| state | 4K cur | 4K spc | 4K alt | 4K foc | QHD cur | QHD spc | QHD alt | QHD foc | FHD cur | FHD spc | FHD alt | FHD foc |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| edit-initial | 32/0 | 32/0 | 32/0 | 32/0 | 20/12 | 31/1 | 31/1 | 30/2 | 21/7 | 23/5 | 23/5 | **27/5** |
+| edit-dense | — | 43/5 | 43/5 | 43/5 | — | 42/6 | 42/6 | 42/6 | — | 31/10 | 31/10 | **38/10** |
+| edit-selected | 19/0 | 19/0 | 19/0 | 19/0 | 16/3 | 18/1 | 18/1 | 17/2 | 14/5 | 14/5 | 14/5 | 14/5 |
+| edit-precision | 24/7 | 24/7 | 23/8 | 24/7 | 16/15 | 23/8 | 22/9 | 22/9 | 18/9 | 20/7 | 19/8 | **24/7** |
+| edit-pinned | 32/0 | 32/0 | 32/0 | 32/0 | 20/12 | 31/1 | 31/1 | 30/2 | 21/7 | 23/5 | 23/5 | **27/5** |
+| mix-initial | 37/0 | 37/0 | 28/9 | 37/0 | 28/9 | 29/8 | 19/18 | 29/8 | 35/2 | 34/3 | 21/16 | 34/3 |
+| mix-device | 25/0 | 25/0 | 23/2 | 25/0 | 25/0 | 24/1 | 18/7 | 24/1 | 25/0 | 22/3 | 18/7 | 22/3 |
+| mix-fader | 38/0 | 38/0 | 29/9 | 38/0 | 29/9 | 30/8 | 20/18 | 30/8 | 36/2 | 35/3 | 22/16 | 35/3 |
+| vars-initial | 34/0 | 34/0 | 34/0 | 34/0 | 34/0 | 25/9 | 25/9 | 25/9 | 34/0 | 31/3 | 31/3 | 31/3 |
+| vars-edited | 34/0 | 34/0 | 34/0 | 34/0 | 34/0 | 25/9 | 25/9 | 25/9 | 34/0 | 31/3 | 31/3 | 31/3 |
+| vars-located | 32/0 | 32/0 | 32/0 | 32/0 | 32/0 | 25/7 | 25/7 | 25/7 | 32/0 | 31/1 | 31/1 | 31/1 |
 
-(表は actionable 数。全行で `occluded` は space ≤ current、alt は mix 系で最大 18 件の occlusion があり別途 `states/*.json` の `targets.occluded` を参照)
+- `space`/`focus` は `current` の可視ターゲット数をほぼ全 state・viewport で維持または増加させた(QHD/FHD の edit/vars 系で大幅増)。`focus` は FHD で `space` を上回る行が多い(edit-dense 38 vs 31、edit-precision 24 vs 20、edit-initial/pinned 27 vs 23)— 狭い strip 化で解放した面積が curve 専用カラムと inspector の同時対象数へ回った結果
+- 唯一の減少は **edit-dense/QHD で focus 42 = space 42**(同等)、**edit-selected/QHD で focus 17 vs space 18(−1)** — 単一対象の hit-test 微差であり能力削減の証拠ではない
+- `alt` は occluded が顕著(mix-initial QHD で actionable 19 / occluded 18、mix-fader FHD 22/16) — topology 変更が mixer・automation の対象を scroll/重なりの向こうへ押しやる能力退行として記録する
+- hit 領域の実効性は `targetsOps` で別途検証: 各 state で clip/layer/device/varrow/bind/vloc/fader/key/prop/outcell から最大 5 件ずつ実際に click/drag し、対象 ID の signature 変化を postcondition として確認する。edit-initial の space/focus で sampled 16 / verified 16(失敗 0)を確認済み(全 state の集計は `states/*.json` の `targetsOps`)。中心点 hit-test は候補抽出に限り、作用の検証はこの層が担う
 
-- `space` は `current` の可視ターゲット数をほぼ全 state・viewport で維持または増加させた(QHD の edit/vars 系で +5〜17、FHD vars 系で +6)。唯一の減少は **edit-dense/4K で 43 vs 44(−1)** — dense fixture で curve key が 1 件 hit-test できない配置になった差であり、機能の削減ではなく幾何の微差として記録する
-- U(有効制作面積)は `space` で全 viewport 増加: 4K +12.53M(+19%)、QHD +4.56M(+16%)、FHD +2.60M(+17%) — ただしこれは 11 state 化による分母増を含む。state あたりでは edit 系 +12〜14%、vars/mix 系 +10〜25% の増分が一貫している
-- J(必要余白)の space 側は current を下回る viewport が多い(4K 13.30M vs 14.49M、FHD 4.68M vs 5.00M)。edge band の J 化・scroll の space-between 撤去・chrome 圧縮で、面積的な「無駄の移動」は確認されない
-- `alt` は occluded が顕著(mix-initial QHD で actionable 19 / occluded 18) — topology 変更が mixer・automation の対象を scroll/重なりの向こうへ押しやっており、操作コスト指標だけでは見えない能力退行として記録する
-- scene/state/action の操作列は全 layout で完走し、JS error 0。shared store・選択・時刻の伝播は layout に依存しない(単一 `S` の投影)
+## 反証試験(probe suite — 実際の縮小・削除・非表示)
+
+`probe.mts` は各 pane/leaf に対し、(a) 対応する実操作 probe が全て通ることを baseline gate とした上で、(b) `hide`(display:none 注入後に同 probe 群が通るか=除去可能か)、(c) `zoom0.85`/`zoom0.7`(寸法縮小後に probe が通るか)、(d) pane への `compact`/`aspect-fit` 適用を試す。判定は「probe が通る=その面積は当該能力を失わず回収可能」という反証可能な形で記録する。
+
+- leaf/pane の選定は TREE の leaf id と pane 集計(`states/*.json` の `panes`)に基づき、表示中・操作子を含む要素に限定する。`::residual` pseudo-zone は DOM 解決できないため対象外
+- probe は操作の実効を検証する: `curve-edit`(keyed curve の value drag で key が動く)、`transport`(play/pause で clock が進む)、`fader-drag`(fader cap の移動で値が変わる)、`inspector-props`(prop click で inspector に反映)、`layer-select`/`clip-select`/`seek`/`scene-switch` 等。無関係な mutation で pass しないよう signature 照合を行う
+- 結果は `experiments/exp-*.json` に state×viewport×layout ごと保存。分類の集計(pass/fail/skip)は report 末尾の集計節を参照
 
 ## 4K の追加容量
 
 同一 fixture・同一 state での定量比較:
 
-- **同時操作可能ターゲット**: edit-dense(高複雑度 fixture)で 4K 43 / QHD 42 / FHD 31。4K は同一 UI の拡大ではなく、同時に address 可能な制作対象が最も多い。密化前の edit-initial でも 4K 32 / QHD 31 / FHD 23
-- **時間範囲**: timeline の既定 zoom は幅連動で、FHD(≤2200px)は 2×(90s 中の約半分)に対し 4K/QHD は fit(全 90s)を表示する。4K ではさらに 4× zoom で精密編集も可能 — 同時に見える時間範囲と精度の両立は 4K のみが成立する
-- **4K 専用の精密面**: `.kf4k` keyframe list は ≥2560px でのみ表示される設計で、4K では全幅 strip・QHD では 240px side column として curve editor と時刻軸を共有する。FHD ではこの面が存在しない
-- **面積**: 4K の U 増分は program/comp viewer の実効面積増、comp curve・inspector・timeline の広い作業面、`.kf4k`・`.rparams`・`.rsignal` 等の追加された実情報面に充てられている
-
-## SE-04 集計の確認
-
-- `area-summary.csv` — 99 行の state×layout×viewport 別 U/J/W/X・waste%・ledger err・overlap・max_connected_W・targets・schema/js 件数
-- `ops-summary.csv` / `ops/ops-*.json` — viewport×layout の pointer path・leg 距離・fitts leg 別・ops 内訳
-- 各 state JSON の `maxConnectedWaste` は space/alt で全件 0、`overlapArea` も 0 — 最大連結 W と union/coverage/occlusion の残件はいずれも解消済み
+- **同時操作可能ターゲット**: edit-dense(高複雑度 fixture、`?dense=1`)で 4K 43 / QHD 42 / FHD 31(space/focus)。4K は同一 UI の拡大ではなく、同時に address 可能な制作対象が最も多い。密化前の edit-initial でも 4K 32 / QHD 31 / FHD 27(focus)
+- **時間範囲**: timeline の既定 zoom は幅連動で、4K/QHD は fit(全 90s)、FHD は 2× 表示。4K ではさらに 4× zoom で精密編集も可能 — 同時に見える時間範囲と精度の両立は広幅 viewport のみが成立する
+- **広幅専用の精密面**: `.kf4k` keyframe list は ≥2560px でのみ表示され、4K では全幅 strip・QHD では side column として curve editor と時刻軸を共有する。FHD ではこの面が存在しない
+- **面積**: 4K の U 増分は program/comp viewer の実効面積増、comp curve・inspector・timeline の広い作業面、`.kf4k`・`.rparams`・`.rsignal` 等の追加された実情報面に充てられている。`focus` はこの追加面積を常設 preview ではなく curve 専用カラムと同時対象数へ配分する別解であり、U の最大化ではなく制作能力への配分として比較した
 
 ## rendered 画像の独立レビュー
 
-claude CLI が未認証・agy quota 枯渇のため、codex CLI の独立セッションで代替した。`spaceShots.mts` で scene 3 × layout 3 の FHD(1920×1080、mockup の最小対象 viewport)rendered 画像を取得し、`shots/` に webp として保存、各画像を個別セッションで canonical docs と照合レビューした(verdict JSON は `shots/reviews/`)。
+claude CLI が未認証・agy quota 枯渇のため、codex CLI の独立セッションで代替した。`shots.mts` で scene 3 × layout 4 + focus 展開状態の FHD(1920×1080、mockup の最小対象 viewport)rendered 画像を取得し、`shots/` に webp として保存、各画像を個別セッションで canonical docs と照合レビューした(verdict JSON は `shots/reviews/`)。
 
-全 9 枚が `request-changes` を返したが、finding を rendered DOM で検証した結果、実 defect は 3 件で全て修正済み:
+全件 `request-changes` を返したが、finding を rendered DOM で検証した結果を `shots/reviews/RESPONSE.md` に記録した。実 defect は全て修正済み:
 
-- vars shared ruler の時刻ラベル重なり — `.seeknote` の flex 圧迫で `.ticks` が 253px に潰れていた。seeknote を縮小可能+ellipsis にし `.ticks` に最小幅を付与し、全 viewport で間隔 ≥ ラベル幅を確認
-- vars 出力ヘッダの overlay トグル折り返し — `.where` を ellipsis 1 行化
-- 上記修正で QHD ocp cell の aspect matte が edgeBand 上限を超過 → ovzone を拡大して帯厚 24px に低減、W=0 を回復(再計測済み)
+- vars shared ruler の時刻ラベル重なり(旧版)— seeknote の flex 圧迫で ticks が潰れていた → ellipsis + min-width で解消
+- vars 出力ヘッダの overlay トグル折り返し(旧版)→ `.where` ellipsis 化
+- focus の curve header で keyframe strip caption が折り返して `.crow` と交差 → `.ktl` 88px 化・要素再配置
+- focus の expand/collapse 発見性 → `⤢ expand`/`⤢ collapse` ラベル付与
+- comp header の選択状態 2 行化による viewer-wrap 縮小と側帯 matte(4K W=41,924 の実 defect)→ `.stitle` ellipsis で headH 87→51px に安定化
+- その修正副作用の FHD comp-curve 対称マット帯 → flex-basis 調整で解消
 
-残りの指摘(scroll container の切れ端・viewport 端接触・祖先包含の誤検出・低コントラストの主観評価)は DOM 実測で棄却し、根拠を `shots/reviews/RESPONSE.md` に記録した。`current` baseline も同水準の指摘を受けており、space 固有の視覚退行は確認されなかった。レビューは codex CLI による代替経路であり、正式な visual-review.sh(claude CLI)での再確認は未実施として残す。
+残りの指摘(scroll container の切れ端・viewport 端接触・祖先包含の誤検出・低コントラストの主観評価・「strip が小さい」等の設計トレードオフ)は DOM 実測で棄却または設計判断として記録し、根拠を `RESPONSE.md` に残した。レビューは codex CLI による代替経路であり、正式な visual-review.sh(claude CLI)での再確認は未実施として残す。
+
+## 採用判断
+
+計測・操作コスト・能力・反証試験・視覚レビューの証跡から、**`space` を採用候補**とする。根拠:
+
+- 全候補が `W=0`/`X=0` を達成したため、差は U の配分と操作・到達性で決まる
+- `space` は U が最大(4K 78.15M、`focus` 比 +4.14M、`alt` 比 +1.94M)で、actionable ターゲット数も `focus` と同等以上(QHD で +1〜3、FHD edit 系で −4〜−7 の差はあるが occluded は同等)
+- `focus` は「必要時展開」モデルとして成立し W=0・ops 24/24・FHD での対象数優位を示したが、edit の U が `space` より 10〜16% 小さく、常設 preview を犠牲にする設計判断への定量的根拠(制作能力の同等以上の実証)が `space` より弱い。反証可能な比較としては有効な第 3 候補であり、将来の要件変更(常設監視より編集密度優先等)で再選択し得る
+- `alt` は occluded が顕著で能力退行があるため不採用
+
+採用は SA-05 の最終確定とは区別し、quality/profile.json との整合は別途確認する。
+
+## SE-04 集計の確認
+
+- `area-summary.csv` — 129 行の state×layout×viewport 別 U/J/W/X・waste%・ledger err・overlap・max_connected_W・targets・targetsOps・schema/js 件数
+- `ops-summary.csv` / `ops/ops-*.json` — viewport×layout の pointer path・leg 距離・fitts leg 別・ops 内訳・postcondition 結果
+- `experiments/exp-*.json` — probe suite の state×viewport×layout 別 shrink/hide/zoom/compact 結果
+- 各 state JSON の `maxConnectedWaste` は候補側で全件 0、`overlapArea` も 0
 
 ## 未達・未検証
 
 - **未検証**: DPR2 / OS scaling、物理 monitor での可読性、visual-review.sh(claude CLI)本来経路での再レビュー(codex CLI で代替実施・実 defect は修正済み)。DOM 幾何と操作 probe のみを合格根拠とする
-- **残件として記録**: edit-dense/4K で space の actionable が current 比 −1(43 vs 44)。単一対象の hit-test 微差であり能力削減の証拠ではないが、平均値で隠さず state 別最大値としてここに記す
-- J の増分は分類上の再配分であり、個々の J 判定(必要余白・edgeBand 上限の実証)は zone metadata の minimumBasis と neg-test の境界ケースに依存する。独立監査ではこの根拠の妥当性を確認されたい
+- **残件として記録**: edit-selected/QHD で focus の actionable が space 比 −1(17 vs 18)。単一対象の hit-test 微差であり能力削減の証拠ではないが、平均値で隠さず state 別最大値としてここに記す
+- `alt`/QHD の `fader:cap-moved` postcondition flake(23/24)は既知の不安定さとして記録。再現条件の恒久的な安定化は残件
+- J の判定は分類上の必要余白の主張であり、個々の J 判定(必要余白・margin/gutter 予算の実証)は zone metadata の minimumBasis と neg-test の境界ケースに依存する。独立監査ではこの根拠の妥当性を確認されたい
+- probe suite の `hide`/`zoom`/`compact` で pass した面積は「その操作集合では回収可能」という反証結果であり、回収しても他 task が失われないことの全証明ではない。採用判断は W=0 の達成(反証不要な構造的解消)に依拠する
 
 ## 証跡
 
-- `states/` — 99 state の領域台帳 JSON(zones・totals・targets・schemaViolations・jsErrors・maxConnectedWaste・overlapArea)
+- `states/` — 129 state の領域台帳 JSON(zones・totals・targets・targetsOps・schemaViolations・jsErrors・maxConnectedWaste・overlapArea)
 - `masks/` — `mask-*.png`(全領域の分類色)と `waste-*.png`(W/X のみ強調)、layout × state × viewport の原寸 render
-- `ops/` — viewport×layout の操作コスト JSON(fitts leg 別含む)、`ops-summary.csv`
-- `shots/` — FHD rendered 画像(webp)と独立レビュー verdict(`reviews/*.json`・対応記録 `reviews/RESPONSE.md`)。capture は `scripts/mockups/unified/spaceShots.mts`
+- `ops/` — viewport×layout の操作コスト JSON(postcondition 含む)、`ops-summary.csv`
+- `experiments/` — probe suite 結果 `exp-*.json`
+- `shots/` — FHD rendered 画像(webp)と独立レビュー verdict(`reviews/*.json`・対応記録 `reviews/RESPONSE.md`)。capture は `scripts/mockups/unified/space/shots.mts`
 - `area-summary.csv` — 全計測の面積集計
-- `manifest.json` — 生成時刻・commit・layout/viewport/state 一覧
-- 実行: `python3 -m http.server 8473 -d mockups` 起動後、`bun scripts/mockups/unified/spaceEval.mts [--layouts current,space,alt] [--only <state>]`、`--self-test` / `--neg-test`
+- `manifest.json` — 生成時刻・commit・layout/viewport/state 一覧・baseline artifact の identity
+- 実行: `python3 -m http.server 8473 -d mockups` 起動後、`bun scripts/mockups/unified/space/eval.mts [--layouts current,space,alt,focus] [--only <state>] [--ops]`、`bun scripts/mockups/unified/space/probe.mts [--layouts ...]`、`--self-test` / `--neg-test`

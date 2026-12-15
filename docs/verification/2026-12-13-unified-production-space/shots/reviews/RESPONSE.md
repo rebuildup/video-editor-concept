@@ -51,4 +51,4 @@ rendered screenshot 9 枚(scene 3 × layout 3、FHD 1920×1080・DPR1)を codex 
 
 ## 結論
 
-実 defect 3 件(ktl の caption 折返しオーバーフロー・expand/collapse の発見性・QHD compcol の状態依存 matte)を修正し、残りは設計トレードオフまたは DOM 非再現の主観指摘として証跡付きで記録した。修正後の計測: edit 全 state × 全 viewport で W=0/X=0、ops postconditions 24/24、mix/vars は space/alt と同一の正直な残差(vars fhd 17,432〜32,256、vars-located qhd 28,811 — 全候補共通の既知残差)。
+実 defect 3 件(ktl の caption 折返しオーバーフロー・expand/collapse の発見性・QHD compcol の状態依存 matte)を修正し、残りは設計トレードオフまたは DOM 非再現の主観指摘として証跡付きで記録した。さらにその後の計測で comp header の選択状態 2 行化による viewer-wrap 縮小(4K edit-selected/edit-pinned の側帯 matte W=41,924)を `.stitle` ellipsis で、FHD comp-curve の対称マット帯を flex-basis 調整で、それぞれ実 defect として追加修正した。最終計測では edit 全 state × 全 viewport × 全候補で W=0/X=0、ops postconditions は focus/space/alt で 24/24(current/QHD のみ baseline 既知 defect で 22/24)。vars の残差(旧記録の 17,432〜47,169)は ovzone/outmeta の状態非依存化と `.ovinfo` の flow 内配置で構造的に解消し、全候補 vars W=0 を回復した。

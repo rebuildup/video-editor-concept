@@ -101,9 +101,9 @@ Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の
 
 ## 比較結果の扱い
 
-証跡は `docs/verification/2026-12-13-unified-production-space/` に保存する。候補 a52888e の 99 計測は探索記録であり、受入の証明には使えない。詳細な反証と残件は [Issue #518](https://github.com/rebuildup/video-editor-concept/issues/518) および [PR #519](https://github.com/rebuildup/video-editor-concept/pull/519) を参照する。
+証跡は `docs/verification/2026-12-13-unified-production-space/` に保存する。再監査で指摘された判定器の問題(候補間で不一致な分類例外・実 drag を通らない操作記録・対象の同一性未検証)を是正した再計測が最新の証拠であり、凍結 baseline(`mockups/unified-production.prev.html` @ `0bc16fd`)と `space`/`alt`/`focus` の 3 候補を共通判定器で比較した。旧候補 a52888e の 99 計測は探索記録として残すが、受入の証明には使わない。詳細と未検証事項は [report.md](../../../verification/2026-12-13-unified-production-space/report.md) を参照する。
 
-- 旧判定器は候補版だけに edgeBand 例外を付け、矩形を埋めることを U の根拠にしていた。実際の縮小試験と共通判定による再測定が必要。
-- 4K edit-initial の program viewer は 1,308,164 → 1,669,910 px²（約28%拡大）、curvebox は 349,993 → 327,801 px²（約6%縮小）。同時操作可能と計数した対象は 32 → 32。4K の 11 状態中、基準版より対象数が増えた状態はなく、edit-dense は 44 → 43。QHD/FHD の mix にも 4 件の減少がある。
-- 4K の pointer path は 36,219 → 36,212 px。意図した seek が HTML に着弾する記録等があり、同一成果の達成を証明していない。
-- 候補の採用も W=0/X=0 の成立も保留。DPR2/scaling と物理 monitor は未検証。SA-05 の最終採用とは区別する。
+- 旧判定器は候補版だけに edgeBand 例外を付け、矩形を埋めることを U の根拠にしていた。現行の判定器は layout 名・候補名による例外を持たず、baseline にも同一契約を適用する
+- 再計測では `space`/`alt`/`focus` が全 99 計測で `W=0`/`X=0`、ops postcondition は各 viewport で 24/24(current/QHD のみ baseline 既知 defect で 22/24)。`current` baseline は全 viewport で W=3.0M〜17.0M を正直に計上する
+- 採用候補は `space`(U 最大・actionable 同等以上・occlusion 最小)。`focus` は反証可能な第 3 候補として記録し、`alt` は occlusion の能力退行で不採用
+- DPR2/scaling と物理 monitor、正式 visual-review 経路(claude CLI)は未検証。codex CLI による代替レビューの disposition は `shots/reviews/RESPONSE.md` に記録。SA-05 の最終採用とは区別する。

@@ -13,62 +13,193 @@
     "total": 38,
     "actionable": 20,
     "occluded": 18,
+    "hitAreaPx": 597613,
     "byCategory": {
       "clip": {
         "total": 0,
-        "actionable": 0
+        "actionable": 0,
+        "hitAreaPx": 0
       },
       "layer": {
         "total": 0,
-        "actionable": 0
+        "actionable": 0,
+        "hitAreaPx": 0
       },
       "device": {
         "total": 5,
-        "actionable": 2
+        "actionable": 2,
+        "hitAreaPx": 289886
       },
       "varrow": {
         "total": 0,
-        "actionable": 0
+        "actionable": 0,
+        "hitAreaPx": 0
       },
       "bind": {
         "total": 0,
-        "actionable": 0
+        "actionable": 0,
+        "hitAreaPx": 0
       },
       "vloc": {
         "total": 0,
-        "actionable": 0
+        "actionable": 0,
+        "hitAreaPx": 0
       },
       "fader": {
         "total": 4,
-        "actionable": 4
+        "actionable": 4,
+        "hitAreaPx": 6058
       },
       "automationKey": {
         "total": 25,
-        "actionable": 11
+        "actionable": 11,
+        "hitAreaPx": 8462
       },
       "curveKey": {
         "total": 0,
-        "actionable": 0
+        "actionable": 0,
+        "hitAreaPx": 0
       },
       "prop": {
         "total": 4,
-        "actionable": 3
+        "actionable": 3,
+        "hitAreaPx": 293208
       },
       "outcell": {
         "total": 0,
-        "actionable": 0
+        "actionable": 0,
+        "hitAreaPx": 0
       }
     },
     "scrollWindows": {}
   },
+  "targetsOps": [
+    {
+      "category": "device",
+      "selector": ".rnode",
+      "op": "click",
+      "scene": "mix",
+      "total": 5,
+      "visible": 5,
+      "sampled": 4,
+      "verified": 0,
+      "failed": [
+        "A1 clipmusic_full · clip",
+        "EQ · 3-BandHP 80 Hz · 2.",
+        "Compressor2.5 : 1 · -14.",
+        "A4 Return · Reverbmix 20"
+      ],
+      "ops": [
+        {
+          "sig": "A1 clipmusic_full · clip",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "sig": "EQ · 3-BandHP 80 Hz · 2.",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "sig": "Compressor2.5 : 1 · -14.",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "sig": "A4 Return · Reverbmix 20",
+          "pass": false,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "category": "automationKey",
+      "selector": ".audot",
+      "op": "drag",
+      "scene": "mix",
+      "total": 12,
+      "visible": 12,
+      "sampled": 3,
+      "verified": 3,
+      "failed": [],
+      "ops": [
+        {
+          "sig": "0|0",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "sig": "0|4",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "sig": "1|2",
+          "pass": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "category": "fader",
+      "selector": ".fader[data-fader]",
+      "op": "drag",
+      "scene": "mix",
+      "total": 4,
+      "visible": 4,
+      "sampled": 2,
+      "verified": 2,
+      "failed": [],
+      "ops": [
+        {
+          "sig": "a1",
+          "pass": true,
+          "detail": "cap 1313→1307"
+        },
+        {
+          "sig": "a4",
+          "pass": true,
+          "detail": "cap 1317→1307"
+        }
+      ]
+    },
+    {
+      "category": "prop",
+      "selector": ".prop .p-value.editable, .prop .p-value[data-act]",
+      "op": "inspect",
+      "scene": "mix",
+      "total": 3,
+      "visible": 3,
+      "sampled": 3,
+      "verified": 3,
+      "failed": [],
+      "ops": [
+        {
+          "sig": "",
+          "pass": true,
+          "detail": "editorInjected=true"
+        },
+        {
+          "sig": "",
+          "pass": true,
+          "detail": "editorInjected=true"
+        },
+        {
+          "sig": "",
+          "pass": true,
+          "detail": "editorInjected=true"
+        }
+      ]
+    }
+  ],
   "totals": {
-    "U": 2532463.1599999997,
-    "J": 1153891.6100000003,
+    "U": 2546521.58,
+    "J": 1139833.2000000002,
     "W": 0,
     "X": 0,
     "A": 3686400,
-    "sum": 3686354.77,
-    "ledgerErrorPct": 0.0012269422743050504,
+    "sum": 3686354.7800000003,
+    "ledgerErrorPct": 0.0012266710069373705,
     "wastePct": 0,
     "wasteArea": 0,
     "duplicates": 0
@@ -493,12 +624,12 @@
       "kind": "leaf",
       "x": 0,
       "y": 107,
-      "w": 22,
+      "w": 8,
       "h": 410.33,
-      "area": 9027.22,
+      "area": 3282.63,
       "cls": "J",
-      "category": "wire-gutter",
-      "purpose": "wire routing gutters and topology whitespace",
+      "category": "hairline",
+      "purpose": "wire routing and topology whitespace",
       "task": "mix-fader",
       "target": "mix",
       "function": "container remainder",
@@ -511,14 +642,14 @@
       "id": "/app/scene/mix/mix.route/mix.route.graph::residual:res:1",
       "sel": "/app/scene/mix/mix.route/mix.route.graph::residual::residual",
       "kind": "leaf",
-      "x": 745,
+      "x": 759,
       "y": 107,
-      "w": 22,
+      "w": 8,
       "h": 410.33,
-      "area": 9027.22,
+      "area": 3282.63,
       "cls": "J",
-      "category": "wire-gutter",
-      "purpose": "wire routing gutters and topology whitespace",
+      "category": "hairline",
+      "purpose": "wire routing and topology whitespace",
       "task": "mix-fader",
       "target": "mix",
       "function": "container remainder",
@@ -531,14 +662,14 @@
       "id": "/app/scene/mix/mix.route/mix.route.graph::residual:res:2",
       "sel": "/app/scene/mix/mix.route/mix.route.graph::residual::residual",
       "kind": "leaf",
-      "x": 22,
+      "x": 8,
       "y": 107,
-      "w": 723,
-      "h": 12,
-      "area": 8676,
+      "w": 751,
+      "h": 8,
+      "area": 6008,
       "cls": "J",
-      "category": "wire-gutter",
-      "purpose": "wire routing gutters and topology whitespace",
+      "category": "hairline",
+      "purpose": "wire routing and topology whitespace",
       "task": "mix-fader",
       "target": "mix",
       "function": "container remainder",
@@ -551,11 +682,11 @@
       "id": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain::residual:res:0",
       "sel": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain::residual::residual",
       "kind": "leaf",
-      "x": 22,
-      "y": 246,
-      "w": 723,
+      "x": 8,
+      "y": 242,
+      "w": 751,
       "h": 6,
-      "area": 4338,
+      "area": 4506,
       "cls": "J",
       "category": "hairline",
       "purpose": "inter-node card spacing",
@@ -571,11 +702,11 @@
       "id": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain::residual:res:1",
       "sel": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain::residual::residual",
       "kind": "leaf",
-      "x": 22,
-      "y": 511,
-      "w": 723,
-      "h": 6.33,
-      "area": 4575.23,
+      "x": 8,
+      "y": 507,
+      "w": 751,
+      "h": 6,
+      "area": 4506,
       "cls": "J",
       "category": "hairline",
       "purpose": "inter-node card spacing",
@@ -591,11 +722,11 @@
       "id": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain/.rnode:0",
       "sel": ".rnode",
       "kind": "leaf",
-      "x": 22,
-      "y": 119,
-      "w": 723,
+      "x": 8,
+      "y": 115,
+      "w": 751,
       "h": 127,
-      "area": 91821,
+      "area": 95377,
       "cls": "U",
       "purpose": "signal-chain node card with device params",
       "task": "representative production state",
@@ -610,20 +741,39 @@
       "id": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain/.rnode:1",
       "sel": ".rnode",
       "kind": "leaf",
-      "x": 22,
-      "y": 252,
-      "w": 723,
+      "x": 8,
+      "y": 248,
+      "w": 751,
       "h": 259,
-      "area": 187257,
+      "area": 194509,
       "cls": "U",
       "purpose": "signal-chain node card with device params",
       "task": "representative production state",
       "target": "unified-production surface",
       "function": "support production judgement or direct manipulation",
       "minimumBasis": "declared functional surface",
-      "counterfactual": "shrink test: content covers 90% of surface; no recoverable slack band",
+      "counterfactual": "shrink test: content covers 91% of surface; no recoverable slack band",
       "evidence": "DOM geometry: descendant + text rects",
       "text": "EQ · 3-BandHP 80 Hz · 2.5dB · -1.0dBHigh-pass80 HzLow shelf · 120Hz+2.0 dBMid · 800Hz0.0 dBHigh · 8kHz−1.0 dB"
+    },
+    {
+      "id": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain/.rnode:2",
+      "sel": ".rnode",
+      "kind": "leaf",
+      "x": 8,
+      "y": 513,
+      "w": 751,
+      "h": 4.33,
+      "area": 3250.42,
+      "cls": "U",
+      "purpose": "signal-chain node card with device params",
+      "task": "representative production state",
+      "target": "unified-production surface",
+      "function": "support production judgement or direct manipulation",
+      "minimumBasis": "declared functional surface",
+      "counterfactual": "shrink test: text-only surface; atomic for geometric purposes",
+      "evidence": "DOM text content",
+      "text": "Compressor2.5 : 1 · -14.0dBThreshold−12 dBRatio2.5 : 1Attack10 msRelease120 ms"
     },
     {
       "id": "/app/scene/mix/mix.auto/.s-head",
@@ -1788,6 +1938,206 @@
       "text": "MASTER out · pre-limLRpk -0.8-0.8dB0−12−36−60L -0.8 · R -0.9crest 8.2dB · clip 0 · 48k bus-10.1dB Σpk −3.1 monitor dimmonostereodim −6 / ref 84 outlimiter −1dBTP24-bit · 48k cuepre-fader send−∞ phones"
     }
   ],
+  "panes": [
+    {
+      "id": "/app",
+      "sel": ".upapp",
+      "x": 0,
+      "y": 0,
+      "w": 2560,
+      "h": 1440,
+      "residJ": 0,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/chrome.topbar",
+      "sel": ":scope > .topbar",
+      "x": 0,
+      "y": 0,
+      "w": 2560,
+      "h": 56,
+      "residJ": 6960,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene",
+      "sel": ":scope > #scene",
+      "x": 0,
+      "y": 56,
+      "w": 2560,
+      "h": 1384,
+      "residJ": 0,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix",
+      "sel": ".main-mix",
+      "x": 0,
+      "y": 56,
+      "w": 2560,
+      "h": 1384,
+      "residJ": 0,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.route",
+      "sel": ".area-route",
+      "x": 0,
+      "y": 56,
+      "w": 768,
+      "h": 461.33,
+      "residJ": 461.33,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.route/mix.route.graph",
+      "sel": ".rgraph",
+      "x": 0,
+      "y": 107,
+      "w": 767,
+      "h": 410.33,
+      "residJ": 12573.25,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.route/mix.route.graph/mix.route.chain",
+      "sel": ".rchain",
+      "x": 8,
+      "y": 115,
+      "w": 751,
+      "h": 402.33,
+      "residJ": 9012,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.auto",
+      "sel": ".area-auto",
+      "x": 0,
+      "y": 517.33,
+      "w": 2560,
+      "h": 651.3,
+      "residJ": 0,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.auto/mix.auto.wrap",
+      "sel": ".alwrap",
+      "x": 0,
+      "y": 687.38,
+      "w": 2560,
+      "h": 428.25,
+      "residJ": 0,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.dev",
+      "sel": ".area-dev",
+      "x": 768,
+      "y": 56,
+      "w": 1792,
+      "h": 461.33,
+      "residJ": 461.33,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.dev/mix.dev.scroll",
+      "sel": ".scroll",
+      "x": 768,
+      "y": 196.13,
+      "w": 1791,
+      "h": 166.2,
+      "residJ": 0,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.dev/mix.dev.scroll/mix.dev.params",
+      "sel": ".s-body",
+      "x": 768,
+      "y": 196.13,
+      "w": 1791,
+      "h": 166.2,
+      "residJ": 7984.25,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.mixer",
+      "sel": ".area-mixer",
+      "x": 0,
+      "y": 1168.63,
+      "w": 2560,
+      "h": 271.36,
+      "residJ": 2560,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.mixer/mix.mixer.mixer",
+      "sel": ".mixer",
+      "x": 0,
+      "y": 1169.63,
+      "w": 2560,
+      "h": 270.36,
+      "residJ": 2560,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.mixer/mix.mixer.mixer/mix.mixer.row",
+      "sel": ".chanrow2",
+      "x": 0,
+      "y": 1219.63,
+      "w": 2560,
+      "h": 220.36,
+      "residJ": 50127.19,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.mixer/mix.mixer.mixer/mix.mixer.row/mix.mixer.side",
+      "sel": ".m-side",
+      "x": 1279.5,
+      "y": 1227.63,
+      "w": 1270.5,
+      "h": 202.36,
+      "residJ": 202.36,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.mixer/mix.mixer.mixer/mix.mixer.row/mix.mixer.side/mix.mixer.monitor",
+      "sel": ".rmon",
+      "x": 1280.5,
+      "y": 1227.63,
+      "w": 359.75,
+      "h": 202.36,
+      "residJ": 8803.69,
+      "residW": 0,
+      "residX": 0
+    },
+    {
+      "id": "/app/scene/mix/mix.mixer/mix.mixer.mixer/mix.mixer.row/mix.mixer.side/mix.mixer.monitor/mix.mixer.viewer-wrap",
+      "sel": ".upviewer-wrap",
+      "x": 1290.5,
+      "y": 1233.63,
+      "w": 339.75,
+      "h": 188.36,
+      "residJ": 921.2,
+      "residW": 0,
+      "residX": 0
+    }
+  ],
   "aggregates": {
     "byPane": {
       "app": {
@@ -1810,18 +2160,18 @@
       },
       "app/scene/mix/mix.route": {
         "U": 0,
-        "J": 65847.44,
+        "J": 51690.259999999995,
         "W": 0,
         "X": 0
       },
       "app/scene/mix/mix.route/mix.route.graph": {
         "U": 0,
-        "J": 8913.23,
+        "J": 9012,
         "W": 0,
         "X": 0
       },
       "app/scene/mix/mix.route/mix.route.graph/mix.route.chain": {
-        "U": 279078,
+        "U": 293136.42,
         "J": 0,
         "W": 0,
         "X": 0

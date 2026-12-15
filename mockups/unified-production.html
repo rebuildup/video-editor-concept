@@ -732,6 +732,15 @@ body.ls-space .outcell .outmeta > span { min-width: 0; overflow: hidden; text-ov
 body.ls-space .outcell .outmeta > span.on,
 body.ls-space .outcell .outmeta > span.oscale,
 body.ls-space .outcell .outmeta > span:last-child { flex: none; }
+/* ls-space: the comp header's projection metadata must also be
+   state-independent — selecting a pinned/out-of-extent comp lengthens
+   the where text enough to wrap the head to two lines, which shrinks
+   the comp viewer wrap ~20px and grows its side matte bands past the
+   justified-margin bound (edit-selected/edit-pinned W at 4K). Truncate
+   to one line; the pinned state stays visible via the viewer's
+   .vpinned overlay. */
+body.ls-space .area-compcol > .s-head .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.ls-space .area-compcol > .s-head .stitle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- routing graph ---------- */
 /* topology reads left→right: serial spine cards in .rserial (left ~58%),
@@ -1740,10 +1749,12 @@ body.ls-space .area-program .upv-stack .vtrans { border-top: none; }
   body.ls-space .main-edit {
     grid-template-columns: minmax(0,3.3fr) minmax(0,2.9fr) minmax(0,3.4fr);
   }
-  /* shorter curve block at FHD: the comp frame is height-limited, so a
-     taller comp-view flips it to width-limited and the side matte bands
-     drop below usable size */
-  body.ls-space .comp-curve { flex-basis: 32%; }
+  /* FHD curve share tuned so the comp viewer wrap lands on the frame
+     aspect: at 32% the wrap kept a symmetric ~17px top/bottom matte pair
+     whose aggregate pushed the pane's justified-spacing budget over and
+     reclassified one band as W (edit-dense/edit-selected). 35% removes
+     the pair; the curve plot gains the height as a real target. */
+  body.ls-space .comp-curve { flex-basis: 35%; }
   /* the program frame is width-limited here, leaving ~57px of top/bottom
      matte inside .upv-main — grow the docked chrome rows into it. The
      growth stays in real chrome padding (transport, filmstrip, option
@@ -2948,7 +2959,7 @@ function editHTML() {
         : `<div class="upviewer-wrap">${progViewer}</div>${progChrome}`}
     </section>
     <section class="surface area-compcol">
-      <div class="s-head">Comp — ${esc(compName)} <span class="where"><span data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span> · <span class="num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · design 1920×1080 · ${compViaText(info)}</span></span></div>
+      <div class="s-head"><span class="stitle">Comp — ${esc(compName)}</span> <span class="where"><span data-live="compwhere:${compName}">comp projection · ${tcOf(cl)} local${stateNote ? ` · ${stateNote}` : ''}</span> · <span class="num" data-live="compvia:${compName}">${comp.w}×${comp.h} · 24fps · design 1920×1080 · ${compViaText(info)}</span></span></div>
       <div class="comp-split">
         <div class="comp-view">
           <div class="upviewer-wrap"><div class="upviewer${stateNote?' pinned':''}" style="--ar:${comp.w}/${comp.h}">
