@@ -64,11 +64,11 @@ ops は実イベント経路で記録する — clip 端 `.trimh` の trim drag�
 | --- | --- | --- | --- | --- | --- |
 | 4K | 36,062px | 36,154px | 35,103px | 35,132px | 全 layout 24/24 |
 | QHD | 22,429px | 22,330px | 21,987px | 21,911px | current 22/24・alt 23/24・他 24/24 |
-| FHD | 16,510px | 16,278px | 17,241px | 15,629px | 全 layout 24/24 |
+| FHD | 16,510px | 16,282px | 17,185px | 15,633px | 全 layout 24/24 |
 
-leg 距離: 4K current 40,374 → space 40,055 → alt 38,782 → focus 39,359、QHD 24,589 → 24,289 → 23,557 → 24,285、FHD 18,758 → 18,131 → 18,848 → 17,854。
+leg 距離: 4K current 40,374 → space 40,055 → alt 38,782 → focus 39,359、QHD 24,589 → 24,289 → 23,557 → 24,285、FHD 18,758 → 18,133 → 18,793 → 17,856。
 
-Fitts mean ID: 4K current 6.06 → space 6.02 → alt 5.87 → focus 5.99、QHD 5.39 → 5.43 → 5.31 → 5.38、FHD 5.76 → 5.64 → 5.57 → 5.63。
+Fitts mean ID: 4K current 6.06 → space 6.02 → alt 5.87 → focus 5.99、QHD 5.39 → 5.43 → 5.31 → 5.38、FHD 5.76 → 5.56 → 5.48 → 5.54。
 
 postcondition の失敗 3 件はいずれも実測で原因を特定した:
 
@@ -88,16 +88,17 @@ postcondition の失敗 3 件はいずれも実測で原因を特定した:
 | edit-selected | 19/0 | 19/0 | 19/0 | 19/0 | 16/3 | 18/1 | 18/1 | 17/2 | 14/5 | 14/5 | 14/5 | 14/5 |
 | edit-precision | 24/7 | 24/7 | 23/8 | 24/7 | 16/15 | 23/8 | 22/9 | 22/9 | 18/9 | 20/7 | 19/8 | **24/7** |
 | edit-pinned | 32/0 | 32/0 | 32/0 | 32/0 | 20/12 | 31/1 | 31/1 | 30/2 | 21/7 | 23/5 | 23/5 | **27/5** |
-| mix-initial | 37/0 | 37/0 | 28/9 | 37/0 | 28/9 | 29/8 | 19/18 | 29/8 | 35/2 | 34/3 | 21/16 | 34/3 |
-| mix-device | 25/0 | 25/0 | 23/2 | 25/0 | 25/0 | 24/1 | 18/7 | 24/1 | 25/0 | 22/3 | 18/7 | 22/3 |
-| mix-fader | 38/0 | 38/0 | 29/9 | 38/0 | 29/9 | 30/8 | 20/18 | 30/8 | 36/2 | 35/3 | 22/16 | 35/3 |
+| mix-initial | 37/0 | 37/0 | 28/9 | 37/0 | 28/9 | 29/8 | 19/18 | 29/8 | 35/2 | **37/0** | 23/14 | **37/0** |
+| mix-device | 25/0 | 25/0 | 23/2 | 25/0 | 25/0 | 24/1 | 18/7 | 24/1 | 25/0 | 25/0 | 20/5 | 25/0 |
+| mix-fader | 38/0 | 38/0 | 29/9 | 38/0 | 29/9 | 30/8 | 20/18 | 30/8 | 36/2 | **38/0** | 24/14 | **38/0** |
 | vars-initial | 34/0 | 34/0 | 34/0 | 34/0 | 34/0 | 25/9 | 25/9 | 25/9 | 34/0 | 31/3 | 31/3 | 31/3 |
 | vars-edited | 34/0 | 34/0 | 34/0 | 34/0 | 34/0 | 25/9 | 25/9 | 25/9 | 34/0 | 31/3 | 31/3 | 31/3 |
 | vars-located | 32/0 | 32/0 | 32/0 | 32/0 | 32/0 | 25/7 | 25/7 | 25/7 | 32/0 | 31/1 | 31/1 | 31/1 |
 
 - `space`/`focus` は `current` の可視ターゲット数をほぼ全 state・viewport で維持または増加させた(QHD/FHD の edit/vars 系で大幅増)。`focus` は FHD で `space` を上回る行が多い(edit-dense 38 vs 31、edit-precision 24 vs 20、edit-initial/pinned 27 vs 23)— 狭い strip 化で解放した面積が curve 専用カラムと inspector の同時対象数へ回った結果
 - 唯一の減少は **edit-dense/QHD で focus 42 = space 42**(同等)、**edit-selected/QHD で focus 17 vs space 18(−1)** — 単一対象の hit-test 微差であり能力削減の証拠ではない
-- `alt` は occluded が顕著(mix-initial QHD で actionable 19 / occluded 18、mix-fader FHD 22/16) — topology 変更が mixer・automation の対象を scroll/重なりの向こうへ押しやる能力退行として記録する
+- 監査で指摘された FHD mix の退行は実 defect だった — stack 化した route pane(高さ ~266px)に rparams 入りの 5 枚カード(内容高 ~504px)が収まらず、下位 3 node が scroll 圏外で同時操作不能になっていた。FHD(≤2200px)では `.rparams` を畳み(rmatrix が同一情報を保持)`.rs` を ellipsis 1 行化して全 5 node を常時可視に戻し、space/focus とも FHD mix の actionable が current を回復・上回った(37/25/38 vs 35/25/36、occluded 0)。`alt` は自身の 3 段 topology で同退行が残り不採用の根拠を補強した
+- `alt` は occluded が顕著(mix-initial QHD で actionable 19 / occluded 18、mix-fader FHD 24/14) — topology 変更が mixer・automation の対象を scroll/重なりの向こうへ押しやる能力退行として記録する
 - hit 領域の実効性は `targetsOps` で別途検証: 各 state で clip/layer/device/varrow/bind/vloc/fader/key/prop/outcell から最大 5 件ずつ実際に click/drag/edit し、対象 ID の signature と操作結果を postcondition として確認する。device は `data-act="devsel"` を持つ選択可能ノードのみに限定し、locate 系は共有時計が対象の期待時刻へ着地することを `S.t` で検証する(no-op や無関係 mutation は失敗)。各 op の直前に signature で要素を再解決し、`renderAll()` による DOM 再構築で index がずれる flake を排除した
 - 最終集計: space 407/407・alt 410/410・focus 396/396 ops verified(失敗 0)。`current` baseline は 366/375 — 失敗 9 件は全て QHD の `curveKey rig|*` drag で、ops postcondition の `curve-key-drag` 失敗と同一原因(timeline ruler が ckdot を遮蔽する baseline 既知 defect)。候補側で同 defect がないことを両証跡で確認した
 
