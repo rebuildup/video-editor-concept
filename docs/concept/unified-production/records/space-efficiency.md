@@ -2,7 +2,7 @@
 
 [spec](spec.md) の UP-08/09 と SA-05 を、制作画面の占有面積・操作距離・到達可能な制作能力で評価するための正本。対象は `mockups/unified-production.html` と、同じ store / fixture を使う compact 候補である。ここでいう無駄は「画面を埋めること」ではなく、制作行為へ寄与しない占有である。
 
-比較する layout は 3 系統ある。`current` は #518 以前の baseline(`?layout=current`)、`space` は chrome 圧縮・viewer への chrome dock・列再配分で W を回収した候補(既定)、`alt` は `space` の是正を共有しつつ pane topology 自体を変えた対照候補(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)。`alt` は「既存 topology を前提にしない」ことの反証可能性を担保するためのもので、採用は操作コストと制作能力の比較で決める。
+初期比較の layout は 3 系統ある。`current` は #518 以前の baseline(`?layout=current`)、`space` は chrome 圧縮・viewer への chrome dock・列再配分を試した候補、`alt` は `space` の是正を共有しつつ pane topology 自体を変えた対照候補(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)。`alt` は「既存 topology を前提にしない」ことの反証可能性を担保するためのもので、採用は操作コストと制作能力の比較で決める。
 
 ## 判定の単位
 
@@ -41,11 +41,13 @@ A = U + J + W + X
 
 `W` は `blank` / `oversized` / `duplicate` / `unneeded-chrome` / `spacing` に排他的に分類する。viewer 内部の背景、timeline 上の空時間、graph 内の空範囲は画素色だけで無駄と判定しない。時間軸・値軸・文脈・操作精度を証明できる場合は `J`、根拠がない場合は `X` のままにする。
 
-混在アスペクトの preview grid や wire routing のように、固定アスペクト面と宣言済み surface のあいだに数学的に不可避な edge band が生じる場合、残差 spec が `edgeBand`(帯厚 `maxBand`・面積 `maxArea`・分類 category の上限)を宣言した時だけ、その範囲内の pane 端帯を `J`(`aspect-matte` / `wire-gutter`)として扱う。上限を超える帯・pane 内部の空白・未宣言の帯は例外なく `W`/`X` へ落ちる。`current` baseline の残差 spec にはこの例外を付けない — 是正候補の分類を baseline へ漏らさない。
+固定アスペクトの preview や wire routing の端帯は、それ自体を必要余白とはみなさない。pane の寸法・配置・表示有無を変え、同一制作目標と判読性・操作精度を維持できるかを試す。不可避性を実証した残差だけを J とし、回収できる面積は W、未検証は X とする。帯厚・面積・比率の閾値は候補間で共通とし、layout 名や採用候補だけに適用する例外を禁止する。基準版の計測にも同じ判定を適用する。
 
 領域は DOM の入れ子面積を二重計上しない。測定は「pane → 機能ブロック → 回収可能 residual」の順で、各 pane の残余を一つの分類へ帰属させる。pane 外へはみ出す rect、非表示要素、無効 affordance は有効面積へ入れない。
 
 各領域 ID は最低限、`purpose`、`task`、`target`、`function`、`minimumBasis`、`counterfactual`、`evidence` を持つ。`counterfactual` には、縮小・統合・移動・削除のどれで回収するかと、失われない能力を書く。根拠のない領域は `X` とし、採用候補では `X=0` を要求する。
+
+DOM の占有矩形・子孫の bounding box・宣言済み purpose は用途の仮説を作る手段であり、必要な面積の証明ではない。viewer、timeline、curve、property、layer、chrome、余白等について、目的ごとに縮小・非表示・必要時展開・統合・近傍配置した実際の render を比較し、同一の制作目標と操作結果を維持できる最小有効寸法を求める。縮小によって回収可能な面積は W、まだ試していない寸法は X。行の引き伸ばし、同一情報の再表示、空の flex spacer への J/U 宣言では評価を改善できない。用途ごとに証明を再利用する場合は適用条件と測定結果を明示する。
 
 ## 実行可能な評価基盤
 
@@ -55,12 +57,12 @@ A = U + J + W + X
 - state / viewport / layout ごとの面積集計 JSON と CSV
 - 座標付き waste mask PNG と heatmap PNG
 - 操作コスト JSON(移動距離・操作回数・scroll・誤操作)
-- state ごとの同時操作可能ターゲット数(中心点が hit-test 可能な actionable 要素の可視数。4K の追加容量が「同一 UI の拡大」ではなく操作可能対象の増加であることの定量根拠)
+- state ごとの同時操作可能な制作対象と操作の集合（対象 ID・操作 ID・可視/遮蔽/無効・実効ヒット領域・操作結果。親コンテナや同じ対象の複数投影を別対象として加算しない。中心点 hit-test は候補抽出に限り、実際に作用することを検証する）
 - 実行 CLI、fixture、negative test の結果
 
-幾何計測は DOM `getBoundingClientRect` / `Range` / SVG・canvas の機能領域を使う。clip と occlusion は viewport と親 pane の矩形で処理し、完全に隠れた要素を面積へ入れない。SVG/canvas 内部は自動で waste とせず、機能領域として宣言された矩形だけを計測対象にする。
+幾何計測は DOM `getBoundingClientRect` / `Range` / SVG・canvas の機能領域を使う。clip と occlusion は viewport、祖先の clip、描画順を考慮して処理する。完全に交差しない clip は空集合とし、透明な要素・遮蔽された面・無効な操作対象は U に入れない。SVG/canvas 内部は自動で waste とせず、機能領域として宣言された矩形だけを計測対象にする。
 
-負例として、必要領域を圧縮して能力を失う変更、巨大 preview、空箱、無意味な重複、非表示 DOM、極小文字、task 削除による見かけ上の改善を用意し、いずれも受理しないことを確認する。
+負例として、必要領域を圧縮して能力を失う変更、巨大 preview、空箱、無意味な重複、非表示 DOM、極小文字、task 削除による見かけ上の改善を用意し、いずれも受理しないことを確認する。負例は本番と同じ判定器・機能契約で評価する。負例にだけ maxArea や欠損判定を追加して拒否する試験は、該当する本番領域の検出能力を証明しない。
 
 ## 操作コスト
 
@@ -74,35 +76,34 @@ A = U + J + W + X
 - 誤操作・再操作
 - 操作対象と対応結果の画面距離
 
+操作列の一致はイベント数の一致ではなく、対象・意図した編集値・前後の state・実際の scroll offset・結果投影の一致で確認する。操作が対象に届かない、noop、異なる値を編集する場合は失敗として記録し、成功した task のコストに混入させない。距離を task/leg ごとに比較し、頻繁な往復と最悪値、操作対象と結果の距離を独立して扱う。
+
 Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の補助指標とし、視線や首の実測とは扱わない。画面上の視覚参照間距離を代理指標として明記する。
 
 ## 4K の追加容量
 
-4K の追加面積は、同じ UI の拡大ではなく、追加の可視・識別・操作可能な制作対象、時間範囲、複雑な関係、比較能力へ使われなければならない。高複雑度 fixture で、4K だけが成立する情報密度または同時操作能力を示す。件数の水増し、小文字化、均等充填、viewer の拡大だけでは成功としない。
+4K の追加面積は、同じ UI の拡大ではなく、追加の可視・識別・操作可能な制作対象、時間範囲、複雑な関係、比較能力へ使われなければならない。高複雑度 fixture で、4K だけが成立する情報密度または同時操作能力を示す。件数の水増し、小文字化、均等充填、viewer の拡大だけでは成功としない。viewport 間だけでなく 4K の基準版と各候補も比較し、追加された対象・同時比較・編集精度等を実タスクで示す。zoom が選択できることと、同時に時間範囲と精度が得られることを区別する。
 
 ## 是正と受入
 
-- baseline は `release-0-4-0` の現行 `mockups/unified-production.html` とする
+- baseline は #518 の開始時点の `release-0-4-0` の `mockups/unified-production.html` と fixture を固定する。候補の共通修正で baseline を書き換えない。各成果物に実際に render したソース、計測器、fixture、条件の identity を記録し、集計はその一致を検証する
 - 既存 manifest の占有率は補助情報であり、`W` の証明には使わない
-- 現行 topology を維持する必要はない。compact 候補は必要時展開、対象近傍操作、異なる構成を含めて比較する
+- 現行 topology を維持する必要はない。制作目標→必要な対象/操作/判断→最小構成の順に設計する。鑑賞用の常設大画面を前提としない。少なくとも常設 preview の縮小・必要時拡大、対象近傍操作、必要時展開を含む、既存 pane 配分とは異なる候補を比較する。採用は基準版に対する制作能力と task 別操作負荷への効果で決め、U の面積の大きさだけを最大化しない
 - 採用候補は全代表 state・viewport で `X=0`、既知の回収可能 `W=0` を満たす
 - 未達は平均値で隠さず、state / viewport ごとの最大値と領域座標を報告する
 - 操作距離・操作回数・制作能力が退行した削減は無駄排除として受理しない
 - 不可避の余白は根拠付き `J` とし、空白ゼロや総充填を要求しない
+- 変更後の rendered artifact の独立視覚評価を主条件の 4K と変更対象 viewport で行う。判読性・情報階層・操作の発見性は視覚的根拠で判定し、DOM の矩形非重複や baseline にもある欠陥を棄却理由としない。独立評価の実行経路ではなく、レビューの独立性・対象・根拠・修正後の disposition が受入証拠となる。quality/profile.json と実運用を整合させる。
 
 ## 成果物の置き場
 
 測定仕様は本書、実行コードは `scripts/mockups/unified/`、証跡は `docs/verification/` 配下へ置く。比較 report では before / after の全 state・viewport を対応付け、waste mask、面積台帳、操作コスト、能力比較、未達・未検証を同じ directory から参照できるようにする。
 
-## 結果(#518 実施記録)
+## 比較結果の扱い
 
-証跡: `docs/verification/2026-12-13-unified-production-space/`(report.md・states/・masks/・ops/・area-summary.csv・manifest.json)。比較は `current` baseline と是正候補 `space`(既定)・`alt`(別 topology)の 3 系統 × 11 state(edit-dense の高複雑度 fixture を含む)× 3 viewport = 99 計測。
+証跡は `docs/verification/2026-12-13-unified-production-space/` に保存する。候補 a52888e の 99 計測は探索記録であり、受入の証明には使えない。詳細な反証と残件は [Issue #518](https://github.com/rebuildup/video-editor-concept/issues/518) および [PR #519](https://github.com/rebuildup/video-editor-concept/pull/519) を参照する。
 
-- 採用候補 `?layout=space` は全 state・viewport で `W=0`・`X=0`、台帳誤差 max 0.001%(gate 0.5% 以内)、schemaViolations 0、重複面積 0、JS error 0 を達成した
-- `?layout=alt`(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)も W=0/X=0 を達成したが、U が全 viewport で `space` を下回り(4K −1.91M 等)、同時対象の occlusion も多く(mix 系で最大 18 件)、pointer path は最短ながら能力面で劣後するため不採用 — topology を変えても同じ是正手法で無駄を回収できることと、`space` の列配分が操作・到達性の両面で優位であることを同時に示した
-- baseline `?layout=current` の W 合計は 4K 11.34M / QHD 3.14M / FHD 2.28M px²(各 11 state 合計)。vars editor scroll の trailing void・vars 出力列の matte band・mix route/device の分散空白・edit viewer 周囲に集中していた
-- 操作コストは click 17 / drag 5 / scroll 3 / key 1 / scene 切替 3 が全条件で一致(実 drag・scroll 経路を含む task 列)。pointer path は space で current と同等〜微減(4K −7px、QHD −183px、FHD −69px)、alt が最短。旧 proxy 指標の「space 微増」は実 drag 距離の過小評価による見かけで、実測では退行していない
-- 同時可視・操作可能ターゲット数は space が current をほぼ全 state・viewport で維持または増加(QHD edit/vars 系 +5〜17、FHD vars 系 +6)。唯一の減少は edit-dense/4K の 43 vs 44(−1)で、report に未達として記録した。4K は高複雑度 fixture で最多の同時対象(43)と、fit 全 90s + 4× zoom・`.kf4k` keyframe list という FHD にない時間範囲・精度能力を持つ
-- W 排除の手段は chrome 圧縮・scroll 余剰の実 surface 成長/機能面吸収・bounded edgeBand 宣言(J 分類)の 3 系統で、空白を別の空白へ移す再配分ではないことを zone 単位で確認した
-- 負例は `--self-test` と `--neg-test` 15 件で、hidden DOM の不算入・空箱の W 検出・重複の台帳 error 検出・未宣言 surface の U 不算入・用途未検証の X 維持・clip 遮蔽の可視部のみ計上に加え、分散空白・grid 空白・巨大 viewer・oversized row・duplicate display・極小文字・task 削除の拒否と、edgeBand 例外の上限内受理/上限超過拒否を確認した
-- 未検証: DPR2/scaling、物理 monitor 可読性。rendered 画像の独立レビューは codex CLI で代替実施(FHD 9 枚)。実 defect 3 件(共有ルーラのラベル重なり・出力ヘッダのトグル折り返し・その副作用の QHD matte 超過)を修正し、残りは DOM 実測で棄却。visual-review.sh(claude CLI)本来経路での再確認は未実施。採用は SA-05 の最終受入とは分離する
+- 旧判定器は候補版だけに edgeBand 例外を付け、矩形を埋めることを U の根拠にしていた。実際の縮小試験と共通判定による再測定が必要。
+- 4K edit-initial の program viewer は 1,308,164 → 1,669,910 px²（約28%拡大）、curvebox は 349,993 → 327,801 px²（約6%縮小）。同時操作可能と計数した対象は 32 → 32。4K の 11 状態中、基準版より対象数が増えた状態はなく、edit-dense は 44 → 43。QHD/FHD の mix にも 4 件の減少がある。
+- 4K の pointer path は 36,219 → 36,212 px。意図した seek が HTML に着弾する記録等があり、同一成果の達成を証明していない。
+- 候補の採用も W=0/X=0 の成立も保留。DPR2/scaling と物理 monitor は未検証。SA-05 の最終採用とは区別する。
