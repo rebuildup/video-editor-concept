@@ -231,7 +231,7 @@ const buildTree = (space: boolean, focus = false): SpaceNode => pane(".upapp", "
           leaf(":scope > .sec-title", "J", "variable editor section label", { id: "vars.section" }),
           leaf(":scope > .vrow", "U", "variable value/binding row", { id: "vars.value" }),
           leaf(":scope > .bindrow", "U", "binding and instance-override row", { id: "vars.binding" }),
-          leaf(":scope > .uselane", "U", "variable usage lane on the master clock", { id: "vars.usage" }),
+          leaf(":scope > .usgrouplist > .uselane", "U", "variable usage lane on the master clock", { id: "vars.usage" }),
           leaf(":scope > .onscreen", "J", "instances live at the shared clock", { id: "vars.onscreen" }),
           leaf(":scope > div:last-of-type", "J", "editor scope note", { id: "vars.note" }),
         ], autoResidual("variable editor scroll remainder")),

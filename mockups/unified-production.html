@@ -713,6 +713,21 @@ body {
    propagates in time, which the BINDINGS list cannot express */
 .uselane { display:flex; align-items:center; gap:8px; padding:4px 12px;
   border-bottom:1px solid var(--line-hairline); }
+/* USAGE lanes are reference info, not actions — the list is the flex
+   absorber of the vars scroll column: it grows into spare height and
+   scrolls internally when the pane is short, so the INSTANCE OVERRIDES /
+   ON SCREEN controls below stay inside the panel viewport instead of
+   falling below the fold (vars/QHD actionable regression vs baseline:
+   locate buttons 2→0 visible). Beats `.scroll > * { flex:none }`. */
+body.ls-space .area-vars > .scroll > .usgrouplist {
+  flex: 1 1 auto; min-height: 120px; overflow-y: auto; scrollbar-width: thin;
+  display: flex; flex-direction: column;
+}
+/* lanes stretch to fill the absorber so no dead band opens inside it;
+   below ~24px each the wrapper scrolls instead */
+body.ls-space .area-vars > .scroll > .usgrouplist > .uselane {
+  flex: 1 1 auto; min-height: 24px;
+}
 .uselane .uln { flex:none; width:240px; font-family:var(--font-mono); font-size:10px;
   color:var(--ink-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .uselane .ulvar { flex:none; width:120px; font-family:var(--font-mono); font-size:10px;
@@ -1736,10 +1751,26 @@ body.ls-space .area-program .upv-stack .vtrans { border-top: none; }
    height, so column ratios differ between QHD and 4K — tune each band */
 @media (min-width: 3400px) {
   body.ls-space .main-edit {
-    /* program column narrows by its ~114px of side matte; the inspector
-       absorbs the share through its space-between body */
-    grid-template-columns: minmax(0,4.5fr) minmax(0,3fr) minmax(0,2.5fr);
+    /* 4K rebalance: the program column gives back ~190px vs the old
+       4.5/3/2.5 split — the monitor returns to roughly baseline size
+       instead of the +27.7% inflation, the comp column keeps its tuned
+       viewer/curve budget, and the inspector absorbs the share (its
+       space-between body already distributes spare width). The program
+       viewer is width-bound, so the narrower column shortens the frame;
+       the freed vertical slack is absorbed by taller docked chrome
+       (filmstrip/transport/option rows) below — more clip thumbnails
+       visible at once, not dead matte. */
+    grid-template-columns: minmax(0,4fr) minmax(0,3fr) minmax(0,3fr);
   }
+  /* program chrome growth compensates the shorter width-bound frame:
+     viewer height ≈ column/1.777 ≈ 864px needs upv-main ≈ 880-900px,
+     i.e. ~90px more chrome than the old split left over. The growth is
+     REAL control size — taller filmstrip cells, bigger transport and
+     overlay-toggle targets — not padding, so no leaf interior turns
+     into slack waste. */
+  body.ls-space .area-program .filmstrip .ft { aspect-ratio: auto; height: 92px; }
+  body.ls-space .area-program .vopts .vopt { height: 44px; }
+  body.ls-space .area-program .vtrans .icon-btn { width: 72px; height: 72px; }
 }
 @media (min-width: 2560px) and (max-width: 3399px) {
   body.ls-space .main-edit {
@@ -4121,7 +4152,7 @@ function varsHTML() {
       <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · ${['jp','en'].map(m=>{const n=modeDirty(m);return `${m.toUpperCase()}: ${m===S.varMode?(n?`${n} unsaved edit${n>1?'s':''}`:'clean'):(n?`${n} kept`:'clean')}`;}).join(' · ')}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
       <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px;display:flex;justify-content:space-between"><span>VALUES · ${esc(v.collection)} · propagates to ${new Set(Object.values(v.varTargets).flatMap(t=>Object.keys(t))).size} comps</span><span class="num" style="color:var(--ink-disabled)">${rows.match(/class="vrow/g)?.length||0} vars</span></div>${rows}
         <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>BINDINGS · definition scope</span><span class="num" style="color:var(--ink-disabled)">${Object.values(v.varTargets).reduce((a,c)=>a+Object.keys(c).length,0)} links</span></div>${binds}
-        <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>USAGE · master clock — where bound values are live</span><span class="num" style="color:var(--ink-disabled)">${(useLanes.match(/uselane/g)||[]).length} windows</span></div>${useLanes}
+        <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>USAGE · master clock — where bound values are live</span><span class="num" style="color:var(--ink-disabled)">${(useLanes.match(/uselane/g)||[]).length} windows</span></div><div class="usgrouplist">${useLanes}</div>
         <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>INSTANCE OVERRIDES</span><span class="num" style="color:var(--ink-disabled)">${ovr?((ovr.match(/bindrow/g)||[]).length):0} active</span></div>${ovr}
         <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>ON SCREEN · shared ${tcOf(S.t)}</span><span class="num" style="color:var(--ink-disabled)">${(liveNow.match(/vloc/g)||[]).length} live</span></div>
         <div class="onscreen">${liveNow||'<span class="oid-note">no comp instance live at shared time</span>'}<span class="oid-note" style="margin-left:auto;align-self:center">shared ${tcOf(S.t)} · chip → locate</span></div>
