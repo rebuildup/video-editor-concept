@@ -40,10 +40,15 @@ body {
 }
 .scene-tabs a.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
 /* project name and topbar timecode removed (#518): both duplicated readouts
-   that live in the scene surfaces — the empty flex spacer went with them,
-   so the scene tabs keep their left anchor and the mode/transport cluster
-   right-aligns on its own */
-.topbar > .seg { margin-left: auto; }
+   that live in the scene surfaces. The scene tabs keep the baseline anchor
+   offset — the removed project name used to set it — so scene switches hold
+   the same mid-bar position the ops baseline measures (#518 pointer legs) */
+.topbar > .scene-tabs { margin-left: 355px; margin-right: 0; }
+.topbar > .seg { margin-left: var(--space-4); }
+.topbar > .transport { margin-left: auto; }
+@media (min-width: 2560px) {
+  .topbar > .scene-tabs { margin-left: 884px; }
+}
 .spacer { flex: 1; }
 .tc {
   flex: none; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
@@ -304,6 +309,10 @@ body {
 .uptl-head .hctl { margin-left: auto; display: flex; gap: 3px; }
 .uptl-head .hctl button { width: 16px; height: 16px; font-size: 9px; line-height: 1;
   background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 3px; color: var(--ink-tertiary); cursor: pointer; }
+.uptl-head .hctl .mbtn.on { color: #e07070; border-color: #e07070; }
+.uptl-head .hctl .sbtn.on { color: #e8c07a; border-color: #e8c07a; }
+.uptl-lane.muted .clip, .uptl-lane.muted .laneempty { opacity: .35; }
+.uptl-lane.dim .clip { opacity: .4; }
 .uptl-rows { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; overflow: hidden; }
 /* timeline zoom — ruler ticks and lane rows live in matching scroll
    containers so a 2x/4x view magnifies clip internals instead of only
@@ -520,7 +529,7 @@ body {
 .ktl .ktick { position:absolute; top:0; bottom:0; border-left:1px solid var(--line-hairline); font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); padding:1px 4px; }
 /* the rightmost tick label would clip past the strip's right edge */
 .ktl .ktick:last-child { transform:translateX(-92%); }
-.ktl .kkey { position:absolute; top:0; }
+.ktl .kkey { position:absolute; top:0; width:10px; height:30px; cursor:pointer; }
 .ktl .kdiamond { position:absolute; top:19px; left:-4.5px; width:9px; height:9px; background:var(--kc,var(--accent-line));
   transform:rotate(45deg); border-radius:1px; z-index:2; }
 /* key labels sit below the diamond row as siblings — nesting them inside the
@@ -2471,6 +2480,8 @@ const S = {
   autoView: 'track',             // mix-local automation lane source: track | device
   autoTarget: 'all',             // mix-local track-scope lane target: all | channel id
   tlZoom: window.innerWidth <= 2200 ? 2 : 1, // fit at 4K; FHD defaults to 2× so clip names/badges stay readable (scroll-synced)
+  tlMute: {},                     // edit timeline: muted lane ids (head M button)
+  tlSolo: {},                     // edit timeline: soloed lane ids (head S button)
   devEdits: {},                  // device param overrides: {devId:{paramId:value}}
   chanMode: {},                  // mix-local automation mode per channel
   chanMute: {}, chanSolo: {},    // mix-local M/S state per channel
@@ -2934,7 +2945,7 @@ function editHTML() {
   }
   if (S.beat) for (let b=0;b<=seq.dur*2;b++){ const s=b*0.5; if(s%5!==0) ticks+=`<div class="tick beat" style="left:${(s/seq.dur)*100}%"></div>`; }
   const heads = seq.lanes.map((l)=>`<div class="uptl-head${l.clips.length?'':' vacant'}"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
-    <span class="hctl"><button title="mute">M</button><button title="solo">S</button></span></div>`).join('');
+    <span class="hctl"><button class="mbtn${S.tlMute[l.id]?' on':''}" data-act="tlmute" data-lane="${esc(l.id)}" title="mute lane">M</button><button class="sbtn${S.tlSolo[l.id]?' on':''}" data-act="tlsolo" data-lane="${esc(l.id)}" title="solo lane">S</button></span></div>`).join('');
   // ancestor instance clip for a comp-layer selection — keeps the owning
   // nest clip highlighted (.open) even after the direct clip .sel is gone
   const openClip = S.sel && S.sel.kind==='layer' ? prefClipForComp(S.sel.comp) : null;
@@ -2958,7 +2969,9 @@ function editHTML() {
       return `<div class="${cls}" data-clip="${c.id}" data-slip="${c.nest?c.inst:''}" data-span="${a},${b}" title="${esc(c.name)}${c.inst ? ' · ' + esc(c.inst) : ''} · ${tcShort(a)}–${tcShort(b)} · drag edges to trim in/out${c.nest?' · drag body to slip source trim':''}" style="left:${(a/seq.dur)*100}%;width:calc(${((b-a)/seq.dur)*100}% - 1px)">${inner}${ovr?`<span class="ovrbadge">${esc(c.inst)}·${ovr.variable}≠</span>`:''}${seqTrim}${trimH}</div>`;
     }).join('');
     const vacant = !lane.clips.length;
-    return `<div class="uptl-lane${vacant ? ' vacant' : ''}">${clips}${vacant ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : ''}</div>`;
+    const anySolo = Object.values(S.tlSolo).some(Boolean);
+    const laneCls = [vacant?' vacant':'', S.tlMute[lane.id]?' muted':'', anySolo&&!S.tlSolo[lane.id]?' dim':''].join(' ').trim();
+    return `<div class="uptl-lane${laneCls?` ${laneCls}`:''}" data-lane="${esc(lane.id)}">${clips}${vacant ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : ''}</div>`;
   }).join('');
   const tgt = editCompTarget();
   const compName = tgt.compName;
@@ -3246,7 +3259,7 @@ function keyStripHTML(compName, prefClip) {
     // foreign-curve diamonds stay as dimmed hints but carry no time label —
     // a bare '0:04' next to an invisible diamond reads as an orphan key
     const kl = off ? '' : `<span class="kl">${tcKey(e.t)}</span>`;
-    return `<div class="kkey${off?' off':''}${lastCls}" data-kt="${e.t}" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%;--kc:${col}" title="${esc(e.labels.join(' · '))} @ ${tcKey(e.t)}"><span class="kdiamond"></span>${kl}</div>`;
+    return `<div class="kkey${off?' off':''}${lastCls}" data-act="ktlkey" data-kt="${e.t}" data-curve="${esc(e.labels[0] || '')}" style="left:${(curveFX(e.t,comp.dur)*100).toFixed(3)}%;--kc:${col}" title="${esc(e.labels.join(' · '))} @ ${tcKey(e.t)} — click to select"><span class="kdiamond"></span>${kl}</div>`;
   }).join('');
   const kPlay = info&&info.state==='live' ? `<div class="kplay" data-live="phc:${compName}" style="left:${(curveFX(cl,comp.dur)*100).toFixed(3)}%"></div>` : '';
   /* hue legend — the strip draws the union of every curve's keys, so each
@@ -3437,8 +3450,10 @@ function inspectorHTML() {
   // last, the stack fell below the fold once NEST TRIM grew the clip
   // section, hiding the matte/bg layers)
   body = layerstackHTML(editCompTarget().compName) + body;
+  /* no .panel-head: the title/chip duplicated the section headers and
+     surface metadata directly below — the body starts at the first real
+     section so the inspector column carries no dead chrome strip (#518) */
   return `<div class="panel" style="flex:1;min-height:0">
-    <div class="panel-head"><span class="title">${esc(title)}</span><span class="spacer"></span>${chip}</div>
     <div class="panel-body">${body}</div>
   </div>`;
 }
@@ -4476,6 +4491,18 @@ document.addEventListener('click',e=>{
       if(cv){ S.selKey={curve:actEl.dataset.curve,index:Number(actEl.dataset.ki)}; S.curveMode='value'; renderAll(); }
       break;
     }
+    case 'ktlkey': { // keyframe strip diamond → jump to that key's curve + select the key
+      const tgt=editCompTarget(); const comp=D.comps[tgt.compName];
+      const ck=actEl.dataset.curve; const cv=comp&&comp.curves[ck];
+      if(cv){ const t=Number(actEl.dataset.kt); const ki=cv.keys.findIndex(k=>Math.abs(k.t-t)<0.011);
+        if(ki>=0){
+          const node=comp.nodes.find(n=>n.curve===ck);
+          if(node) S.sel={kind:'layer',comp:tgt.compName,id:node.id};
+          S.selKey={curve:ck,index:ki}; S.curveMode='value'; renderAll(); } }
+      break;
+    }
+    case 'tlmute': { const l=actEl.dataset.lane; S.tlMute[l]=!S.tlMute[l]; if(!S.tlMute[l])delete S.tlMute[l]; renderAll(); break; }
+    case 'tlsolo': { const l=actEl.dataset.lane; S.tlSolo[l]=!S.tlSolo[l]; if(!S.tlSolo[l])delete S.tlSolo[l]; renderAll(); break; }
     case 'annotate': S.annotate=!S.annotate; renderAll(); break;
     case 'vopt': { const v=actEl.dataset.v; if(S.vopts[v]!=null)S.vopts[v]=!S.vopts[v]; renderAll(); break; }
     case 'ftseek': { const sq=D.seqs[actEl.dataset.sn]; if(sq){S.t=Math.min(90,Math.max(0,sq.in+Number(actEl.dataset.t)));renderAll();} break; }

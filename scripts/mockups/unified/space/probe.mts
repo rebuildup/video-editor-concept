@@ -252,6 +252,41 @@ const PROBES: Record<string, Probe[]> = {
       return { pass: expanded && collapsed && h1 > h0 * 1.4 && Math.abs(h2 - h0) < 4,
         detail: `h ${Math.round(h0)}→${Math.round(h1)}→${Math.round(h2)}` };
     } },
+    { id: "ktl-key-select", run: async (p) => {
+      // Keyframe strip diamonds select their key: curve context switches to
+      // the diamond's curve and the keyframe list/curve header marks it.
+      const k = p.locator(".ktl .kkey:visible").first();
+      if (!(await k.count())) {
+        // No strip diamonds: either the comp is unkeyed (n/a) or the strip
+        // itself is hidden while curve keys still exist (capability lost).
+        const dots = await p.locator(".curvebox .ckdot").count();
+        return { pass: dots === 0, detail: `no kkeys, ckdots=${dots}` };
+      }
+      await k.click({ timeout: 2500 }).catch(() => {});
+      await sleep(200);
+      const txt = await p.evaluate(() => document.querySelector(".curvebox .cksel")?.textContent || "");
+      return { pass: /k\d+/.test(txt), detail: txt.slice(0, 60) };
+    } },
+    { id: "tl-lane-mute", run: async (p) => {
+      // Track headers carry live M/S: muting a lane dims its clips, and the
+      // toggle restores on second click.
+      const btn = p.locator(".uptl-head .hctl .mbtn").first();
+      if (!(await btn.count())) return { pass: false, detail: "no lane mute" };
+      await btn.click({ timeout: 2500 }).catch(() => {});
+      await sleep(200);
+      const on = await p.locator(".uptl-head .mbtn.on, .uptl-lane.muted").count();
+      await btn.click({ timeout: 2500 }).catch(() => {});
+      await sleep(160);
+      const restored = await p.locator(".uptl-lane.muted").count();
+      return { pass: on > 0 && restored === 0, detail: `on=${on} restored=${restored}` };
+    } },
+    { id: "tl-heads", run: async (p) => {
+      // Every lane needs its header: name + M/S. Hiding the heads column
+      // removes track identity even though clips remain visible.
+      const lanes = await p.locator(".uptl-lane:visible").count();
+      const heads = await p.locator(".uptl-head:visible").count();
+      return { pass: lanes === 0 || heads === lanes, detail: `lanes=${lanes} heads=${heads}` };
+    } },
     // Scene switching is a production capability: leaving and returning
     // must keep the task context alive.
     { id: "scene-switch", run: async (p, scene) => {
@@ -496,13 +531,28 @@ const SHARED_PROBES: Probe[] = [
     if (!cand) return { pass: true, detail: "n/a:baseline-layout" };
     const btn = p.locator('.vopts .vopt[data-v="guides"]');
     if (!(await btn.count())) return { pass: false, detail: "no guides vopt" };
+    // focus layout docks .vopts away in the collapsed program strip — the
+    // overlays are still a capability, reachable through expand-on-demand.
+    let expanded = false;
+    if (!(await btn.boundingBox({ timeout: 1200 }).catch(() => null))) {
+      const pvx = p.locator(".pvx");
+      if (!(await pvx.count())) return { pass: true, detail: "n/a:vopts-docked" };
+      await pvx.click({ timeout: 2500 }).catch(() => {});
+      await sleep(220);
+      expanded = true;
+      if (!(await btn.boundingBox({ timeout: 1200 }).catch(() => null))) {
+        await pvx.click({ timeout: 2500 }).catch(() => {});
+        return { pass: false, detail: "vopts unreachable after expand" };
+      }
+    }
     await btn.click({ timeout: 2500 }).catch(() => {});
     await sleep(160);
     const on = await p.locator(".upviewer-wrap.vg-guides").count();
     await btn.click({ timeout: 2500 }).catch(() => {});
     await sleep(140);
     const off = await p.locator(".upviewer-wrap.vg-guides").count();
-    return { pass: on > 0 && off === 0, detail: `on=${on} off=${off}` };
+    if (expanded) await p.locator(".pvx").click({ timeout: 2500 }).catch(() => {});
+    return { pass: on > 0 && off === 0, detail: `on=${on} off=${off}${expanded ? " (via expand)" : ""}` };
   } },
 ];
 for (const s of Object.keys(PROBES)) (PROBES as any)[s].push(...SHARED_PROBES);
@@ -534,7 +584,17 @@ const elForZone = `(zone) => {
     const d = Math.abs(r.x - zone.x) + Math.abs(r.y - zone.y) + Math.abs(r.width - zone.w) + Math.abs(r.height - zone.h);
     if (d < bd) { bd = d; best = el; }
   }
-  return best && bd < 200 ? best : null;
+  if (best && bd < 200) return best;
+  // Earlier mutations/probes can shift geometry past the rect tolerance
+  // (scroll containers, reflowed inspector). Zone ids carry a \`:N\` ordinal
+  // for repeated same-selector siblings — fall back to document order.
+  const m = /:(\\d+)$/.exec(String(zone.id || '').split('/').pop() || '');
+  if (m) {
+    const idx = parseInt(m[1], 10);
+    const cand = els.filter((el) => { const r = el.getBoundingClientRect(); return r.width >= 1 && r.height >= 1; });
+    if (cand[idx]) return cand[idx];
+  }
+  return null;
 }`;
 
 // Mutations are injected as a <style> rule, NOT inline styles: the app
@@ -590,6 +650,15 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
   // re-flow the inspector), so zone rects measured before them are stale.
   // Re-measure once probes pass: experiments must resolve elements against
   // the post-probe geometry or they silently skip as not-found.
+  // The probes themselves leave persistent state (selection, scroll), which
+  // can remove or add zones versus the ledger measurement — e.g. an
+  // inspector section only exists for the selected target. Reload and
+  // re-apply the state action so experiments cover exactly the zone set the
+  // acceptance judge joins against.
+  await page.goto(pageUrl(layout, q), { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(450);
+  await applyStateAction(page, (state as any).actions);
+  await page.waitForTimeout(220);
   base = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
 
   // cssFnSrc: `(el, uniq) => cssText` evaluated in-page; uniq is the unique
