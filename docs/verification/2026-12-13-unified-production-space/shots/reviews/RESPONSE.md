@@ -23,3 +23,32 @@ rendered screenshot 9 枚(scene 3 × layout 3、FHD 1920×1080・DPR1)を codex 
 ## 結論
 
 実 defect 3 件(共有ルーラのラベル重なり・出力ヘッダのトグル折り返し・その副作用の QHD matte 超過)を修正し、残りは scroll 設計・viewport 端接触・DOM 非再現の主観指摘として証跡付きで棄却した。`space`/`alt` の W=0/X=0 は修正後も全 vars state で維持(再計測済み)。`current` baseline も同じ指摘を受けており、space 固有の品質退行は確認されなかった。
+
+---
+
+# 追記: layout=focus の独立レビュー(#518 / PR #519、2026-12-15)
+
+`?layout=focus`(program monitor の常設 strip + 必要時 overlay 展開、curve 専用カラム)の rendered screenshot 4 枚(edit strip / edit expanded / mix / vars、FHD 1920×1080)を codex CLI の独立セッションでレビューした。全件 `request-changes`。finding を rendered DOM の実測で検証した記録を以下に置く。
+
+## 修正済み(実 defect)
+
+| finding | 検証 | 対応 |
+| --- | --- | --- |
+| edit-focus / edit-focus-open: curve editor header で keyframe strip・プロパティラベル・metadata が重なり active curve を識別できない | 実測で確認 — FHD の `.ktl` は 56px 固定だが、focus の狭い curve カラム(ktl 幅 ~330px)では `.kcap`(caption+legends)が 2 行に折り返して高さ 32px となり、`top:44px` 指定で strip box を 21px はみ出して `.crow` の `.cb-title` と交差していた | focus 専用に `.ktl` を 88px へ拡げ、`.kl` を top:33px・`.kcap` を top:52px に再配置。実測で kcap 下端 372 < crow 上端 375 を確認し交差ゼロ。strip 内 tick は 2 個に 1 個間引き(既適用)を維持 |
+| edit-focus-open: 展開 overlay から戻る collapse 操作が見つけにくい / edit-focus: expand が小さく発見しにくい | `.pvx` は 24px の icon のみで状態を示す表示がなかった | collapsed では `⤢ expand`、expanded では `⤢ collapse` のテキストラベルを `::after` で付与し、ボタンを `width:auto` 化してラベルを内包させた |
+| edit-focus: QHD で edit-selected / edit-pinned が comp viewer 側帯 matte で W=75,421(計測値) | 実測で確認 — comp s-head が選択状態で 2 行化(51→87px)し viewer-wrap が ~36px 低下、wrap アスペクトが 16:9 を上回り側帯が 60px(32px の justified-margin 上限超過)に成長 | QHD のみ compcol 列比を 1.9fr→1.75fr に絞り、最悪状態でも側帯 ≤32px(J)に収まるよう調整。edit 全 state × QHD で W=0 を再計測確認 |
+
+## 棄却・設計上のトレードオフとして記録
+
+| finding | 反証・根拠 |
+| --- | --- |
+| 「program strip が小さく大部分が空」「出力を評価するには不十分」 | focus の中核設計判断そのもの — program monitor を常設 slim strip(実測 ~169px/全幅、viewer は 16:9 アスペクトフィットで matte なし)に縮め、精密確認は `pvexpand` の overlay 展開(実測 ~1351×950)へ委ねる「必要時展開」モデル。空きではなく filmstrip(マスタークロック)と縦型 transport rail が実コンテンツで占有。判読性の定量閾値は spec にない |
+| 「低コントラスト・小さすぎる文字が多い」 | 全 layout(current 含む)共通の FHD 型階層への主観指摘。DOM 計測では検証不能。`needs-verification` として記録し、space/alt/current と同じ disposition を適用 |
+| 「mix/vars: 下端がクリップされる」「compressor card が panel に切られる」 | page scrollHeight=innerHeight=1080 で viewport 外へのはみ出しなし。指摘対象は `.autolanes`/`.cscroll` 等の `overflow:auto` 設計 scroll 領域(前回 RESPONSE と同じ棄却根拠) |
+| 「curve editor の playhead が keyframe ラベルと競合」 | DOM 実測で `.kplay`(x≈943)と全 `.kl` rect の交差 0 を確認 |
+| 「timeline ruler の先頭ラベルが一部隠れる」 | `.uptl-ruler`(y751–786)と `.uptl-heads`(top 786)は非重複。ruler 左端の端数ラベルクリップは pane padding の範囲内 |
+| mix-focus / vars-focus の「monitor が従属的」「変数テーブルが workspace を支配」 | focus の ls-* クラス適用により mix/vars の描画は space と同一(実測で cell 寸法一致を確認)。よってこれらの finding は space/alt にも同一に該当する既存レイアウトの性質であり、focus 固有の退行ではない |
+
+## 結論
+
+実 defect 3 件(ktl の caption 折返しオーバーフロー・expand/collapse の発見性・QHD compcol の状態依存 matte)を修正し、残りは設計トレードオフまたは DOM 非再現の主観指摘として証跡付きで記録した。修正後の計測: edit 全 state × 全 viewport で W=0/X=0、ops postconditions 24/24、mix/vars は space/alt と同一の正直な残差(vars fhd 17,432〜32,256、vars-located qhd 28,811 — 全候補共通の既知残差)。

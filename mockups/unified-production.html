@@ -722,6 +722,16 @@ body {
   border-top:1px solid var(--line-hairline); background:var(--bg-panel);
   font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); }
 .outmeta .on { color: var(--ink-primary); font-weight:600; }
+/* ls-space: the metadata row must be state-independent — clip/binding
+   text length changed its wrap count (49→93px), which swung the viewer
+   wrap's aspect across the frame aspect and flipped matte bands between
+   bottom and side residuals (vars W at FHD/QHD). One truncating line
+   keeps the wrap geometry stable in every state. */
+body.ls-space .outcell .outmeta { flex-wrap: nowrap; overflow: hidden; }
+body.ls-space .outcell .outmeta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.ls-space .outcell .outmeta > span.on,
+body.ls-space .outcell .outmeta > span.oscale,
+body.ls-space .outcell .outmeta > span:last-child { flex: none; }
 
 /* ---------- routing graph ---------- */
 /* topology reads left→right: serial spine cards in .rserial (left ~58%),
@@ -1768,7 +1778,10 @@ body.ls-focus .main-edit {
   body.ls-focus .main-edit { grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr); }
 }
 @media (min-width: 2560px) and (max-width: 3399px) {
-  body.ls-focus .main-edit { grid-template-columns: minmax(0,1.9fr) minmax(0,1fr) minmax(0,1.1fr); }
+  /* compcol narrowed: with a two-line comp header the viewer wrap drops
+     ~36px and the 16:9 frame's side matte bands crossed the 32px
+     justified-margin bound (edit-selected/edit-pinned W≈75k) */
+  body.ls-focus .main-edit { grid-template-columns: minmax(0,1.75fr) minmax(0,1.15fr) minmax(0,1.15fr); }
 }
 body.ls-focus.pv-open .main-edit { grid-template-rows: 0px minmax(0,1.5fr) minmax(0,1fr); }
 body.ls-focus:not(.pv-open) .area-program .upviewer-wrap.upv-stack { flex-direction: row; align-items: stretch; padding: 0; }
@@ -1791,6 +1804,16 @@ body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans {
 }
 body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans .spacer,
 body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans .vmark { display: none; }
+/* the collapsed rail must fit the ~170-250px strip row at every viewport —
+   the >=3400px type scale-up makes transport buttons 50px each, which
+   overflowed the strip and parked pvx under the inspector (probe:
+   preview-expand unclickable). Timecode/subs already live in the topbar,
+   so the strip rail keeps only transport + expand. */
+body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans .vttc,
+body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans .vsub { display: none; }
+body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans .icon-btn { width: 36px; height: 36px; font-size: 15px; }
+body.ls-focus:not(.pv-open) .pvx::after { content: " expand"; font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; }
+body.ls-focus .pvx { width: auto; height: auto; min-width: 24px; min-height: 24px; padding: 2px 7px; white-space: nowrap; }
 
 /* expand-on-demand: the strip row collapses and the monitor floats as an
    overlay at near-full size until .pvx collapses it again */
@@ -1807,6 +1830,9 @@ body.ls-focus.pv-open .area-program .upviewer-wrap.upv-stack { flex-direction: c
 body.ls-focus.pv-open .area-program .upv-main { flex: 1 1 auto; width: auto; padding: 2px; }
 body.ls-focus.pv-open .area-program .upv-stack .vopts,
 body.ls-focus.pv-open .area-program .upv-stack .filmstrip { display: flex; }
+/* expanded state needs an obvious way back — the rail icon alone read as
+   decoration in review, so the control carries its action name */
+body.ls-focus.pv-open .pvx::after { content: " collapse"; font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; }
 
 /* curve column: same internal composition the QHD space layout proved —
    key strip on top, plot + 4K key list side by side below — at every
@@ -1829,6 +1855,16 @@ body.ls-focus .area-curve .comp-curve > .kf4k {
 body.ls-focus .area-curve .comp-curve.no-kfl { grid-template-columns: minmax(0,1fr); }
 body.ls-focus .area-curve .kf4k > .kfl { flex: 1 1 auto; min-height: 0; }
 body.ls-focus .area-curve .comp-curve > .ktl { margin-right: 0; }
+/* the dedicated column is ~half the stacked curve pane's width — at that
+   width the strip's per-2s labels collide, so show every other tick and
+   lift the per-key labels clear of the caption row */
+body.ls-focus .area-curve .ktl .ktick:nth-of-type(even) { display: none; }
+/* the caption + legends wrap to two lines in this narrow column, so the
+   strip needs real height — the FHD 56px box let .kcap spill into the
+   curve header below (visual review, overlapping labels) */
+body.ls-focus .area-curve .ktl { height: 88px; }
+body.ls-focus .area-curve .ktl .kl { top: 33px; }
+body.ls-focus .area-curve .ktl .kcap { top: 52px; }
 
 /* space/alt single-column chain: cards span the graph width — the chain
    topology draws no inter-column wires, so centred gutters were dead
@@ -1918,9 +1954,16 @@ body.ls-space .outcell .ovzone { max-height: 110px; min-height: 80px; }
 @media (min-width: 2560px) and (max-width: 3399px) {
   body.ls-space .main-vars { grid-template-columns: 1230px minmax(0,1fr); }
   body.ls-space .area-outs { grid-template-columns: minmax(0,1.33fr) minmax(0,1fr); }
-  /* the tall portrait column leaves a >64px bottom matte in the viewer
-     wrap — give the overview strip the slack so its lanes show more rows */
-  body.ls-space .outcell.ocp .ovzone { min-height: 190px; max-height: 210px; }
+  /* QHD residual matte bands measured after the state-independent
+     outmeta: the landscape cell's wrap sits ~39px too tall and the
+     portrait cell's ~68px — both are bottom bands inside the viewer wrap.
+     Growing each cell's overview strip shrinks its wrap to the frame
+     aspect; the lanes inside are declared targets that stretch. The
+     deltas stay inside the band depth so the wrap cannot overshoot into
+     side matte. */
+  body.ls-space .outcell.ocm .ovzone { min-height: 132px; max-height: 155px; }
+  body.ls-space .outcell.ocp .ovzone { min-height: 236px; max-height: 262px; }
+  body.ls-space .outcell.ocl .ovzone { min-height: 140px; max-height: 165px; }
 }
 @media (min-width: 2201px) and (max-width: 2559px) {
   body.ls-space .main-vars { grid-template-columns: 1150px minmax(0,1fr); }
@@ -1934,6 +1977,19 @@ body.ls-space .outcell .ovzone { max-height: 110px; min-height: 80px; }
 @media (max-width: 2200px) {
   body.ls-space .main-vars { grid-template-columns: 880px minmax(0,1fr); }
   body.ls-space .area-outs { grid-template-columns: minmax(0,1.21fr) minmax(0,1fr); }
+  /* FHD/QHD: the landscape cell's viewer wrap lands ~30-40px taller than
+     its 16:9 frame needs — the leftover is an honest bottom matte band
+     (W under the shared contract). Grow the overview strip into that
+     slack: its lanes are declared targets and stretch, so the wrap
+     shrinks to the frame aspect instead of parking a dead band. */
+  body.ls-space .outcell.ocl .ovzone { min-height: 122px; max-height: 145px; }
+  body.ls-space .outcell.ocp .ovzone { min-height: 108px; max-height: 130px; }
+}
+@media (min-width: 2201px) and (max-width: 2559px) {
+  body.ls-space .outcell.ocl .ovzone { min-height: 130px; max-height: 155px; }
+}
+@media (min-width: 2560px) and (max-width: 3399px) {
+  body.ls-space .outcell.ocl .ovzone { min-height: 140px; max-height: 165px; }
 }
 
 /* ---------- ls-space v2 (#518 SE-02): fill declared surfaces ----------
