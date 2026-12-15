@@ -37,7 +37,11 @@ export function measureSpace(config) {
       if (ox !== 'visible' || oy !== 'visible') {
         const pr = p.getBoundingClientRect();
         const clipped = inter(box, { x: pr.x, y: pr.y, w: pr.width, h: pr.height, right: pr.right, bottom: pr.bottom, area: pr.width * pr.height });
-        if (clipped) box = clipped;
+        // A clip ancestor that does not intersect the accumulated box at
+        // all means the element is fully clipped — the clip set is empty,
+        // not the previous box.
+        if (!clipped) return { x: 0, y: 0, w: 0, h: 0, right: 0, bottom: 0, area: 0 };
+        box = clipped;
       }
       p = p.parentElement;
     }
@@ -87,14 +91,6 @@ export function measureSpace(config) {
     const purpose = (spec && spec.purpose) || 'unclassified residual';
     const cat = (spec && spec.category) || null;
     if (minDim < 12) return { cls: 'J', category: 'hairline', purpose };
-    // Declared edge-band exception: a pane spec may mark bounded edge bands
-    // as a functional minimum (aspect matte around a fixed-aspect preview,
-    // wire gutters beside a routing chain). Interior pieces are unaffected;
-    // bands beyond the declared bounds stay waste.
-    const eb = spec && spec.edgeBand;
-    if (eb && edge && minDim <= eb.maxBand && rr.area <= eb.maxArea) {
-      return { cls: 'J', category: eb.category || 'edge-band', purpose: spec.purpose || purpose };
-    }
     if (edge && minDim <= 32) return { cls: 'J', category: 'margin', purpose };
     if (!edge && minDim <= 32) return { cls: 'J', category: 'gutter', purpose };
     if (rr.area < 9000) return { cls: 'J', category: 'spacing', purpose };
@@ -110,7 +106,7 @@ export function measureSpace(config) {
     // separation — their spacing is functional, not blank canvas.
     const thinRow = group.paneH !== undefined && group.paneH < 96;
     const budget = Math.max(SPACING_BUDGET_MIN, group.paneArea * (thinRow ? 0.35 : SPACING_BUDGET_RATIO));
-    const spacing = group.list.filter((p) => p.cls === 'J' && p.category !== 'hairline' && p.category !== 'aspect-matte' && p.category !== 'wire-gutter');
+    const spacing = group.list.filter((p) => p.cls === 'J' && p.category !== 'hairline');
     let total = spacing.reduce((a, p) => a + p.rect.area, 0);
     if (total <= budget) return;
     spacing.sort((a, b) => b.rect.area - a.rect.area);

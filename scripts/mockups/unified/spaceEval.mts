@@ -33,6 +33,20 @@ const VIEWPORTS = [
   { width: 2560, height: 1440, tag: "qhd", dpr: 1 },
   { width: 1920, height: 1080, tag: "fhd", dpr: 1 },
 ];
+// Baseline is the frozen pre-#518 artifact (mockups/unified-production.html
+// @ 0bc16fd, parent of the first #518 commit). Candidate fixes must not
+// rewrite it, so `current` measurements load this file, not ?layout=current
+// on the evolving mockup. The frozen file predates ?dense=1, so the dense
+// fixture state is candidate-only.
+const BASELINE_FILE = "unified-production.prev.html";
+const BASELINE_COMMIT = "0bc16fde64a6efc36661c8085f6553ac607b4caa";
+const pageUrl = (layout: string, params: URLSearchParams) => {
+  if (layout === "current") {
+    params.delete("layout");
+    return `${BASE}/${BASELINE_FILE}?${params}`;
+  }
+  return `${BASE}/unified-production.html?${params}`;
+};
 
 type Cls = "U" | "J" | "W" | "X";
 type NodeKind = "leaf" | "pane";
@@ -55,7 +69,7 @@ interface SpaceNode {
   id: string;
   meta?: Meta;
   children?: SpaceNode[];
-  residual?: { mode: ResidualMode; cls?: Cls; category?: string; purpose: string; minimumBasis: string; counterfactual: string; edgeBand?: { maxBand: number; maxArea: number; category?: string } };
+  residual?: { mode: ResidualMode; cls?: Cls; category?: string; purpose: string; minimumBasis: string; counterfactual: string };
 }
 
 const TASK = "representative production state";
@@ -78,8 +92,8 @@ const pane = (sel: string, id: string, children: SpaceNode[], residual: SpaceNod
   ({ kind: "pane", sel, id, children, residual, meta: meta("J", `container for ${id}`, over) });
 const grid = (purpose = "layout gutter / border / necessary separation"): NonNullable<SpaceNode["residual"]> =>
   ({ mode: "grid", cls: "J", purpose, minimumBasis: "grid separation and hit-target clearance", counterfactual: "keep separation required by adjacent controls" });
-const wrapResidual = (space = false): NonNullable<SpaceNode["residual"]> =>
-  ({ mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands around the fixed-aspect frame", minimumBasis: "only the frame and its overlay controls are required; edge bands up to the declared bound are the aspect matte a fixed-aspect deliverable requires inside a mismatched cell — cropping or distorting loses picture content, and no grid track assignment can match three different aspects at once", counterfactual: "move monitor chrome into the bands, resize the pane, or reallocate the recovered area; bands beyond the declared bound stay waste", ...(space ? { edgeBand: { maxBand: 64, maxArea: 150000, category: "aspect-matte" } } : {}) });
+const wrapResidual = (): NonNullable<SpaceNode["residual"]> =>
+  ({ mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands around the fixed-aspect frame", minimumBasis: "only the frame and its overlay controls are required; a band is justified only when a shrink/reallocation experiment proves it irreducible", counterfactual: "move monitor chrome into the bands, resize the pane, or reallocate the recovered area" });
 const chromeResidual = (): NonNullable<SpaceNode["residual"]> =>
   ({ mode: "chrome", cls: "W", category: "oversized-chrome", purpose: "chrome band beyond the compact control strip", minimumBasis: "one compact command/status strip is sufficient", counterfactual: "compact the bar or merge redundant readouts without dropping state" });
 const autoResidual = (purpose = "container remainder"): NonNullable<SpaceNode["residual"]> =>
@@ -89,10 +103,10 @@ const viewerLeaf = (id: string): SpaceNode => leaf(".upviewer", "U", "fixed-aspe
   minimumBasis: "preview must preserve deliverable aspect and expose state/clip/time overlays",
   counterfactual: "keep the same projection in a smaller or better-used monitor surface",
 }, `${id}.viewer`);
-const viewerPane = (id: string, extra: SpaceNode[] = [], space = false): SpaceNode => pane(".upviewer-wrap", `${id}.viewer-wrap`, [
+const viewerPane = (id: string, extra: SpaceNode[] = []): SpaceNode => pane(".upviewer-wrap", `${id}.viewer-wrap`, [
   viewerLeaf(id),
   ...extra,
-], wrapResidual(space));
+], wrapResidual());
 const programChrome = (): SpaceNode[] => [
   leaf(".filmstrip", "J", "master-clock filmstrip context", { id: "edit.program.film" }),
   leaf(".vopts", "U", "preview display options (safe area, guides, alpha, grid)", { id: "edit.program.vopts" }),
@@ -116,13 +130,13 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
     pane(".main-edit", "edit", [
       pane(".area-program", "edit.program", [
         leaf(".s-head", "J", "surface title and projection metadata", { id: "edit.program.head" }),
-        space ? viewerPane("edit.program", programChrome(), space) : viewerPane("edit.program"),
+        space ? viewerPane("edit.program", programChrome()) : viewerPane("edit.program"),
         ...(space ? [] : programChrome()),
       ], grid()),
       pane(".area-compcol", "edit.compcol", [
         leaf(".s-head", "J", "comp target and local-time metadata", { id: "edit.compcol.head" }),
         pane(".comp-split", "edit.comp.split", [
-          pane(".comp-view", "edit.comp.view", [viewerPane("edit.comp", [], space)], grid()),
+          pane(".comp-view", "edit.comp.view", [viewerPane("edit.comp")], grid()),
           pane(".comp-curve", "edit.comp.curve", [
             leaf(".ktl", "U", "comp keyframe strip for direct key editing", { id: "edit.comp.keystrip" }),
             leaf(".curvebox", "U", "value/speed curve precision surface", { id: "edit.comp.curvebox" }),
@@ -163,12 +177,7 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
           pane(".rserial", "mix.route.serial", [leaf(".rnode", "U", "serial insert/routing node", { id: "mix.route.node" })], grid("routing wire space")),
           pane(".rbranch", "mix.route.branch", [leaf(".rnode", "U", "send/return branch node", { id: "mix.route.branchnode" })], grid("routing wire space")),
           leaf(".rlegend", "J", "routing topology legend", { id: "mix.route.legend" }),
-        ], space ? {
-          mode: "grid", cls: "J", purpose: "wire routing gutters and topology whitespace",
-          minimumBasis: "the serial bypass and send/return arcs need bounded gutters beside the single-column chain; card gaps are accounted inside the chain pane",
-          counterfactual: "route wires through the card gaps or widen the cards into the gutters",
-          edgeBand: { maxBand: 32, maxArea: 60000, category: "wire-gutter" },
-        } : grid("wire routing and topology whitespace")),
+        ], grid("wire routing and topology whitespace")),
       ], grid()),
       pane(".area-auto", "mix.auto", [
         leaf(".s-head", "J", "automation scope and lane-source controls", { id: "mix.auto.head" }),
@@ -198,7 +207,7 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
           pane(".chanrow2", "mix.mixer.row", [
             leaf(".chans", "U", "channel strips with faders/meters/pan", { id: "mix.mixer.channels" }),
             pane(".m-side", "mix.mixer.side", [
-              pane(".rmon", "mix.mixer.monitor", [viewerPane("mix.mixer", [], space)], grid()),
+              pane(".rmon", "mix.mixer.monitor", [viewerPane("mix.mixer")], grid()),
               leaf(".mout", "U", "master out meter and monitor controls", { id: "mix.mixer.master" }),
             ], grid()),
           ], grid()),
@@ -220,7 +229,7 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
       pane(".area-outs", "vars.outs", [
         pane(".outcell", "vars.outcell", [
           leaf(".s-head", "J", "output sequence header and overlay toggle", { id: "vars.out.head" }),
-          viewerPane("vars.out", [], space),
+          viewerPane("vars.out"),
           leaf(".outmeta", "J", "output local clock and clip metadata", { id: "vars.out.meta" }),
           leaf(".ovzone", "J", "per-output sequence overview", { id: "vars.out.overview" }),
           leaf(".outidle", "J", "out-of-range output badge", { id: "vars.out.idle" }),
@@ -386,7 +395,7 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   page.on("console", (m: any) => { if (m.type() === "error") errs.push(m.text()); });
   const q = new URLSearchParams({ scene: state.scene, layout });
   for (const [k, v] of new URLSearchParams(state.query || "")) q.set(k, v);
-  await page.goto(`${BASE}/unified-production.html?${q}`, { waitUntil: "domcontentloaded" });
+  await page.goto(pageUrl(layout, q), { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(450);
   await applyStateAction(page, (state as any).actions);
   await page.waitForTimeout(220);
@@ -591,7 +600,7 @@ async function runOps(browser: any, layout: string, vp: any) {
   page.on("pageerror", (e: any) => errs.push(String(e)));
   await page.addInitScript(OPS_SOURCE);
   const q = new URLSearchParams({ scene: "edit", layout });
-  await page.goto(`${BASE}/unified-production.html?${q}`, { waitUntil: "domcontentloaded" });
+  await page.goto(pageUrl(layout, q), { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(500);
   if (!(await page.evaluate(() => !!(window as any).__ops))) await page.evaluate(OPS_SOURCE);
   const proofBefore = await page.evaluate(() => ({
@@ -856,27 +865,28 @@ async function negTest(browser: any) {
       },
     },
     {
-      // SE-01 bound check: a declared edge band inside the spec bounds is
-      // justified matte; the same pane must still reject bands beyond it.
-      name: "edge-band-bounded",
+      // SE-01: no declared edge-band exception exists. Bands classify
+      // geometrically and still obey the pane spacing budget — there is
+      // no fiat justified category for matte.
+      name: "edge-band-margin",
       html: `<div class="p" style="position:fixed;inset:0"><div class="frame" style="position:absolute;left:30px;top:30px;width:740px;height:440px"></div></div>`,
       tree: baseTree(".p", [leaf(".frame", "U", "fixed-aspect preview")], {
         mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands",
         minimumBasis: "aspect matte", counterfactual: "match cell aspect",
-        edgeBand: { maxBand: 40, maxArea: 90000, category: "aspect-matte" },
       }),
       check: (r) => {
-        const z = r.zones.find((z: any) => z.id.includes("::residual"));
-        return z && z.cls === "J" && z.category === "aspect-matte" ? null : `in-bounds edge band not accepted as aspect-matte: ${JSON.stringify(z && { cls: z.cls, category: z.category })}`;
+        const fiat = r.zones.filter((z: any) => z.category === 'aspect-matte' || z.category === 'wire-gutter');
+        return fiat.length === 0 ? null : `declared edge-band exception still applied: ${JSON.stringify(fiat.map((z: any) => z.category))}`;
       },
     },
     {
-      name: "edge-band-exceeded",
+      // Same pane shape, thick bands: the residual must surface as W —
+      // nothing may absorb unproven matte into J.
+      name: "edge-band-waste",
       html: `<div class="p" style="position:fixed;inset:0"><div class="frame" style="position:absolute;left:250px;top:100px;width:200px;height:200px"></div></div>`,
       tree: baseTree(".p", [leaf(".frame", "U", "small frame in a large pane")], {
         mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands",
         minimumBasis: "aspect matte", counterfactual: "match cell aspect",
-        edgeBand: { maxBand: 40, maxArea: 90000, category: "aspect-matte" },
       }),
       check: (r) => r.zones.some((z: any) => z.cls === "W" && z.area > 100000) ? null : "oversized blank absorbed by edge-band exception",
     },
@@ -925,7 +935,12 @@ try {
     const states = ONLY ? STATES.filter((s) => s.id === ONLY || s.id.startsWith(ONLY)) : STATES;
     for (const layout of LAYOUTS) {
       for (const vp of VIEWPORTS) {
-        for (const state of states) await measureState(browser, layout, vp, state);
+        for (const state of states) {
+          // The frozen baseline predates the dense fixture (?dense=1); the
+          // state is candidate-only and must not be measured against it.
+          if (layout === "current" && /dense=1/.test((state as any).query || "")) continue;
+          await measureState(browser, layout, vp, state);
+        }
         await runOps(browser, layout, vp);
       }
     }
@@ -945,7 +960,7 @@ try {
       } catch { /* state not measured for this filter */ }
     }
     writeFileSync(`${OUT}/area-summary.csv`, areaRows.join("\n") + "\n");
-    const manifest = { generatedAt: new Date().toISOString(), headCommit: execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim(), artifactCommit: execSync("git log -1 --format=%H -- mockups/unified-production.html", { cwd: ROOT }).toString().trim(), branch: execSync("git rev-parse --abbrev-ref HEAD", { cwd: ROOT }).toString().trim(), base: BASE, layouts: LAYOUTS, viewports: VIEWPORTS, states: STATES.map((s) => s.id), out: OUT };
+    const manifest = { generatedAt: new Date().toISOString(), headCommit: execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim(), artifactCommit: execSync("git log -1 --format=%H -- mockups/unified-production.html", { cwd: ROOT }).toString().trim(), baseline: { file: BASELINE_FILE, commit: BASELINE_COMMIT }, branch: execSync("git rev-parse --abbrev-ref HEAD", { cwd: ROOT }).toString().trim(), base: BASE, layouts: LAYOUTS, viewports: VIEWPORTS, states: STATES.map((s) => s.id), out: OUT };
     writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");
   }
 } finally {
