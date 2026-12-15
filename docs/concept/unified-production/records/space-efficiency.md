@@ -2,7 +2,7 @@
 
 [spec](spec.md) の UP-08/09 と SA-05 を、制作画面の占有面積・操作距離・到達可能な制作能力で評価するための正本。対象は `mockups/unified-production.html` と、同じ store / fixture を使う compact 候補である。ここでいう無駄は「画面を埋めること」ではなく、制作行為へ寄与しない占有である。
 
-初期比較の layout は 3 系統ある。`current` は #518 以前の baseline(`?layout=current`)、`space` は chrome 圧縮・viewer への chrome dock・列再配分を試した候補、`alt` は `space` の是正を共有しつつ pane topology 自体を変えた対照候補(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)。`alt` は「既存 topology を前提にしない」ことの反証可能性を担保するためのもので、採用は操作コストと制作能力の比較で決める。
+初期比較の layout は 4 系統ある。`current` は #518 以前の baseline(凍結 artifact `mockups/unified-production.prev.html` @ `0bc16fd`)、`space` は chrome 圧縮・viewer への chrome dock・列再配分を試した候補、`alt` は `space` の是正を共有しつつ pane topology 自体を変えた対照候補(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)、`focus` は program monitor を常設の細い strip として保持し必要時に overlay 展開する候補で、comp curve を viewer の隣の専用カラムへ移す近傍操作構成を含む。`alt`/`focus` は「既存 topology を前提にしない」ことの反証可能性を担保するためのもので、採用は操作コストと制作能力の比較で決める。
 
 ## 判定の単位
 

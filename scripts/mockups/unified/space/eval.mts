@@ -32,7 +32,7 @@ export const VIEWPORTS = [
   { width: 3840, height: 2160, tag: "4k", dpr: 1 },
   { width: 2560, height: 1440, tag: "qhd", dpr: 1 },
   { width: 1920, height: 1080, tag: "fhd", dpr: 1 },
-];
+].filter((v) => !arg("viewports", "") || arg("viewports", "").split(",").includes(v.tag));
 // Baseline is the frozen pre-#518 artifact (mockups/unified-production.html
 // @ 0bc16fd, parent of the first #518 commit). Candidate fixes must not
 // rewrite it, so `current` measurements load this file, not ?layout=current
@@ -113,7 +113,13 @@ const programChrome = (): SpaceNode[] => [
   leaf(".vtrans", "U", "program transport and sequence readout", { id: "edit.program.transport" }),
 ];
 
-const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
+const compCurvePane = (): SpaceNode => pane(".comp-curve", "edit.comp.curve", [
+  leaf(".ktl", "U", "comp keyframe strip for direct key editing", { id: "edit.comp.keystrip" }),
+  leaf(".curvebox", "U", "value/speed curve precision surface", { id: "edit.comp.curvebox" }),
+  leaf(".kf4k", "U", "4K keyframe list for precise key selection", { id: "edit.comp.kflist" }),
+], grid());
+
+const buildTree = (space: boolean, focus = false): SpaceNode => pane(".upapp", "app", [
   pane(":scope > .topbar", "chrome.topbar", [
     leaf(":scope > .projname", "U", "project identity and scene context", { id: "chrome.project" }),
     leaf(":scope > .scene-tabs", "U", "in-app scene navigation", { id: "chrome.scenes" }),
@@ -137,13 +143,17 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
         leaf(".s-head", "J", "comp target and local-time metadata", { id: "edit.compcol.head" }),
         pane(".comp-split", "edit.comp.split", [
           pane(".comp-view", "edit.comp.view", [viewerPane("edit.comp")], grid()),
-          pane(".comp-curve", "edit.comp.curve", [
-            leaf(".ktl", "U", "comp keyframe strip for direct key editing", { id: "edit.comp.keystrip" }),
-            leaf(".curvebox", "U", "value/speed curve precision surface", { id: "edit.comp.curvebox" }),
-            leaf(".kf4k", "U", "4K keyframe list for precise key selection", { id: "edit.comp.kflist" }),
-          ], grid()),
+          // focus docks the curve editor in its own .area-curve column;
+          // every other layout stacks it under the comp viewer
+          ...(focus ? [] : [compCurvePane()]),
         ], grid()),
       ], grid()),
+      // focus only: dedicated curve column beside the comp viewer — the
+      // leaf ids stay edit.comp.* so zones compare across layouts
+      ...(focus ? [pane(".area-curve", "edit.curve", [
+        leaf(".s-head", "J", "curve column header", { id: "edit.curve.head" }),
+        compCurvePane(),
+      ], grid())] : []),
       pane(".area-insp", "edit.insp", [
         pane(".panel", "edit.insp.panel", [
           leaf(".panel-head", "J", "inspector target header", { id: "edit.insp.head" }),
@@ -247,6 +257,9 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
 ], grid());
 export const TREE: SpaceNode = buildTree(false);
 export const TREE_SPACE: SpaceNode = buildTree(true);
+export const TREE_FOCUS: SpaceNode = buildTree(true, true);
+export const treeFor = (layout: string): SpaceNode =>
+  layout === "current" ? TREE : layout === "focus" ? TREE_FOCUS : TREE_SPACE;
 /* The measurement function is serialized into the page. It partitions each
    pane into leaf zones plus residual rectangles; no DOM area is counted twice. */
 const MEASURE_SOURCE = measureSpace.toString();
@@ -399,7 +412,7 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   await page.waitForTimeout(450);
   await applyStateAction(page, (state as any).actions);
   await page.waitForTimeout(220);
-  const result = await measureInPage(page, { root: layout === "current" ? TREE : TREE_SPACE, task: state.id, target: state.scene });
+  const result = await measureInPage(page, { root: treeFor(layout), task: state.id, target: state.scene });
   // Simultaneous production targets (#518 SE-04): for each actionable
   // category, count elements that are large enough AND topmost-hit-testable
   // at their centre — stack[0] must be the element itself or its own
@@ -420,24 +433,47 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
       const top = document.elementsFromPoint(cx, cy)[0];
       return !!top && (top === el || el.contains(top));
     };
-    const byCategory: Record<string, { total: number; actionable: number }> = {};
-    let total = 0, act = 0;
+    // Effective hit region: sample a 3x3 grid over the element's
+    // viewport-clipped rect; the fraction of points where the element (or
+    // its descendant) is topmost approximates the truly clickable area.
+    // A single centre-point test misses edge occlusion and off-viewport
+    // clipping — the failure mode that mislabeled leg#8 in the first audit.
+    const hitFrac = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const x0 = Math.max(r.x, 0), y0 = Math.max(r.y, 0);
+      const x1 = Math.min(r.x + r.width, window.innerWidth), y1 = Math.min(r.y + r.height, window.innerHeight);
+      if (x1 - x0 < 6 || y1 - y0 < 6) return 0;
+      let hit = 0, n = 0;
+      for (const fy of [0.25, 0.5, 0.75]) for (const fx of [0.25, 0.5, 0.75]) {
+        const px = x0 + (x1 - x0) * fx, py = y0 + (y1 - y0) * fy;
+        const top = document.elementsFromPoint(px, py)[0];
+        n++;
+        if (top && (top === el || el.contains(top))) hit++;
+      }
+      return hit / n;
+    };
+    const byCategory: Record<string, { total: number; actionable: number; hitAreaPx: number }> = {};
+    let total = 0, act = 0, hitArea = 0;
     for (const [name, sel] of Object.entries(cats)) {
-      let t = 0, a = 0;
+      let t = 0, a = 0, h = 0;
       for (const el of document.querySelectorAll(sel)) {
         const r = el.getBoundingClientRect();
         if (r.width < 6 || r.height < 6) continue;
         t++; total++;
+        const hf = hitFrac(el);
+        const visArea = Math.max(0, Math.min(r.x + r.width, window.innerWidth) - Math.max(r.x, 0))
+          * Math.max(0, Math.min(r.y + r.height, window.innerHeight) - Math.max(r.y, 0));
+        h += visArea * hf; hitArea += visArea * hf;
         if (actionable(el)) { a++; act++; }
       }
-      byCategory[name] = { total: t, actionable: a };
+      byCategory[name] = { total: t, actionable: a, hitAreaPx: Math.round(h) };
     }
     const windows: Record<string, number> = {};
     for (const sel of [".uptl-rows .tlsync", ".panel-body", ".area-vars .scroll", ".area-dev .scroll"]) {
       const el = document.querySelector(sel) as HTMLElement | null;
       if (el && el.scrollWidth > el.clientWidth + 4) windows[sel] = +(el.clientWidth / el.scrollWidth).toFixed(3);
     }
-    return { total, actionable: act, occluded: total - act, byCategory, scrollWindows: windows };
+    return { total, actionable: act, occluded: total - act, hitAreaPx: Math.round(hitArea), byCategory, scrollWindows: windows };
   });
   const schemaViolations = validateLedger(result);
   const agg = aggregatesOf(result.zones || []);
@@ -445,7 +481,6 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   const overlap = overlapArea(result.zones || []);
   const enriched = { ...result, aggregates: agg, maxConnectedWaste: connectedWaste, overlapArea: Math.round(overlap) };
   const file = `${state.id}-${vp.tag}-${layout}.json`;
-  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, schemaViolations, targets, ...enriched }, null, 2) + "\n");
   // classification mask: every ledger rect tinted by class; waste mask keeps
   // only W/X hot and dims the rest so recoverable area reads at a glance.
   const masks = await page.evaluate((zones: any[]) => {
@@ -472,6 +507,12 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   }, masks);
   await page.screenshot({ path: `${OUT}/masks/waste-${state.id}-${vp.tag}-${layout}.png` });
   await page.evaluate(() => document.getElementById("space-eval-overlay")?.remove());
+  // SE-04 target x op x hit-region x result: after the ledger and masks are
+  // captured, exercise a bounded sample of real production targets and
+  // verify each operation's postcondition. Ops run post-measurement so
+  // selection/value mutations cannot contaminate the ledger.
+  const targetsOps = await measureTargetOps(page, state.scene);
+  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, schemaViolations, targets, targetsOps, ...enriched }, null, 2) + "\n");
   await page.close();
   console.log(`${state.id}/${vp.tag}/${layout}: U=${Math.round(result.totals.U)} J=${Math.round(result.totals.J)} W=${Math.round(result.totals.W)} X=${Math.round(result.totals.X)} err=${result.totals.ledgerErrorPct.toFixed(3)}% js=${errs.length} schema=${schemaViolations.length}`);
   return result;
@@ -618,6 +659,173 @@ async function seekClick(page: any, rulerSel: string) {
   return false;
 }
 
+// SE-04 target operations: each production target class gets a real
+// operation with a verified postcondition. Elements are sampled across the
+// rendered set (not just the first), each op runs against the live page,
+// and the result is checked in the re-rendered DOM. Ops that mutate values
+// restore them; ops run after measurement so the ledger is unaffected.
+const sleepOps = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function measureTargetOps(page: any, scene: string) {
+  type Def = {
+    cat: string; sel: string; sample: number;
+    sigSrc: string;                    // (el)=>string, evaluated in-page
+    op: "click" | "drag" | "edit" | "seek" | "inspect";
+    verifySrc: string;                 // (sig)=>bool-ish, evaluated in-page with sig bound
+    drag?: { dx: number; dy: number };
+  };
+  const DEFS: Def[] = [
+    { cat: "clip", sel: ".clip", sample: 5, sigSrc: "(el)=>el.dataset.clip||''",
+      op: "click",
+      verifySrc: "(sig)=>!!document.querySelector('.clip.sel[data-clip=\"'+sig+'\"]')" },
+    { cat: "layer", sel: ".lrow", sample: 5, sigSrc: "(el)=>el.dataset.comp+'|'+el.dataset.node",
+      op: "click",
+      verifySrc: "(sig)=>{const[c,n]=sig.split('|');return !!document.querySelector('.lrow.sel[data-comp=\"'+c+'\"][data-node=\"'+n+'\"]')}" },
+    { cat: "device", sel: ".rnode", sample: 4, sigSrc: "(el)=>(el.textContent||'').trim().slice(0,24)",
+      op: "click",
+      verifySrc: "(sig)=>{const h=document.querySelector('.area-dev .s-head');return !!h&&h.textContent.toLowerCase().includes(sig.toLowerCase().slice(0,12))}" },
+    { cat: "curveKey", sel: ".ckdot:not(.spd)", sample: 3, sigSrc: "(el)=>el.dataset.curve+'|'+el.dataset.ki",
+      op: "drag", drag: { dx: 30, dy: -12 },
+      verifySrc: "(sig)=>{const[c,i]=sig.split('|');return !!document.querySelector('.ckdot.sel[data-curve=\"'+c+'\"][data-ki=\"'+i+'\"]')}" },
+    { cat: "keyList", sel: ".kfl", sample: 3, sigSrc: "(el)=>el.dataset.curve+'|'+el.dataset.ki",
+      op: "click",
+      verifySrc: "(sig)=>{const[c,i]=sig.split('|');return !!document.querySelector('.kfl.sel[data-curve=\"'+c+'\"][data-ki=\"'+i+'\"]')}" },
+    { cat: "automationKey", sel: ".audot", sample: 3, sigSrc: "(el)=>el.dataset.lane+'|'+el.dataset.ki",
+      op: "drag", drag: { dx: 24, dy: 10 },
+      verifySrc: "(sig)=>{const[l,i]=sig.split('|');return !!document.querySelector('.audot.sel[data-lane=\"'+l+'\"][data-ki=\"'+i+'\"]')}" },
+    { cat: "fader", sel: ".fader[data-fader]", sample: 2, sigSrc: "(el)=>el.dataset.fader||''",
+      op: "drag", drag: { dx: 0, dy: -0.3 },
+      verifySrc: "(sig)=>true" }, // fader verify handled node-side via cap delta
+    { cat: "prop", sel: ".prop .p-value.editable, .prop .p-value[data-act]", sample: 4, sigSrc: "(el)=>''",
+      op: "inspect",
+      verifySrc: "(sig)=>{const p=document.querySelector('.prop input');return !!p}" },
+    { cat: "varrow", sel: ".vrow input[data-vkey]", sample: 4, sigSrc: "(el)=>el.dataset.vkey||''",
+      op: "edit",
+      verifySrc: "(sig)=>{const i=document.querySelector('input[data-vkey=\"'+sig+'\"]');return !!i}" },
+    { cat: "bindrow", sel: ".bindrow .vloc", sample: 3, sigSrc: "(el)=>el.dataset.inst||el.dataset.comp||''",
+      op: "seek",
+      verifySrc: "(sig)=>true" }, // seek verify handled node-side via sct delta
+    { cat: "vloc", sel: ".vloc[data-act=\"varloc\"]", sample: 3, sigSrc: "(el)=>el.dataset.comp||''",
+      op: "seek",
+      verifySrc: "(sig)=>true" },
+    { cat: "outcell", sel: ".outcell", sample: 4, sigSrc: "(el)=>''",
+      op: "inspect",
+      verifySrc: "(sig)=>{const c=document.querySelector('.outcell .vframe');return !!c&&c.childElementCount>0}" },
+  ];
+  const sctNow = () => page.evaluate(() => document.querySelector('[data-live="sct"]')?.textContent || "");
+  const out: any[] = [];
+  for (const def of DEFS) {
+    const loc = page.locator(def.sel);
+    const total = await loc.count();
+    if (!total) continue;
+    // Enumerate candidates with signatures and viewport visibility.
+    const items: any[] = await loc.evaluateAll((els: any, src: string) => {
+      const fn = eval(src) as (el: Element) => string;
+      return els.map((el: Element, i: number) => {
+        const r = el.getBoundingClientRect();
+        return { i, sig: fn(el), w: r.width, h: r.height,
+          vis: r.width >= 6 && r.height >= 6 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth };
+      });
+    }, def.sigSrc).catch(() => [] as any[]);
+    const visible = items.filter((it) => it.vis);
+    // Spread the sample across the visible set.
+    const picks: any[] = [];
+    if (visible.length <= def.sample) picks.push(...visible);
+    else for (let k = 0; k < def.sample; k++) picks.push(visible[Math.floor((k * visible.length) / def.sample)]);
+    const results: any[] = [];
+    for (const it of picks) {
+      const el = loc.nth(it.i);
+      let pass = false, detail = "";
+      try {
+        if (def.op === "click") {
+          await el.scrollIntoViewIfNeeded().catch(() => {});
+          await el.click({ timeout: 2500 });
+          await sleepOps(150);
+          const verify = () => page.evaluate(`(() => { const sig = ${JSON.stringify(it.sig)}; return (${def.verifySrc})(sig); })()`);
+          pass = await verify();
+          if (!pass) { await sleepOps(300); pass = await verify(); } // renderAll can lag a click under load
+        } else if (def.op === "drag") {
+          await el.scrollIntoViewIfNeeded().catch(() => {});
+          const b = await el.boundingBox({ timeout: 2000 }).catch(() => null);
+          if (!b) { detail = "no box"; }
+          else if (def.cat === "fader") {
+            const cx = b.x + b.width / 2;
+            const cap0 = await el.locator(".cap").first().boundingBox().catch(() => null);
+            await page.mouse.move(cx, b.y + b.height * 0.8); await page.mouse.down();
+            await page.mouse.move(cx, b.y + b.height * 0.2, { steps: 5 }); await page.mouse.up();
+            await sleepOps(160);
+            const cap1 = await el.locator(".cap").first().boundingBox().catch(() => null);
+            pass = !!cap0 && !!cap1 && Math.abs(cap1.y - cap0.y) > 4;
+            detail = cap0 && cap1 ? `cap ${Math.round(cap0.y)}→${Math.round(cap1.y)}` : "cap unmeasurable";
+          } else {
+            const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+            const dx = def.drag!.dx, dy = def.drag!.dy;
+            await page.mouse.move(cx, cy); await page.mouse.down();
+            await page.mouse.move(cx + dx, cy + dy, { steps: 5 }); await page.mouse.up();
+            await sleepOps(170);
+            pass = await page.evaluate(`(() => { const sig = ${JSON.stringify(it.sig)}; return (${def.verifySrc})(sig); })()`);
+          }
+        } else if (def.op === "edit") {
+          const input = el.first();
+          const before = await input.inputValue().catch(() => "");
+          await input.fill("__PROBE__", { timeout: 2500 }).catch(() => {});
+          await input.dispatchEvent("change").catch(() => {});
+          await sleepOps(120);
+          const mid = await input.inputValue().catch(() => "");
+          await input.fill(before, { timeout: 2000 }).catch(() => {});
+          await input.dispatchEvent("change").catch(() => {});
+          await sleepOps(120);
+          pass = mid === "__PROBE__";
+          detail = `value ${JSON.stringify(before)}→${JSON.stringify(mid)}`;
+        } else if (def.op === "seek") {
+          const s0 = await sctNow();
+          await el.scrollIntoViewIfNeeded().catch(() => {});
+          await el.click({ timeout: 2500 }).catch(() => {});
+          await sleepOps(180);
+          const s1 = await sctNow();
+          pass = s0 !== s1;
+          detail = `${s0}→${s1}`;
+        } else if (def.op === "inspect") {
+          await el.scrollIntoViewIfNeeded().catch(() => {});
+          if (def.cat === "prop") {
+            // Precision-edit capability: clicking the value must inject an
+            // editor; Escape cancels without committing a value change.
+            await el.click({ timeout: 2500 }).catch(() => {});
+            await sleepOps(140);
+            pass = (await page.locator(".prop input").count()) > 0;
+            await page.keyboard.press("Escape").catch(() => {});
+            await sleepOps(120);
+            detail = `editorInjected=${pass}`;
+          } else {
+            const box = await el.boundingBox({ timeout: 2000 }).catch(() => null);
+            if (!box) { detail = "no box"; }
+            else {
+              const hit = await page.evaluate(([x, y]: number[]) => {
+                const t = document.elementFromPoint(x, y) as HTMLElement | null;
+                return !!t && !!t.closest(".outcell,.prop");
+              }, [box.x + box.width / 2, box.y + box.height / 2]);
+              pass = hit && await page.evaluate(`(() => { const sig = ${JSON.stringify(it.sig)}; return (${def.verifySrc})(sig); })()`);
+              detail = `hit=${hit}`;
+            }
+          }
+        }
+      } catch (e) {
+        detail = `threw: ${String(e).slice(0, 80)}`;
+      }
+      results.push({ sig: it.sig, pass, detail });
+      await sleepOps(60);
+    }
+    out.push({
+      category: def.cat, selector: def.sel, op: def.op, scene,
+      total, visible: visible.length, sampled: results.length,
+      verified: results.filter((r) => r.pass).length,
+      failed: results.filter((r) => !r.pass).map((r) => r.sig || r.detail),
+      ops: results,
+    });
+  }
+  return out;
+}
+
+export { measureTargetOps };
 async function runOps(browser: any, layout: string, vp: any) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr || 1 });
   const errs: string[] = [];
@@ -1039,16 +1247,17 @@ try {
     const rows = [];
     for (const layout of LAYOUTS) for (const vp of VIEWPORTS) {
       const ops = JSON.parse(readFileSync(`${OUT}/ops/ops-${vp.tag}-${layout}.json`, "utf8"));
-      rows.push({ layout, viewport: ops.viewport, pointerPath: ops.pointerPath, legDistance: ops.legDistance, ops: ops.ops, legCount: ops.legCount, sceneSwitches: ops.sceneSwitches, fittsMeanId: ops.fittsMeanId });
+      rows.push({ layout, viewport: ops.viewport, pointerPath: ops.pointerPath, legDistance: ops.legDistance, ops: ops.ops, legCount: ops.legCount, sceneSwitches: ops.sceneSwitches, fittsMeanId: ops.fittsMeanId, pcPass: (ops.postconditions || []).filter((c: any) => c.pass).length, pcTotal: (ops.postconditions || []).length });
     }
     const opKinds = ["click", "key", "drag", "scroll"];
-    writeFileSync(`${OUT}/ops-summary.csv`, "layout,viewport,pointer_path_px,leg_distance_px,leg_count," + opKinds.join(",") + ",scene_switches,fitts_mean_id\n" + rows.map((r) => [r.layout, r.viewport, r.pointerPath, r.legDistance, r.legCount, ...opKinds.map((k) => r.ops?.[k] ?? 0), r.sceneSwitches, r.fittsMeanId ?? ""].join(",")).join("\n") + "\n");
+    writeFileSync(`${OUT}/ops-summary.csv`, "layout,viewport,pointer_path_px,leg_distance_px,leg_count," + opKinds.join(",") + ",scene_switches,fitts_mean_id,postconditions_pass,postconditions_total\n" + rows.map((r) => [r.layout, r.viewport, r.pointerPath, r.legDistance, r.legCount, ...opKinds.map((k) => r.ops?.[k] ?? 0), r.sceneSwitches, r.fittsMeanId ?? "", r.pcPass, r.pcTotal].join(",")).join("\n") + "\n");
     // Area ledger summary: one row per measured state x viewport x layout.
-    const areaRows: string[] = ["state,layout,viewport,U_px,J_px,W_px,X_px,waste_pct,ledger_err_pct,overlap_px,max_connected_W_px,targets_actionable,targets_occluded,js_errors,schema_violations"];
+    const areaRows: string[] = ["state,layout,viewport,U_px,J_px,W_px,X_px,waste_pct,ledger_err_pct,overlap_px,max_connected_W_px,targets_actionable,targets_occluded,targets_hit_area_px,target_ops_sampled,target_ops_verified,js_errors,schema_violations"];
     for (const layout of LAYOUTS) for (const vp of VIEWPORTS) for (const state of states) {
       try {
         const d = JSON.parse(readFileSync(`${OUT}/states/${state.id}-${vp.tag}-${layout}.json`, "utf8"));
-        areaRows.push([state.id, layout, `${vp.width}x${vp.height}`, Math.round(d.totals.U), Math.round(d.totals.J), Math.round(d.totals.W), Math.round(d.totals.X), d.totals.wastePct.toFixed(2), d.totals.ledgerErrorPct.toFixed(3), d.overlapArea ?? 0, d.maxConnectedWaste?.area ?? 0, d.targets?.actionable ?? "", d.targets?.occluded ?? "", (d.jsErrors || []).length, (d.schemaViolations || []).length].join(","));
+        const opsSum = (d.targetsOps || []).reduce((a: any, c: any) => ({ s: a.s + (c.sampled || 0), v: a.v + (c.verified || 0) }), { s: 0, v: 0 });
+        areaRows.push([state.id, layout, `${vp.width}x${vp.height}`, Math.round(d.totals.U), Math.round(d.totals.J), Math.round(d.totals.W), Math.round(d.totals.X), d.totals.wastePct.toFixed(2), d.totals.ledgerErrorPct.toFixed(3), d.overlapArea ?? 0, d.maxConnectedWaste?.area ?? 0, d.targets?.actionable ?? "", d.targets?.occluded ?? "", d.targets?.hitAreaPx ?? "", opsSum.s, opsSum.v, (d.jsErrors || []).length, (d.schemaViolations || []).length].join(","));
       } catch { /* state not measured for this filter */ }
     }
     writeFileSync(`${OUT}/area-summary.csv`, areaRows.join("\n") + "\n");

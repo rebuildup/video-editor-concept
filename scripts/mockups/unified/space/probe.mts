@@ -24,7 +24,7 @@
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import {
-  TREE, TREE_SPACE, STATES, VIEWPORTS, OUT, pageUrl, applyStateAction, measureInPage,
+  TREE, TREE_SPACE, TREE_FOCUS, STATES, VIEWPORTS, OUT, pageUrl, applyStateAction, measureInPage,
 } from "./eval.mts";
 
 const arg = (name: string, fallback: string) => {
@@ -217,6 +217,27 @@ const PROBES: Record<string, Probe[]> = {
       const on = await p.locator('[data-act="tlzoom"][data-z="4"].active').count();
       await clickFrac(p, '[data-act="tlzoom"][data-z="1"]', 0.5);
       return { pass: on > 0, detail: `active=${on}` };
+    } },
+    { id: "preview-expand", run: async (p) => {
+      // focus layout only: the collapsed program strip must expand to the
+      // full monitor on demand and collapse back. Other layouts keep a
+      // persistent full-size monitor — the capability is n/a there.
+      const isFocus = await p.evaluate(() => document.body.classList.contains("ls-focus"));
+      if (!isFocus) return { pass: true, detail: "n/a:not-focus" };
+      const vh = () => p.evaluate(() => document.querySelector(".area-program .upviewer")?.getBoundingClientRect().height || 0);
+      const h0 = await vh();
+      const btn = p.locator(".pvx");
+      if (!(await btn.count())) return { pass: false, detail: "no .pvx" };
+      await btn.click({ timeout: 2500 }).catch(() => {});
+      await sleep(180);
+      const h1 = await vh();
+      const expanded = await p.evaluate(() => document.body.classList.contains("pv-open"));
+      await btn.click({ timeout: 2500 }).catch(() => {});
+      await sleep(160);
+      const h2 = await vh();
+      const collapsed = await p.evaluate(() => !document.body.classList.contains("pv-open"));
+      return { pass: expanded && collapsed && h1 > h0 * 1.4 && Math.abs(h2 - h0) < 4,
+        detail: `h ${Math.round(h0)}→${Math.round(h1)}→${Math.round(h2)}` };
     } },
     // Scene switching is a production capability: leaving and returning
     // must keep the task context alive.
@@ -445,7 +466,7 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
   await applyStateAction(page, (state as any).actions);
   await page.waitForTimeout(200);
 
-  const tree = layout === "current" ? TREE : TREE_SPACE;
+  const tree = layout === "current" ? TREE : layout === "focus" ? TREE_FOCUS : TREE_SPACE;
   const base: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
   const sceneProbes = (PROBES as any)[state.scene] || [];
 

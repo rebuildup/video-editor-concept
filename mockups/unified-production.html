@@ -1743,6 +1743,93 @@ body.ls-space .area-program .upv-stack .vtrans { border-top: none; }
   body.ls-space .area-program .filmstrip { padding-top: 16px; padding-bottom: 12px; }
 }
 
+/* ---------- layout=focus (#518): strip monitor + curve column ----------
+   Two departures from the space composition, both expand-on-demand:
+   1. The program monitor persists as a slim strip across the top — the
+      16:9 viewer and its transport stay live; the option row and clip
+      filmstrip dock away. .pvx (body.pv-open) lifts the monitor into a
+      centred overlay, so the persistent footprint is the strip.
+   2. The comp curve editor leaves the comp column for its own grid
+      column beside the comp viewer — key editing sits next to the
+      image it drives instead of stacked under it. */
+body:not(.ls-focus) .pvx { display: none; }
+body.ls-focus .main-edit {
+  /* compcol ~43%: the comp viewer is the only child of its column, so the
+     column must sit near the 16:9 frame aspect or matte bands return */
+  grid-template-columns: minmax(0,1.7fr) minmax(0,1.15fr) minmax(0,1.15fr);
+  grid-template-areas:
+    "program program program"
+    "compcol curve insp"
+    "timeline timeline timeline";
+  grid-template-rows: minmax(200px, 12%) minmax(0,1.5fr) minmax(0,1fr);
+}
+@media (min-width: 3400px) {
+  /* taller middle row → wider compcol keeps the 16:9 frame edge-to-edge */
+  body.ls-focus .main-edit { grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr); }
+}
+@media (min-width: 2560px) and (max-width: 3399px) {
+  body.ls-focus .main-edit { grid-template-columns: minmax(0,1.9fr) minmax(0,1fr) minmax(0,1.1fr); }
+}
+body.ls-focus.pv-open .main-edit { grid-template-rows: 0px minmax(0,1.5fr) minmax(0,1fr); }
+body.ls-focus:not(.pv-open) .area-program .upviewer-wrap.upv-stack { flex-direction: row; align-items: stretch; padding: 0; }
+/* the strip's viewer cell is sized from its own height so the 16:9 frame
+   fills it edge-to-edge — no persistent matte band inside the strip */
+body.ls-focus:not(.pv-open) .area-program .upv-main {
+  flex: 0 0 auto; align-self: stretch; padding: 4px;
+  width: calc((100cqh - 8px) * 1.7778 + 8px); max-width: 62vw;
+}
+/* collapsed strip contents: the filmstrip — already a master-clock strip —
+   claims the wide middle, and the transport docks as a vertical rail on
+   the right so every strip child fills the row height with real controls */
+body.ls-focus:not(.pv-open) .area-program .upv-stack .vopts { display: none; }
+body.ls-focus:not(.pv-open) .area-program .upv-stack .filmstrip { flex: 1 1 auto; min-width: 0; align-self: stretch; padding: 0; }
+body.ls-focus:not(.pv-open) .area-program .upv-stack .filmstrip .ft { height: 100%; flex: 1 1 0; min-width: 0; }
+body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans {
+  flex: none; align-self: center; max-height: 100%;
+  flex-direction: column; align-items: flex-start; justify-content: space-evenly;
+  gap: 4px; padding: 6px 10px; border-top: none; border-left: 1px solid var(--line-hairline);
+}
+body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans .spacer,
+body.ls-focus:not(.pv-open) .area-program .upv-stack .vtrans .vmark { display: none; }
+
+/* expand-on-demand: the strip row collapses and the monitor floats as an
+   overlay at near-full size until .pvx collapses it again */
+body.ls-focus.pv-open .main-edit { grid-template-rows: 0px minmax(0,1.5fr) minmax(0,1fr); }
+body.ls-focus.pv-open .area-program {
+  position: fixed; z-index: 80; left: 50%; top: 50%;
+  transform: translate(-50%,-50%);
+  width: min(76vw, calc((100vh - 320px) * 1.7778));
+  height: min(88vh, 1700px);
+  background: var(--bg-app); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); box-shadow: 0 24px 80px rgba(0,0,0,.6);
+}
+body.ls-focus.pv-open .area-program .upviewer-wrap.upv-stack { flex-direction: column; padding: 0; align-items: stretch; }
+body.ls-focus.pv-open .area-program .upv-main { flex: 1 1 auto; width: auto; padding: 2px; }
+body.ls-focus.pv-open .area-program .upv-stack .vopts,
+body.ls-focus.pv-open .area-program .upv-stack .filmstrip { display: flex; }
+
+/* curve column: same internal composition the QHD space layout proved —
+   key strip on top, plot + 4K key list side by side below — at every
+   viewport, because the dedicated column is always narrow */
+body.ls-focus .area-curve { display: flex; flex-direction: column; min-height: 0; }
+body.ls-focus .area-curve .comp-curve {
+  flex: 1 1 auto; min-height: 0; display: grid;
+  grid-template-columns: minmax(0,1fr) 220px;
+  grid-template-rows: auto minmax(0,1fr);
+}
+body.ls-focus .area-curve .comp-curve > .ktl { grid-column: 1; margin-right: 0; }
+body.ls-focus .area-curve .comp-curve > .crow { grid-column: 1; grid-row: 2; }
+/* the dedicated curve column is always narrow, so the QHD-proven side
+   column layout applies at every viewport — including FHD, where the
+   stacked comp-curve hides .kf4k entirely */
+body.ls-focus .area-curve .comp-curve > .kf4k {
+  grid-column: 2; grid-row: 1 / 3; width: 220px; max-height: none;
+  display: flex; flex-direction: column; height: auto; overflow-y: auto;
+}
+body.ls-focus .area-curve .comp-curve.no-kfl { grid-template-columns: minmax(0,1fr); }
+body.ls-focus .area-curve .kf4k > .kfl { flex: 1 1 auto; min-height: 0; }
+body.ls-focus .area-curve .comp-curve > .ktl { margin-right: 0; }
+
 /* space/alt single-column chain: cards centre at ~78% width so both
    gutters stay free for wires — the serial bypass around a branch card
    exits the right edge, send/return arcs run the left gutter */
@@ -1824,6 +1911,9 @@ body.ls-space .outcell .ovzone { max-height: 110px; min-height: 80px; }
 @media (min-width: 3400px) {
   body.ls-space .main-vars { grid-template-columns: 1350px minmax(0,1fr); }
   body.ls-space .area-outs { grid-template-columns: minmax(0,1.41fr) minmax(0,1fr); }
+  /* the tall portrait column leaves a ~46px bottom matte in the viewer
+     wrap — give the overview strip the slack so its lanes show more rows */
+  body.ls-space .outcell.ocp .ovzone { min-height: 150px; max-height: 170px; }
 }
 @media (min-width: 2560px) and (max-width: 3399px) {
   body.ls-space .main-vars { grid-template-columns: 1230px minmax(0,1fr); }
@@ -2258,7 +2348,7 @@ const S = {
   /* #518: the space-efficient composition is the production environment;
      ?layout=current keeps the pre-redesign baseline and ?layout=alt keeps
      an alternate-topology candidate available for before/after measurement */
-  layout: ['current','alt'].includes(Q.get('layout')) ? Q.get('layout') : 'space',
+  layout: ['current','alt','focus'].includes(Q.get('layout')) ? Q.get('layout') : 'space',
   t: 38.5,                       // shared master seconds
   varMode: 'jp',
   varEdits: {},
@@ -2792,6 +2882,7 @@ function editHTML() {
         <span class="vmark num">edit points: clip boundaries</span>
         <span class="spacer"></span>
         <span class="vsub num">program out · ${seq.w}×${seq.h}</span>
+        <button class="icon-btn pvx" data-act="pvexpand" title="expand/collapse program monitor">⤢</button>
       </div>`;
   return `<div class="main-edit">
     <section class="surface area-program">
@@ -2811,16 +2902,26 @@ function editHTML() {
             <div class="vpinned" data-live="vpinned:${compName}" style="display:${stateNote?'':'none'}">${stateNote?`PINNED · OUT OF EXTENT · clamped ${tcOf(cl)}`:''}</div>
           </div></div>
         </div>
-        <div class="comp-curve${kflHTML ? '' : ' no-kfl'}">
+        ${S.layout==='focus' ? '' : `<div class="comp-curve${kflHTML ? '' : ' no-kfl'}">
           ${keyStripHTML(compName, tgt.inst)}
           <div class="crow">
             <div class="curvebox">${curvePanelHTML(compName)}</div>
             ${S.layout==='current' ? kflHTML : ''}
           </div>
           ${S.layout!=='current' ? kflHTML : ''}
-        </div>
+        </div>`}
       </div>
     </section>
+    ${S.layout==='focus' ? `<section class="surface area-curve">
+      <div class="s-head">Curve — ${esc(compName)} <span class="where">key surface · ${kflHTML ? 'keyed' : 'unkeyed'} · value/speed</span></div>
+      <div class="comp-curve${kflHTML ? '' : ' no-kfl'}">
+        ${keyStripHTML(compName, tgt.inst)}
+        <div class="crow">
+          <div class="curvebox">${curvePanelHTML(compName)}</div>
+        </div>
+        ${kflHTML}
+      </div>
+    </section>` : ''}
     <aside class="surface area-insp">${inspectorHTML()}</aside>
     <section class="surface area-timeline">
       <div class="uptl">
@@ -4033,6 +4134,7 @@ function renderAll() {
   host.className='';
   document.body.classList.toggle('ls-space', S.layout!=='current');
   document.body.classList.toggle('ls-alt', S.layout==='alt');
+  document.body.classList.toggle('ls-focus', S.layout==='focus');
   topbarTC();
   /* the header mode switch is the single JP/EN control — it also carries the
      per-mode unsaved-edit dots so the vars panel doesn't need a duplicate */
@@ -4242,6 +4344,7 @@ document.addEventListener('click',e=>{
   const act=actEl.dataset.act;
   switch(act){
     case 'play': S.playing=!S.playing; if(S.playing){lastArtKey='';tick();} renderAll(); break;
+    case 'pvexpand': document.body.classList.toggle('pv-open'); break; // focus layout: expand/collapse program monitor strip
     case 'prevcut': case 'nextcut': {
       const cuts=seqCutTimes();
       const local=seqLocal('Master_90s');
