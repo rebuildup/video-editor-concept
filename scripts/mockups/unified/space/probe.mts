@@ -33,6 +33,7 @@ const arg = (name: string, fallback: string) => {
 };
 const LAYOUTS = arg("layouts", "current,space,alt").split(",").map((s) => s.trim()).filter(Boolean);
 const ONLY = arg("only", "");
+const SHARD = arg("shard", ""); // "i/n": run only states where index % n === i
 const VPS = arg("vps", "4k,qhd,fhd").split(",");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -667,7 +668,7 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
 
   // cssFnSrc: `(el, uniq) => cssText` evaluated in-page; uniq is the unique
   // selector for the resolved element.
-  const tryMutation = async (zone: any, kind: string, cssFnSrc: string, opts: { remeasure?: boolean; meta?: any } = {}) => {
+  const tryMutation = async (zone: any, kind: string, cssFnSrc: string, opts: { remeasure?: boolean; cheapTarget?: boolean; meta?: any } = {}) => {
     let prep: any = null;
     try {
       prep = await page.evaluate(`(() => {
@@ -731,14 +732,19 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     .sort((a: any, b: any) => b.area - a.area)
     .slice(0, 60);
   for (const z of leaves) {
-    const hide = await tryMutation(z, "hide", `(el, uniq) => uniq + '{display:none!important}'`, { remeasure: true, meta: { area: z.area, cls: z.cls } });
+    // hide needs no remeasure: a pass already yields beforeArea=W in the
+    // judge, and a fail falls through to the zoom experiments.
+    const hide = await tryMutation(z, "hide", `(el, uniq) => uniq + '{display:none!important}'`, { meta: { area: z.area, cls: z.cls } });
     results.push(hide);
     if (hide.pass) continue; // fully removable — no smaller-size question remains
-    for (const s of [0.85, 0.7]) {
-      const zres = await tryMutation(z, `zoom${s}`, `(el, uniq) => uniq + '{zoom:${s}!important}'`, { remeasure: true, meta: { scale: s } });
-      results.push(zres);
-      if (!zres.pass) break; // smaller scale cannot recover if this one failed
-    }
+    // Deepest shrink only: zoom0.7 subsumes 0.85 for recovery evidence —
+    // if the element survives at 70% with probes passing, the freed area is
+    // the stronger (larger) measured recovery the judge consumes. The full
+    // ledger re-measure stays: a leaf's geometric shrink is only waste when
+    // the global J+W pool actually shrinks (the space usually reclassifies
+    // into pane residual, which the pane experiments judge separately).
+    const zres = await tryMutation(z, `zoom0.7`, `(el, uniq) => uniq + '{zoom:0.7!important}'`, { remeasure: true, meta: { scale: 0.7 } });
+    results.push(zres);
   }
 
   // Pane experiments: compact spacing, and aspect-fit for viewer wraps.
@@ -782,7 +788,12 @@ if (import.meta.main) {
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const onlyIds = ONLY.split(",").map((s) => s.trim()).filter(Boolean);
-  const states = onlyIds.length ? STATES.filter((s) => onlyIds.some((o) => s.id === o || s.id.startsWith(o))) : STATES;
+  let states = onlyIds.length ? STATES.filter((s) => onlyIds.some((o) => s.id === o || s.id.startsWith(o))) : STATES;
+  const sm = /^([0-9]+)\/([0-9]+)$/.exec(SHARD);
+  if (sm) {
+    const [i, n] = [Number(sm[1]), Number(sm[2])];
+    states = states.filter((_, idx) => idx % n === i);
+  }
   for (const layout of LAYOUTS) {
     for (const vp of VIEWPORTS.filter((v) => VPS.includes(v.tag))) {
       for (const state of states) {
