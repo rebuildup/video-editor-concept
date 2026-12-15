@@ -16,21 +16,21 @@
 
 | viewport | layout | U | J | W | X | 台帳誤差 max |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4K | current | 65.41M | 14.49M | **11.336M** | 0 | 0.000% |
+| 4K | current | 65.42M | 14.49M | **11.336M** | 0 | 0.000% |
 | 4K | space | 77.94M | 13.30M | **0** | 0 | 0.000% |
 | 4K | alt | 76.02M | 15.22M | **0** | 0 | 0.001% |
-| QHD | current | 28.65M | 8.72M | **3.176M** | 0 | 0.001% |
-| QHD | space | 33.21M | 7.34M | **0** | 0 | 0.000% |
+| QHD | current | 28.77M | 8.64M | **3.137M** | 0 | 0.001% |
+| QHD | space | 33.24M | 7.32M | **0** | 0 | 0.000% |
 | QHD | alt | 32.10M | 8.45M | **0** | 0 | 0.001% |
-| FHD | current | 15.53M | 5.00M | **2.279M** | 0 | 0.000% |
-| FHD | space | 18.13M | 4.68M | **0** | 0 | 0.001% |
-| FHD | alt | 17.66M | 5.15M | **0** | 0 | 0.001% |
+| FHD | current | 15.55M | 4.99M | **2.279M** | 0 | 0.000% |
+| FHD | space | 18.18M | 4.63M | **0** | 0 | 0.001% |
+| FHD | alt | 17.68M | 5.13M | **0** | 0 | 0.001% |
 
 `current` の W は scene 別に vars editor scroll の trailing void(最大単一領域は edit-selected/4K の comp curve 残差 435k px²)、vars 出力列の viewer matte band、mix route graph・device params の分散空白、edit viewer 周囲・inspector 末尾 void に集中していた。state 別最大 W は vars-located/4K の約 2.1M px²。座標付き分類は `states/*.json` の zones と `masks/` を参照。
 
 `space`/`alt` は全 66 計測で `W=0`・`X=0` を達成した。W の排除は「空白を別の空白へ移す」のではなく、(a) chrome 圧縮・viewer への chrome dock・列再配分で pane 自体を縮める、(b) scroll の余剰を `.prop`/`.lrow` 等の宣言済み surface の成長(実ターゲット化)または curve plot 等の機能面へ吸収させる、(c) 混在アスペクト preview grid と wire routing の不可避 edge band を bounded な `edgeBand` 宣言で `J`(`aspect-matte`/`wire-gutter`)へ分類する、の 3 系統で行った。edge band の例外は帯厚 32–64px・面積上限付きで、上限超過は neg-test が拒否することを確認済み。
 
-`alt` も W=0/X=0 を達成したが、U は全 viewport で `space` を下回り(4K −1.92M、QHD −1.11M、FHD −0.47M)、同時操作可能ターゲットの occlusion も多い(後述) — topology を変えても無駄は回収できるが、有効面積と到達性で `space` が優位。
+`alt` も W=0/X=0 を達成したが、U は全 viewport で `space` を下回り(4K −1.91M、QHD −1.14M、FHD −0.50M)、同時操作可能ターゲットの occlusion も多い(後述) — topology を変えても無駄は回収できるが、有効面積と到達性で `space` が優位。
 
 ## 是正内容(space 構成)
 
@@ -100,9 +100,21 @@ Fitts mean ID: 4K current 5.64 → space 5.61 → alt 5.45、QHD 4.98 → 5.02 �
 - `ops-summary.csv` / `ops/ops-*.json` — viewport×layout の pointer path・leg 距離・fitts leg 別・ops 内訳
 - 各 state JSON の `maxConnectedWaste` は space/alt で全件 0、`overlapArea` も 0 — 最大連結 W と union/coverage/occlusion の残件はいずれも解消済み
 
+## rendered 画像の独立レビュー
+
+claude CLI が未認証・agy quota 枯渇のため、codex CLI の独立セッションで代替した。`spaceShots.mts` で scene 3 × layout 3 の FHD(1920×1080、mockup の最小対象 viewport)rendered 画像を取得し、`shots/` に webp として保存、各画像を個別セッションで canonical docs と照合レビューした(verdict JSON は `shots/reviews/`)。
+
+全 9 枚が `request-changes` を返したが、finding を rendered DOM で検証した結果、実 defect は 3 件で全て修正済み:
+
+- vars shared ruler の時刻ラベル重なり — `.seeknote` の flex 圧迫で `.ticks` が 253px に潰れていた。seeknote を縮小可能+ellipsis にし `.ticks` に最小幅を付与し、全 viewport で間隔 ≥ ラベル幅を確認
+- vars 出力ヘッダの overlay トグル折り返し — `.where` を ellipsis 1 行化
+- 上記修正で QHD ocp cell の aspect matte が edgeBand 上限を超過 → ovzone を拡大して帯厚 24px に低減、W=0 を回復(再計測済み)
+
+残りの指摘(scroll container の切れ端・viewport 端接触・祖先包含の誤検出・低コントラストの主観評価)は DOM 実測で棄却し、根拠を `shots/reviews/RESPONSE.md` に記録した。`current` baseline も同水準の指摘を受けており、space 固有の視覚退行は確認されなかった。レビューは codex CLI による代替経路であり、正式な visual-review.sh(claude CLI)での再確認は未実施として残す。
+
 ## 未達・未検証
 
-- **未検証**: DPR2 / OS scaling、物理 monitor での可読性、rendered 画像の独立評価(visual-review)。DOM 幾何と操作 probe のみを合格根拠とする
+- **未検証**: DPR2 / OS scaling、物理 monitor での可読性、visual-review.sh(claude CLI)本来経路での再レビュー(codex CLI で代替実施・実 defect は修正済み)。DOM 幾何と操作 probe のみを合格根拠とする
 - **残件として記録**: edit-dense/4K で space の actionable が current 比 −1(43 vs 44)。単一対象の hit-test 微差であり能力削減の証拠ではないが、平均値で隠さず state 別最大値としてここに記す
 - J の増分は分類上の再配分であり、個々の J 判定(必要余白・edgeBand 上限の実証)は zone metadata の minimumBasis と neg-test の境界ケースに依存する。独立監査ではこの根拠の妥当性を確認されたい
 
@@ -111,6 +123,7 @@ Fitts mean ID: 4K current 5.64 → space 5.61 → alt 5.45、QHD 4.98 → 5.02 �
 - `states/` — 99 state の領域台帳 JSON(zones・totals・targets・schemaViolations・jsErrors・maxConnectedWaste・overlapArea)
 - `masks/` — `mask-*.png`(全領域の分類色)と `waste-*.png`(W/X のみ強調)、layout × state × viewport の原寸 render
 - `ops/` — viewport×layout の操作コスト JSON(fitts leg 別含む)、`ops-summary.csv`
+- `shots/` — FHD rendered 画像(webp)と独立レビュー verdict(`reviews/*.json`・対応記録 `reviews/RESPONSE.md`)。capture は `scripts/mockups/unified/spaceShots.mts`
 - `area-summary.csv` — 全計測の面積集計
 - `manifest.json` — 生成時刻・commit・layout/viewport/state 一覧
 - 実行: `python3 -m http.server 8473 -d mockups` 起動後、`bun scripts/mockups/unified/spaceEval.mts [--layouts current,space,alt] [--only <state>]`、`--self-test` / `--neg-test`

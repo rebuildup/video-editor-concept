@@ -1,0 +1,29 @@
+{
+  "image": "unified-edit-current.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Comp viewer and keyframe strip",
+      "finding": "The keyframe strip’s labels collide with the curve editor below, obscuring the boundary between the two controls.",
+      "evidence": "The strip description and the 0:00, 0:02, 0:08 and 0:12 labels sit directly on or overlap the curve editor header."
+    },
+    {
+      "severity": "major",
+      "area": "Inspector layer stack",
+      "finding": "The layer list is cut off at the transition to the Transform section, leaving a partially visible row with no clear indication of how to reach it.",
+      "evidence": "A purple layer marker is visible immediately below the wipe_bar row, but its label and controls are hidden by the Transform section."
+    },
+    {
+      "severity": "minor",
+      "area": "Comp viewer",
+      "finding": "The editing-context label is clipped, making the full target name unavailable at the point of inspection.",
+      "evidence": "The label above the composition ends at “TitleRig (Hero_Title_1” while the surrounding viewer still has horizontal space."
+    }
+  ],
+  "suggestions": [
+    "Needs verification: check that the small timeline, keyframe and inspector labels remain readable at the intended 1× viewing distance.",
+    "Give the comp viewer and its editing overlays a little more visual separation from the surrounding unused dark area."
+  ],
+  "summary": "The workspace presents sequence output, composition editing and timeline context together, but overlapping curve labels and a visibly cut-off layer row need correction."
+}

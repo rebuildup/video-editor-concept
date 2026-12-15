@@ -1,0 +1,35 @@
+{
+  "image": "unified-vars-alt.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Variable editor — instance overrides",
+      "finding": "The lower override is cut off by the bottom bar, leaving its content and controls only partially visible.",
+      "evidence": "The second override row extends beneath the full-width time ruler at the bottom of the screenshot."
+    },
+    {
+      "severity": "major",
+      "area": "Output comparison — right viewer",
+      "finding": "The vertical output consumes most of its column while its associated timeline is compressed against the bottom edge.",
+      "evidence": "The 9:16 viewer extends from near the top to roughly y=900, while its timeline has only a few visible rows before the bottom bar."
+    },
+    {
+      "severity": "minor",
+      "area": "Output comparison — right viewer header",
+      "finding": "The format and time-mapping information is truncated.",
+      "evidence": "The header ends with an ellipsis after “local = mast…” despite describing the viewer’s relationship to the shared clock."
+    },
+    {
+      "severity": "minor",
+      "area": "Variable editor — bindings and usage",
+      "finding": "Several names and status labels have too little contrast to scan comfortably against the dark panel.",
+      "evidence": "The binding chips and the labels beside the usage bars are substantially dimmer than the variable names above them."
+    }
+  ],
+  "suggestions": [
+    "Needs-verification: Check whether the lower override row and its locate/reset controls can be fully revealed through scrolling.",
+    "Needs-verification: Check whether the truncated right-viewer time mapping has an accessible full-text disclosure."
+  ],
+  "summary": "The three outputs are visible together, but the alternative layout clips the override area and gives the vertical viewer a disproportionate share of the working space."
+}

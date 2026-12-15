@@ -1,0 +1,23 @@
+{
+  "image": "unified-edit-space.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Comp viewer below the keyframe strip",
+      "finding": "The curve editor is compressed to the point that its graph, axis labels, and keyframes overlap, making precise curve editing implausible.",
+      "evidence": "The graph occupies only the narrow band immediately above the sequence ruler; its vertical value labels overlap the plot, and the lower keyframe markers are cut off by the timeline boundary."
+    },
+    {
+      "severity": "major",
+      "area": "Timeline ruler and track lanes",
+      "finding": "The ruler and clips do not share a clearly aligned time origin.",
+      "evidence": "The ruler’s 0:00 mark appears around x=148, while the track content starts around x=230; the vertical time grid also begins to the left of the clip area."
+    }
+  ],
+  "suggestions": [
+    "Needs verification: Check the very low-contrast secondary labels in the timeline overview and comp header at native size.",
+    "Needs verification: Check whether the small keyframe diamonds and transport controls have usable interaction targets beyond their visible marks."
+  ],
+  "summary": "The workspace makes the program, comp, inspector, and sequence relationship visible, but the compressed curve editor and misaligned timeline origin impede precise editing."
+}

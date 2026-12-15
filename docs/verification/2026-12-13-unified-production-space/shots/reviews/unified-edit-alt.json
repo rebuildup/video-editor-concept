@@ -1,0 +1,35 @@
+{
+  "image": "unified-edit-alt.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Comp keyframe strip and curve editor",
+      "finding": "The keyframe strip, its caption, and the curve editor overlap, making the time labels and graph difficult to read or use.",
+      "evidence": "Around the 0:00–0:12 labels, the strip caption runs into the curve heading; the graph’s value labels, time labels, and key markers are crowded into the same narrow band."
+    },
+    {
+      "severity": "major",
+      "area": "Sequence timeline",
+      "finding": "The inspector cuts off the right side of the timeline, leaving the selected nested clip only partially visible.",
+      "evidence": "The Hero_Title_12s clip continues beneath the inspector boundary at the right edge of the timeline, with its end and associated controls outside the visible area."
+    },
+    {
+      "severity": "minor",
+      "area": "Inspector",
+      "finding": "Large vertical gaps separate sparse property rows, reducing the space available for useful inspection.",
+      "evidence": "The Parenting / Refs section uses a tall region for only Parent and Children, while the Curve section similarly leaves substantial empty space around its single Keys row."
+    },
+    {
+      "severity": "minor",
+      "area": "Sequence overview",
+      "finding": "The overview strip is too dark and truncated to provide a useful scan of the sequence.",
+      "evidence": "Its text ends abruptly near the left third of the strip, and the clip marks across the rest of the band are barely distinguishable from the background."
+    }
+  ],
+  "suggestions": [
+    "Give the keyframe strip and curve editor distinct vertical space so their rulers, captions, and draggable markers remain readable.",
+    "Needs verification: check the legibility of the small, low-contrast metadata in the viewer headers and timeline footer at the intended viewing distance."
+  ],
+  "summary": "The alternative layout presents the program, comp, timeline, and inspector together, but overlapping curve controls and a clipped timeline prevent approval."
+}
