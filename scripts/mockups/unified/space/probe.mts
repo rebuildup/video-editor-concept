@@ -528,6 +528,20 @@ const PROBES: Record<string, Probe[]> = {
    that passes only because the scene's own probes never touch the element
    is a coverage gap, not proof of removability. */
 const SHARED_PROBES: Probe[] = [
+  { id: "rows-complete", run: async (p) => p.evaluate(() => {
+    // List rows are information-bearing: a section label names its group,
+    // a usage lane shows a live bound window, a binding row shows a link.
+    // Hiding ONE sibling leaves the others working, so per-element probes
+    // cannot catch it — assert the rendered set is complete instead.
+    // (.kfl excluded: media-gated below 2560px by design.)
+    const gone: string[] = [];
+    for (const sel of [".sec-title", ".uselane", ".bindrow", ".vrow", ".rnode", ".section"]) {
+      const els = [...document.querySelectorAll(sel)];
+      const hidden = els.filter((el) => el.getClientRects().length === 0);
+      if (hidden.length) gone.push(`${sel}:${hidden.length}/${els.length}`);
+    }
+    return { pass: gone.length === 0, detail: gone.join(",") || "all rows present" };
+  }) },
   { id: "topbar-varmode", run: async (p) => {
     const en = p.locator('#modeswitch [data-act="varmode"][data-m="en"]');
     const jp = p.locator('#modeswitch [data-act="varmode"][data-m="jp"]');
