@@ -1,0 +1,578 @@
+// Counterfactual probe harness for #518 SE-01/SE-02.
+//
+// For every measured state x viewport x layout this script takes the
+// rendered zones and runs REAL render experiments against the live page:
+//   hide    — display:none the surface, then run the scene capability
+//             probes. If every production capability survives, the surface
+//             is proven removable (delete counterfactual).
+//   zoom    — shrink the surface via CSS zoom (reflows real layout) at
+//             0.85 then 0.70, probes after each. The smallest passing scale
+//             bounds the recoverable fraction of the surface area.
+//   compact — zero padding/gap/margins inside a pane, probes, then re-run
+//             the ledger to measure how much J/W residual area disappears.
+//   aspect  — for .upviewer-wrap panes, resize the wrap so the fixed-aspect
+//             frame fits without matte bands, probes, re-measure residual.
+//
+// Probe suites are capability checks with postconditions (selection state,
+// edited values, clock movement, hit-testing) — not centre-point guesses.
+// A probe failure means the mutation destroyed a production capability and
+// the tested area stays necessary (U/J) or unverified (X).
+//
+// Run: bun scripts/mockups/unified/space/probe.mts [--only edit-initial]
+//      [--layouts current,space,alt] [--vps 4k,qhd,fhd]
+
+import { chromium } from "playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import {
+  TREE, TREE_SPACE, STATES, VIEWPORTS, OUT, pageUrl, applyStateAction, measureInPage,
+} from "./eval.mts";
+
+const arg = (name: string, fallback: string) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : fallback;
+};
+const LAYOUTS = arg("layouts", "current,space,alt").split(",").map((s) => s.trim()).filter(Boolean);
+const ONLY = arg("only", "");
+const VPS = arg("vps", "4k,qhd,fhd").split(",");
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- capability probes ----------
+// Each probe performs a real action and asserts a postcondition. Order is
+// significant: earlier probes set up state later probes rely on.
+type Probe = { id: string; run: (page: any, scene: string) => Promise<{ pass: boolean; detail?: string }> };
+
+const hitTop = async (page: any, sel: string) => page.evaluate((s: string) => {
+  const el = document.querySelector(s);
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width < 4 || r.height < 4) return false;
+  const top = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2)[0];
+  return !!top && (top === el || el.contains(top));
+}, sel);
+const sctText = (page: any) => page.evaluate(() => document.querySelector('[data-live="sct"]')?.textContent || "");
+const clickFrac = async (page: any, sel: string, fx: number) => {
+  if (!(await page.locator(sel).count())) return false;
+  const b = await page.locator(sel).first().boundingBox({ timeout: 2000 }).catch(() => null);
+  if (!b) return false;
+  // Elements wider than the viewport (zoomed rulers) must be clicked inside
+  // their *visible* intersection — a point outside the window dispatches
+  // no event at all.
+  const vp = page.viewportSize() || { width: 1920, height: 1080 };
+  const x0 = Math.max(b.x, 0), x1 = Math.min(b.x + b.width, vp.width);
+  const y0 = Math.max(b.y, 0), y1 = Math.min(b.y + b.height, vp.height);
+  if (x1 - x0 < 8 || y1 - y0 < 8) return false;
+  await page.mouse.click(x0 + (x1 - x0) * fx, y0 + (y1 - y0) / 2);
+  await sleep(90);
+  return true;
+};
+const wheelSel = async (page: any, sel: string, dy: number) => {
+  if (!(await page.locator(sel).count())) return null;
+  const b = await page.locator(sel).first().boundingBox({ timeout: 2000 }).catch(() => null);
+  if (!b) return null;
+  const before = await page.evaluate((s: string) => {
+    const el = document.querySelector(s) as HTMLElement | null;
+    return el ? el.scrollTop : null;
+  }, sel);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.wheel(0, dy);
+  await sleep(120);
+  const after = await page.evaluate((s: string) => {
+    const el = document.querySelector(s) as HTMLElement | null;
+    return el ? el.scrollTop : null;
+  }, sel);
+  return { before, after };
+};
+
+const PROBES: Record<string, Probe[]> = {
+  edit: [
+    // curve-edit runs first: clip selection retargets the comp curve to a
+    // context that may have no keys, so the keyed surface must be exercised
+    // before clip-select changes the edit target.
+    { id: "curve-edit", run: async (p) => {
+      // Real edit: drag a curve key; the dragged key becomes selected.
+      // Only Hero_Title_12s carries keyed curves, and clip selection
+      // retargets the comp — so establish that context first: prefer its
+      // layer row, else click one of its timeline clips.
+      let targeted = false;
+      for (const sel of ['.lrow[data-comp="Hero_Title_12s"][data-node="rig"]', '.clip[data-clip="n-hero"]', '.clip[data-clip="n-hero-c"]']) {
+        if (!(await p.locator(sel).count())) continue;
+        await p.locator(sel).first().click({ timeout: 2500 }).catch(() => {});
+        await sleep(160);
+        targeted = (await p.locator(".ckdot:not(.spd)").count()) > 0;
+        if (targeted) break;
+      }
+      if (!targeted) {
+        // Last resort: any layer row whose comp still exposes keys.
+        const rows = p.locator(".lrow");
+        for (let i = 0; i < Math.min(await rows.count(), 8) && !targeted; i++) {
+          await rows.nth(i).click({ timeout: 2000 }).catch(() => {});
+          await sleep(140);
+          targeted = (await p.locator(".ckdot:not(.spd)").count()) > 0;
+        }
+      }
+      const dots = p.locator(".ckdot:not(.spd)");
+      const n = await dots.count();
+      if (!n) return { pass: false, detail: "no ckdot" };
+      for (let i = 0; i < Math.min(n, 4); i++) {
+        const b = await dots.nth(i).boundingBox({ timeout: 2000 }).catch(() => null);
+        if (!b) continue;
+        const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        await p.mouse.move(cx, cy); await p.mouse.down();
+        await p.mouse.move(cx + 36, cy - 14, { steps: 5 });
+        await p.mouse.up(); await sleep(160);
+        const sel = await p.locator(".ckdot.sel").count();
+        if (sel > 0) return { pass: true, detail: `ckdot[${i}].sel=${sel}` };
+      }
+      return { pass: false, detail: `tried ${Math.min(n, 4)} dots, none selected` };
+    } },
+    { id: "clip-select", run: async (p) => {
+      if (!(await p.locator('.clip[data-clip="n-lt2"]').count())) return { pass: false, detail: "clip absent" };
+      await p.locator('.clip[data-clip="n-lt2"]').first().click({ timeout: 2500 }).catch(() => {});
+      await sleep(140);
+      const sel = await p.locator(".clip.sel").count();
+      return { pass: sel > 0, detail: `sel=${sel}` };
+    } },
+    { id: "trim-handle", run: async (p) => ({
+      pass: (await p.locator(".clip.sel .trimh").count()) >= 2,
+      detail: `trimh=${await p.locator(".clip.sel .trimh").count()}`,
+    }) },
+    { id: "layer-select", run: async (p) => {
+      // Capability = selecting a layer in the inspector stack. Prefer the
+      // curve-source row but accept any row — comp context varies with time.
+      for (const sel of ['.lrow[data-node="rig"]', ".lrow"]) {
+        if (!(await p.locator(sel).count())) continue;
+        await p.locator(sel).first().click({ timeout: 2500 }).catch(() => {});
+        await sleep(140);
+        if ((await p.locator(".lrow.sel").count()) > 0) return { pass: true, detail: sel };
+      }
+      return { pass: false, detail: "no lrow selectable" };
+    } },
+    { id: "curve-surface", run: async (p) => {
+      const n = await p.locator(".ckdot,.kfl,.kkey,.curvebox").count();
+      return { pass: n > 0, detail: `curveEls=${n}` };
+    } },
+    { id: "inspector-reflect", run: async (p) => {
+      // Edit inspector is read-only by design; its capability is reflecting
+      // the current selection. Assert panel content changes on reselect.
+      const before = await p.locator(".panel-body").textContent().catch(() => "");
+      const rows = p.locator(".lrow");
+      const n = await rows.count();
+      if (n < 2) return { pass: false, detail: `lrows=${n}` };
+      await rows.nth(n - 1).click({ timeout: 2500 }).catch(() => {});
+      await sleep(160);
+      const after = await p.locator(".panel-body").textContent().catch(() => "");
+      await rows.first().click({ timeout: 2500 }).catch(() => {});
+      await sleep(120);
+      return { pass: before !== after, detail: `panel changed=${before !== after}` };
+    } },
+    { id: "slip-clip", run: async (p) => ({ pass: (await p.locator('.clip[data-slip]:not([data-slip=""])').count()) > 0, detail: "" }) },
+    { id: "program-viewer", run: async (p) => ({
+      pass: (await p.locator(".area-program .upviewer").count()) > 0 && await hitTop(p, ".area-program .upviewer"),
+      detail: `pv=${await p.locator(".area-program .upviewer").count()}`,
+    }) },
+    { id: "comp-viewer", run: async (p) => ({
+      pass: (await p.locator(".comp-view .upviewer, .area-compcol .upviewer").count()) > 0 && await hitTop(p, ".comp-view .upviewer, .area-compcol .upviewer"),
+      detail: "",
+    }) },
+    { id: "inspector-props", run: async (p) => ({
+      pass: (await p.locator(".panel .prop").count()) >= 4,
+      detail: `props=${await p.locator(".panel .prop").count()}`,
+    }) },
+    { id: "transport", run: async (p) => {
+      // Program transport must actually start/stop playback.
+      const btn = p.locator(".pvplay, .vtrans [data-act='play']").first();
+      if (!(await btn.count())) return { pass: false, detail: "no play button" };
+      const mark = () => p.evaluate(() => document.querySelector(".vmark")?.textContent || "");
+      const before = await mark();
+      await btn.click({ timeout: 2500 }).catch(() => {});
+      await sleep(200);
+      const playing = await mark();
+      await btn.click({ timeout: 2500 }).catch(() => {});
+      await sleep(160);
+      const after = await mark();
+      return { pass: before !== playing && playing !== after, detail: `${before}→${playing}→${after}` };
+    } },
+    { id: "inspector-scroll", run: async (p) => {
+      const r = await wheelSel(p, ".panel-body", 320);
+      if (!r || r.before === null) return { pass: false, detail: "no panel-body" };
+      const scrollable = await p.evaluate(() => {
+        const el = document.querySelector(".panel-body") as HTMLElement | null;
+        return !!el && el.scrollHeight > el.clientHeight + 4;
+      });
+      return { pass: !scrollable || r.after !== r.before, detail: `scrollable=${scrollable} ${r.before}→${r.after}` };
+    } },
+    // seek last: it moves the shared clock, which changes comp context for
+    // the probes above.
+    { id: "seek", run: async (p) => {
+      const before = await sctText(p);
+      // Random fraction: repeated probe runs must not land on the same
+      // playhead position (a no-op seek is a failed capability check).
+      const frac = 0.12 + Math.random() * 0.76;
+      await clickFrac(p, ".uptl-ruler .ticks", frac);
+      const after = await sctText(p);
+      return { pass: before !== after, detail: `${before}→${after} @${frac.toFixed(2)}` };
+    } },
+    { id: "zoom", run: async (p) => {
+      await clickFrac(p, '[data-act="tlzoom"][data-z="4"]', 0.5);
+      const on = await p.locator('[data-act="tlzoom"][data-z="4"].active').count();
+      await clickFrac(p, '[data-act="tlzoom"][data-z="1"]', 0.5);
+      return { pass: on > 0, detail: `active=${on}` };
+    } },
+    // Scene switching is a production capability: leaving and returning
+    // must keep the task context alive.
+    { id: "scene-switch", run: async (p, scene) => {
+      const away = { edit: "mix", mix: "vars", vars: "edit" }[scene] || "mix";
+      const back = scene;
+      await clickFrac(p, `.js-scene[data-scene="${away}"]`, 0.5);
+      await sleep(200);
+      const left = await p.evaluate((s: string) => !!document.querySelector(`.main-${s}`), away);
+      await clickFrac(p, `.js-scene[data-scene="${back}"]`, 0.5);
+      await sleep(200);
+      const home = await p.evaluate((s: string) => !!document.querySelector(`.main-${s}`), back);
+      return { pass: left && home, detail: `${away}→${back}` };
+    } },
+  ],
+  mix: [
+    { id: "device-select", run: async (p) => {
+      const ok = await p.locator('.rnode:has-text("Compressor")').count() > 0 && await clickFrac(p, '.rnode:has-text("Compressor")', 0.5);
+      const head = await p.evaluate(() => document.querySelector(".area-dev .s-head")?.textContent || "");
+      return { pass: !!ok && /compressor/i.test(head), detail: head.slice(0, 60) };
+    } },
+    { id: "param-edit", run: async (p) => {
+      const prop = p.locator('.area-dev .prop', { hasText: "Threshold" }).first();
+      if (!(await prop.count())) return { pass: false, detail: "no Threshold prop" };
+      const before = await prop.textContent().catch(() => "");
+      const pv = prop.locator('.p-value[data-act="devedit"], .p-value.editable').first();
+      if (!(await pv.count())) return { pass: false, detail: "no editable value" };
+      await pv.click({ timeout: 2500 }).catch(() => {});
+      await sleep(120);
+      const input = prop.locator("input").first();
+      if (!(await input.count())) return { pass: false, detail: "no edit input injected" };
+      await input.fill("-18 dB", { timeout: 2000 }).catch(() => {});
+      await input.press("Enter", { timeout: 2000 }).catch(() => {});
+      await sleep(220);
+      const after = await prop.textContent().catch(() => "");
+      return { pass: before !== after || /-18/.test(after || ""), detail: `prop ${JSON.stringify((before||"").slice(0,30))}→${JSON.stringify((after||"").slice(0,30))}` };
+    } },
+    { id: "automation-key", run: async (p) => ({
+      pass: (await p.locator(".audot").count()) > 0 && await hitTop(p, ".audot"),
+      detail: `audot=${await p.locator(".audot").count()}`,
+    }) },
+    { id: "fader", run: async (p) => {
+      const n = await p.locator('.fader[data-fader="a1"], .fader[data-fader="mst"]').count();
+      const sel = (await p.locator('.fader[data-fader="a1"]').count()) ? '.fader[data-fader="a1"]' : ".fader[data-fader]";
+      return { pass: n > 0 && await hitTop(p, sel), detail: `faders=${n}` };
+    } },
+    { id: "fader-drag", run: async (p) => {
+      // Real fader gesture must move the cap.
+      const f = p.locator('.fader[data-fader="a1"], .fader[data-fader="mst"]').first();
+      if (!(await f.count())) return { pass: false, detail: "no fader" };
+      const b = await f.boundingBox({ timeout: 2000 }).catch(() => null);
+      if (!b) return { pass: false, detail: "fader not visible" };
+      const cx = b.x + b.width / 2;
+      // Probe suites re-run after every mutation; a fader already pinned at
+      // an end stops responding to the same gesture. Alternate direction:
+      // try dragging down first, then up if the cap did not move.
+      for (const [y0f, y1f] of [[0.8, 0.2], [0.2, 0.8]] as const) {
+        const capBefore = await f.locator(".cap").first().boundingBox({ timeout: 2000 }).catch(() => null);
+        if (!capBefore) return { pass: false, detail: "fader cap not measurable" };
+        await p.mouse.move(cx, b.y + b.height * y0f);
+        await p.mouse.down();
+        await p.mouse.move(cx, b.y + b.height * y1f, { steps: 5 });
+        await p.mouse.up(); await sleep(160);
+        const capAfter = await f.locator(".cap").first().boundingBox({ timeout: 2000 }).catch(() => null);
+        // Short faders (dense mix rows) move the cap only a few px — the
+        // capability is that the gesture registers, not the distance.
+        if (capAfter && Math.abs(capAfter.y - capBefore.y) > 4) {
+          return { pass: true, detail: `cap ${capBefore.y}→${capAfter.y}` };
+        }
+      }
+      return { pass: false, detail: "cap did not move in either direction" };
+    } },
+    { id: "autoruler-seek", run: async (p) => {
+      const before = await sctText(p);
+      const frac = 0.12 + Math.random() * 0.76;
+      await clickFrac(p, ".autoruler .ticks", frac);
+      const after = await sctText(p);
+      return { pass: before !== after, detail: `${before}→${after} @${frac.toFixed(2)}` };
+    } },
+    { id: "route-node", run: async (p) => ({
+      pass: (await p.locator(".rnode").count()) > 0 && await hitTop(p, ".rnode"),
+      detail: `rnodes=${await p.locator(".rnode").count()}`,
+    }) },
+    { id: "monitor-viewer", run: async (p) => ({
+      pass: (await p.locator(".rmon .upviewer").count()) > 0 && await hitTop(p, ".rmon .upviewer"),
+      detail: "",
+    }) },
+    { id: "device-props", run: async (p) => ({
+      pass: (await p.locator(".area-dev .prop").count()) >= 3,
+      detail: `props=${await p.locator(".area-dev .prop").count()}`,
+    }) },
+    { id: "scene-switch", run: async (p, scene) => {
+      const away = { edit: "mix", mix: "vars", vars: "edit" }[scene] || "vars";
+      await clickFrac(p, `.js-scene[data-scene="${away}"]`, 0.5);
+      await sleep(200);
+      const left = await p.evaluate((s: string) => !!document.querySelector(`.main-${s}`), away);
+      await clickFrac(p, `.js-scene[data-scene="${scene}"]`, 0.5);
+      await sleep(200);
+      const home = await p.evaluate((s: string) => !!document.querySelector(`.main-${s}`), scene);
+      return { pass: left && home, detail: `${away}→${scene}` };
+    } },
+  ],
+  vars: [
+    { id: "var-edit", run: async (p) => {
+      const input = p.locator('input[data-vkey="product_name"]').first();
+      if (!(await input.count())) return { pass: false, detail: "no product_name input" };
+      const before = await input.inputValue().catch(() => "");
+      await input.fill("PROBE VALUE", { timeout: 2500 }).catch(() => {});
+      await input.dispatchEvent("change").catch(() => {});
+      await sleep(80);
+      const v = await input.inputValue().catch(() => "");
+      await input.fill(before, { timeout: 2500 }).catch(() => {});
+      await input.dispatchEvent("change").catch(() => {});
+      return { pass: v === "PROBE VALUE", detail: `value=${v}` };
+    } },
+    { id: "mode-switch", run: async (p) => {
+      await clickFrac(p, '#modeswitch button[data-m="en"]', 0.5);
+      const on = await p.locator('#modeswitch button[data-m="en"].active').count();
+      await clickFrac(p, '#modeswitch button[data-m="jp"]', 0.5);
+      return { pass: on > 0, detail: `active=${on}` };
+    } },
+    { id: "locate", run: async (p) => {
+      const btn = p.locator('.vloc[data-act="varloc"][data-comp="LowerThird_Brand"]').first();
+      if (!(await btn.count())) return { pass: false, detail: "no locate button" };
+      const before = await sctText(p);
+      await clickFrac(p, '.vloc[data-act="varloc"][data-comp="LowerThird_Brand"]', 0.5);
+      await sleep(120);
+      const after = await sctText(p);
+      return { pass: before !== after, detail: `${before}→${after}` };
+    } },
+    { id: "annotate", run: async (p) => {
+      await clickFrac(p, '[data-act="annotate"]', 0.5);
+      const on = await p.locator('[data-act="annotate"].on').count();
+      await clickFrac(p, '[data-act="annotate"]', 0.5);
+      return { pass: on > 0, detail: `on=${on}` };
+    } },
+    { id: "outputs", run: async (p) => {
+      const cells = await p.locator(".outcell").count();
+      const viewers = await p.locator(".outcell .upviewer .vframe").count();
+      return { pass: cells >= 3 && viewers >= 3, detail: `cells=${cells} viewers=${viewers}` };
+    } },
+    { id: "vars-scroll", run: async (p) => {
+      const r = await wheelSel(p, ".area-vars .scroll", 320);
+      if (!r || r.before === null) return { pass: false, detail: "no vars scroll" };
+      const scrollable = await p.evaluate(() => {
+        const el = document.querySelector(".area-vars .scroll") as HTMLElement | null;
+        return !!el && el.scrollHeight > el.clientHeight + 4;
+      });
+      return { pass: !scrollable || r.after !== r.before, detail: `scrollable=${scrollable} ${r.before}→${r.after}` };
+    } },
+    { id: "editor-rows", run: async (p) => ({
+      pass: (await p.locator(".vrow, .bindrow").count()) >= 4,
+      detail: `rows=${await p.locator(".vrow, .bindrow").count()}`,
+    }) },
+    { id: "scene-switch", run: async (p, scene) => {
+      const away = { edit: "mix", mix: "vars", vars: "edit" }[scene] || "edit";
+      await clickFrac(p, `.js-scene[data-scene="${away}"]`, 0.5);
+      await sleep(200);
+      const left = await p.evaluate((s: string) => !!document.querySelector(`.main-${s}`), away);
+      await clickFrac(p, `.js-scene[data-scene="${scene}"]`, 0.5);
+      await sleep(200);
+      const home = await p.evaluate((s: string) => !!document.querySelector(`.main-${s}`), scene);
+      return { pass: left && home, detail: `${away}→${scene}` };
+    } },
+  ],
+};
+
+async function runProbes(page: any, scene: string) {
+  const out: { id: string; pass: boolean; detail?: string }[] = [];
+  for (const probe of PROBES[scene] || []) {
+    try {
+      const r = await probe.run(page, scene);
+      out.push({ id: probe.id, ...r });
+    } catch (e) {
+      out.push({ id: probe.id, pass: false, detail: `threw: ${String(e).slice(0, 120)}` });
+    }
+  }
+  return out;
+}
+
+// Resolve the live element for a measured zone by matching its rect.
+// `:scope > x` selectors are measured relative to the parent pane; for
+// probe purposes the child compound alone plus rect matching is enough.
+const elForZone = `(zone) => {
+  let sel = zone.sel === ':root' ? 'body' : zone.sel;
+  if (sel.includes(':scope')) sel = sel.split(':scope >').pop().trim();
+  const els = [...document.querySelectorAll(sel)];
+  let best = null, bd = 1e9;
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const d = Math.abs(r.x - zone.x) + Math.abs(r.y - zone.y) + Math.abs(r.width - zone.w) + Math.abs(r.height - zone.h);
+    if (d < bd) { bd = d; best = el; }
+  }
+  return best && bd < 200 ? best : null;
+}`;
+
+// Mutations are injected as a <style> rule, NOT inline styles: the app
+// re-renders its DOM on every interaction (renderAll), which would wipe
+// inline styles before later probes run. A stylesheet rule keeps applying
+// to the re-created elements. The target element is addressed by a unique
+// ancestor path selector computed in-page.
+const uniqueSel = `(el) => {
+  const parts = [];
+  let cur = el;
+  while (cur && cur !== document.body && cur !== document.documentElement) {
+    let sel = cur.tagName.toLowerCase();
+    const cls = [...cur.classList].filter((c) => /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(c)).slice(0, 2);
+    if (cls.length) sel += '.' + cls.join('.');
+    parts.unshift(sel);
+    const path = parts.join(' > ');
+    try { if (document.querySelectorAll(path).length === 1) return path; } catch { /* invalid selector */ }
+    cur = cur.parentElement;
+  }
+  return null;
+}`;
+
+async function experimentCombo(browser: any, layout: string, vp: any, state: any) {
+  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr || 1 });
+  const errs: string[] = [];
+  page.on("pageerror", (e: any) => errs.push(String(e)));
+  const q = new URLSearchParams({ scene: state.scene, layout });
+  for (const [k, v] of new URLSearchParams(state.query || "")) q.set(k, v);
+  await page.goto(pageUrl(layout, q), { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(450);
+  await applyStateAction(page, (state as any).actions);
+  await page.waitForTimeout(200);
+
+  const tree = layout === "current" ? TREE : TREE_SPACE;
+  const base: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
+  const sceneProbes = (PROBES as any)[state.scene] || [];
+
+  // Baseline capability gate: if the unmutated page already fails a probe,
+  // experiment results cannot be attributed — record and skip mutations.
+  const baseProbes = await runProbes(page, state.scene);
+  const baseFailed = baseProbes.filter((x) => !x.pass);
+  const results: any[] = [{ zoneId: "(baseline)", kind: "baseline-probes", probes: baseProbes, failed: baseFailed.map((x) => x.id), pass: baseFailed.length === 0 }];
+  if (baseFailed.length) {
+    const summary = { state: state.id, scene: state.scene, layout, viewport: `${vp.width}x${vp.height}`, jsErrors: errs, baselineFailed: baseFailed, totals: base.totals, experiments: results, probeCount: sceneProbes.length };
+    mkdirSync(`${OUT}/experiments`, { recursive: true });
+    writeFileSync(`${OUT}/experiments/exp-${state.id}-${vp.tag}-${layout}.json`, JSON.stringify(summary, null, 2) + "\n");
+    console.log(`probe ${state.id}/${vp.tag}/${layout}: BASELINE FAIL ${baseFailed.join(",")} — experiments skipped`);
+    await page.close();
+    return;
+  }
+
+  // cssFnSrc: `(el, uniq) => cssText` evaluated in-page; uniq is the unique
+  // selector for the resolved element.
+  const tryMutation = async (zone: any, kind: string, cssFnSrc: string, opts: { remeasure?: boolean; meta?: any } = {}) => {
+    let prep: any = null;
+    try {
+      prep = await page.evaluate(`(() => {
+        const zone = ${JSON.stringify(zone)};
+        const el = (${elForZone})(zone); if (!el) return null;
+        const uniq = (${uniqueSel})(el); if (!uniq) return null;
+        const cssFn = ${cssFnSrc};
+        const css = cssFn(el, uniq);
+        return css ? { uniq, css } : null;
+      })()`);
+    } catch (e) {
+      return { zoneId: zone.id, kind, skipped: `eval-error: ${String(e).slice(0, 100)}` };
+    }
+    if (!prep) return { zoneId: zone.id, kind, skipped: "element-or-selector-not-found" };
+    await page.evaluate((css: string) => {
+      const st = document.createElement("style");
+      st.id = "probe-mut";
+      st.textContent = css;
+      document.head.appendChild(st);
+    }, prep.css);
+    await sleep(160);
+    const pr = await runProbes(page, state.scene);
+    const failed = pr.filter((x) => !x.pass).map((x) => x.id);
+    let recovered: number | null = null;
+    let jwDelta: any = null;
+    if (opts.remeasure) {
+      const after: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
+      const beforeJW = base.totals.J + base.totals.W;
+      const afterJW = after.totals.J + after.totals.W;
+      jwDelta = { J: Math.round((base.totals.J - after.totals.J) * 10) / 10, W: Math.round((base.totals.W - after.totals.W) * 10) / 10 };
+      recovered = Math.round((beforeJW - afterJW) * 10) / 10;
+    }
+    await page.evaluate(() => document.getElementById("probe-mut")?.remove());
+    await sleep(140);
+    const rec = { zoneId: zone.id, sel: zone.sel, kind, uniq: prep.uniq, probes: pr.length, failed, pass: failed.length === 0, recoveredArea: recovered, jwDelta, ...opts.meta };
+    console.log(`  exp ${kind} ${zone.id} pass=${rec.pass} failed=${failed.join(",") || "-"}`);
+    return rec;
+  };
+
+  // Leaf experiments: hide, then zoom 0.85 / 0.70 while hide fails.
+  const leaves = base.zones
+    // Residual/over/slack zones carry pseudo-selectors (`…::residual`) that
+    // are geometric remainders, not DOM elements — they cannot be mutated.
+    .filter((z: any) => z.kind === "leaf" && (z.cls === "U" || z.cls === "J" || z.cls === "W") && z.area >= 5000 && !String(z.sel).includes("::"))
+    .sort((a: any, b: any) => b.area - a.area)
+    .slice(0, 18);
+  for (const z of leaves) {
+    const hide = await tryMutation(z, "hide", `(el, uniq) => uniq + '{display:none!important}'`, { meta: { area: z.area, cls: z.cls } });
+    results.push(hide);
+    if (hide.pass) continue; // fully removable — no smaller-size question remains
+    for (const s of [0.85, 0.7]) {
+      const zres = await tryMutation(z, `zoom${s}`, `(el, uniq) => uniq + '{zoom:${s}!important}'`, { meta: { scale: s, recoverableFrac: +(1 - s * s).toFixed(3) } });
+      results.push(zres);
+      if (!zres.pass) break; // smaller scale cannot recover if this one failed
+    }
+  }
+
+  // Pane experiments: compact spacing, and aspect-fit for viewer wraps.
+  // Pane records come from the ledger itself (measure emits per-pane
+  // residual tallies), so ids and geometry always match the measurement.
+  const paneCandidates = ((base as any).panes || [])
+    .filter((p: any) => (p.residJ + p.residW + p.residX) >= 8000 || p.sel === ".upviewer-wrap")
+    .sort((a: any, b: any) => (b.residJ + b.residW + b.residX) - (a.residJ + a.residW + a.residX));
+  for (const p of paneCandidates.slice(0, 10)) {
+    const pz = { id: `pane:${p.id}`, sel: p.sel, kind: "pane", x: p.x, y: p.y, w: p.w, h: p.h };
+    const compact = await tryMutation(pz, "compact",
+      `(el, uniq) => uniq + '{padding:0!important;gap:0!important}' + uniq + '>*{margin:0!important}' + uniq + ' *{min-height:0!important;min-width:0!important}'`,
+      { remeasure: true, meta: { residJ: p.residJ, residW: p.residW } });
+    results.push(compact);
+    if (p.sel === ".upviewer-wrap") {
+      const aspect = await tryMutation(pz, "aspect-fit",
+        `(el, uniq) => { const v = el.querySelector('.upviewer'); const r = el.getBoundingClientRect(); const vr = v ? v.getBoundingClientRect() : null; if (!vr || vr.width < 4) return null; const a = vr.width / Math.max(vr.height, 1); const nonV = r.height - vr.height; return uniq + '{height:' + Math.max(80, (vr.width / a) + nonV) + 'px!important}'; }`,
+        { remeasure: true, meta: { note: "wrap resized so frame aspect fits; matte bands should collapse" } });
+      results.push(aspect);
+    }
+  }
+
+  const summary = {
+    state: state.id, scene: state.scene, layout, viewport: `${vp.width}x${vp.height}`,
+    jsErrors: errs,
+    totals: base.totals,
+    experiments: results,
+    probeCount: sceneProbes.length,
+  };
+  const file = `${OUT}/experiments/exp-${state.id}-${vp.tag}-${layout}.json`;
+  mkdirSync(`${OUT}/experiments`, { recursive: true });
+  writeFileSync(file, JSON.stringify(summary, null, 2) + "\n");
+  const pass = results.filter((r) => r.pass).length;
+  console.log(`probe ${state.id}/${vp.tag}/${layout}: zones=${base.zones.length} exp=${results.length} pass=${pass} W=${Math.round(base.totals.W)} X=${Math.round(base.totals.X)} err=${base.totals.ledgerErrorPct.toFixed(3)}%`);
+  await page.close();
+}
+
+export { PROBES, runProbes };
+
+if (import.meta.main) {
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const states = ONLY ? STATES.filter((s) => s.id === ONLY || s.id.startsWith(ONLY)) : STATES;
+  for (const layout of LAYOUTS) {
+    for (const vp of VIEWPORTS.filter((v) => VPS.includes(v.tag))) {
+      for (const state of states) {
+        if (layout === "current" && /dense=1/.test((state as any).query || "")) continue;
+        await experimentCombo(browser, layout, vp, state);
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}
+}

@@ -2,7 +2,7 @@
 // layouts (?layout=current|space|alt) at FHD 1920x1080 — the smallest viewport the
 // mockup's responsive contract targets — into shots/.
 // Requires: playwright + Google Chrome, and `python3 -m http.server 8473 -d mockups`
-// running beforehand. Run: bun scripts/mockups/unified/spaceShots.mts
+// running beforehand. Run: bun scripts/mockups/unified/space/shots.mts
 
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";

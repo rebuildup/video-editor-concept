@@ -246,6 +246,11 @@ export function measureSpace(config) {
     applySpacingBudget(slackGroup);
   };
 
+  // Pane-level records for the counterfactual probe harness: each pane's
+  // own geometry plus the classified area of its residual pieces, so the
+  // harness can target compact/aspect experiments without re-deriving ids.
+  const panes = [];
+
   const processPane = (node, el, path) => {
     const r = rectOf(el);
     if (r.area < 1) return;
@@ -262,6 +267,14 @@ export function measureSpace(config) {
     }
     emitResiduals(r, holes, node.residual, `${path}::residual`, r, {}, group);
     applySpacingBudget(group);
+    panes.push({
+      id: path, sel: node.sel,
+      x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100,
+      w: Math.round(r.w * 100) / 100, h: Math.round(r.h * 100) / 100,
+      residJ: Math.round(group.list.filter((p) => p.cls === 'J').reduce((a, p) => a + p.rect.area, 0) * 100) / 100,
+      residW: Math.round(group.list.filter((p) => p.cls === 'W').reduce((a, p) => a + p.rect.area, 0) * 100) / 100,
+      residX: Math.round(group.list.filter((p) => p.cls === 'X').reduce((a, p) => a + p.rect.area, 0) * 100) / 100,
+    });
     childInfos.forEach((ci) => {
       const dup = childInfos.filter((x) => x.child === ci.child).length > 1;
       const base = `${path}/${ci.child.id || slug(ci.child.sel)}${dup ? `:${ci.idx}` : ''}`;
@@ -323,5 +336,5 @@ export function measureSpace(config) {
   totals.wastePct = (totals.W + totals.X) / totals.A * 100;
   totals.wasteArea = totals.W + totals.X;
   totals.duplicates = duplicates;
-  return { viewport, totals, zones };
+  return { viewport, totals, zones, panes };
 }

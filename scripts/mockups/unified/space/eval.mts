@@ -3,18 +3,18 @@
 // per-state JSON/CSV, classification masks, waste masks, and operation-cost
 // metrics. Requires playwright + Chrome and
 // `python3 -m http.server 8473 -d mockups` running beforehand.
-// Run: bun scripts/mockups/unified/spaceEval.mts [--layouts current,space]
-//      bun scripts/mockups/unified/spaceEval.mts --self-test
-//      bun scripts/mockups/unified/spaceEval.mts --neg-test
+// Run: bun scripts/mockups/unified/spac./eval.mts [--layouts current,space]
+//      bun scripts/mockups/unified/spac./eval.mts --self-test
+//      bun scripts/mockups/unified/spac./eval.mts --neg-test
 
 import { chromium } from "playwright";
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { measureSpace } from "./spaceMeasure.mjs";
+import { measureSpace } from "./measure.mjs";
 
-const ROOT = new URL("../../../", import.meta.url).pathname;
-const BASE = process.env.SPACE_EVAL_BASE || "http://localhost:8473";
-const OUT = process.env.SPACE_EVAL_OUT
+const ROOT = new URL("../../../../", import.meta.url).pathname;
+export const BASE = process.env.SPACE_EVAL_BASE || "http://localhost:8473";
+export const OUT = process.env.SPACE_EVAL_OUT
   ? `${ROOT}${process.env.SPACE_EVAL_OUT}`
   : `${ROOT}docs/verification/2026-12-13-unified-production-space`;
 mkdirSync(OUT, { recursive: true });
@@ -28,7 +28,7 @@ const arg = (name: string, fallback: string) => {
 };
 const LAYOUTS = arg("layouts", "current,space").split(",").map((s) => s.trim()).filter(Boolean);
 const ONLY = arg("only", "");
-const VIEWPORTS = [
+export const VIEWPORTS = [
   { width: 3840, height: 2160, tag: "4k", dpr: 1 },
   { width: 2560, height: 1440, tag: "qhd", dpr: 1 },
   { width: 1920, height: 1080, tag: "fhd", dpr: 1 },
@@ -38,9 +38,9 @@ const VIEWPORTS = [
 // rewrite it, so `current` measurements load this file, not ?layout=current
 // on the evolving mockup. The frozen file predates ?dense=1, so the dense
 // fixture state is candidate-only.
-const BASELINE_FILE = "unified-production.prev.html";
-const BASELINE_COMMIT = "0bc16fde64a6efc36661c8085f6553ac607b4caa";
-const pageUrl = (layout: string, params: URLSearchParams) => {
+export const BASELINE_FILE = "unified-production.prev.html";
+export const BASELINE_COMMIT = "0bc16fde64a6efc36661c8085f6553ac607b4caa";
+export const pageUrl = (layout: string, params: URLSearchParams) => {
   if (layout === "current") {
     params.delete("layout");
     return `${BASE}/${BASELINE_FILE}?${params}`;
@@ -253,7 +253,7 @@ const MEASURE_SOURCE = measureSpace.toString();
 // Playwright serializes function arguments, so pass the source and config as
 // data and eval the source inside the page. This keeps large TREE configs
 // intact (embedding them in the evaluate string corrupts the payload).
-const measureInPage = (page: any, cfg: unknown) =>
+export const measureInPage = (page: any, cfg: unknown) =>
   page.evaluate(([src, c]: [string, unknown]) => {
     // eslint-disable-next-line no-eval
     const fn = eval(`(${src})`) as (config: unknown) => unknown;
@@ -261,7 +261,7 @@ const measureInPage = (page: any, cfg: unknown) =>
   }, [MEASURE_SOURCE, cfg] as [string, unknown]);
 
 
-const STATES = [
+export const STATES = [
   { id: "edit-initial", scene: "edit", query: "" },
   { id: "edit-dense", scene: "edit", query: "dense=1" },
   { id: "edit-selected", scene: "edit", query: "", actions: "editSelected" },
@@ -275,7 +275,7 @@ const STATES = [
   { id: "vars-located", scene: "vars", query: "", actions: "varsLocated" },
 ] as const;
 
-async function applyStateAction(page: any, action?: string) {
+export async function applyStateAction(page: any, action?: string) {
   if (!action) return;
   const seekRuler = async (selector: string, frac: number) => {
     const box = await page.locator(selector).boundingBox();
@@ -520,7 +520,12 @@ const OPS_SOURCE = `(() => {
   document.addEventListener('click', (e) => {
     if (o.suppressClick) { o.suppressClick = false; return; }
     o.clicks++;
-    const t = e.target && e.target.getBoundingClientRect ? rectOf(e.target) : null;
+    // The app re-renders DOM synchronously inside click handlers; a target
+    // captured after detach measures as a 0×0 rect at the origin, which
+    // corrupts the next leg's anchor. Fall back to the pointer point.
+    const el = e.target;
+    const r = el && el.getBoundingClientRect && el.isConnected !== false ? rectOf(el) : null;
+    const t = r && r.w > 1 && r.h > 1 ? r : null;
     const op = { kind: 'click', label: label(e.target), start: pt(e), end: t ? { x: t.x, y: t.y } : pt(e), tw: t ? t.w : null, th: t ? t.h : null };
     const sc = e.target && e.target.closest && e.target.closest('.js-scene');
     if (sc) { op.scene = sc.dataset.scene; o.sceneSwitches++; }
@@ -593,6 +598,25 @@ async function wheelOver(page: any, sel: string, dy: number) {
   await page.mouse.wheel(0, dy);
   await page.waitForTimeout(400); // exceed the 300ms scroll-burst window so consecutive gestures stay distinct ops
 }
+// Seek click that verifies the point actually lands on the seek surface:
+// zoomed rulers extend past the viewport and sibling panes can overlap the
+// edges, so a blind coordinate may dispatch to nothing (or to an overlay).
+async function seekClick(page: any, rulerSel: string) {
+  const box = await page.locator(`${rulerSel} .ticks`).first().boundingBox()
+    || await page.locator(rulerSel).first().boundingBox();
+  if (!box) return false;
+  const vp = page.viewportSize() || { width: 1920, height: 1080 };
+  for (const f of [0.44, 0.5, 0.3, 0.65, 0.2, 0.8, 0.12, 0.9]) {
+    const cx = Math.min(Math.max(box.x + box.width * f, 8), vp.width - 8);
+    const cy = Math.min(Math.max(box.y + box.height / 2, 8), vp.height - 8);
+    const hit = await page.evaluate(([x, y, s]: number[]) => {
+      const t = document.elementFromPoint(x, y) as HTMLElement | null;
+      return !!t && !!t.closest(s);
+    }, [cx, cy, rulerSel]);
+    if (hit) { await page.mouse.click(cx, cy); await page.waitForTimeout(140); return true; }
+  }
+  return false;
+}
 
 async function runOps(browser: any, layout: string, vp: any) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr || 1 });
@@ -609,70 +633,134 @@ async function runOps(browser: any, layout: string, vp: any) {
     clipSpan: document.querySelector('.clip[data-clip="n-lt2"]')?.dataset.span || null,
     slipTrim: document.querySelector('.clip[data-slip]')?.dataset.slip || null,
   }));
+  // Task postconditions (#518 SE-03): every scripted production goal must
+  // verify an observable result — value change, clock movement, selection
+  // state, scroll displacement or result projection — not just event count.
+  const checks: { id: string; pass: boolean; detail?: string }[] = [];
+  const ck = (id: string, pass: boolean, detail?: string) => checks.push({ id, pass, detail });
+  const txt = (sel: string) => page.evaluate((s: string) => {
+    const el = document.querySelector(s);
+    return el ? (el as HTMLElement).innerText?.slice(0, 120) ?? el.textContent?.slice(0, 120) ?? '' : null;
+  }, sel);
+  const attr = (sel: string, name: string) => page.evaluate(([s, n]: string[]) => document.querySelector(s)?.getAttribute(n) ?? null, [sel, name]);
+  const count = (sel: string) => page.locator(sel).count();
+  const sctNow = () => page.evaluate(() => document.querySelector('[data-live="sct"]')?.textContent || '');
   // edit task: curve source select -> precision curve key drag -> curve
   // mode round-trip -> clip select -> layer select -> timeline zoom -> seek
   // -> clip edge trim drag -> slip drag -> inspector scroll exploration
   await page.click('.lrow[data-node="rig"]'); await page.waitForTimeout(120);
+  ck("layer-select:rig", (await count(".lrow.sel")) > 0);
+  const curvePtsBefore = await attr(".curvebox .ckpath", "points");
   await page.click('[data-act="curvemode"][data-m="speed"]'); await page.waitForTimeout(120);
   await page.click('[data-act="curvemode"][data-m="value"]'); await page.waitForTimeout(140);
+  ck("curvemode:value-active", (await count('[data-act="curvemode"][data-m="value"].active')) > 0);
   const ckdot = page.locator('.ckdot').first();
   if (await ckdot.count()) {
     const db = await ckdot.boundingBox();
     if (db) { await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2); await page.mouse.down(); await page.mouse.move(db.x + db.width / 2 + 60, db.y + db.height / 2 - 24, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(160); }
   }
+  const curvePtsAfter = await attr(".curvebox .ckpath", "points");
+  ck("curve-key-drag:geometry", !!curvePtsBefore && !!curvePtsAfter && curvePtsBefore !== curvePtsAfter,
+    curvePtsBefore === curvePtsAfter ? "ckpath unchanged" : "ckpath moved");
+  ck("curve-key-drag:selection", (await count(".ckdot.sel, .audot.sel")) > 0 || curvePtsBefore !== curvePtsAfter);
   await page.click('.clip[data-clip="n-lt2"]'); await page.waitForTimeout(140);
+  ck("clip-select:n-lt2", (await count(".clip.sel")) > 0);
+  const spanBefore = await attr('.clip[data-clip="n-lt2"]', "data-span");
   const thr2 = page.locator('.clip.sel .trimh.r');
   if (await thr2.count()) {
+    // The timeline is wider than the viewport at high zoom — raw mouse
+    // coordinates do not auto-scroll, so bring the handle on-screen first.
+    await thr2.scrollIntoViewIfNeeded().catch(() => {});
     const th = await thr2.boundingBox();
     if (th) { await page.mouse.move(th.x + th.width / 2, th.y + th.height / 2); await page.mouse.down(); await page.mouse.move(th.x + th.width / 2 - 40, th.y + th.height / 2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(160); }
   }
+  const spanAfter = await attr('.clip[data-clip="n-lt2"]', "data-span");
+  ck("clip-trim:span", !!spanBefore && !!spanAfter && spanBefore !== spanAfter, `${spanBefore}→${spanAfter}`);
   await page.click('.lrow[data-node="lt-ext"]'); await page.waitForTimeout(140);
+  ck("layer-select:lt-ext", (await count(".lrow.sel")) > 0);
   await page.click('[data-act="tlzoom"][data-z="4"]'); await page.waitForTimeout(160);
-  const ticks = await page.locator(".uptl-ruler .ticks").boundingBox();
-  if (ticks) await page.mouse.click(ticks.x + ticks.width * (40 / 90), ticks.y + ticks.height / 2);
+  ck("tlzoom:4x-active", (await count('[data-act="tlzoom"][data-z="4"].active')) > 0);
+  const sctSeek0 = await sctNow();
+  const seekHit = await seekClick(page, ".uptl-ruler");
   await page.waitForTimeout(140);
+  const sctSeek1 = await sctNow();
+  ck("seek:ruler", seekHit && sctSeek0 !== sctSeek1, `hit=${seekHit} ${sctSeek0}→${sctSeek1}`);
   await page.click('[data-act="tlzoom"][data-z="1"]'); await page.waitForTimeout(120);
-  const slipClip = page.locator('.clip[data-slip]').first();
+  // data-slip="" is rendered on non-nested clips — only a non-empty value
+  // marks a real slip target.
+  const slipClip = page.locator('.clip[data-slip]:not([data-slip=""])').first();
+  await slipClip.scrollIntoViewIfNeeded().catch(() => {});
   const sb = await slipClip.boundingBox();
   if (sb) {
     await page.mouse.move(sb.x + sb.width * 0.5, sb.y + sb.height / 2);
     await page.mouse.down(); await page.mouse.move(sb.x + sb.width * 0.5 + 50, sb.y + sb.height / 2, { steps: 6 }); await page.mouse.up();
     await page.waitForTimeout(160);
   }
+  ck("slip:trimtag", (await count(".clip .trimtag")) > 0, `trimtags=${await count(".clip .trimtag")}`);
+  const inspBefore = await page.evaluate(() => (document.querySelector('.area-insp .panel-body') as HTMLElement | null)?.scrollTop ?? null);
   await wheelOver(page, '.area-insp .panel-body', 240);
+  const inspMid = await page.evaluate(() => (document.querySelector('.area-insp .panel-body') as HTMLElement | null)?.scrollTop ?? null);
+  const inspScrollable = await page.evaluate(() => { const el = document.querySelector('.area-insp .panel-body') as HTMLElement | null; return !!el && el.scrollHeight > el.clientHeight + 4; });
   await wheelOver(page, '.area-insp .panel-body', -240);
+  ck("inspector-scroll:displacement", inspBefore === null ? false : (!inspScrollable || inspMid !== inspBefore),
+    `scrollable=${inspScrollable} ${inspBefore}→${inspMid}`);
   // mix task: device select -> param precision edit -> automation key drag
   // -> fader drag -> automation seek
   await page.click('.js-scene[data-scene="mix"]'); await page.waitForTimeout(220);
+  ck("scene:mix", (await count(".main-mix")) > 0);
   await page.click('.rnode:has-text("Compressor")'); await page.waitForTimeout(140);
+  const devHeadMix = await txt(".area-dev .s-head");
+  ck("device-select:compressor", !!devHeadMix && /compressor/i.test(devHeadMix), devHeadMix || undefined);
   const thr = page.locator('.area-dev .prop', { hasText: 'Threshold' }).locator('.p-value');
   await thr.click(); await page.waitForTimeout(100);
   await page.locator('.area-dev .p-value input').fill('-18 dB');
   await page.locator('.area-dev .p-value input').press('Enter'); await page.waitForTimeout(160);
+  const thrText = await page.locator('.area-dev .prop', { hasText: 'Threshold' }).first().textContent().catch(() => null);
+  ck("param-edit:threshold", !!thrText && /-18/.test(thrText), (thrText || "").slice(0, 80));
   const adot = page.locator('.audot').first();
   if (await adot.count()) {
     const ab = await adot.boundingBox();
     if (ab) { await page.mouse.move(ab.x + ab.width / 2, ab.y + ab.height / 2); await page.mouse.down(); await page.mouse.move(ab.x + ab.width / 2 + 40, ab.y + ab.height / 2 + 18, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(160); }
   }
+  ck("automation-key:drag", (await count(".audot.sel")) > 0, `audot.sel=${await count(".audot.sel")}`);
   const fader = page.locator('.fader[data-fader="a1"]'); const fb = await fader.boundingBox();
   if (fb) {
+    const capBefore = await fader.locator(".cap").first().boundingBox().catch(() => null);
     await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height * 0.7);
     await page.mouse.down(); await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height * 0.25, { steps: 5 }); await page.mouse.up();
     await page.waitForTimeout(160);
-  }
-  const aticks = await page.locator(".autoruler .ticks").boundingBox();
-  if (aticks) await page.mouse.click(aticks.x + aticks.width * (40 / 90), aticks.y + aticks.height / 2);
+    const capAfter = await fader.locator(".cap").first().boundingBox().catch(() => null);
+    ck("fader:cap-moved", !!capBefore && !!capAfter && Math.abs(capAfter.y - capBefore.y) > 8,
+      capBefore && capAfter ? `${Math.round(capBefore.y)}→${Math.round(capAfter.y)}` : "cap unmeasurable");
+  } else ck("fader:cap-moved", false, "no fader box");
+  const sctMix0 = await sctNow();
+  const autoSeekHit = await seekClick(page, ".autoruler");
   await page.waitForTimeout(140);
+  const sctMix1 = await sctNow();
+  ck("seek:autoruler", autoSeekHit && sctMix0 !== sctMix1, `hit=${autoSeekHit} ${sctMix0}→${sctMix1}`);
   // vars task: value edit -> mode switch -> locate -> annotate -> scroll
   // exploration of the binding list -> back to edit
   await page.click('.js-scene[data-scene="vars"]'); await page.waitForTimeout(220);
+  ck("scene:vars", (await count(".main-vars")) > 0);
   await page.fill('input[data-vkey="product_name"]', "NOVA ONE Ultra");
   await page.dispatchEvent('input[data-vkey="product_name"]', "change"); await page.waitForTimeout(140);
+  ck("var-edit:value", (await page.locator('input[data-vkey="product_name"]').first().inputValue().catch(() => "")) === "NOVA ONE Ultra");
   await page.click('#modeswitch button[data-m="en"]'); await page.waitForTimeout(140);
+  ck("mode-switch:en", (await count('#modeswitch button[data-m="en"].active')) > 0);
+  const sctVar0 = await sctNow();
   await page.click('.vloc[data-act="varloc"][data-comp="LowerThird_Brand"]'); await page.waitForTimeout(180);
+  const sctVar1 = await sctNow();
+  ck("locate:seek", sctVar0 !== sctVar1, `${sctVar0}→${sctVar1}`);
   await page.click('[data-act="annotate"]'); await page.waitForTimeout(140);
+  ck("annotate:on", (await count('[data-act="annotate"].on')) > 0);
+  const varScroll0 = await page.evaluate(() => (document.querySelector('.area-vars .scroll') as HTMLElement | null)?.scrollTop ?? null);
   await wheelOver(page, '.area-vars .scroll', 320);
+  const varScroll1 = await page.evaluate(() => (document.querySelector('.area-vars .scroll') as HTMLElement | null)?.scrollTop ?? null);
+  const varScrollable = await page.evaluate(() => { const el = document.querySelector('.area-vars .scroll') as HTMLElement | null; return !!el && el.scrollHeight > el.clientHeight + 4; });
+  ck("vars-scroll:displacement", varScroll0 === null ? false : (!varScrollable || varScroll1 !== varScroll0),
+    `scrollable=${varScrollable} ${varScroll0}→${varScroll1}`);
   await page.click('.js-scene[data-scene="edit"]'); await page.waitForTimeout(180);
+  ck("scene:return-edit", (await count(".main-edit")) > 0);
   await page.evaluate(() => (window as any).__opsFlush && (window as any).__opsFlush());
   const ops = await page.evaluate(() => (window as any).__ops);
   const proof = await page.evaluate(() => ({
@@ -697,10 +785,12 @@ async function runOps(browser: any, layout: string, vp: any) {
     sceneSwitches: ops.sceneSwitches || 0, pointerDowns: ops.pointerDowns || 0,
     legCount: legs.length,
     fittsMeanId: fitts.length ? +(fitts.reduce((a: number, f: any) => a + f.id, 0) / fitts.length).toFixed(3) : null,
-    legs, fitts, proof, proofBefore,
+    legs, fitts, proof, proofBefore, postconditions: checks,
+    postconditionFails: checks.filter((c) => !c.pass).map((c) => c.id),
   };
   writeFileSync(`${OUT}/ops/ops-${vp.tag}-${layout}.json`, JSON.stringify(summary, null, 2) + "\n");
-  console.log(`ops ${vp.tag}/${layout}: path=${summary.pointerPath}px legs=${summary.legDistance}px ops=${JSON.stringify(kinds)} scenes=${summary.sceneSwitches}`);
+  const pcFail = summary.postconditionFails.length;
+  console.log(`ops ${vp.tag}/${layout}: path=${summary.pointerPath}px legs=${summary.legDistance}px ops=${JSON.stringify(kinds)} scenes=${summary.sceneSwitches} postconditions=${checks.length - pcFail}/${checks.length}${pcFail ? " FAIL:" + summary.postconditionFails.join(",") : ""}`);
   await page.close();
 }
 
@@ -931,6 +1021,8 @@ try {
     await negTest(browser);
   } else if (process.argv.includes("--ops-test")) {
     await opsTest(browser);
+  } else if (process.argv.includes("--ops")) {
+    for (const layout of LAYOUTS) for (const vp of VIEWPORTS) await runOps(browser, layout, vp);
   } else {
     const states = ONLY ? STATES.filter((s) => s.id === ONLY || s.id.startsWith(ONLY)) : STATES;
     for (const layout of LAYOUTS) {
