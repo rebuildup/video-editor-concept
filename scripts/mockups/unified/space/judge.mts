@@ -85,8 +85,9 @@ function judgeCombo(base: string) {
     if (!hasExp) { add("X", area); zoneVerdicts.push({ id: z.id, cls: "X", area: r1(area), why: "no experiment file" }); continue; }
     if (!recs.length) { add("X", area); zoneVerdicts.push({ id: z.id, cls: "X", area: r1(area), why: "no falsification experiment" }); continue; }
     if (hide?.pass === true) {
-      // Element removed and every capability probe still passed: the whole
-      // measured before-area is recoverable.
+      // Element removed and every capability probe still passed: deletion is
+      // a listed recovery mode, so the element's own before-area is the
+      // recoverable waste regardless of how ancestors reclassify the slack.
       const w = r1(hide.beforeArea ?? area);
       add("W", w); zoneVerdicts.push({ id: z.id, cls: "W", area: w, why: "hide: probes pass without element" });
       continue;
@@ -94,9 +95,13 @@ function judgeCombo(base: string) {
     if (hide && hide.pass === false) {
       const zooms = [z70, z85].filter(Boolean);
       const passed = zooms.filter((e) => e.pass === true);
-      const smallest = [...passed].sort((a, b) => parseFloat(b.kind.slice(4)) - parseFloat(a.kind.slice(4)))[0];
-      if (smallest && typeof smallest.targetRecovered === "number") {
-        const rec = Math.max(0, Math.min(smallest.targetRecovered, area));
+      // Conservative for acceptance: among passing zooms take the largest
+      // measured recovery — a deeper surviving shrink is stronger waste
+      // evidence than the shallowest one.
+      const recOf = (e: any) => (typeof e.recoveredArea === "number" ? e.recoveredArea : e.targetRecovered);
+      const smallest = passed.length ? passed.reduce((a, b) => (recOf(b) > recOf(a) ? b : a)) : null;
+      if (smallest && typeof recOf(smallest) === "number") {
+        const rec = Math.max(0, Math.min(recOf(smallest), area));
         if (rec > 0) {
           add("W", rec);
           const rest = area - rec;
@@ -132,13 +137,14 @@ function judgeCombo(base: string) {
     if (pool + residX < MICRO_PX) { add("J", pool); add("X", residX); continue; }
     const compact = kindOf(`pane:${p.id}`, "compact");
     const aspect = kindOf(`pane:${p.id}`, "aspect-fit");
-    const cands = [compact, aspect].filter((e) => e && e.pass === true && typeof e.targetRecovered === "number");
-    const best = [...cands].sort((a, b) => (b.targetRecovered || 0) - (a.targetRecovered || 0))[0];
+    const recOf = (e: any) => (typeof e.recoveredArea === "number" ? e.recoveredArea : e.targetRecovered);
+    const cands = [compact, aspect].filter((e) => e && e.pass === true && typeof recOf(e) === "number");
+    const best = [...cands].sort((a, b) => (recOf(b) || 0) - (recOf(a) || 0))[0];
     if (!hasExp || (!compact && !aspect)) {
       add("X", pool + residX);
       zoneVerdicts.push({ id: `pane:${p.id}`, cls: "X", area: r1(pool + residX), why: "no pane falsification experiment" });
-    } else if (best && (best.targetRecovered || 0) > 0) {
-      const rec = Math.min(best.targetRecovered, pool);
+    } else if (best && (recOf(best) || 0) > 0) {
+      const rec = Math.min(recOf(best), pool);
       add("W", rec); add("J", pool - rec); add("X", residX);
       zoneVerdicts.push({ id: `pane:${p.id}`, cls: "W", area: r1(rec), why: `${best.kind}: residual recovered` });
     } else if (compact?.pass === true || aspect?.pass === true) {

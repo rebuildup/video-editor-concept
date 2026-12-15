@@ -580,7 +580,7 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     .sort((a: any, b: any) => b.area - a.area)
     .slice(0, 60);
   for (const z of leaves) {
-    const hide = await tryMutation(z, "hide", `(el, uniq) => uniq + '{display:none!important}'`, { meta: { area: z.area, cls: z.cls } });
+    const hide = await tryMutation(z, "hide", `(el, uniq) => uniq + '{display:none!important}'`, { remeasure: true, meta: { area: z.area, cls: z.cls } });
     results.push(hide);
     if (hide.pass) continue; // fully removable — no smaller-size question remains
     for (const s of [0.85, 0.7]) {

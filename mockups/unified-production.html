@@ -2042,14 +2042,11 @@ body.ls-space .area-insp .layerstack > .lrow { flex: 1 1 auto; min-height: 0; }
    row only manufactures interior slack, and the USAGE lanes below carry
    the real content that fills the pane honestly. */
 body.ls-space .area-dev .s-body > .prop { flex: 1 1 auto; min-height: 0; }
-/* curve devices (EQ/comp): the response plot is the designed slack
-   absorber, so the param scroller sizes to its rows instead of stretching
-   them into interior slack — verb keeps the grown rows (no curve pane).
-   FHD keeps the grown scroller: its curve wrap is a fixed 96px block, so
-   the scroll is the only slack absorber there */
-@media (min-width: 2560px) {
-  body.ls-space .area-dev .scroll.cscroll { flex: 0 1 auto !important; }
-}
+/* curve devices (EQ/comp): the param scroller and the response plot share
+   the pane's free height — content-sizing the scroller parked the param
+   rows in a ~180px strip at the pane bottom (42px rows, deep pointer legs
+   to Threshold/Ratio edits), which is a capability regression, not
+   efficiency. verb keeps the grown rows (no curve pane). */
 /* short device panes (alt mix top band ~460px): the curve wrap's fixed
    chrome (svg min-height + GR meter + ticks) exceeds the flex share and
    spills over the param scroller — compress the plot chrome so the whole
