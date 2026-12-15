@@ -89,7 +89,7 @@ Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の
 - baseline は #518 の開始時点の `release-0-4-0` の `mockups/unified-production.html` と fixture を固定する。候補の共通修正で baseline を書き換えない。各成果物に実際に render したソース、計測器、fixture、条件の identity を記録し、集計はその一致を検証する
 - 既存 manifest の占有率は補助情報であり、`W` の証明には使わない
 - 現行 topology を維持する必要はない。制作目標→必要な対象/操作/判断→最小構成の順に設計する。鑑賞用の常設大画面を前提としない。少なくとも常設 preview の縮小・必要時拡大、対象近傍操作、必要時展開を含む、既存 pane 配分とは異なる候補を比較する。採用は基準版に対する制作能力と task 別操作負荷への効果で決め、U の面積の大きさだけを最大化しない
-- 採用候補は全代表 state・viewport で `X=0`、既知の回収可能 `W=0` を満たす
+- 採用候補は全代表 state・viewport で `X=0`、既知の回収可能 `W=0` を満たす。最終判定器は反証試験と台帳を領域 ID・条件で結合し、能力維持が確認できた回収面積を W と扱う。証明が不足する領域は X とする。反証結果と台帳の矛盾、必須能力の退行、証拠欠落を非0終了で拒否する。幾何測定の完走や probe 件数を受入判定に代用しない
 - 未達は平均値で隠さず、state / viewport ごとの最大値と領域座標を報告する
 - 操作距離・操作回数・制作能力が退行した削減は無駄排除として受理しない
 - 不可避の余白は根拠付き `J` とし、空白ゼロや総充填を要求しない
@@ -101,9 +101,10 @@ Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の
 
 ## 比較結果の扱い
 
-証跡は `docs/verification/2026-12-13-unified-production-space/` に保存する。再監査で指摘された判定器の問題(候補間で不一致な分類例外・実 drag を通らない操作記録・対象の同一性未検証)を是正した再計測が最新の証拠であり、凍結 baseline(`mockups/unified-production.prev.html` @ `0bc16fd`)と `space`/`alt`/`focus` の 3 候補を共通判定器で比較した。旧候補 a52888e の 99 計測は探索記録として残すが、受入の証明には使わない。詳細と未検証事項は [report.md](../../../verification/2026-12-13-unified-production-space/report.md) を参照する。
+証跡は [report.md](../../../verification/2026-12-13-unified-production-space/report.md) と同 directory の台帳・実験結果に保存する。候補 9f42cee は凍結 baseline、共通幾何分類、実操作 probe、必要時展開候補 focus を追加した。ただし、反証試験が面積判定へ接続されておらず、制作能力も退行しているため採用は未確定。[具体的な反証と受入残件](https://github.com/rebuildup/video-editor-concept/pull/519#issuecomment-7737381922) に従う。
 
-- 旧判定器は候補版だけに edgeBand 例外を付け、矩形を埋めることを U の根拠にしていた。現行の判定器は layout 名・候補名による例外を持たず、baseline にも同一契約を適用する
-- 再計測では `space`/`alt`/`focus` が全 99 計測で `W=0`/`X=0`、ops postcondition は各 viewport で 24/24(current/QHD のみ baseline 既知 defect で 22/24)。`current` baseline は全 viewport で W=3.0M〜17.0M を正直に計上する
-- 採用候補は `space`(U 最大・actionable 同等以上・occlusion 最小)。`focus` は反証可能な第 3 候補として記録し、`alt` は occlusion の能力退行で不採用
-- DPR2/scaling と物理 monitor、正式 visual-review 経路(claude CLI)は未検証。codex CLI による代替レビューの disposition は `shots/reviews/RESPONSE.md` に記録。SA-05 の最終採用とは区別する。
+- 4K edit-initial では space の program viewer が基準版比 27.7% 拡大し、curvebox が 6.3% 縮小した。focus は program viewer を縮小したが comp viewer を拡大した。両候補の比較可能な 4K 10 状態で actionable は増えていない。
+- space/focus とも基準版比 7 状態・viewport で actionable 減少。space の 4K pointer path は 92px 増加。
+- probe の pass/skip を実面積台帳に反映した評価で全条件を判定するまで W=0/X=0 は未成立。独立 4K レビューには過大 preview の major 指摘が残る。
+
+全条件再計測に先立ち、4K edit-initial/dense と QHD vars-initial で局所試験と実 render により設計・判定器の改善を示す。その後、必要な全条件を評価する。DPR2/scaling と物理 monitor は未検証として区別する。SA-05 の最終採用は別途判断する。
