@@ -1232,7 +1232,8 @@ try {
   } else if (process.argv.includes("--ops")) {
     for (const layout of LAYOUTS) for (const vp of VIEWPORTS) await runOps(browser, layout, vp);
   } else {
-    const states = ONLY ? STATES.filter((s) => s.id === ONLY || s.id.startsWith(ONLY)) : STATES;
+    const onlyIds = ONLY.split(",").map((s) => s.trim()).filter(Boolean);
+    const states = onlyIds.length ? STATES.filter((s) => onlyIds.some((o) => s.id === o || s.id.startsWith(o))) : STATES;
     for (const layout of LAYOUTS) {
       for (const vp of VIEWPORTS) {
         for (const state of states) {

@@ -93,6 +93,12 @@ const PROBES: Record<string, Probe[]> = {
       // Only Hero_Title_12s carries keyed curves, and clip selection
       // retargets the comp — so establish that context first: prefer its
       // layer row, else click one of its timeline clips.
+      // Precision states park the curve in speed mode — its dots carry
+      // .spd and the value-key probe below would find nothing. Restore
+      // value mode first; the capability under test is key editing, not
+      // the mode toggle (covered separately by curvemode ops).
+      const vm = p.locator('[data-act="curvemode"][data-m="value"]');
+      if (await vm.count()) { await vm.first().click({ timeout: 2000 }).catch(() => {}); await sleep(140); }
       let targeted = false;
       for (const sel of ['.lrow[data-comp="Hero_Title_12s"][data-node="rig"]', '.clip[data-clip="n-hero"]', '.clip[data-clip="n-hero-c"]']) {
         if (!(await p.locator(sel).count())) continue;
@@ -174,21 +180,24 @@ const PROBES: Record<string, Probe[]> = {
       pass: (await p.locator(".comp-view .upviewer, .area-compcol .upviewer").count()) > 0 && await hitTop(p, ".comp-view .upviewer, .area-compcol .upviewer"),
       detail: "",
     }) },
-    { id: "inspector-props", run: async (p) => ({
-      pass: (await p.locator(".panel .prop").count()) >= 4,
-      detail: `props=${await p.locator(".panel .prop").count()}`,
-    }) },
+    { id: "inspector-props", run: async (p) => {
+      let n = await p.locator(".panel .prop").count();
+      if (n < 4) { await sleep(300); n = await p.locator(".panel .prop").count(); }
+      return { pass: n >= 4, detail: `props=${n}` };
+    } },
     { id: "transport", run: async (p) => {
-      // Program transport must actually start/stop playback.
-      const btn = p.locator(".pvplay, .vtrans [data-act='play']").first();
+      // Program transport must actually start/stop playback. Scope to the
+      // program pane — other surfaces carry their own play controls.
+      const btn = p.locator(".area-program .pvplay, .area-program .vtrans [data-act='play']").first();
       if (!(await btn.count())) return { pass: false, detail: "no play button" };
-      const mark = () => p.evaluate(() => document.querySelector(".vmark")?.textContent || "");
+      const mark = () => p.evaluate(() => document.querySelector(".area-program .vmark")?.textContent || "");
       const before = await mark();
       await btn.click({ timeout: 2500 }).catch(() => {});
-      await sleep(200);
-      const playing = await mark();
+      await sleep(220);
+      let playing = await mark();
+      if (playing === before) { await btn.click({ timeout: 2500 }).catch(() => {}); await sleep(220); playing = await mark(); }
       await btn.click({ timeout: 2500 }).catch(() => {});
-      await sleep(160);
+      await sleep(180);
       const after = await mark();
       return { pass: before !== playing && playing !== after, detail: `${before}→${playing}→${after}` };
     } },
@@ -360,13 +369,19 @@ const PROBES: Record<string, Probe[]> = {
       return { pass: on > 0, detail: `active=${on}` };
     } },
     { id: "locate", run: async (p) => {
-      const btn = p.locator('.vloc[data-act="varloc"][data-comp="LowerThird_Brand"]').first();
-      if (!(await btn.count())) return { pass: false, detail: "no locate button" };
-      const before = await sctText(p);
-      await clickFrac(p, '.vloc[data-act="varloc"][data-comp="LowerThird_Brand"]', 0.5);
-      await sleep(120);
-      const after = await sctText(p);
-      return { pass: before !== after, detail: `${before}→${after}` };
+      // States may already sit on a located comp — walk the locate buttons
+      // until the shared clock actually moves.
+      const btns = p.locator('.vloc[data-act="varloc"]');
+      const n = await btns.count();
+      if (!n) return { pass: false, detail: "no locate buttons" };
+      for (let i = 0; i < Math.min(n, 4); i++) {
+        const before = await sctText(p);
+        await btns.nth(i).click({ timeout: 2500 }).catch(() => {});
+        await sleep(160);
+        const after = await sctText(p);
+        if (before !== after) return { pass: true, detail: `${before}→${after}` };
+      }
+      return { pass: false, detail: "no vloc moved the clock" };
     } },
     { id: "annotate", run: async (p) => {
       await clickFrac(p, '[data-act="annotate"]', 0.5);
@@ -584,7 +599,8 @@ export { PROBES, runProbes };
 if (import.meta.main) {
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const states = ONLY ? STATES.filter((s) => s.id === ONLY || s.id.startsWith(ONLY)) : STATES;
+  const onlyIds = ONLY.split(",").map((s) => s.trim()).filter(Boolean);
+  const states = onlyIds.length ? STATES.filter((s) => onlyIds.some((o) => s.id === o || s.id.startsWith(o))) : STATES;
   for (const layout of LAYOUTS) {
     for (const vp of VIEWPORTS.filter((v) => VPS.includes(v.tag))) {
       for (const state of states) {

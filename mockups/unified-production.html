@@ -1830,12 +1830,12 @@ body.ls-focus .area-curve .comp-curve.no-kfl { grid-template-columns: minmax(0,1
 body.ls-focus .area-curve .kf4k > .kfl { flex: 1 1 auto; min-height: 0; }
 body.ls-focus .area-curve .comp-curve > .ktl { margin-right: 0; }
 
-/* space/alt single-column chain: cards centre at ~78% width so both
-   gutters stay free for wires — the serial bypass around a branch card
-   exits the right edge, send/return arcs run the left gutter */
-body.ls-space .area-route .rgraph { display: block; overflow: auto; }
+/* space/alt single-column chain: cards span the graph width — the chain
+   topology draws no inter-column wires, so centred gutters were dead
+   bands the ledger counts as waste */
+body.ls-space .area-route .rgraph { display: block; overflow: auto; padding: var(--space-2); }
 body.ls-space .rchain { display: flex; flex-direction: column; gap: 6px;
-  max-width: calc(100% - 20px); margin: 0 auto; min-height: 0; }
+  max-width: 100%; margin: 0; min-height: 0; }
 body.ls-space .rchain .rnode { flex: none; }
 /* JS port glyphs mark every wire end — the CSS edge dots only modelled
    the two-column topology and would float unattached in the chain */
