@@ -1728,6 +1728,38 @@ body.ls-space .outcell .ovzone { max-height: 110px; min-height: 80px; }
   body.ls-space .main-vars { grid-template-columns: 880px minmax(0,1fr); }
   body.ls-space .area-outs { grid-template-columns: minmax(0,1.21fr) minmax(0,1fr); }
 }
+
+/* ---------- layout=alt (#518): alternate-topology candidate ----------
+   ls-space is also set, so chrome compaction, viewer chrome docking and
+   scroll distribution are shared. What differs is the pane topology
+   itself: the inspector becomes a full-height rail beside a
+   program/compcol top row, the mix automation surface takes a
+   full-width band between routing/device and the mixer, and the vars
+   shared seek ruler spans the whole scene width. */
+body.ls-alt .main-edit {
+  grid-template-areas:
+    "program compcol insp"
+    "timeline timeline insp";
+}
+body.ls-alt .main-mix {
+  grid-template-columns: minmax(0,3fr) minmax(0,7fr);
+  grid-template-rows: minmax(0,0.85fr) minmax(0,1.2fr) minmax(0,0.5fr);
+  grid-template-areas:
+    "route dev"
+    "automation automation"
+    "mixer mixer";
+}
+body.ls-alt .main-vars {
+  grid-template-areas:
+    "vars outs"
+    "seek seek";
+}
+@media (max-width: 2200px) {
+  body.ls-alt .main-mix {
+    grid-template-columns: minmax(0,34fr) minmax(0,66fr);
+    grid-template-rows: minmax(0,0.9fr) minmax(0,1.3fr) 240px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1980,9 +2012,9 @@ const clipSpan = (c) => (S.spans && S.spans[c.id]) || c.span;
 const S = {
   scene: Q.get('scene') || 'edit',
   /* #518: the space-efficient composition is the production environment;
-     ?layout=current keeps the pre-redesign baseline available for
-     before/after measurement */
-  layout: Q.get('layout') === 'current' ? 'current' : 'space',
+     ?layout=current keeps the pre-redesign baseline and ?layout=alt keeps
+     an alternate-topology candidate available for before/after measurement */
+  layout: ['current','alt'].includes(Q.get('layout')) ? Q.get('layout') : 'space',
   t: 38.5,                       // shared master seconds
   varMode: 'jp',
   varEdits: {},
@@ -2519,7 +2551,7 @@ function editHTML() {
   return `<div class="main-edit">
     <section class="surface area-program">
       <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
-      ${S.layout==='space'
+      ${S.layout!=='current'
         ? `<div class="upviewer-wrap upv-stack"><div class="upv-main">${progViewer}</div>${progChrome}</div>`
         : `<div class="upviewer-wrap">${progViewer}</div>${progChrome}`}
     </section>
@@ -3621,7 +3653,8 @@ function renderAll() {
   const host=$('#scene');
   host.innerHTML = S.scene==='edit'?editHTML():S.scene==='mix'?mixHTML():varsHTML();
   host.className='';
-  document.body.classList.toggle('ls-space', S.layout==='space');
+  document.body.classList.toggle('ls-space', S.layout!=='current');
+  document.body.classList.toggle('ls-alt', S.layout==='alt');
   topbarTC();
   /* the header mode switch is the single JP/EN control — it also carries the
      per-mode unsaved-edit dots so the vars panel doesn't need a duplicate */

@@ -313,10 +313,29 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   await page.waitForTimeout(450);
   await applyStateAction(page, (state as any).actions);
   await page.waitForTimeout(220);
-  const result = await measureInPage(page, { root: layout === "space" ? TREE_SPACE : TREE, task: state.id, target: state.scene });
+  const result = await measureInPage(page, { root: layout === "current" ? TREE : TREE_SPACE, task: state.id, target: state.scene });
+  // simultaneous production targets: actionable elements whose center is
+  // actually hit-testable (visible, unclipped, unoccluded). This is the
+  // quantitative basis for the "4K adds operable capacity, not a scaled UI"
+  // claim — a bigger viewport must expose more addressable targets on the
+  // same fixture, not just larger pixels (#518 S2).
+  const targets = await page.evaluate(() => {
+    const sel = ".clip,.lrow,.rnode,.vrow,.bindrow,.vloc,.fader,.kkey,.kfl,.prop,.outcell,.ckdot,.audot";
+    let visible = 0, total = 0;
+    for (const el of document.querySelectorAll(sel)) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 6 || r.height < 6) continue;
+      total++;
+      const cx = Math.min(Math.max(r.x + r.width / 2, 1), window.innerWidth - 1);
+      const cy = Math.min(Math.max(r.y + r.height / 2, 1), window.innerHeight - 1);
+      const stack = document.elementsFromPoint(cx, cy);
+      if (stack.some((n) => n === el || el.contains(n))) visible++;
+    }
+    return { visible, total };
+  });
   const schemaViolations = validateLedger(result);
   const file = `${state.id}-${vp.tag}-${layout}.json`;
-  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, schemaViolations, ...result }, null, 2) + "\n");
+  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, schemaViolations, targets, ...result }, null, 2) + "\n");
   // classification mask: every ledger rect tinted by class; waste mask keeps
   // only W/X hot and dims the rest so recoverable area reads at a glance.
   const masks = await page.evaluate((zones: any[]) => {

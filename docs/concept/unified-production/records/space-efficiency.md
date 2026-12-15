@@ -2,6 +2,8 @@
 
 [spec](spec.md) の UP-08/09 と SA-05 を、制作画面の占有面積・操作距離・到達可能な制作能力で評価するための正本。対象は `mockups/unified-production.html` と、同じ store / fixture を使う compact 候補である。ここでいう無駄は「画面を埋めること」ではなく、制作行為へ寄与しない占有である。
 
+比較する layout は 3 系統ある。`current` は #518 以前の baseline(`?layout=current`)、`space` は chrome 圧縮・viewer への chrome dock・列再配分で W を回収した候補(既定)、`alt` は `space` の是正を共有しつつ pane topology 自体を変えた対照候補(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)。`alt` は「既存 topology を前提にしない」ことの反証可能性を担保するためのもので、採用は操作コストと制作能力の比較で決める。
+
 ## 判定の単位
 
 各測定は `task / state / viewport / layout` の組で行う。viewport は CSS px 基準で 3840×2160(DPR1)を主、2560×1440 と 1920×1080 を比較条件とする。DPR2 や OS scaling は別条件として記録し、物理 monitor での可読性は未検証のまま扱う。
@@ -50,6 +52,7 @@ A = U + J + W + X
 - state / viewport / layout ごとの面積集計 JSON と CSV
 - 座標付き waste mask PNG と heatmap PNG
 - 操作コスト JSON(移動距離・操作回数・scroll・誤操作)
+- state ごとの同時操作可能ターゲット数(中心点が hit-test 可能な actionable 要素の可視数。4K の追加容量が「同一 UI の拡大」ではなく操作可能対象の増加であることの定量根拠)
 - 実行 CLI、fixture、negative test の結果
 
 幾何計測は DOM `getBoundingClientRect` / `Range` / SVG・canvas の機能領域を使う。clip と occlusion は viewport と親 pane の矩形で処理し、完全に隠れた要素を面積へ入れない。SVG/canvas 内部は自動で waste とせず、機能領域として宣言された矩形だけを計測対象にする。
@@ -90,10 +93,12 @@ Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の
 
 ## 結果(#518 実施記録)
 
-証跡: `docs/verification/2026-12-13-unified-production-space/`(report.md・states/・masks/・ops/・manifest.json)。
+証跡: `docs/verification/2026-12-13-unified-production-space/`(report.md・states/・masks/・ops/・manifest.json)。比較は `current` baseline と是正候補 `space`(既定)・`alt`(別 topology)の 3 系統 × 10 state × 3 viewport = 90 計測。
 
-- 採用候補 `?layout=space`(既定)は全 10 state × 3 viewport で `W=0`・`X=0`、台帳誤差 max 0.020%(gate 0.5% 以内)、schemaViolations 0、JS error 0 を達成した
-- baseline `?layout=current` の W 合計は 4K 9.33M / QHD 2.63M / FHD 1.71M px²(各 10 state 合計)。vars 出力列と edit viewer 周囲に集中していた
-- 操作コストは click/key/drag/scroll/scene 切替が全条件で一致。pointer path は +2.2〜5.9%、Fitts mean ID は 4K/QHD で微増・FHD で改善のトレードオフとして report に記録した
+- 採用候補 `?layout=space` は全 state・viewport で `W=0`・`X=0`、台帳誤差 max 0.020%(gate 0.5% 以内)、schemaViolations 0、JS error 0 を達成した
+- `?layout=alt`(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)も W=0/X=0 を達成したが、U が全 viewport で `space` を下回り(4K −2.98M 等)、pointer path も全 viewport で悪化(FHD +16%)したため不採用 — topology を変えても同じ是正手法で無駄を回収できることと、`space` の列配分が操作コスト上も優位であることを同時に示した
+- baseline `?layout=current` の W 合計は 4K 9.33M / QHD 2.63M / FHD 1.71M px²(各 10 state 合計)。vars editor scroll の trailing void・vars 出力列の matte band・edit viewer 周囲に集中していた
+- 操作コストは click/key/drag/scroll/scene 切替が全条件で一致。pointer path は space で +2.2〜5.9%、alt でさらに増。leg 別の最大増分は +52px×2 件で、操作回数・到達性は非退行だが集計距離の増分は report に明記した
+- 同時可視・操作可能ターゲット数は space が current を全 state・viewport で維持または増加(QHD edit 系 +4〜8)。4K は同一 fixture で最も多い同時対象(例: edit-initial 32 vs FHD 23)と、fit 全 90s + 4× zoom・`.kf4k` keyframe list という FHD にない時間範囲・精度能力を持つ
 - 負例は `--self-test` と `--neg-test` 6 件で、hidden DOM の不算入・空箱の W 検出・重複の台帳 error 検出・未宣言 surface の U 不算入・用途未検証の X 維持・clip 遮蔽の可視部のみ計上を確認した
 - 未検証: DPR2/scaling、物理 monitor 可読性、rendered 画像の独立評価。採用は SA-05 の最終受入とは分離する
