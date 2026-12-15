@@ -255,6 +255,10 @@ const PROBES: Record<string, Probe[]> = {
     { id: "ktl-key-select", run: async (p) => {
       // Keyframe strip diamonds select their key: curve context switches to
       // the diamond's curve and the keyframe list/curve header marks it.
+      // Prior probes drift the selection — re-anchor on the keyed rig layer
+      // so the strip's presence reflects the comp, not probe order.
+      await p.locator('.lrow[data-node="rig"]').first().click({ timeout: 2500 }).catch(() => {});
+      await sleep(200);
       const k = p.locator(".ktl .kkey:visible").first();
       if (!(await k.count())) {
         // No strip diamonds: either the comp is unkeyed (n/a) or the strip
