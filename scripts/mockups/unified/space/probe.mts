@@ -491,7 +491,7 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
   await page.waitForTimeout(200);
 
   const tree = layout === "current" ? TREE : layout === "focus" ? TREE_FOCUS : TREE_SPACE;
-  const base: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
+  let base: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
   const sceneProbes = (PROBES as any)[state.scene] || [];
 
   // Baseline capability gate: if the unmutated page already fails a probe,
@@ -507,6 +507,12 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     await page.close();
     return;
   }
+
+  // The capability probes mutate state (seek moves the clock, selections
+  // re-flow the inspector), so zone rects measured before them are stale.
+  // Re-measure once probes pass: experiments must resolve elements against
+  // the post-probe geometry or they silently skip as not-found.
+  base = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
 
   // cssFnSrc: `(el, uniq) => cssText` evaluated in-page; uniq is the unique
   // selector for the resolved element.
@@ -536,16 +542,30 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     const failed = pr.filter((x) => !x.pass).map((x) => x.id);
     let recovered: number | null = null;
     let jwDelta: any = null;
-    if (opts.remeasure) {
+    let targetRecovered: number | null = null;
+    // Recovery is only meaningful when the capability probes still pass —
+    // a failing mutation cannot claim recovered area.
+    if (opts.remeasure && failed.length === 0) {
       const after: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
       const beforeJW = base.totals.J + base.totals.W;
       const afterJW = after.totals.J + after.totals.W;
       jwDelta = { J: Math.round((base.totals.J - after.totals.J) * 10) / 10, W: Math.round((base.totals.W - after.totals.W) * 10) / 10 };
       recovered = Math.round((beforeJW - afterJW) * 10) / 10;
+      // Target-scoped recovery: the acceptance judge needs the measured
+      // before/after area of THIS zone/pane, not the global J/W delta.
+      if (typeof zone.id === "string" && zone.id.startsWith("pane:")) {
+        const pid = zone.id.slice(5);
+        const bp = (base.panes || []).find((p: any) => p.id === pid);
+        const ap = (after.panes || []).find((p: any) => p.id === pid);
+        if (bp && ap) targetRecovered = Math.round(((bp.residJ + bp.residW) - (ap.residJ + ap.residW)) * 10) / 10;
+      } else if (typeof zone.area === "number") {
+        const az = (after.zones || []).find((z: any) => z.id === zone.id);
+        targetRecovered = Math.round((zone.area - (az ? az.area : 0)) * 10) / 10;
+      }
     }
     await page.evaluate(() => document.getElementById("probe-mut")?.remove());
     await sleep(140);
-    const rec = { zoneId: zone.id, sel: zone.sel, kind, uniq: prep.uniq, probes: pr.length, failed, pass: failed.length === 0, recoveredArea: recovered, jwDelta, ...opts.meta };
+    const rec = { zoneId: zone.id, sel: zone.sel, kind, uniq: prep.uniq, probes: pr.length, failed, pass: failed.length === 0, beforeArea: typeof zone.area === "number" ? zone.area : (zone.residJ != null ? zone.residJ + zone.residW + (zone.residX || 0) : null), recoveredArea: recovered, targetRecovered, jwDelta, ...opts.meta };
     console.log(`  exp ${kind} ${zone.id} pass=${rec.pass} failed=${failed.join(",") || "-"}`);
     return rec;
   };
@@ -554,15 +574,17 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
   const leaves = base.zones
     // Residual/over/slack zones carry pseudo-selectors (`…::residual`) that
     // are geometric remainders, not DOM elements — they cannot be mutated.
-    .filter((z: any) => z.kind === "leaf" && (z.cls === "U" || z.cls === "J" || z.cls === "W") && z.area >= 5000 && !String(z.sel).includes("::"))
+    // Coverage is acceptance-relevant: every leaf above the micro threshold
+    // needs falsification evidence or the judge marks it X.
+    .filter((z: any) => z.kind === "leaf" && (z.cls === "U" || z.cls === "J" || z.cls === "W") && z.area >= 2000 && !String(z.sel).includes("::"))
     .sort((a: any, b: any) => b.area - a.area)
-    .slice(0, 18);
+    .slice(0, 60);
   for (const z of leaves) {
     const hide = await tryMutation(z, "hide", `(el, uniq) => uniq + '{display:none!important}'`, { meta: { area: z.area, cls: z.cls } });
     results.push(hide);
     if (hide.pass) continue; // fully removable — no smaller-size question remains
     for (const s of [0.85, 0.7]) {
-      const zres = await tryMutation(z, `zoom${s}`, `(el, uniq) => uniq + '{zoom:${s}!important}'`, { meta: { scale: s, recoverableFrac: +(1 - s * s).toFixed(3) } });
+      const zres = await tryMutation(z, `zoom${s}`, `(el, uniq) => uniq + '{zoom:${s}!important}'`, { remeasure: true, meta: { scale: s } });
       results.push(zres);
       if (!zres.pass) break; // smaller scale cannot recover if this one failed
     }
@@ -572,10 +594,10 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
   // Pane records come from the ledger itself (measure emits per-pane
   // residual tallies), so ids and geometry always match the measurement.
   const paneCandidates = ((base as any).panes || [])
-    .filter((p: any) => (p.residJ + p.residW + p.residX) >= 8000 || p.sel === ".upviewer-wrap")
+    .filter((p: any) => (p.residJ + p.residW + p.residX) >= 4000 || p.sel === ".upviewer-wrap")
     .sort((a: any, b: any) => (b.residJ + b.residW + b.residX) - (a.residJ + a.residW + a.residX));
-  for (const p of paneCandidates.slice(0, 10)) {
-    const pz = { id: `pane:${p.id}`, sel: p.sel, kind: "pane", x: p.x, y: p.y, w: p.w, h: p.h };
+  for (const p of paneCandidates.slice(0, 24)) {
+    const pz = { id: `pane:${p.id}`, sel: p.sel, kind: "pane", x: p.x, y: p.y, w: p.w, h: p.h, residJ: p.residJ, residW: p.residW, residX: p.residX };
     const compact = await tryMutation(pz, "compact",
       `(el, uniq) => uniq + '{padding:0!important;gap:0!important}' + uniq + '>*{margin:0!important}' + uniq + ' *{min-height:0!important;min-width:0!important}'`,
       { remeasure: true, meta: { residJ: p.residJ, residW: p.residW } });
