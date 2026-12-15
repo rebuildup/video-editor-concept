@@ -39,11 +39,12 @@ body {
   padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid transparent;
 }
 .scene-tabs a.on { color: var(--accent-line); border-color: var(--accent-line); background: var(--accent-soft); }
+/* project name and topbar timecode removed (#518): both duplicated readouts
+   that live in the scene surfaces — the empty flex spacer went with them,
+   so the scene tabs keep their left anchor and the mode/transport cluster
+   right-aligns on its own */
+.topbar > .seg { margin-left: auto; }
 .spacer { flex: 1; }
-/* the empty flex spacer collapses to zero height under align-items:center —
-   stretch it so it owns its separation band (also keeps geometry probes
-   honest: the gap is a declared region, not unclassified residual) */
-.topbar > .spacer { align-self: stretch; }
 .tc {
   flex: none; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--ink-primary);
   padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
@@ -2108,8 +2109,26 @@ body.ls-space .area-dev { container-type: size; }
   padding: 4px var(--space-3); border-top: 1px solid var(--line-hairline);
   background: var(--bg-panel); font-family: var(--font-mono); font-size: 10px;
   color: var(--ink-tertiary); }
-.vopts .vopt { padding: 2px 8px; border: 1px solid var(--line-hairline); border-radius: 3px; }
+.vopts .vopt { padding: 2px 8px; border: 1px solid var(--line-hairline); border-radius: 3px;
+  font: inherit; color: inherit; background: none; cursor: pointer; }
 .vopts .vopt.on { color: var(--accent-line); border-color: var(--accent-line); }
+/* display overlays toggled by .vopts — real preview guides drawn over the
+   program frame, not decorative chrome */
+.upviewer-wrap.vg-safe .vframe::before { content:''; position:absolute; inset:5%;
+  border:1px solid var(--accent-line); pointer-events:none; z-index:3; }
+.upviewer-wrap.vg-alpha .vframe::after { content:''; position:absolute; inset:0;
+  background:repeating-conic-gradient(rgba(255,255,255,.16) 0 25%, transparent 0 50%) 0 0/18px 18px;
+  pointer-events:none; z-index:3; }
+.upviewer-wrap.vg-grid .vframe::after { content:''; position:absolute; inset:0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 calc(33.333% - 1px), var(--accent-line) calc(33.333% - 1px) 33.333%),
+    repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), var(--accent-line) calc(33.333% - 1px) 33.333%);
+  opacity:.4; pointer-events:none; z-index:3; }
+.upviewer-wrap.vg-guides .vframe::after { content:''; position:absolute; inset:0;
+  background:
+    linear-gradient(var(--accent-line),var(--accent-line)) center/100% 1px no-repeat,
+    linear-gradient(var(--accent-line),var(--accent-line)) center/1px 100% no-repeat;
+  opacity:.85; pointer-events:none; z-index:3; }
 .vopts .voptk { margin-left: auto; color: var(--ink-disabled); }
 body.ls-space .area-program .upv-main { padding: 2px; }
 body.ls-space .comp-view .upviewer-wrap { padding: 4px; }
@@ -2163,20 +2182,17 @@ body.ls-alt .main-vars {
 <body>
 <div class="upapp" style="--up-accent:#E8FF47">
   <header class="topbar">
-    <span class="projname">NOVA Launch Film <span class="dim">/ unified production surfaces</span></span>
     <nav class="scene-tabs">
       <a href="?scene=edit" class="js-scene" data-scene="edit">edit · 素材→nest→出力</a>
       <a href="?scene=mix" class="js-scene" data-scene="mix">mix · 処理/automation</a>
       <a href="?scene=vars" class="js-scene" data-scene="vars">vars · 変数/成果物</a>
     </nav>
-    <span class="spacer"></span>
     <div class="seg" id="modeswitch" role="group" aria-label="variable mode"><button data-act="varmode" data-m="jp" class="active">JP</button><button data-act="varmode" data-m="en">EN</button></div>
     <div class="transport">
       <button class="icon-btn" title="previous edit">⏮</button><button class="icon-btn" title="rewind">⏪</button>
       <button class="icon-btn" id="playbtn" data-act="play" title="play">▶</button>
       <button class="icon-btn" title="fast forward">⏩</button><button class="icon-btn" title="next edit">⏭</button>
     </div>
-    <div class="tc num" id="toptc"></div>
   </header>
   <main id="scene" class="main-edit"></main>
   <footer class="status" id="status"></footer>
@@ -2462,6 +2478,7 @@ const S = {
   monMode: 'dim',                // mix-local monitor mode (dim/mono/stereo)
   playing: false,
   annotate: false,               // vars scene: clean preview vs edit overlay (per-scene view state)
+  vopts: { safe: true, guides: false, alpha: false, grid: false }, // program monitor display overlays
   localView: { edit:{curveMode:'value'}, mix:{selDev:'eq',autoView:'track'}, vars:{annotate:false} },
 };
 if (Q.get('mode') === 'en') S.varMode = 'en';
@@ -2822,7 +2839,7 @@ function seqFilmHTML(sn) {
       ? '<div class="thumb" style="background:linear-gradient(135deg,#1a2030,#0a0d14)"></div>'
       : `<div class="thumb ${clip.art}"></div>`) : '';
     const hot = local >= s && local < s + step ? ' hot' : '';
-    h += `<div class="ft${hot}" title="${clip ? esc(clip.name) + ' · ' : 'no video · '}${tcShort(s)}–${tcShort(Math.min(s + step, sq.dur))}">${inner}</div>`;
+    h += `<div class="ft${hot}" data-act="ftseek" data-sn="${esc(sn)}" data-t="${s}" title="${clip ? esc(clip.name) + ' · ' : 'no video · '}${tcShort(s)}–${tcShort(Math.min(s + step, sq.dur))} · click to seek">${inner}</div>`;
   }
   /* the strip needs its own caption — hatched 'no video' cells and clip-art
      thumbnails read as an unexplained mark band between the program monitor
@@ -2897,7 +2914,7 @@ const laneRange = (lane) => {
 /* ---------- renderers ---------- */
 const $ = (s)=>document.querySelector(s);
 
-function topbarTC() { $('#toptc').innerHTML = `<span data-live="sct">${tcOf(S.t)}</span>`; }
+function topbarTC() { const el = $('#toptc'); if (el) el.innerHTML = `<span data-live="sct">${tcOf(S.t)}</span>`; }
 
 /* ===== scene=edit ===== */
 function editHTML() {
@@ -2978,7 +2995,7 @@ function editHTML() {
     <section class="surface area-program">
       <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
       ${S.layout!=='current'
-        ? `<div class="upviewer-wrap upv-stack"><div class="upv-main">${progViewer}</div><div class="vopts"><span class="vopt on">safe 90%</span><span class="vopt">guides</span><span class="vopt">alpha</span><span class="vopt">grid</span><span class="voptk">master · 3840×2160</span></div>${progChrome}</div>`
+        ? `<div class="upviewer-wrap upv-stack${S.vopts.safe?' vg-safe':''}${S.vopts.guides?' vg-guides':''}${S.vopts.alpha?' vg-alpha':''}${S.vopts.grid?' vg-grid':''}"><div class="upv-main">${progViewer}</div><div class="vopts"><button class="vopt${S.vopts.safe?' on':''}" data-act="vopt" data-v="safe">safe 90%</button><button class="vopt${S.vopts.guides?' on':''}" data-act="vopt" data-v="guides">guides</button><button class="vopt${S.vopts.alpha?' on':''}" data-act="vopt" data-v="alpha">alpha</button><button class="vopt${S.vopts.grid?' on':''}" data-act="vopt" data-v="grid">grid</button><span class="voptk">master · 3840×2160</span></div>${progChrome}</div>`
         : `<div class="upviewer-wrap">${progViewer}</div>${progChrome}`}
     </section>
     <section class="surface area-compcol">
@@ -3584,7 +3601,7 @@ function mixHTML() {
     const clip=vLanes.map(l=>l.clips.find(c=>s>=clipSpan(c)[0]&&s<clipSpan(c)[1])).find(Boolean);
     const inner=clip?(clip.nest?'<div class="thumb" style="background:linear-gradient(135deg,#1a2030,#0a0d14)"></div>':`<div class="thumb ${clip.art}"></div>`):'';
     const hot=filmLocal>=s&&filmLocal<s+3?' hot':'';
-    film+=`<div class="ft${hot}" title="${clip?esc(clip.name)+' · ':''}${tcShort(s)}–${tcShort(Math.min(s+3,90))}">${inner}</div>`;
+    film+=`<div class="ft${hot}" data-act="ftseek" data-sn="Master_90s" data-t="${s}" title="${clip?esc(clip.name)+' · ':''}${tcShort(s)}–${tcShort(Math.min(s+3,90))} · click to seek">${inner}</div>`;
   }
   // routing graph — serial inserts flow top→down; send/return devices are
   // branch nodes hung off the serial path (dashed wires, drawn by layoutRWires)
@@ -4460,6 +4477,8 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'annotate': S.annotate=!S.annotate; renderAll(); break;
+    case 'vopt': { const v=actEl.dataset.v; if(S.vopts[v]!=null)S.vopts[v]=!S.vopts[v]; renderAll(); break; }
+    case 'ftseek': { const sq=D.seqs[actEl.dataset.sn]; if(sq){S.t=Math.min(90,Math.max(0,sq.in+Number(actEl.dataset.t)));renderAll();} break; }
     // selecting a device in the routing graph also switches the automation
     // surface to that device's automatable params — the two views edit the
     // same object, so selection and lane source must not diverge silently

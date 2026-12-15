@@ -429,6 +429,84 @@ const PROBES: Record<string, Probe[]> = {
   ],
 };
 
+/* Shared chrome capabilities: the topbar cluster and pane headers exist in
+   every scene, so their falsification evidence must too — a hide experiment
+   that passes only because the scene's own probes never touch the element
+   is a coverage gap, not proof of removability. */
+const SHARED_PROBES: Probe[] = [
+  { id: "topbar-varmode", run: async (p) => {
+    const en = p.locator('#modeswitch [data-act="varmode"][data-m="en"]');
+    const jp = p.locator('#modeswitch [data-act="varmode"][data-m="jp"]');
+    if (!(await en.count()) || !(await jp.count())) return { pass: false, detail: "no varmode seg" };
+    await en.click({ timeout: 2500 }).catch(() => {});
+    await sleep(160);
+    const on = await p.locator('#modeswitch [data-act="varmode"][data-m="en"].active').count();
+    await jp.click({ timeout: 2500 }).catch(() => {});
+    await sleep(120);
+    return { pass: on > 0, detail: `en.active=${on}` };
+  } },
+  { id: "topbar-transport", run: async (p) => {
+    const btn = p.locator("#playbtn");
+    if (!(await btn.count())) return { pass: false, detail: "no #playbtn" };
+    const sct = () => p.evaluate(() => document.querySelector('[data-live="sct"]')?.textContent || "");
+    const before = await sct();
+    await btn.click({ timeout: 2500 }).catch(() => {});
+    await sleep(520);
+    const playing = await sct();
+    await btn.click({ timeout: 2500 }).catch(() => {});
+    await sleep(160);
+    return { pass: before !== playing, detail: `${before}→${playing}` };
+  } },
+  { id: "surface-headers", run: async (p) => {
+    // Every pane/section that carries a header must keep it visible —
+    // hiding one s-head removes the surface's identity label.
+    return await p.evaluate(() => {
+      const vis = (el: Element) => el.getClientRects().length > 0;
+      const bad: string[] = [];
+      for (const scope of Array.from(document.querySelectorAll(".surface, .section"))) {
+        const heads = Array.from(scope.querySelectorAll(":scope > .s-head"));
+        if (heads.length && !heads.some(vis)) bad.push(scope.className);
+      }
+      return { pass: bad.length === 0, detail: bad.slice(0, 3).join(",") || "all headers visible" };
+    });
+  } },
+  { id: "filmstrip-nav", run: async (p, scene) => {
+    // The clip filmstrip is a master-clock navigation surface in edit/mix.
+    // Clicking a cell must move the shared clock; vars has no filmstrip.
+    if (scene === "vars") return { pass: true, detail: "n/a:vars" };
+    const fts = p.locator(".filmstrip .ft");
+    const n = await fts.count();
+    if (!n) return { pass: false, detail: "no filmstrip cells" };
+    const before = await sctText(p);
+    for (const i of [Math.floor(n / 2), Math.floor(n * 0.8), 1]) {
+      const cell = fts.nth(i);
+      const b = await cell.boundingBox({ timeout: 1500 }).catch(() => null);
+      if (!b) continue;
+      await cell.click({ timeout: 2000 }).catch(() => {});
+      await sleep(200);
+      const after = await sctText(p);
+      if (before !== after) return { pass: true, detail: `ft[${i}] ${before}→${after}` };
+    }
+    return { pass: false, detail: `sct unchanged ${before}` };
+  } },
+  { id: "vopts-toggle", run: async (p, scene) => {
+    // Program display overlays exist only in candidate layouts' edit scene.
+    if (scene !== "edit") return { pass: true, detail: "n/a:scene" };
+    const cand = await p.evaluate(() => ["ls-space", "ls-alt", "ls-focus"].some((c) => document.body.classList.contains(c)));
+    if (!cand) return { pass: true, detail: "n/a:baseline-layout" };
+    const btn = p.locator('.vopts .vopt[data-v="guides"]');
+    if (!(await btn.count())) return { pass: false, detail: "no guides vopt" };
+    await btn.click({ timeout: 2500 }).catch(() => {});
+    await sleep(160);
+    const on = await p.locator(".upviewer-wrap.vg-guides").count();
+    await btn.click({ timeout: 2500 }).catch(() => {});
+    await sleep(140);
+    const off = await p.locator(".upviewer-wrap.vg-guides").count();
+    return { pass: on > 0 && off === 0, detail: `on=${on} off=${off}` };
+  } },
+];
+for (const s of Object.keys(PROBES)) (PROBES as any)[s].push(...SHARED_PROBES);
+
 async function runProbes(page: any, scene: string) {
   const out: { id: string; pass: boolean; detail?: string }[] = [];
   for (const probe of PROBES[scene] || []) {
