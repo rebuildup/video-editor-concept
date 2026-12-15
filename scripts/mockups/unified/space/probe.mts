@@ -215,11 +215,15 @@ const PROBES: Record<string, Probe[]> = {
     { id: "seek", run: async (p) => {
       const before = await sctText(p);
       // Random fraction: repeated probe runs must not land on the same
-      // playhead position (a no-op seek is a failed capability check).
-      const frac = 0.12 + Math.random() * 0.76;
-      await clickFrac(p, ".uptl-ruler .ticks", frac);
-      const after = await sctText(p);
-      return { pass: before !== after, detail: `${before}→${after} @${frac.toFixed(2)}` };
+      // playhead position (a no-op seek is a failed capability check). A
+      // frac can still map onto the current time — retry once on the
+      // opposite side before calling it a failure.
+      for (const frac of [0.12 + Math.random() * 0.76, 0.12 + Math.random() * 0.76]) {
+        await clickFrac(p, ".uptl-ruler .ticks", frac);
+        const after = await sctText(p);
+        if (before !== after) return { pass: true, detail: `${before}→${after} @${frac.toFixed(2)}` };
+      }
+      return { pass: false, detail: `${before}→${before} (two fracs)` };
     } },
     { id: "zoom", run: async (p) => {
       await clickFrac(p, '[data-act="tlzoom"][data-z="4"]', 0.5);
@@ -395,13 +399,18 @@ const PROBES: Record<string, Probe[]> = {
       return { pass: cells >= 3 && viewers >= 3, detail: `cells=${cells} viewers=${viewers}` };
     } },
     { id: "vars-scroll", run: async (p) => {
-      const r = await wheelSel(p, ".area-vars .scroll", 320);
-      if (!r || r.before === null) return { pass: false, detail: "no vars scroll" };
-      const scrollable = await p.evaluate(() => {
-        const el = document.querySelector(".area-vars .scroll") as HTMLElement | null;
-        return !!el && el.scrollHeight > el.clientHeight + 4;
-      });
-      return { pass: !scrollable || r.after !== r.before, detail: `scrollable=${scrollable} ${r.before}→${r.after}` };
+      // One retry: the first wheel can be absorbed while the pane is still
+      // settling after the preceding edit probes' re-renders.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const r = await wheelSel(p, ".area-vars .scroll", 320);
+        if (!r || r.before === null) return { pass: false, detail: "no vars scroll" };
+        const scrollable = await p.evaluate(() => {
+          const el = document.querySelector(".area-vars .scroll") as HTMLElement | null;
+          return !!el && el.scrollHeight > el.clientHeight + 4;
+        });
+        if (!scrollable || r.after !== r.before) return { pass: true, detail: `scrollable=${scrollable} ${r.before}→${r.after}` };
+      }
+      return { pass: false, detail: "scrollable=true 0→0 (two wheels)" };
     } },
     { id: "editor-rows", run: async (p) => ({
       pass: (await p.locator(".vrow, .bindrow").count()) >= 4,

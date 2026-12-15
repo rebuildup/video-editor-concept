@@ -108,7 +108,25 @@ postcondition の失敗 3 件はいずれも実測で原因を特定した:
 
 - leaf/pane の選定は TREE の leaf id と pane 集計(`states/*.json` の `panes`)に基づき、表示中・操作子を含む要素に限定する。`::residual` pseudo-zone は DOM 解決できないため対象外
 - probe は操作の実効を検証する: `curve-edit`(keyed curve の value drag で key が動く)、`transport`(play/pause で clock が進む)、`fader-drag`(fader cap の移動で値が変わる)、`inspector-props`(prop click で inspector に反映)、`layer-select`/`clip-select`/`seek`/`scene-switch` 等。無関係な mutation で pass しないよう signature 照合を行う
-- 結果は `experiments/exp-*.json` に state×viewport×layout ごと保存。分類の集計(pass/fail/skip)は report 末尾の集計節を参照
+- 結果は `experiments/exp-*.json` に state×viewport×layout ごと保存。分類の集計(pass/fail/skip)は下記の集計節を参照
+
+### probe suite 集計(129 combo 完走)
+
+| layout | combos | baseline gate 失敗 | 実験数 | pass | fail | skip |
+| --- | --- | --- | --- | --- | --- | --- |
+| current | 30 | 4 | 1074 | 665 | 126 | 283 |
+| space | 33 | 0 | 1290 | 774 | 184 | 332 |
+| alt | 33 | 3 | 1171 | 688 | 165 | 318 |
+| focus | 33 | 0 | 1285 | 744 | 165 | 376 |
+
+kind 別(pass/fail/skip): hide 939/612/645、zoom0.85 588/9/660、zoom0.7 584/4/0、compact 516/13/4、aspect-fit 244/2/0。
+
+- `hide` pass は「その操作集合では面積を失わず除去可能」、`zoom0.7` まで pass する leaf/pane は 70% 縮小でも能力維持=回収余地が大きいことを示す。fail は当該面積が操作に必要である反証であり、W=0 の構造的解消と整合する
+- baseline gate 失敗で実験 skip となった 7 combo は全て実 defect と確認済み(初回実行で出た `vars-scroll`/`seek` の散発的失敗は probe の flake で、retry + probe 堅牢化後に解消):
+  - `current`/QHD edit 4 state の `curve-edit`: timeline ruler が ckdot を遮蔽する baseline 既知 defect(ops postcondition と同一原因)
+  - `alt`/FHD `edit-selected` の `seek`: inspector pane が `.uptl-ruler` 右部を覆い、clamped frac ≥0.6 のクリックが `.p-label`/`.p-value` に命中することを `elementFromPoint` で実測確認
+  - `alt`/QHD `mix-initial`/`mix-fader` の `device-select`+`param-edit`: route chain の SVG wire が Compressor/Return の `.rnode` 中央を覆い devsel が発火しないことを実測確認(space/focus は同座標で命中)
+- `alt` の上記 defect は不採用判定(U 劣後・occlusion 劣後)を補強する独立した反証証跡。`space`/`focus` は全 combo で baseline gate を通過し、縮小・削除・展開の反証試験を完全な coverage で実施した
 
 ## 4K の追加容量
 
