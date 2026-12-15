@@ -1771,6 +1771,34 @@ body.ls-space .area-program .upv-stack .vtrans { border-top: none; }
   body.ls-space .area-program .filmstrip .ft { aspect-ratio: auto; height: 92px; }
   body.ls-space .area-program .vopts .vopt { height: 44px; }
   body.ls-space .area-program .vtrans .icon-btn { width: 72px; height: 72px; }
+  /* 4K device param rows stretch to ~150px each (flex:1 1 0 above) — the
+     compact label/value/slider stack left a ~55px dead band top and
+     bottom. Fold the param slider into a full-width drag strip on the
+     row's second line: every pixel of the row is now a real control
+     surface (horizontal drag adjusts the param, same semantics as the
+     value cell's text edit) instead of passive matte. */
+  .prop.dparam {
+    grid-template-rows: auto minmax(56px, 1fr);
+    row-gap: 4px;
+  }
+  .prop.dparam > .dpslide {
+    grid-row: 2; grid-column: 1 / -1;
+    height: auto; max-width: none; justify-self: stretch;
+    align-self: stretch; cursor: ew-resize;
+    background: transparent; border: none;
+  }
+  .prop.dparam > .dpslide::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%;
+    height: 10px; margin-top: -5px;
+    background: var(--bg-sunken); border: 1px solid var(--line-hairline);
+    border-radius: 5px;
+  }
+  .prop.dparam > .dpslide i {
+    top: 50%; bottom: auto; height: 10px; margin-top: -5px;
+    border-radius: 5px;
+  }
+  .prop.dparam > .dpslide b { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
+  .prop.dparam > .p-value { grid-row: 1; grid-column: 4; }
 }
 @media (min-width: 2560px) and (max-width: 3399px) {
   body.ls-space .main-edit {
@@ -3370,7 +3398,7 @@ const devProp = (p, devId, val, eff) => {
     : `<span>${esc(val)}</span>`;
   const tip = `range ${p.min}–${p.max}${p.unit || ''} · base ${esc(val)}${eff != null ? ` · automation @playhead ${eff.toFixed(1)}${p.unit || ''}` : ''}`;
   return `<div class="prop dparam">${A(false)}<span class="p-label">${esc(p.label)}</span>` +
-    `<span class="dpslide" title="${tip}">${pct !== null ? `<i style="width:${pct}%"></i><b style="left:${pct}%"></b>` : ''}</span>` +
+    `<span class="dpslide" data-dev="${devId}" data-param="${esc(p.id)}" data-min="${p.min}" data-max="${p.max}" data-log="${p.log ? 1 : 0}" title="${tip}">${pct !== null ? `<i style="width:${pct}%"></i><b style="left:${pct}%"></b>` : ''}</span>` +
     PV(valHtml, 'pv-num editable',
       `data-act="devedit" data-dev="${devId}" data-param="${esc(p.id)}" title="${tip}"`) +
     `</div>`;
@@ -4770,6 +4798,54 @@ document.addEventListener('pointerdown',e=>{
     if(moved) apply(dx/pxPerSec,ev);
   };
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);read.remove();if(moved)renderAll();};
+  document.addEventListener('pointermove',move);
+  document.addEventListener('pointerup',up);
+});
+/* device param slider drag — .dpslide is the param's direct-manipulation
+   surface (at 4K it spans the row's full second line). Horizontal drag
+   maps to the param range (log-aware, same mapping as the pct readout)
+   and writes through exactly like devedit: base edit + automation lane
+   key at the playhead when the param owns a lane. */
+document.addEventListener('pointerdown',e=>{
+  const sl=e.target.closest('.dpslide[data-dev]');
+  if(!sl) return;
+  e.preventDefault(); e.stopPropagation();
+  const dev=sl.dataset.dev, param=sl.dataset.param;
+  const dv=D.sig.devices[dev]||{};
+  const pd=(dv.params||[]).find(p=>p.id===param);
+  if(!pd) return;
+  const min=Number(sl.dataset.min ?? pd.min), max=Number(sl.dataset.max ?? pd.max);
+  const log=sl.dataset.log==='1';
+  const r=sl.getBoundingClientRect();
+  if(r.width<4) return;
+  const clamp01=(x)=>Math.min(1,Math.max(0,x));
+  const toV=(f)=>{ const c=clamp01(f);
+    return log ? Math.exp(Math.log(min)+c*(Math.log(max)-Math.log(min)))
+               : min+c*(max-min); };
+  const apply=(f)=>{
+    const v=toV(f);
+    S.devEdits[dev]=S.devEdits[dev]||{};
+    S.devEdits[dev][param]=String(+v.toFixed(4));
+    const al=(dv.auto||[]).find(l=>l.param===param);
+    const t=seqLocal('Master_90s');
+    if(al&&isFinite(v)){
+      const cl=(x)=>Math.min(al.max,Math.max(al.min,x));
+      const ex=al.keys.find(k=>Math.abs(k.t-t)<0.5);
+      if(ex) ex.v=cl(v); else { al.keys.push({t,v:cl(v)}); al.keys.sort((a,b)=>a.t-b.t); }
+    }
+    const pc=Math.round(clamp01(f)*1000)/10;
+    const i=sl.querySelector('i'), b=sl.querySelector('b');
+    if(i) i.style.width=pc+'%';
+    if(b) b.style.left=pc+'%';
+  };
+  const x0=e.clientX;
+  let moved=false;
+  const move=(ev)=>{
+    const f=(ev.clientX-r.left)/r.width;
+    if(Math.abs(ev.clientX-x0)>2) moved=true;
+    if(moved) apply(f);
+  };
+  const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);if(moved)renderAll();};
   document.addEventListener('pointermove',move);
   document.addEventListener('pointerup',up);
 });
