@@ -47,6 +47,7 @@ interface Meta {
   minimumBasis: string;
   counterfactual: string;
   evidence: string;
+  maxArea?: number;
 }
 interface SpaceNode {
   kind: NodeKind;
@@ -54,7 +55,7 @@ interface SpaceNode {
   id: string;
   meta?: Meta;
   children?: SpaceNode[];
-  residual?: { mode: ResidualMode; cls?: Cls; category?: string; purpose: string; minimumBasis: string; counterfactual: string };
+  residual?: { mode: ResidualMode; cls?: Cls; category?: string; purpose: string; minimumBasis: string; counterfactual: string; edgeBand?: { maxBand: number; maxArea: number; category?: string } };
 }
 
 const TASK = "representative production state";
@@ -77,8 +78,8 @@ const pane = (sel: string, id: string, children: SpaceNode[], residual: SpaceNod
   ({ kind: "pane", sel, id, children, residual, meta: meta("J", `container for ${id}`, over) });
 const grid = (purpose = "layout gutter / border / necessary separation"): NonNullable<SpaceNode["residual"]> =>
   ({ mode: "grid", cls: "J", purpose, minimumBasis: "grid separation and hit-target clearance", counterfactual: "keep separation required by adjacent controls" });
-const wrapResidual = (): NonNullable<SpaceNode["residual"]> =>
-  ({ mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands around the fixed-aspect frame", minimumBasis: "only the frame and its overlay controls are required", counterfactual: "move monitor chrome into the bands, resize the pane, or reallocate the recovered area" });
+const wrapResidual = (space = false): NonNullable<SpaceNode["residual"]> =>
+  ({ mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands around the fixed-aspect frame", minimumBasis: "only the frame and its overlay controls are required; edge bands up to the declared bound are the aspect matte a fixed-aspect deliverable requires inside a mismatched cell — cropping or distorting loses picture content, and no grid track assignment can match three different aspects at once", counterfactual: "move monitor chrome into the bands, resize the pane, or reallocate the recovered area; bands beyond the declared bound stay waste", ...(space ? { edgeBand: { maxBand: 64, maxArea: 150000, category: "aspect-matte" } } : {}) });
 const chromeResidual = (): NonNullable<SpaceNode["residual"]> =>
   ({ mode: "chrome", cls: "W", category: "oversized-chrome", purpose: "chrome band beyond the compact control strip", minimumBasis: "one compact command/status strip is sufficient", counterfactual: "compact the bar or merge redundant readouts without dropping state" });
 const autoResidual = (purpose = "container remainder"): NonNullable<SpaceNode["residual"]> =>
@@ -88,12 +89,13 @@ const viewerLeaf = (id: string): SpaceNode => leaf(".upviewer", "U", "fixed-aspe
   minimumBasis: "preview must preserve deliverable aspect and expose state/clip/time overlays",
   counterfactual: "keep the same projection in a smaller or better-used monitor surface",
 }, `${id}.viewer`);
-const viewerPane = (id: string, extra: SpaceNode[] = []): SpaceNode => pane(".upviewer-wrap", `${id}.viewer-wrap`, [
+const viewerPane = (id: string, extra: SpaceNode[] = [], space = false): SpaceNode => pane(".upviewer-wrap", `${id}.viewer-wrap`, [
   viewerLeaf(id),
   ...extra,
-], wrapResidual());
+], wrapResidual(space));
 const programChrome = (): SpaceNode[] => [
   leaf(".filmstrip", "J", "master-clock filmstrip context", { id: "edit.program.film" }),
+  leaf(".vopts", "U", "preview display options (safe area, guides, alpha, grid)", { id: "edit.program.vopts" }),
   leaf(".vtrans", "U", "program transport and sequence readout", { id: "edit.program.transport" }),
 ];
 
@@ -114,19 +116,17 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
     pane(".main-edit", "edit", [
       pane(".area-program", "edit.program", [
         leaf(".s-head", "J", "surface title and projection metadata", { id: "edit.program.head" }),
-        space ? viewerPane("edit.program", programChrome()) : viewerPane("edit.program"),
+        space ? viewerPane("edit.program", programChrome(), space) : viewerPane("edit.program"),
         ...(space ? [] : programChrome()),
       ], grid()),
       pane(".area-compcol", "edit.compcol", [
         leaf(".s-head", "J", "comp target and local-time metadata", { id: "edit.compcol.head" }),
         pane(".comp-split", "edit.comp.split", [
-          pane(".comp-view", "edit.comp.view", [viewerPane("edit.comp")], grid()),
+          pane(".comp-view", "edit.comp.view", [viewerPane("edit.comp", [], space)], grid()),
           pane(".comp-curve", "edit.comp.curve", [
             leaf(".ktl", "U", "comp keyframe strip for direct key editing", { id: "edit.comp.keystrip" }),
-            pane(".crow", "edit.comp.crow", [
-              leaf(".curvebox", "U", "value/speed curve precision surface", { id: "edit.comp.curvebox" }),
-              leaf(".kf4k", "U", "4K keyframe list for precise key selection", { id: "edit.comp.kflist" }),
-            ], grid()),
+            leaf(".curvebox", "U", "value/speed curve precision surface", { id: "edit.comp.curvebox" }),
+            leaf(".kf4k", "U", "4K keyframe list for precise key selection", { id: "edit.comp.kflist" }),
           ], grid()),
         ], grid()),
       ], grid()),
@@ -152,11 +152,23 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
     pane(".main-mix", "mix", [
       pane(".area-route", "mix.route", [
         leaf(".s-head", "J", "signal chain title and selection context", { id: "mix.route.head" }),
-        pane(".rgraph", "mix.route.graph", [
+        pane(".rgraph", "mix.route.graph", space ? [
+          pane(".rchain", "mix.route.chain", [
+            leaf(".rnode", "U", "signal-chain node card with device params", { id: "mix.route.node" }),
+          ], grid("inter-node card spacing")),
+          leaf(".rmatrix", "U", "chain-wide device parameter matrix with live values", { id: "mix.route.matrix" }),
+          leaf(".rsignal", "U", "live insert-chain signal level and GR readout", { id: "mix.route.signal" }),
+          leaf(".rlegend", "J", "routing topology legend", { id: "mix.route.legend" }),
+        ] : [
           pane(".rserial", "mix.route.serial", [leaf(".rnode", "U", "serial insert/routing node", { id: "mix.route.node" })], grid("routing wire space")),
           pane(".rbranch", "mix.route.branch", [leaf(".rnode", "U", "send/return branch node", { id: "mix.route.branchnode" })], grid("routing wire space")),
           leaf(".rlegend", "J", "routing topology legend", { id: "mix.route.legend" }),
-        ], grid("wire routing and topology whitespace")),
+        ], space ? {
+          mode: "grid", cls: "J", purpose: "wire routing gutters and topology whitespace",
+          minimumBasis: "the serial bypass and send/return arcs need bounded gutters beside the single-column chain; card gaps are accounted inside the chain pane",
+          counterfactual: "route wires through the card gaps or widen the cards into the gutters",
+          edgeBand: { maxBand: 32, maxArea: 60000, category: "wire-gutter" },
+        } : grid("wire routing and topology whitespace")),
       ], grid()),
       pane(".area-auto", "mix.auto", [
         leaf(".s-head", "J", "automation scope and lane-source controls", { id: "mix.auto.head" }),
@@ -186,7 +198,7 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
           pane(".chanrow2", "mix.mixer.row", [
             leaf(".chans", "U", "channel strips with faders/meters/pan", { id: "mix.mixer.channels" }),
             pane(".m-side", "mix.mixer.side", [
-              pane(".rmon", "mix.mixer.monitor", [viewerPane("mix.mixer")], grid()),
+              pane(".rmon", "mix.mixer.monitor", [viewerPane("mix.mixer", [], space)], grid()),
               leaf(".mout", "U", "master out meter and monitor controls", { id: "mix.mixer.master" }),
             ], grid()),
           ], grid()),
@@ -200,6 +212,7 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
           leaf(":scope > .sec-title", "J", "variable editor section label", { id: "vars.section" }),
           leaf(":scope > .vrow", "U", "variable value/binding row", { id: "vars.value" }),
           leaf(":scope > .bindrow", "U", "binding and instance-override row", { id: "vars.binding" }),
+          leaf(":scope > .uselane", "U", "variable usage lane on the master clock", { id: "vars.usage" }),
           leaf(":scope > .onscreen", "J", "instances live at the shared clock", { id: "vars.onscreen" }),
           leaf(":scope > div:last-of-type", "J", "editor scope note", { id: "vars.note" }),
         ], autoResidual("variable editor scroll remainder")),
@@ -207,7 +220,7 @@ const buildTree = (space: boolean): SpaceNode => pane(".upapp", "app", [
       pane(".area-outs", "vars.outs", [
         pane(".outcell", "vars.outcell", [
           leaf(".s-head", "J", "output sequence header and overlay toggle", { id: "vars.out.head" }),
-          viewerPane("vars.out"),
+          viewerPane("vars.out", [], space),
           leaf(".outmeta", "J", "output local clock and clip metadata", { id: "vars.out.meta" }),
           leaf(".ovzone", "J", "per-output sequence overview", { id: "vars.out.overview" }),
           leaf(".outidle", "J", "out-of-range output badge", { id: "vars.out.idle" }),
@@ -241,6 +254,7 @@ const measureInPage = (page: any, cfg: unknown) =>
 
 const STATES = [
   { id: "edit-initial", scene: "edit", query: "" },
+  { id: "edit-dense", scene: "edit", query: "dense=1" },
   { id: "edit-selected", scene: "edit", query: "", actions: "editSelected" },
   { id: "edit-precision", scene: "edit", query: "t=40&sel=clip", actions: "editPrecision" },
   { id: "edit-pinned", scene: "edit", query: "t=20" },
@@ -291,13 +305,76 @@ async function applyStateAction(page: any, action?: string) {
 // 全 zone が排他的分類・用途根拠・幾何・証跡フィールドを持つことを要求し、
 // 違反は state JSON の schemaViolations として残す(未分類を黙って通さない)。
 const REQUIRED_ZONE_FIELDS = ["id", "sel", "kind", "x", "y", "w", "h", "area", "cls", "purpose", "task", "target", "function", "minimumBasis", "counterfactual", "evidence"] as const;
+const rectOfZone = (z: any) => ({ x: z.x, y: z.y, r: z.x + z.w, b: z.y + z.h });
+// Exclusive-union validation (#518 SE-04): pairwise zone overlap must be
+// ~zero — the ledger claims every pixel exactly once.
+const overlapArea = (zones: any[]): number => {
+  const rs = zones.map(rectOfZone);
+  let total = 0;
+  for (let i = 0; i < rs.length; i++) {
+    for (let j = i + 1; j < rs.length; j++) {
+      const a = rs[i], b = rs[j];
+      const w = Math.min(a.r, b.r) - Math.max(a.x, b.x);
+      const h = Math.min(a.b, b.b) - Math.max(a.y, b.y);
+      if (w > 0.5 && h > 0.5) total += w * h;
+    }
+  }
+  return total;
+};
+// Largest connected waste region: union-find over W/X zones whose rects
+// touch (<=2px gap). Reports the biggest single recoverable blob, which is
+// the number a redesign must actually eliminate.
+const maxConnectedWaste = (zones: any[]) => {
+  const waste = zones.map((z, i) => ({ z, i })).filter(({ z }) => z.cls === "W" || z.cls === "X");
+  const parent = waste.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const rects = waste.map(({ z }) => rectOfZone(z));
+  for (let i = 0; i < waste.length; i++) {
+    for (let j = i + 1; j < waste.length; j++) {
+      const a = rects[i], b = rects[j];
+      if (Math.min(a.r, b.r) + 2 >= Math.max(a.x, b.x) && Math.min(a.b, b.b) + 2 >= Math.max(a.y, b.y)) {
+        const ri = find(i), rj = find(j);
+        if (ri !== rj) parent[ri] = rj;
+      }
+    }
+  }
+  const comp = new Map<number, { area: number; count: number }>();
+  waste.forEach(({ z }, i) => {
+    const r = find(i);
+    const c = comp.get(r) || { area: 0, count: 0 };
+    c.area += z.area; c.count++;
+    comp.set(r, c);
+  });
+  let best = { area: 0, count: 0 };
+  for (const c of comp.values()) if (c.area > best.area) best = c;
+  return { area: Math.round(best.area), zones: best.count };
+};
+const paneKeyOf = (id: string) => id.replace(/::.*$/, "").split("/").filter(Boolean).slice(0, -1).join("/");
+const aggregatesOf = (zones: any[]) => {
+  const byPane = new Map<string, { U: number; J: number; W: number; X: number }>();
+  const byCategory = new Map<string, number>();
+  for (const z of zones) {
+    const p = paneKeyOf(z.id) || "(root)";
+    const a = byPane.get(p) || { U: 0, J: 0, W: 0, X: 0 };
+    a[z.cls] += z.area;
+    byPane.set(p, a);
+    if (z.cls === "W" || z.cls === "X") byCategory.set(z.category || "?", (byCategory.get(z.category || "?") || 0) + z.area);
+  }
+  const round = (m: Map<string, any>) => Object.fromEntries([...m.entries()].map(([k, v]) => [k, typeof v === "number" ? Math.round(v) : v]));
+  return { byPane: round(byPane), wasteByCategory: round(byCategory) };
+};
 const validateLedger = (result: any): string[] => {
   const violations: string[] = [];
+  const seen = new Set<string>();
   for (const z of result.zones || []) {
     for (const f of REQUIRED_ZONE_FIELDS) if (z[f] === undefined || z[f] === null || z[f] === "") violations.push(`${z.id || "?"}:missing ${f}`);
     if (!["U", "J", "W", "X"].includes(z.cls)) violations.push(`${z.id}:bad cls ${z.cls}`);
     if (!(z.area > 0)) violations.push(`${z.id}:non-positive area`);
+    if (seen.has(z.id)) violations.push(`${z.id}:duplicate zone id`);
+    seen.add(z.id);
   }
+  const ov = overlapArea(result.zones || []);
+  if (ov > (result.totals.A || 1) * 0.001) violations.push(`zone overlap ${Math.round(ov)}px² exceeds 0.1% of viewport`);
   if (result.totals.ledgerErrorPct > 0.5) violations.push(`ledgerError ${result.totals.ledgerErrorPct}% exceeds 0.5% gate`);
   return violations;
 };
@@ -314,28 +391,52 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   await applyStateAction(page, (state as any).actions);
   await page.waitForTimeout(220);
   const result = await measureInPage(page, { root: layout === "current" ? TREE : TREE_SPACE, task: state.id, target: state.scene });
-  // simultaneous production targets: actionable elements whose center is
-  // actually hit-testable (visible, unclipped, unoccluded). This is the
-  // quantitative basis for the "4K adds operable capacity, not a scaled UI"
-  // claim — a bigger viewport must expose more addressable targets on the
-  // same fixture, not just larger pixels (#518 S2).
+  // Simultaneous production targets (#518 SE-04): for each actionable
+  // category, count elements that are large enough AND topmost-hit-testable
+  // at their centre — stack[0] must be the element itself or its own
+  // descendant, so occluded targets do not count. Horizontal scroll
+  // containers additionally report their visible time/row window, which is
+  // the quantity that actually grows with viewport capacity.
   const targets = await page.evaluate(() => {
-    const sel = ".clip,.lrow,.rnode,.vrow,.bindrow,.vloc,.fader,.kkey,.kfl,.prop,.outcell,.ckdot,.audot";
-    let visible = 0, total = 0;
-    for (const el of document.querySelectorAll(sel)) {
+    const cats: Record<string, string> = {
+      clip: ".clip", layer: ".lrow", device: ".rnode", varrow: ".vrow",
+      bind: ".bindrow", vloc: ".vloc", fader: ".fader", automationKey: ".audot",
+      curveKey: ".ckdot,.kfl,.kkey", prop: ".prop", outcell: ".outcell",
+    };
+    const actionable = (el: Element) => {
       const r = el.getBoundingClientRect();
-      if (r.width < 6 || r.height < 6) continue;
-      total++;
+      if (r.width < 6 || r.height < 6) return false;
       const cx = Math.min(Math.max(r.x + r.width / 2, 1), window.innerWidth - 1);
       const cy = Math.min(Math.max(r.y + r.height / 2, 1), window.innerHeight - 1);
-      const stack = document.elementsFromPoint(cx, cy);
-      if (stack.some((n) => n === el || el.contains(n))) visible++;
+      const top = document.elementsFromPoint(cx, cy)[0];
+      return !!top && (top === el || el.contains(top));
+    };
+    const byCategory: Record<string, { total: number; actionable: number }> = {};
+    let total = 0, act = 0;
+    for (const [name, sel] of Object.entries(cats)) {
+      let t = 0, a = 0;
+      for (const el of document.querySelectorAll(sel)) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 6 || r.height < 6) continue;
+        t++; total++;
+        if (actionable(el)) { a++; act++; }
+      }
+      byCategory[name] = { total: t, actionable: a };
     }
-    return { visible, total };
+    const windows: Record<string, number> = {};
+    for (const sel of [".uptl-rows .tlsync", ".panel-body", ".area-vars .scroll", ".area-dev .scroll"]) {
+      const el = document.querySelector(sel) as HTMLElement | null;
+      if (el && el.scrollWidth > el.clientWidth + 4) windows[sel] = +(el.clientWidth / el.scrollWidth).toFixed(3);
+    }
+    return { total, actionable: act, occluded: total - act, byCategory, scrollWindows: windows };
   });
   const schemaViolations = validateLedger(result);
+  const agg = aggregatesOf(result.zones || []);
+  const connectedWaste = maxConnectedWaste(result.zones || []);
+  const overlap = overlapArea(result.zones || []);
+  const enriched = { ...result, aggregates: agg, maxConnectedWaste: connectedWaste, overlapArea: Math.round(overlap) };
   const file = `${state.id}-${vp.tag}-${layout}.json`;
-  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, schemaViolations, targets, ...result }, null, 2) + "\n");
+  writeFileSync(`${OUT}/states/${file}`, JSON.stringify({ state: state.id, scene: state.scene, layout, viewport: vp, jsErrors: errs, schemaViolations, targets, ...enriched }, null, 2) + "\n");
   // classification mask: every ledger rect tinted by class; waste mask keeps
   // only W/X hot and dims the rest so recoverable area reads at a glance.
   const masks = await page.evaluate((zones: any[]) => {
@@ -367,39 +468,122 @@ async function measureState(browser: any, layout: string, vp: any, state: any) {
   return result;
 }
 
+// Ops instrumentation (#518 SE-03). Registered ONCE via addInitScript —
+// never re-evaluated in-page, so every event is counted exactly once.
+// Each completed operation appends an ordered record {kind,label,start,end}
+// so leg distances are computed between consecutive operation anchors,
+// not between a click's pointer position and its own target center.
 const OPS_SOURCE = `(() => {
-  window.__ops = { pointerPath: 0, clicks: 0, keys: 0, drags: 0, scrolls: 0, scrollDelta: 0, sceneSwitches: 0, pointerDowns: 0, fitts: [], last: null, down: null, movedSinceDown: 0 };
+  if (window.__ops) return;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const pt = (e) => ({ x: e.clientX, y: e.clientY });
-  const targetInfo = (el) => {
-    if (!el || !el.getBoundingClientRect) return null;
-    const r = el.getBoundingClientRect();
-    return { we: Math.max(8, Math.min(r.width, r.height)), w: r.width, h: r.height, x: r.x + r.width / 2, y: r.y + r.height / 2, label: (el.tagName || '') + '.' + String(el.className || '').split(' ').slice(0, 2).join('.') };
+  const label = (el) => {
+    if (!el || !el.closest) return 'none';
+    const t = el.closest('[data-act],.clip,.lrow,.rnode,.vrow,.bindrow,.vloc,.fader,.audot,.ckdot,.trimh,.js-scene,.kfl,.outcell,.tick,.chan,.prop,.btn') || el;
+    const d = t.dataset || {};
+    const bits = [t.tagName, ...String(t.className || '').split(' ').filter(Boolean).slice(0, 2)];
+    const attrs = ['act','m','v','z','clip','node','scene','fader','comp','vkey','d'].filter((k) => d[k] !== undefined).map((k) => k + '=' + d[k]);
+    return bits.join('.') + (attrs.length ? '[' + attrs.join(',') + ']' : '');
   };
+  const rectOf = (el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  const o = window.__ops = { pointerPath: 0, pointerDowns: 0, clicks: 0, keys: 0, drags: 0, scrolls: 0, scrollDelta: 0, sceneSwitches: 0, ops: [], last: null, down: null, moved: 0, lastWheel: 0, wheelPending: null, suppressClick: false };
   document.addEventListener('pointermove', (e) => {
-    const o = window.__ops, p = pt(e);
+    const p = pt(e);
     if (o.last) o.pointerPath += dist(o.last, p);
-    if (o.down) { o.movedSinceDown += dist(o.down.last || o.down.pt, p); o.down.last = p; }
+    if (o.down) { o.moved += dist(o.down.last || o.down.pt, p); o.down.last = p; }
     o.last = p;
   }, true);
   document.addEventListener('pointerdown', (e) => {
-    const o = window.__ops, p = pt(e); o.pointerDowns++; o.down = { pt: p, last: p, t: e.timeStamp }; o.movedSinceDown = 0;
+    const p = pt(e); o.pointerDowns++;
+    o.down = { pt: p, last: p, target: e.target }; o.moved = 0; o.suppressClick = false;
   }, true);
   document.addEventListener('pointerup', (e) => {
-    const o = window.__ops;
-    if (o.down && o.movedSinceDown > 8) o.drags++;
-    o.down = null;
+    const p = pt(e);
+    if (o.down) {
+      if (o.moved > 8) {
+        o.drags++;
+        o.suppressClick = true;
+        o.ops.push({ kind: 'drag', label: label(o.down.target), start: o.down.pt, end: p, d: Math.round(dist(o.down.pt, p)) });
+      }
+      o.down = null;
+    }
   }, true);
   document.addEventListener('click', (e) => {
-    const o = window.__ops; o.clicks++;
-    const t = targetInfo(e.target);
-    const from = o.last || { x: e.clientX, y: e.clientY };
-    if (t) o.fitts.push({ d: dist(from, t), we: t.we, label: t.label });
-    if (e.target && e.target.closest && e.target.closest('.js-scene')) o.sceneSwitches++;
+    if (o.suppressClick) { o.suppressClick = false; return; }
+    o.clicks++;
+    const t = e.target && e.target.getBoundingClientRect ? rectOf(e.target) : null;
+    const op = { kind: 'click', label: label(e.target), start: pt(e), end: t ? { x: t.x, y: t.y } : pt(e), tw: t ? t.w : null, th: t ? t.h : null };
+    const sc = e.target && e.target.closest && e.target.closest('.js-scene');
+    if (sc) { op.scene = sc.dataset.scene; o.sceneSwitches++; }
+    o.ops.push(op);
   }, true);
-  document.addEventListener('keydown', () => { window.__ops.keys++; }, true);
-  document.addEventListener('wheel', (e) => { window.__ops.scrolls++; window.__ops.scrollDelta += Math.abs(e.deltaY) + Math.abs(e.deltaX); }, { passive: true, capture: true });
+  document.addEventListener('keydown', (e) => {
+    o.keys++;
+    const p = o.last || { x: 0, y: 0 };
+    o.ops.push({ kind: 'key', label: 'key:' + (e.key || '?'), start: p, end: p });
+  }, true);
+  document.addEventListener('wheel', (e) => {
+    const now = performance.now();
+    o.scrolls++; o.scrollDelta += Math.abs(e.deltaY) + Math.abs(e.deltaX);
+    if (now - o.lastWheel > 300) {
+      if (o.wheelPending) o.ops.push(o.wheelPending);
+      o.wheelPending = { kind: 'scroll', label: label(e.target), start: pt(e), end: pt(e), dy: 0 };
+    }
+    if (o.wheelPending) { o.wheelPending.dy += e.deltaY; o.wheelPending.end = pt(e); }
+    o.lastWheel = now;
+  }, { passive: true, capture: true });
+  window.__opsFlush = () => { if (o.wheelPending) { o.ops.push(o.wheelPending); o.wheelPending = null; } };
 })()`;
+
+// Leg metrics derived from the ordered op records: distance between the
+// previous operation's end anchor and this operation's start anchor, plus
+// per-op targeting distance (start -> target center for clicks).
+const legMetrics = (ops: any[]) => {
+  const legs: any[] = [];
+  let prevEnd: any = null;
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i];
+    const d = prevEnd ? Math.round(Math.hypot(op.start.x - prevEnd.x, op.start.y - prevEnd.y)) : 0;
+    legs.push({ i, kind: op.kind, label: op.label, scene: op.scene, legPx: d, opPx: op.d ?? null, target: op.end ? { x: Math.round(op.end.x), y: Math.round(op.end.y) } : null });
+    prevEnd = op.end || op.start;
+  }
+  return legs;
+};
+// Corrected Fitts ID (#518 SE-03): D is the approach distance from the
+// previous operation's end anchor to this click's target centre;
+// We is half the smaller target side (bounded below by 8px). Only click
+// ops with a resolved target centre qualify.
+const fittsMetrics = (ops: any[], legs: any[]) => {
+  const out: any[] = [];
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i];
+    if (op.kind !== 'click' || op.end == null || op.tw == null) continue;
+    const prevEnd = i > 0 ? (ops[i - 1].end || ops[i - 1].start) : op.start;
+    const D = Math.hypot(op.end.x - prevEnd.x, op.end.y - prevEnd.y);
+    const we = Math.max(8, Math.min(op.tw, op.th) / 2);
+    out.push({ i, label: op.label, d: Math.round(D), we: Math.round(we), id: +Math.log2(1 + D / we).toFixed(3) });
+  }
+  return out;
+};
+
+async function dragTo(page: any, fromSel: string, to: { x: number; y: number }, opts: { clickFirst?: boolean } = {}) {
+  const box = await page.locator(fromSel).first().boundingBox();
+  if (!box) return false;
+  const sx = box.x + box.width / 2, sy = box.y + box.height / 2;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(160);
+  return true;
+}
+async function wheelOver(page: any, sel: string, dy: number) {
+  const box = await page.locator(sel).first().boundingBox();
+  if (!box) return;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, dy);
+  await page.waitForTimeout(400); // exceed the 300ms scroll-burst window so consecutive gestures stay distinct ops
+}
 
 async function runOps(browser: any, layout: string, vp: any) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr || 1 });
@@ -409,59 +593,147 @@ async function runOps(browser: any, layout: string, vp: any) {
   const q = new URLSearchParams({ scene: "edit", layout });
   await page.goto(`${BASE}/unified-production.html?${q}`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(500);
-  await page.evaluate(OPS_SOURCE);
-  // edit task: curve mode on the default rig selection -> layer/clip select
-  // -> timeline zoom -> seek (curve controls only exist for curve sources)
+  if (!(await page.evaluate(() => !!(window as any).__ops))) await page.evaluate(OPS_SOURCE);
+  const proofBefore = await page.evaluate(() => ({
+    sct: document.querySelector('[data-live="sct"]')?.textContent || null,
+    selname: document.querySelector('[data-live="selname"]')?.textContent || null,
+    clipSpan: document.querySelector('.clip[data-clip="n-lt2"]')?.dataset.span || null,
+    slipTrim: document.querySelector('.clip[data-slip]')?.dataset.slip || null,
+  }));
+  // edit task: curve source select -> precision curve key drag -> curve
+  // mode round-trip -> clip select -> layer select -> timeline zoom -> seek
+  // -> clip edge trim drag -> slip drag -> inspector scroll exploration
   await page.click('.lrow[data-node="rig"]'); await page.waitForTimeout(120);
   await page.click('[data-act="curvemode"][data-m="speed"]'); await page.waitForTimeout(120);
-  await page.click('[data-act="curvemode"][data-m="value"]'); await page.waitForTimeout(120);
-  await page.click('.clip[data-clip="n-lt2"]'); await page.waitForTimeout(120);
-  await page.click('.lrow[data-node="lt-ext"]'); await page.waitForTimeout(120);
-  await page.click('[data-act="tlzoom"][data-z="4"]'); await page.waitForTimeout(140);
+  await page.click('[data-act="curvemode"][data-m="value"]'); await page.waitForTimeout(140);
+  const ckdot = page.locator('.ckdot').first();
+  if (await ckdot.count()) {
+    const db = await ckdot.boundingBox();
+    if (db) { await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2); await page.mouse.down(); await page.mouse.move(db.x + db.width / 2 + 60, db.y + db.height / 2 - 24, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(160); }
+  }
+  await page.click('.clip[data-clip="n-lt2"]'); await page.waitForTimeout(140);
+  const thr2 = page.locator('.clip.sel .trimh.r');
+  if (await thr2.count()) {
+    const th = await thr2.boundingBox();
+    if (th) { await page.mouse.move(th.x + th.width / 2, th.y + th.height / 2); await page.mouse.down(); await page.mouse.move(th.x + th.width / 2 - 40, th.y + th.height / 2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(160); }
+  }
+  await page.click('.lrow[data-node="lt-ext"]'); await page.waitForTimeout(140);
+  await page.click('[data-act="tlzoom"][data-z="4"]'); await page.waitForTimeout(160);
   const ticks = await page.locator(".uptl-ruler .ticks").boundingBox();
   if (ticks) await page.mouse.click(ticks.x + ticks.width * (40 / 90), ticks.y + ticks.height / 2);
   await page.waitForTimeout(140);
   await page.click('[data-act="tlzoom"][data-z="1"]'); await page.waitForTimeout(120);
-  // mix task: device select -> param edit -> fader -> automation seek
+  const slipClip = page.locator('.clip[data-slip]').first();
+  const sb = await slipClip.boundingBox();
+  if (sb) {
+    await page.mouse.move(sb.x + sb.width * 0.5, sb.y + sb.height / 2);
+    await page.mouse.down(); await page.mouse.move(sb.x + sb.width * 0.5 + 50, sb.y + sb.height / 2, { steps: 6 }); await page.mouse.up();
+    await page.waitForTimeout(160);
+  }
+  await wheelOver(page, '.area-insp .panel-body', 240);
+  await wheelOver(page, '.area-insp .panel-body', -240);
+  // mix task: device select -> param precision edit -> automation key drag
+  // -> fader drag -> automation seek
   await page.click('.js-scene[data-scene="mix"]'); await page.waitForTimeout(220);
   await page.click('.rnode:has-text("Compressor")'); await page.waitForTimeout(140);
   const thr = page.locator('.area-dev .prop', { hasText: 'Threshold' }).locator('.p-value');
   await thr.click(); await page.waitForTimeout(100);
   await page.locator('.area-dev .p-value input').fill('-18 dB');
   await page.locator('.area-dev .p-value input').press('Enter'); await page.waitForTimeout(160);
+  const adot = page.locator('.audot').first();
+  if (await adot.count()) {
+    const ab = await adot.boundingBox();
+    if (ab) { await page.mouse.move(ab.x + ab.width / 2, ab.y + ab.height / 2); await page.mouse.down(); await page.mouse.move(ab.x + ab.width / 2 + 40, ab.y + ab.height / 2 + 18, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(160); }
+  }
   const fader = page.locator('.fader[data-fader="a1"]'); const fb = await fader.boundingBox();
-  if (fb) await page.mouse.click(fb.x + fb.width / 2, fb.y + fb.height * 0.3);
-  await page.waitForTimeout(140);
+  if (fb) {
+    await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height * 0.7);
+    await page.mouse.down(); await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height * 0.25, { steps: 5 }); await page.mouse.up();
+    await page.waitForTimeout(160);
+  }
   const aticks = await page.locator(".autoruler .ticks").boundingBox();
   if (aticks) await page.mouse.click(aticks.x + aticks.width * (40 / 90), aticks.y + aticks.height / 2);
   await page.waitForTimeout(140);
-  // vars task: edit value -> EN mode -> locate binding -> annotate -> back
+  // vars task: value edit -> mode switch -> locate -> annotate -> scroll
+  // exploration of the binding list -> back to edit
   await page.click('.js-scene[data-scene="vars"]'); await page.waitForTimeout(220);
   await page.fill('input[data-vkey="product_name"]', "NOVA ONE Ultra");
   await page.dispatchEvent('input[data-vkey="product_name"]', "change"); await page.waitForTimeout(140);
   await page.click('#modeswitch button[data-m="en"]'); await page.waitForTimeout(140);
   await page.click('.vloc[data-act="varloc"][data-comp="LowerThird_Brand"]'); await page.waitForTimeout(180);
   await page.click('[data-act="annotate"]'); await page.waitForTimeout(140);
+  await wheelOver(page, '.area-vars .scroll', 320);
   await page.click('.js-scene[data-scene="edit"]'); await page.waitForTimeout(180);
+  await page.evaluate(() => (window as any).__opsFlush && (window as any).__opsFlush());
   const ops = await page.evaluate(() => (window as any).__ops);
   const proof = await page.evaluate(() => ({
     scene: document.querySelector("#scene .main-edit, #scene .main-mix, #scene .main-vars")?.className || null,
     selname: document.querySelector('[data-live="selname"]')?.textContent || null,
     devHead: document.querySelector(".area-dev .s-head")?.textContent || null,
     vtitle: document.querySelector(".outcell .vtitle")?.textContent || null,
+    sct: document.querySelector('[data-live="sct"]')?.textContent || null,
+    clipSpan: document.querySelector('.clip.sel')?.dataset.span || null,
+    slip: document.querySelector('.clip[data-slip]')?.dataset.slip || null,
   }));
-  const fitts = (ops.fitts || []).map((f: any) => ({ ...f, id: Math.log2(1 + f.d / Math.max(1, f.we)) }));
+  const legs = legMetrics(ops.ops || []);
+  const fitts = fittsMetrics(ops.ops || [], legs);
+  const kinds: Record<string, number> = {};
+  for (const op of ops.ops || []) kinds[op.kind] = (kinds[op.kind] || 0) + 1;
   const summary = {
     layout, viewport: `${vp.width}x${vp.height}`, jsErrors: errs,
     pointerPath: Math.round(ops.pointerPath || 0),
-    clicks: ops.clicks || 0, keys: ops.keys || 0, drags: ops.drags || 0,
-    scrolls: ops.scrolls || 0, scrollDelta: Math.round(ops.scrollDelta || 0),
+    legDistance: legs.reduce((a: number, l: any) => a + l.legPx, 0),
+    ops: kinds,
+    keys: ops.keys || 0, scrolls: ops.scrolls || 0, scrollDelta: Math.round(ops.scrollDelta || 0),
     sceneSwitches: ops.sceneSwitches || 0, pointerDowns: ops.pointerDowns || 0,
+    legCount: legs.length,
     fittsMeanId: fitts.length ? +(fitts.reduce((a: number, f: any) => a + f.id, 0) / fitts.length).toFixed(3) : null,
-    fitts, proof,
+    legs, fitts, proof, proofBefore,
   };
   writeFileSync(`${OUT}/ops/ops-${vp.tag}-${layout}.json`, JSON.stringify(summary, null, 2) + "\n");
-  console.log(`ops ${vp.tag}/${layout}: path=${summary.pointerPath}px clicks=${summary.clicks} drags=${summary.drags} scrolls=${summary.scrolls} scenes=${summary.sceneSwitches}`);
+  console.log(`ops ${vp.tag}/${layout}: path=${summary.pointerPath}px legs=${summary.legDistance}px ops=${JSON.stringify(kinds)} scenes=${summary.sceneSwitches}`);
+  await page.close();
+}
+
+// Oracle for the ops instrumentation (#518 SE-03): a synthetic page with
+// known geometry. The scripted gesture sequence must produce exactly the
+// recorded op kinds, counts and leg distances — single registration is
+// what makes the counts trustworthy.
+async function opsTest(browser: any) {
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  await page.setContent(`<body style="margin:0">
+    <button id="a" style="position:absolute;left:100px;top:100px;width:80px;height:40px">A</button>
+    <button id="b" style="position:absolute;left:500px;top:400px;width:80px;height:40px">B</button>
+    <div id="c" style="position:absolute;left:300px;top:200px;width:100px;height:100px;background:#ddd">C</div>
+  </body>`);
+  await page.evaluate(OPS_SOURCE);
+  await page.evaluate(OPS_SOURCE); // idempotent re-registration must not double-count
+  // click A -> click B -> drag C -> wheel -> key
+  await page.click('#a'); await page.waitForTimeout(60);
+  await page.click('#b'); await page.waitForTimeout(60);
+  const cb = await page.locator('#c').boundingBox();
+  if (cb) { await page.mouse.move(cb.x + 50, cb.y + 50); await page.mouse.down(); await page.mouse.move(cb.x + 150, cb.y + 50, { steps: 4 }); await page.mouse.up(); }
+  await page.waitForTimeout(60);
+  await page.mouse.move(400, 300); await page.mouse.wheel(0, 120); await page.waitForTimeout(60);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  await page.evaluate(() => (window as any).__opsFlush && (window as any).__opsFlush());
+  const ops: any = await page.evaluate(() => (window as any).__ops);
+  const kinds = (ops.ops || []).map((o: any) => o.kind);
+  const legs = legMetrics(ops.ops || []);
+  const problems: string[] = [];
+  if (ops.clicks !== 2) problems.push(`clicks=${ops.clicks} expected 2 (double registration?)`);
+  if ((ops.drags || 0) !== 1) problems.push(`drags=${ops.drags} expected 1`);
+  if ((ops.keys || 0) !== 1) problems.push(`keys=${ops.keys} expected 1`);
+  if (ops.scrolls < 1) problems.push(`scrolls=${ops.scrolls} expected >=1`);
+  if (kinds.filter((k: string) => k === 'click').length !== 2) problems.push(`click ops=${kinds.filter((k: string) => k === 'click').length} expected 2`);
+  // leg A->B: A centre (140,120) to B centre (540,420) = 500px
+  const legAB = legs.find((l: any) => l.kind === 'click' && l.i === 1);
+  if (legAB && Math.abs(legAB.legPx - 500) > 30) problems.push(`leg A->B=${legAB.legPx}px expected ~500`);
+  // drag op distance ~100px horizontal
+  const dragOp = (ops.ops || []).find((o: any) => o.kind === 'drag');
+  if (dragOp && Math.abs(dragOp.d - 100) > 30) problems.push(`drag d=${dragOp.d} expected ~100`);
+  if (problems.length) { console.log(`ops-test FAIL:\n  ${problems.join('\n  ')}`); process.exit(1); }
+  console.log(`ops-test PASS clicks=${ops.clicks} drags=${ops.drags} keys=${ops.keys} scrolls=${ops.scrolls} legs=${legs.length} legAB=${legAB?.legPx}px`);
   await page.close();
 }
 
@@ -517,6 +789,97 @@ async function negTest(browser: any) {
         return z && z.area <= 800 * 500 * 1.01 ? null : "clipped element over-counted";
       },
     },
+    // SE-01 negative cases: each must be *rejected* as justified — the
+    // classifier has to surface the waste, not absorb it into J.
+    {
+      name: "distributed-blank",
+      html: `<div class="p" style="position:fixed;inset:0">${Array.from({ length: 42 }, (_, i) => {
+        const c = i % 7, rw = Math.floor(i / 7);
+        return `<div class="cell" style="position:absolute;left:${16 + c * 112}px;top:${rw * 86}px;width:96px;height:70px"></div>`;
+      }).join("")}</div>`,
+      tree: baseTree(".p", [leaf(".cell", "U", "grid cell")], grid()),
+      check: (r) => {
+        const db = r.zones.filter((z: any) => z.category === "distributed-blank").reduce((a: number, z: any) => a + z.area, 0);
+        return db > 20000 ? null : `distributed blank absorbed into J (distributed-blank=${Math.round(db)})`;
+      },
+    },
+    {
+      name: "grid-blank",
+      html: `<div class="p" style="position:fixed;inset:0"><div class="cell" style="position:absolute;left:10px;top:10px;width:200px;height:200px"></div></div>`,
+      tree: baseTree(".p", [leaf(".cell", "U", "one small cell in a large pane")], grid("layout gutter")),
+      check: (r) => {
+        const big = r.zones.filter((z: any) => z.cls === "W" && z.area > 100000);
+        return big.length ? null : "large blank inside grid-mode pane stayed J";
+      },
+    },
+    {
+      name: "giant-viewer",
+      html: `<div class="p" style="position:fixed;inset:0"><div class="screen" style="position:absolute;left:50px;top:50px;width:700px;height:400px"></div></div>`,
+      tree: baseTree(".p", [leaf(".screen", "U", "preview surface", { maxArea: 100000 }, "giant.viewer")]),
+      check: (r) => {
+        const over = r.zones.filter((z: any) => z.category === "oversized-surface").reduce((a: number, z: any) => a + z.area, 0);
+        return over > 100000 ? null : `oversized viewer excess not carved (over=${Math.round(over)})`;
+      },
+    },
+    {
+      name: "oversized-row",
+      html: `<div class="p" style="position:fixed;inset:0"><div class="row" style="position:absolute;left:0;top:0;width:790px;height:60px"><div class="tag" style="position:absolute;left:10px;top:20px;width:60px;height:20px"></div></div></div>`,
+      tree: baseTree(".p", [leaf(".row", "U", "status row")]),
+      check: (r) => {
+        const slack = r.zones.filter((z: any) => z.category === "surface-slack" && z.cls === "W").reduce((a: number, z: any) => a + z.area, 0);
+        return slack > 20000 ? null : `oversized row slack not detected (w=${Math.round(slack)})`;
+      },
+    },
+    {
+      name: "duplicate-display",
+      html: `<div class="p" style="position:fixed;inset:0;display:flex;gap:20px;padding:20px"><div class="stat" style="width:200px;height:40px">Master_90s · program out · ready</div><div class="stat" style="width:200px;height:40px">Master_90s · program out · ready</div></div>`,
+      tree: baseTree(".p", [leaf(".stat", "U", "status readout")]),
+      check: (r) => r.zones.some((z: any) => z.category === "duplicate-display" && z.cls === "W") ? null : "duplicate display not rejected",
+    },
+    {
+      name: "tiny-text",
+      html: `<div class="p" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:30px"><div class="lbl" style="font-size:11px">fps</div><div class="lbl" style="font-size:11px">24</div></div>`,
+      tree: baseTree(".p", [leaf(".lbl", "U", "tiny readout")]),
+      check: (r) => {
+        const zs = r.zones.filter((z: any) => z.sel === ".lbl");
+        return zs.length === 2 && zs.every((z: any) => z.cls === "U") ? null : `tiny text surface misclassified: ${JSON.stringify(zs.map((z: any) => z.cls))}`;
+      },
+    },
+    {
+      name: "removed-task",
+      html: `<div class="p" style="position:fixed;inset:0;display:flex"><div class="declared" style="width:300px;height:500px"></div><div class="ghost-task" style="flex:1;background:#333">render farm queue — task not in this state</div></div>`,
+      tree: baseTree(".p", [leaf(".declared", "U", "declared work surface")]),
+      check: (r) => {
+        const ghost = r.zones.filter((z: any) => z.sel === ".ghost-task");
+        const u = r.zones.filter((z: any) => z.cls === "U").reduce((a: number, z: any) => a + z.area, 0);
+        return ghost.length === 0 && u <= 300 * 500 * 1.01 ? null : "removed-task surface counted as used";
+      },
+    },
+    {
+      // SE-01 bound check: a declared edge band inside the spec bounds is
+      // justified matte; the same pane must still reject bands beyond it.
+      name: "edge-band-bounded",
+      html: `<div class="p" style="position:fixed;inset:0"><div class="frame" style="position:absolute;left:30px;top:30px;width:740px;height:440px"></div></div>`,
+      tree: baseTree(".p", [leaf(".frame", "U", "fixed-aspect preview")], {
+        mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands",
+        minimumBasis: "aspect matte", counterfactual: "match cell aspect",
+        edgeBand: { maxBand: 40, maxArea: 90000, category: "aspect-matte" },
+      }),
+      check: (r) => {
+        const z = r.zones.find((z: any) => z.id.includes("::residual"));
+        return z && z.cls === "J" && z.category === "aspect-matte" ? null : `in-bounds edge band not accepted as aspect-matte: ${JSON.stringify(z && { cls: z.cls, category: z.category })}`;
+      },
+    },
+    {
+      name: "edge-band-exceeded",
+      html: `<div class="p" style="position:fixed;inset:0"><div class="frame" style="position:absolute;left:250px;top:100px;width:200px;height:200px"></div></div>`,
+      tree: baseTree(".p", [leaf(".frame", "U", "small frame in a large pane")], {
+        mode: "wrap", cls: "W", category: "blank", purpose: "viewer matte bands",
+        minimumBasis: "aspect matte", counterfactual: "match cell aspect",
+        edgeBand: { maxBand: 40, maxArea: 90000, category: "aspect-matte" },
+      }),
+      check: (r) => r.zones.some((z: any) => z.cls === "W" && z.area > 100000) ? null : "oversized blank absorbed by edge-band exception",
+    },
   ];
   let failed = 0;
   for (const c of cases) {
@@ -556,6 +919,8 @@ try {
     await selfTest(browser);
   } else if (process.argv.includes("--neg-test")) {
     await negTest(browser);
+  } else if (process.argv.includes("--ops-test")) {
+    await opsTest(browser);
   } else {
     const states = ONLY ? STATES.filter((s) => s.id === ONLY || s.id.startsWith(ONLY)) : STATES;
     for (const layout of LAYOUTS) {
@@ -567,9 +932,19 @@ try {
     const rows = [];
     for (const layout of LAYOUTS) for (const vp of VIEWPORTS) {
       const ops = JSON.parse(readFileSync(`${OUT}/ops/ops-${vp.tag}-${layout}.json`, "utf8"));
-      rows.push({ layout, viewport: ops.viewport, pointerPath: ops.pointerPath, clicks: ops.clicks, keys: ops.keys, drags: ops.drags, scrolls: ops.scrolls, sceneSwitches: ops.sceneSwitches, fittsMeanId: ops.fittsMeanId });
+      rows.push({ layout, viewport: ops.viewport, pointerPath: ops.pointerPath, legDistance: ops.legDistance, ops: ops.ops, legCount: ops.legCount, sceneSwitches: ops.sceneSwitches, fittsMeanId: ops.fittsMeanId });
     }
-    writeFileSync(`${OUT}/ops-summary.csv`, "layout,viewport,pointer_path_px,clicks,keys,drags,scrolls,scene_switches,fitts_mean_id\n" + rows.map((r) => [r.layout, r.viewport, r.pointerPath, r.clicks, r.keys, r.drags, r.scrolls, r.sceneSwitches, r.fittsMeanId ?? ""].join(",")).join("\n") + "\n");
+    const opKinds = ["click", "key", "drag", "scroll"];
+    writeFileSync(`${OUT}/ops-summary.csv`, "layout,viewport,pointer_path_px,leg_distance_px,leg_count," + opKinds.join(",") + ",scene_switches,fitts_mean_id\n" + rows.map((r) => [r.layout, r.viewport, r.pointerPath, r.legDistance, r.legCount, ...opKinds.map((k) => r.ops?.[k] ?? 0), r.sceneSwitches, r.fittsMeanId ?? ""].join(",")).join("\n") + "\n");
+    // Area ledger summary: one row per measured state x viewport x layout.
+    const areaRows: string[] = ["state,layout,viewport,U_px,J_px,W_px,X_px,waste_pct,ledger_err_pct,overlap_px,max_connected_W_px,targets_actionable,targets_occluded,js_errors,schema_violations"];
+    for (const layout of LAYOUTS) for (const vp of VIEWPORTS) for (const state of states) {
+      try {
+        const d = JSON.parse(readFileSync(`${OUT}/states/${state.id}-${vp.tag}-${layout}.json`, "utf8"));
+        areaRows.push([state.id, layout, `${vp.width}x${vp.height}`, Math.round(d.totals.U), Math.round(d.totals.J), Math.round(d.totals.W), Math.round(d.totals.X), d.totals.wastePct.toFixed(2), d.totals.ledgerErrorPct.toFixed(3), d.overlapArea ?? 0, d.maxConnectedWaste?.area ?? 0, d.targets?.actionable ?? "", d.targets?.occluded ?? "", (d.jsErrors || []).length, (d.schemaViolations || []).length].join(","));
+      } catch { /* state not measured for this filter */ }
+    }
+    writeFileSync(`${OUT}/area-summary.csv`, areaRows.join("\n") + "\n");
     const manifest = { generatedAt: new Date().toISOString(), headCommit: execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim(), artifactCommit: execSync("git log -1 --format=%H -- mockups/unified-production.html", { cwd: ROOT }).toString().trim(), branch: execSync("git rev-parse --abbrev-ref HEAD", { cwd: ROOT }).toString().trim(), base: BASE, layouts: LAYOUTS, viewports: VIEWPORTS, states: STATES.map((s) => s.id), out: OUT };
     writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");
   }

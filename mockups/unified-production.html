@@ -601,7 +601,7 @@ body {
 .comp-curve { display: flex; flex-direction: column; flex: 0 0 37%; min-height: 0; min-width: 0; }
 .comp-curve > .ktl { flex: none; margin-right: var(--kflw, 0px); }
 .comp-curve .crow { display: flex; flex-direction: row; flex: 1 1 auto; min-height: 0; min-width: 0; }
-.comp-curve .curvebox { flex: 1 1 auto; height: auto; min-height: 0; }
+.comp-curve .curvebox { flex: 1 1 auto; height: auto; min-height: 0; min-width: 0; }
 /* narrow comp columns (FHD ~780px) give the curve block a larger share —
    the plot needs ~200px or the precision surface starves */
 @container (max-width: 900px) { .comp-curve { flex-basis: 44%; } }
@@ -661,7 +661,14 @@ body {
 /* output cells top-align their frames — mixed aspects (16:9 / 9:16) centre
    differently and the three "same moment" previews landed at different
    heights, which reads as three unrelated screenshots */
-.outcell .upviewer-wrap { flex:1; padding: var(--space-2); align-items: flex-start; }
+.outcell .upviewer-wrap { flex:1; padding: var(--space-2) var(--space-2) 2px; align-items: flex-start; container-type: size; }
+/* delivery spec rides the frame's bottom-right corner like vcomp/vtime —
+   it lives inside the viewer leaf so the wrap stays a single-child surface */
+.ovinfo { position:absolute; right:var(--space-3); bottom:var(--space-3); z-index:5;
+  display:flex; justify-content:space-between; gap:8px; padding:3px 9px;
+  font-family:var(--font-mono); font-size:10px; line-height:1.4; color:var(--ink-tertiary);
+  background:rgba(10,11,13,.75); border:1px solid var(--line-hairline); border-radius:var(--radius-xs);
+  pointer-events:none; white-space:nowrap; }
 /* the deliverable preview is the vars scene's primary output — cap the
    per-column timeline stack so the frame itself gets the column's height
    instead of splitting it with a second full timeline per cell */
@@ -684,12 +691,27 @@ body {
    glance; the slot keeps the same viewer geometry as live outputs */
 .upviewer.held .vframe { filter: saturate(.55) brightness(.75); }
 .outmeta .oscale { font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); }
+/* variable usage lanes: one row per (variable → comp · target) showing the
+   instance live windows on the master clock — where a value actually
+   propagates in time, which the BINDINGS list cannot express */
+.uselane { display:flex; align-items:center; gap:8px; padding:4px 12px;
+  border-bottom:1px solid var(--line-hairline); }
+.uselane .uln { flex:none; width:240px; font-family:var(--font-mono); font-size:10px;
+  color:var(--ink-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.uselane .ulvar { flex:none; width:120px; font-family:var(--font-mono); font-size:10px;
+  color:var(--ink-tertiary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.uselane .ultrack { flex:1; position:relative; height:14px; background:var(--bg-sunken);
+  border-radius:2px; }
+.uselane .uspan { position:absolute; top:2px; bottom:2px; background:var(--accent-line);
+  opacity:.7; border-radius:1px; }
+.uselane .unone { position:absolute; inset:0; display:flex; align-items:center;
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); padding-left:8px; }
 .onscreen { display:flex; flex-wrap:wrap; gap:6px; padding:4px 12px 10px; }
 .onscreen .vloc.onscr { margin-left:0; }
 .onscreen .oseq { display:inline-block; padding:0 4px; border-radius:3px; background:var(--bg-raised); color:var(--ink-tertiary); font-size:.8em; }
 .onscreen .ores { color:var(--ink-tertiary); font-size:.85em; }
 .outcell .upviewer { border-radius: var(--radius-sm); }
-.outmeta { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px;
+.outmeta { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 10px;
   border-top:1px solid var(--line-hairline); background:var(--bg-panel);
   font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); }
 .outmeta .on { color: var(--ink-primary); font-weight:600; }
@@ -886,6 +908,8 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .mixer .mhead { display:flex; align-items:center; gap:6px; padding:6px 12px;
   font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--ink-tertiary); text-transform:uppercase;
   border-bottom:1px solid var(--line-hairline); }
+.mixer .mhead .mhead-r { margin-left:auto; text-transform:none; letter-spacing:0;
+  color:var(--ink-disabled); font-weight:400; white-space:nowrap; }
 .chan.vid { flex:0 0 120px; max-width:140px; }
 /* video strips are picture-lane placeholders, not mix channels — a narrow
    footprint keeps them identifiable without owning ~330px of the band's
@@ -973,6 +997,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .monrow { display:flex; align-items:center; gap:8px; }
 .monrow .mlabel { font-family:var(--font-mono); font-size:9px; color:var(--ink-disabled); width:52px; flex:none; }
 .monrow .mval { font-family:var(--font-mono); font-size:10px; color:var(--ink-tertiary); }
+.mlarge .mspec { margin-left:auto; font-family:var(--font-mono); font-size:10px;
+  line-height:1.5; color:var(--ink-tertiary); text-align:right; white-space:nowrap; }
+/* space/alt: monitor rows share the column's leftover height so the out
+   strip doesn't centre a dead band above and below its controls */
+body.ls-space .mixer .mout .monrow { flex: 1 0 auto; }
 /* large output meter — the monitor section owns the band's remaining width
    with a real level display instead of a thin row of buttons */
 .mlarge { display:flex; align-items:center; gap:8px; }
@@ -1180,6 +1209,11 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
 .bindrow .vsw { display:inline-block; width:10px; height:10px; border-radius:2px;
   border:1px solid var(--line-strong); margin-right:4px; vertical-align:-1px; }
 .oclip { color:var(--ink-secondary); }
+/* the clip readout truncates instead of wrapping — the meta bar keeps a
+   constant one-line height so the viewer wrap above it doesn't grow a
+   state-dependent bottom matte band */
+.outmeta .oclip { display:inline-block; max-width:280px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; }
 .oupchip { font-family:var(--font-mono); font-size:9px; color:#e8a0a0; border:1px solid rgba(220,120,120,.45);
   border-radius:3px; padding:0 5px; flex:none; }
 .bindrow { display:flex; align-items:center; gap:6px; padding:4px 12px; font-size:10px; color:var(--ink-tertiary); font-family:var(--font-mono); flex-wrap:wrap; }
@@ -1527,6 +1561,9 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .status { font-size: 23px; }
   .rnode .rn { font-size: 30px; }
   .rnode .rs { font-size: 23px; }
+  .rp { font-size: 17px; }
+  .rmatrix .rmh { font-size: 15px; }
+  .rmrow { font-size: 17px; padding: 5px 4px; }
   .rlegend, .rarrow { font-size: 19px; }
   .aulane .alabel { font-size: 24px; }
   .aulane .alabel .alm, .autoruler .spacer .rsp { font-size: 21px; }
@@ -1567,6 +1604,8 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .vbind { font-size: 22px; }
   .vloc { font-size: 21px; }
   .bindrow { font-size: 22px; }
+  .uselane .uln, .uselane .ulvar { font-size: 18px; }
+  .uselane .unone { font-size: 15px; }
   .outmeta { font-size: 22px; }
   .seeknote { font-size: 22px; }
   .vpinned { font-size: 22px; padding: 10px 24px; bottom: 20px; }
@@ -1587,7 +1626,7 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
   .area-insp .p-value.pv-text { height: auto; min-height: var(--control-h-sm); padding-top: 4px; padding-bottom: 4px; }
   /* comp column: viewer+strip stack over the curve pane which now runs
      full column width beside the 4K keyframe list */
-  .comp-curve .curvebox { flex: 1; height: auto; min-height: 0; }
+  .comp-curve .curvebox { flex: 1; height: auto; min-height: 0; min-width: 0; }
   /* the 4K keyframe list docks as the curve pane's right column — cap it
      so a long key list can't starve the plot it annotates */
   .comp-curve .kf4k { max-height: none; overflow-y: auto; align-self: stretch; }
@@ -1633,8 +1672,12 @@ svg.rwires { position:absolute; inset:0; width:100%; height:100%; pointer-events
    Same store, same controls — the difference is that chrome bars stop
    doubling at >=2560px and viewer panes are composed so the fixed-aspect
    matte bands shrink below usable size or host real chrome. */
-body.ls-space .upapp { grid-template-rows: 56px minmax(0,1fr) 36px; }
+body.ls-space .upapp { grid-template-rows: 56px minmax(0,1fr); }
 body.ls-space .topbar { gap: var(--space-2); }
+/* stretch every cluster to the bar's full height — short text leaves
+   (project name) otherwise leave a dead band under their glyph line;
+   each cluster's interior stays content-sized so no new slack appears */
+body.ls-space .topbar > * { align-self: stretch; }
 body.ls-space .status { font-size: 15px; }
 
 /* edit: program filmstrip + transport dock inside the viewer wrap. The
@@ -1657,18 +1700,24 @@ body.ls-space .area-program .upv-stack .vtrans { border-top: none; }
    height, so column ratios differ between QHD and 4K — tune each band */
 @media (min-width: 3400px) {
   body.ls-space .main-edit {
-    grid-template-columns: minmax(0,4.8fr) minmax(0,3fr) minmax(0,2.2fr);
+    /* program column narrows by its ~114px of side matte; the inspector
+       absorbs the share through its space-between body */
+    grid-template-columns: minmax(0,4.5fr) minmax(0,3fr) minmax(0,2.5fr);
   }
 }
 @media (min-width: 2560px) and (max-width: 3399px) {
   body.ls-space .main-edit {
-    grid-template-columns: minmax(0,4.2fr) minmax(0,2.5fr) minmax(0,3.3fr);
+    /* same side-matte reclaim at QHD (~108px) */
+    grid-template-columns: minmax(0,3.9fr) minmax(0,2.5fr) minmax(0,3.6fr);
   }
   /* the 300px keyframe list is sized for the wider 4K comp column — at QHD
      it narrows so the curve editor keeps a usable width instead of
      overlapping the inspector */
   body.ls-space .kf4k { width: 240px; }
   body.ls-space .comp-split { --kflw: 240px; }
+  /* the comp viewer keeps ~34px of top/bottom matte at QHD — a taller
+     curve block pulls the frame wrap toward its 16:9 aspect */
+  body.ls-space .comp-curve { flex-basis: 48%; }
 }
 @media (max-width: 2200px) {
   body.ls-space .main-edit {
@@ -1678,7 +1727,65 @@ body.ls-space .area-program .upv-stack .vtrans { border-top: none; }
      taller comp-view flips it to width-limited and the side matte bands
      drop below usable size */
   body.ls-space .comp-curve { flex-basis: 32%; }
+  /* the program frame is width-limited here, leaving ~57px of top/bottom
+     matte inside .upv-main — grow the docked chrome rows into it. The
+     growth stays in real chrome padding (transport, filmstrip, option
+     row inset) so no leaf interior turns into slack waste. */
+  body.ls-space .area-program .vopts { padding-top: 12px; padding-bottom: 12px; }
+  body.ls-space .area-program .vtrans { padding-top: 14px; padding-bottom: 14px; }
+  body.ls-space .area-program .filmstrip { padding-top: 16px; padding-bottom: 12px; }
 }
+
+/* space/alt single-column chain: cards centre at ~78% width so both
+   gutters stay free for wires — the serial bypass around a branch card
+   exits the right edge, send/return arcs run the left gutter */
+body.ls-space .area-route .rgraph { display: block; overflow: auto; }
+body.ls-space .rchain { display: flex; flex-direction: column; gap: 6px;
+  max-width: calc(100% - 20px); margin: 0 auto; min-height: 0; }
+body.ls-space .rchain .rnode { flex: none; }
+/* JS port glyphs mark every wire end — the CSS edge dots only modelled
+   the two-column topology and would float unattached in the chain */
+body.ls-space .rchain .rnode::before, body.ls-space .rchain .rnode::after { display: none; }
+body.ls-space .rparams { margin-top: 8px; padding-top: 6px;
+  border-top: 1px solid var(--line-hairline); display: flex; flex-direction: column; gap: 3px; }
+body.ls-space .rp { display: flex; justify-content: space-between; gap: 10px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-tertiary); }
+body.ls-space .rp b { color: var(--ink-secondary); font-weight: 400; }
+body.ls-space .rmatrix { margin-top: 14px; padding-top: 8px;
+  border-top: 1px solid var(--line-hairline); }
+body.ls-space .rmatrix .rmh { font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: .06em; color: var(--ink-disabled); padding: 0 4px 6px; }
+body.ls-space .rmrow { display: flex; gap: 10px; align-items: baseline;
+  padding: 3px 4px; font-family: var(--font-mono); font-size: 11px;
+  color: var(--ink-secondary); border-bottom: 1px solid var(--line-hairline); }
+body.ls-space .rmrow .rmdev { flex: none; width: 130px; color: var(--ink-tertiary); }
+body.ls-space .rmrow .rmpar { flex: 1; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+body.ls-space .rmrow .rmval { flex: none; }
+body.ls-space .rmrow .rmlive { flex: none; width: 150px; text-align: right;
+  color: var(--ink-tertiary); }
+body.ls-space .area-route .rlegend { margin-top: 10px; }
+/* live insert-chain signal strip — real level/GR readouts that fill the
+   route pane's bottom band instead of leaving unowned void */
+body.ls-space .rsignal { display: flex; align-items: center; gap: 10px;
+  margin-top: 12px; padding: 6px 14px; min-height: 58px;
+  border-top: 1px solid var(--line-hairline); }
+body.ls-space .rsignal .rs-lbl { flex: none; font-family: var(--font-mono);
+  font-size: 10px; letter-spacing: .06em; color: var(--ink-disabled); }
+body.ls-space .rsignal .rs-node { display: flex; align-items: center; gap: 8px; flex: none; }
+body.ls-space .rsignal .rs-node em { font-style: normal; font-family: var(--font-mono);
+  font-size: 10px; color: var(--ink-tertiary); }
+body.ls-space .rsignal .rs-node b { font-family: var(--font-mono); font-size: 11px;
+  font-weight: 400; color: var(--ink-secondary); }
+body.ls-space .rsignal .rs-bar { position: relative; display: block; width: 110px;
+  height: 34px; background: var(--bg-sunken); border: 1px solid var(--line-strong);
+  overflow: hidden; }
+body.ls-space .rsignal .rs-bar b { position: absolute; left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, #3a4a63, #7fb2e5); }
+body.ls-space .rsignal .rs-bar.rs-gr b { background: linear-gradient(90deg, #6a4a2a, #e8a04a); }
+body.ls-space .rsignal .rs-arrow { flex: none; color: var(--ink-disabled); }
+body.ls-space .rsignal .rs-note { margin-left: auto; flex: none;
+  font-family: var(--font-mono); font-size: 10px; color: var(--ink-disabled); }
 
 /* vars editor: the VALUES/BINDINGS/OVERRIDES stack is ~900px of content
    in a ~1900px column — distribute the rows through the pane the same
@@ -1728,6 +1835,107 @@ body.ls-space .outcell .ovzone { max-height: 110px; min-height: 80px; }
   body.ls-space .main-vars { grid-template-columns: 880px minmax(0,1fr); }
   body.ls-space .area-outs { grid-template-columns: minmax(0,1.21fr) minmax(0,1fr); }
 }
+
+/* ---------- ls-space v2 (#518 SE-02): fill declared surfaces ----------
+   The first pass distributed scroll voids with space-between, which only
+   moved blank bands between rows — the ledger counts them honestly now.
+   The fix is structural: rows that are themselves declared surfaces grow
+   into real, larger targets instead of leaving gaps, and the redundant
+   full-width status strip is removed so the scene reclaims its row. */
+body.ls-space .upapp { grid-template-rows: 56px minmax(0,1fr); position: relative; }
+/* the global status strip duplicates readouts already live in the topbar,
+   inspector header and timeline foot — a full-width 36px row for three
+   short readouts is quantified waste, so the strip is removed and the
+   scene reclaims the row */
+body.ls-space .status { display: none; }
+/* inspector: sections share the panel height and their rows grow into
+   taller targets — the scroll remainder shrinks to real overflow only */
+body.ls-space .area-insp .panel-body > .section { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+body.ls-space .area-insp .section > .s-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.ls-space .area-insp .section > .s-body > * { flex: none; }
+body.ls-space .area-insp .section > .s-body > .prop,
+body.ls-space .area-insp .section > .s-body > .layerstack { flex: 1 1 auto; min-height: 0; }
+body.ls-space .area-insp .layerstack { display: flex; flex-direction: column; }
+body.ls-space .area-insp .layerstack > .lrow { flex: 1 1 auto; min-height: 0; }
+/* vars editor + device params: param rows grow into the distributed
+   space. Value/binding rows stay natural height — stretching a single-line
+   row only manufactures interior slack, and the USAGE lanes below carry
+   the real content that fills the pane honestly. */
+body.ls-space .area-dev .s-body > .prop { flex: 1 1 auto; min-height: 0; }
+/* curve devices (EQ/comp): the response plot is the designed slack
+   absorber, so the param scroller sizes to its rows instead of stretching
+   them into interior slack — verb keeps the grown rows (no curve pane).
+   FHD keeps the grown scroller: its curve wrap is a fixed 96px block, so
+   the scroll is the only slack absorber there */
+@media (min-width: 2560px) {
+  body.ls-space .area-dev .scroll.cscroll { flex: 0 1 auto !important; }
+}
+/* short device panes (alt mix top band ~460px): the curve wrap's fixed
+   chrome (svg min-height + GR meter + ticks) exceeds the flex share and
+   spills over the param scroller — compress the plot chrome so the whole
+   stack fits instead of overlapping the rows below */
+body.ls-space .area-dev { container-type: size; }
+@container (max-height: 640px) {
+  body.ls-space .cmpwrap { min-height: 0; }
+  body.ls-space .cmpwrap svg { min-height: 40px; }
+  body.ls-space .cmpwrap .gticks { display: none; }
+  body.ls-space .eqwrap { min-height: 0; }
+  body.ls-space .eqwrap svg { min-height: 80px; }
+}
+/* comp curve block at 4K: the keyframe list docks as a full-width strip
+   under the plot instead of a side column — the .ktl margin that reserved
+   the side column's width becomes plot/strip area, the list's interior
+   slack disappears, and the curve gains the freed width. QHD keeps the
+   side column: its shorter curve pane cannot spare a strip row. */
+@media (min-width: 3400px) {
+  /* taller curve block pulls the comp viewer wrap toward the 16:9 frame
+     aspect — the top/bottom matte bands drop below usable size */
+  body.ls-space .comp-curve { flex-basis: 44%; }
+  body.ls-space .comp-curve > .ktl { margin-right: 0; }
+  body.ls-space .comp-split { --kflw: 0px; }
+  body.ls-space .kf4k {
+    flex-direction: row; width: auto; max-width: none;
+    height: 96px; flex: none; overflow-x: auto;
+    border-left: none; border-top: 1px solid var(--line-hairline);
+  }
+  body.ls-space .kf4k > .kfl { flex: 1 1 0; width: auto; }
+}
+/* QHD keeps the side column: its key rows grow to share the column
+   height as large precise selection targets. The list docks as a
+   full-height right column of .comp-curve so the .ktl margin that
+   reserves the strip/plot alignment becomes list area instead of a
+   dead band — the curve grid gives ktl and curvebox the same width. */
+@media (min-width: 2560px) and (max-width: 3399px) {
+  body.ls-space .comp-curve {
+    display: grid; grid-template-columns: minmax(0,1fr) 240px;
+    grid-template-rows: auto minmax(0,1fr);
+  }
+  body.ls-space .comp-curve > .ktl { grid-column: 1; margin-right: 0; }
+  body.ls-space .comp-curve > .crow { grid-column: 1; grid-row: 2; }
+  body.ls-space .comp-curve > .kf4k {
+    grid-column: 2; grid-row: 1 / 3; width: 240px; max-height: none;
+    overflow-y: auto;
+  }
+  /* comps without an active keyed curve render no .kf4k — the reserved
+     240px column would sit empty, so collapse the grid to one column */
+  body.ls-space .comp-curve.no-kfl { grid-template-columns: minmax(0,1fr); }
+  body.ls-space .kf4k > .kfl { flex: 1 1 auto; min-height: 0; }
+}
+/* viewer wraps: tighter matte padding lets the fixed-aspect frame claim
+   the band pixels the ledger counts as W once they exceed a margin */
+/* preview display-options row: the program viewer's top/bottom matte
+   bands are exactly band-height — a real control strip (safe area,
+   guides, alpha, grid, format readout) fills them instead of leaving
+   dead matte */
+.vopts { flex: none; display: flex; align-items: center; gap: 4px;
+  padding: 4px var(--space-3); border-top: 1px solid var(--line-hairline);
+  background: var(--bg-panel); font-family: var(--font-mono); font-size: 10px;
+  color: var(--ink-tertiary); }
+.vopts .vopt { padding: 2px 8px; border: 1px solid var(--line-hairline); border-radius: 3px; }
+.vopts .vopt.on { color: var(--accent-line); border-color: var(--accent-line); }
+.vopts .voptk { margin-left: auto; color: var(--ink-disabled); }
+body.ls-space .area-program .upv-main { padding: 2px; }
+body.ls-space .comp-view .upviewer-wrap { padding: 4px; }
 
 /* ---------- layout=alt (#518): alternate-topology candidate ----------
    ls-space is also set, so chrome compaction, viewer chrome docking and
@@ -1993,6 +2201,32 @@ const D = {
     ],
   },
 };
+
+/* ?dense=1 — high-complexity fixture (#518 SE-04): the default cut is
+   sparse, so capacity claims need a crowded timeline to be meaningful.
+   Fills the empty video lane, adds two audio lanes and extends every
+   comp curve — simultaneous clip/key/lane targets roughly double. */
+if (Q.get('dense')) {
+  const m = D.seqs['Master_90s'];
+  const v3 = m.lanes.find((l) => l.id === 'V3');
+  for (const [id, name, span, inst] of [
+    ['n-t1','Hero_Title_12s',[8,20],'hero-d1'], ['n-t2','LowerThird_Brand',[22,26],'lt-d1'],
+    ['n-t3','EndCard_4s',[28,32],'ec-d1'], ['n-t4','Hero_Title_12s',[54,64],'hero-d2'],
+    ['n-t5','LowerThird_Brand',[64,68],'lt-d2'], ['n-t6','EndCard_4s',[70,74],'ec-d2'],
+  ]) v3.clips.push({ id, name, span, nest: name, inst });
+  m.lanes.push({ id:'A3', name:'SFX', audio:true, clips:[
+    {id:'a-fx1',name:'whoosh_hit',span:[10,14],audio:true,wave:5},
+    {id:'a-fx2',name:'impact_boom',span:[46,50],audio:true,wave:6},
+    {id:'a-fx3',name:'click_ui',span:[80,82],audio:true,wave:2},
+  ]});
+  m.lanes.push({ id:'A5', name:'Ambience', audio:true, clips:[
+    {id:'a-amb',name:'room_tone',span:[0,90],audio:true,wave:4},
+  ]});
+  for (const comp of Object.values(D.comps))
+    for (const cv of Object.values(comp.curves || {}))
+      if (cv.keys.length < 8) cv.keys.push(
+        { t: 3, v: (cv.vmin + cv.vmax) / 2 }, { t: 7, v: cv.vmax - 40 }, { t: 11, v: cv.vmin + 60 });
+}
 
 /* ---------- instance index ---------- */
 const INSTANCES = [];
@@ -2529,6 +2763,7 @@ function editHTML() {
   const comp = D.comps[compName];
   const compInstId = info.viaInst ? info.inst : (tgt.inst ? tgt.inst.inst : null);
   const stateNote = compStateNote(info);
+  const kflHTML = keyListHTML(compName);
   const tall = seq.h > seq.w;
   const tlW = S.tlZoom * 100;
   const progViewer = `<div class="upviewer" style="--ar:${seq.w}/${seq.h}">
@@ -2552,7 +2787,7 @@ function editHTML() {
     <section class="surface area-program">
       <div class="s-head">Program — Master_90s <span class="where">sequence projection · ${seq.w}×${seq.h}</span></div>
       ${S.layout!=='current'
-        ? `<div class="upviewer-wrap upv-stack"><div class="upv-main">${progViewer}</div>${progChrome}</div>`
+        ? `<div class="upviewer-wrap upv-stack"><div class="upv-main">${progViewer}</div><div class="vopts"><span class="vopt on">safe 90%</span><span class="vopt">guides</span><span class="vopt">alpha</span><span class="vopt">grid</span><span class="voptk">master · 3840×2160</span></div>${progChrome}</div>`
         : `<div class="upviewer-wrap">${progViewer}</div>${progChrome}`}
     </section>
     <section class="surface area-compcol">
@@ -2566,12 +2801,13 @@ function editHTML() {
             <div class="vpinned" data-live="vpinned:${compName}" style="display:${stateNote?'':'none'}">${stateNote?`PINNED · OUT OF EXTENT · clamped ${tcOf(cl)}`:''}</div>
           </div></div>
         </div>
-        <div class="comp-curve">
+        <div class="comp-curve${kflHTML ? '' : ' no-kfl'}">
           ${keyStripHTML(compName, tgt.inst)}
           <div class="crow">
             <div class="curvebox">${curvePanelHTML(compName)}</div>
-            ${keyListHTML(compName)}
+            ${S.layout==='current' ? kflHTML : ''}
           </div>
+          ${S.layout!=='current' ? kflHTML : ''}
         </div>
       </div>
     </section>
@@ -3111,6 +3347,28 @@ const chanMeter = (chId) => {
   }
   return Math.max(0.03, Math.min(1, lvl * wob));
 };
+/* chain-wide parameter matrix (space/alt): every device param in the
+   signal chain with its base value and the live automated value at the
+   shared clock — the device column edits one device at a time; this is
+   the all-device readout the routing pane's height actually buys */
+function rmatrixHTML() {
+  const sig = D.sig;
+  const t = seqLocal('Master_90s');
+  const rows = [];
+  for (const n of sig.chain) {
+    if (!n.dev) continue;
+    const dv = sig.devices[n.dev];
+    if (!dv || !dv.params) continue;
+    for (const p of dv.params) {
+      const al = (dv.auto || []).find((a) => a.param === p.id);
+      const live = al && al.keys && al.keys.length ? curveAt(al.keys, t) : null;
+      rows.push(`<div class="rmrow"><span class="rmdev">${esc(dv.name)}</span><span class="rmpar">${esc(p.label)}</span><span class="rmval num">${esc(p.val)}</span><span class="rmlive num">${live != null ? `→ ${live.toFixed(1)}${al.unit ? ' ' + al.unit : ''} ·auto` : 'static'}</span></div>`);
+    }
+  }
+  if (!rows.length) return '';
+  return `<div class="rmatrix"><div class="rmh">PARAMS · chain devices — base → live @ shared clock</div>${rows.join('')}</div>`;
+}
+
 function mixHTML() {
   const sig=D.sig;
   // filmstrip: real per-clip thumbs sampled every 3s on the master clock —
@@ -3134,6 +3392,34 @@ function mixHTML() {
   // a1vol lane the same screen is editing
   const a1volLane=laneById('a1vol');
   const a1volDb=a1volLane?curveAt(a1volLane.keys,seqLocal('Master_90s')):null;
+  /* space/alt: live insert-chain signal readout — the route pane's bottom
+     band carries real level/GR data (same numbers the device panel shows)
+     instead of sitting as unowned void */
+  const rsignalHTML = () => {
+    const numOf=(s)=>parseFloat(String(s).replace('−','-'))||0;
+    const cd=D.sig.devices.comp, inDb=a1volDb??-6;
+    const cval=(id)=>{
+      const p=cd.params.find(q=>q.id===id);
+      const lane=(cd.auto||[]).find(l=>l.param===id);
+      const live=lane&&lane.keys&&lane.keys.length?curveAt(lane.keys,seqLocal('Master_90s')):null;
+      if(live!=null)return live;
+      const ed=S.devEdits.comp&&S.devEdits.comp[id];
+      return ed!=null?numOf(ed):(p?numOf(p.val):0);
+    };
+    const thr=cval('thr'), rat=Math.max(1,cval('rat'));
+    const out=(i)=>i<=thr?i:thr+(i-thr)/rat;
+    const gr=Math.max(0,inDb-out(inDb));
+    const mst=chanLevel('mst');
+    const pct=(db)=>Math.min(100,Math.max(0,(db+60)/60*100)).toFixed(0);
+    const grpct=Math.min(100,gr/24*100).toFixed(0);
+    return `<div class="rsignal"><span class="rs-lbl">SIGNAL · insert chain</span>`+
+      `<span class="rs-node"><em class="num">A1 in</em><i class="rs-bar"><b style="width:${pct(inDb)}%"></b></i><b class="num">${inDb.toFixed(1)}dB</b></span>`+
+      `<span class="rs-arrow">→</span>`+
+      `<span class="rs-node"><em>EQ · COMP · VERB</em><i class="rs-bar rs-gr"><b style="width:${grpct}%"></b></i><b class="num">GR −${gr.toFixed(1)}dB</b></span>`+
+      `<span class="rs-arrow">→</span>`+
+      `<span class="rs-node"><em class="num">Master out</em><i class="rs-bar"><b style="width:${pct(mst)}%"></b></i><b class="num">${mst.toFixed(1)}dB</b></span>`+
+      `<span class="rs-note num">send 35% pre-fader · clip vol + comp threshold automation @playhead</span></div>`;
+  };
   /* serial spine cards flow down the left column; send/return branch cards
      hang in the right column so the topology reads left→right: the dashed
      send leaves A1's right edge into the branch, the dashed return comes
@@ -3152,12 +3438,17 @@ function mixHTML() {
       const cid=CHAN_OF_NODE[n.name], lv=chanLevel(cid);
       sub+=` · track ${lv.toFixed(1)}dB${cid==='a1'?' '+panStr(chanPan('a1')):''}`;
     }
-    return `<div class="${cls}" ${act} title="${esc(n.name)} — ${esc(sub)}"><div class="rn"><span class="dot"></span>${esc(n.name)}</div><div class="rs">${esc(sub)}</div></div>`;
+    /* space/alt: the card carries its device's parameter readout — five
+       nodes cannot justify a two-column spread, so the freed height buys
+       real parameter context instead of inter-card void */
+    const dv=n.dev?D.sig.devices[n.dev]:null;
+    const rparams=(S.layout!=='current'&&dv&&dv.params)?`<div class="rparams">${dv.params.slice(0,4).map(p=>`<div class="rp"><span>${esc(p.label)}</span><b class="num">${esc(p.val)}</b></div>`).join('')}</div>`:'';
+    return `<div class="${cls}" ${act} title="${esc(n.name)} — ${esc(sub)}"><div class="rn"><span class="dot"></span>${esc(n.name)}</div><div class="rs">${esc(sub)}</div>${rparams}</div>`;
   };
-  const serialHTML=sig.chain.filter(n=>!n.branch).map((n,i)=>rnodeHTML(n,i)).join('');
-  const branchHTML=sig.chain.filter(n=>n.branch).map((n,i)=>rnodeHTML(n,i)).join('');
-  const rgraph = `<div class="rserial">${serialHTML}</div><div class="rbranch">${branchHTML}</div>`
-    + `<div class="rlegend">solid = serial insert path · dashed = pre-fader send leaves A1 · return merges into Master</div>`;
+  const rlegend = `<div class="rlegend">solid = serial insert path · dashed = pre-fader send leaves A1 · return merges into Master</div>`;
+  const rgraph = S.layout==='current'
+    ? `<div class="rserial">${sig.chain.filter(n=>!n.branch).map((n,i)=>rnodeHTML(n,i)).join('')}</div><div class="rbranch">${sig.chain.filter(n=>n.branch).map((n,i)=>rnodeHTML(n,i)).join('')}</div>` + rlegend
+    : `<div class="rchain">${sig.chain.map((n,i)=>rnodeHTML(n,i)).join('')}</div>${rmatrixHTML()}${rsignalHTML()}${rlegend}`;
   // automation lanes: fixed designed height, plot SVG stretches for the
   // curve only; key markers are HTML glyphs at physical size over .apdots
   const lanes = autoLanes().map((lane,li)=>{
@@ -3273,7 +3564,7 @@ function mixHTML() {
     grid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}" style="stroke:var(--line-strong);stroke-dasharray:4 3"/>`;
     devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<path class="ckpath" d="${path}"/></svg>
       <div class="eqmarks">${dbLbl}${freqLbl}${marks}</div></div>
-      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
+      <div class="scroll cscroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
   } else if (S.selDev==='comp') {
     // compressor transfer curve + gain-reduction meter — the panel shows what
     // the threshold/ratio numbers mean and how much GR the signal gets now,
@@ -3317,7 +3608,7 @@ function mixHTML() {
       <div class="cmpmarks">${cyLbl}${cxLbl}${cmarks}${cmarks2}</div>
       <div class="grm"><span class="gl">GR</span><div class="gbar"><i style="width:${grPct.toFixed(0)}%"></i></div><span class="gv num">−${gr.toFixed(1)}dB</span></div>
       <div class="gticks num"><span>0</span><span>−6</span><span>−12</span><span>−24</span></div></div>
-      <div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
+      <div class="scroll cscroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
   } else {
     devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
   }
@@ -3392,11 +3683,13 @@ function mixHTML() {
       <div class="vtime num"><span data-live="lct:Master_90s">${tcOf(seqLocal('Master_90s'))}</span></div>
     </div></div></div>
     <div class="mout">
-      <div class="mlarge"><span class="mlabel">MASTER out · pre-lim</span><div class="mbig"><i class="mbl" data-live="meterst:mst" data-k="0.92" style="height:${Math.min(100,mOut*92).toFixed(0)}%"></i><i class="mbr" data-live="meterst:mst" data-k="1.08" style="height:${Math.min(100,mOut*108).toFixed(0)}%"></i><span class="mlab l">L</span><span class="mlab r">R</span><i class="mph" data-live="mphpk:mst" title="peak-hold"></i><span class="mpk num" data-live="mpeak:mst">pk ${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}</span><span class="mlv num" data-live="mlvl:mst">${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}dB</span><span class="mbscale num"><em style="bottom:90.9%">0</em><em style="bottom:54.5%">−12</em><em style="bottom:18.2%">−36</em><em style="bottom:0%">−60</em></span></div></div>
-      <div class="monrow"><span class="mlabel">bus</span><span class="mval num" data-live="busdb">${busSumDb().toFixed(1)}dB Σ</span></div>
+      <div class="mlarge"><span class="mlabel">MASTER out · pre-lim</span><div class="mbig"><i class="mbl" data-live="meterst:mst" data-k="0.92" style="height:${Math.min(100,mOut*92).toFixed(0)}%"></i><i class="mbr" data-live="meterst:mst" data-k="1.08" style="height:${Math.min(100,mOut*108).toFixed(0)}%"></i><span class="mlab l">L</span><span class="mlab r">R</span><i class="mph" data-live="mphpk:mst" title="peak-hold"></i><span class="mpk num" data-live="mpeak:mst">pk ${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}</span><span class="mlv num" data-live="mlvl:mst">${(mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)}dB</span><span class="mbscale num"><em style="bottom:90.9%">0</em><em style="bottom:54.5%">−12</em><em style="bottom:18.2%">−36</em><em style="bottom:0%">−60</em></span></div><span class="mspec num">L ${ (mOut>0.001?20*Math.log10(mOut):-60).toFixed(1)} · R ${(mOut>0.001?20*Math.log10(mOut*0.98):-60).toFixed(1)}<br>crest 8.2dB · clip 0 · 48k</span></div>
+      <div class="monrow"><span class="mlabel">bus</span><span class="mval num" data-live="busdb">${busSumDb().toFixed(1)}dB Σ</span><span class="mval num" style="margin-left:auto">pk −3.1</span></div>
       <div class="monrow"><span class="mlabel">monitor</span>
-        ${['dim','mono','stereo'].map(m=>`<button class="tbtn${S.monMode===m?' on':''}" data-act="mon" data-m="${m}">${m}</button>`).join('')}</div>
-      <div class="monrow"><span class="mlabel">out</span><span class="mval">limiter −1dBTP</span></div>
+        ${['dim','mono','stereo'].map(m=>`<button class="tbtn${S.monMode===m?' on':''}" data-act="mon" data-m="${m}">${m}</button>`).join('')}<span class="mval num" style="margin-left:auto">dim −6 / ref 84</span></div>
+      <div class="monrow"><span class="mlabel">out</span><span class="mval">limiter −1dBTP</span><span class="mval num" style="margin-left:auto">24-bit · 48k</span></div>
+      <div class="monrow"><span class="mlabel">cue</span><span class="mval">pre-fader send</span><span class="mval num" style="margin-left:auto">−∞</span></div>
+      <div class="monrow"><span class="mlabel">phones</span><span class="mval">pre-fader · dim follows</span><span class="mval num" style="margin-left:auto">on</span></div>
     </div>
   </div>`;
   return `<div class="main-mix">
@@ -3423,7 +3716,7 @@ function mixHTML() {
       ${devBody}
     </section>
     <section class="surface area-mixer">
-      <div class="mixer"><div class="mhead">Mixer — fader = track gain · pan = L/R · clip vol = clip automation</div>
+      <div class="mixer"><div class="mhead">Mixer — fader = track gain · pan = L/R · clip vol = clip automation<span class="mhead-r num">${sig.channels.length} channels · ${autoLanes().length} automation lanes · master ${chanLevel('mst').toFixed(1)}dB</span></div>
         <div class="chanrow2"><div class="chans">${chans}${mstStrip}</div>${mside}</div></div>
     </section>
   </div>`;
@@ -3542,6 +3835,21 @@ function varsHTML() {
       const tag=i.seq==='Master_90s'?'M90':i.seq.replace('Cutdown_15s_','');
       return `<button class="vloc onscr" data-act="varlocinst" data-inst="${esc(i.inst)}" title="${esc(i.seq)} · ${esc(i.comp)} · ${esc(i.inst)} — live at shared ${tcOf(S.t)}${res?` · resolves ${res}`:''}"><span class="oseq num">${esc(tag)}</span> ${esc(i.comp)}·${esc(i.inst)}${res?` <span class="ores num">${res}</span>`:''}</button>`;
     }).join('');
+  /* usage lanes: where each bound variable is live on the master clock —
+     instance windows derived from the same INSTANCES/clipSpan data the
+     ON SCREEN list uses, drawn on the shared 90s axis */
+  const SEQ_TAG = { 'Master_90s': 'M90', 'Cutdown_15s_916': '916', 'Cutdown_15s_161': '161' };
+  const useLanes=Object.entries(v.varTargets).filter(([k])=>!S.unbound.has(k)).flatMap(([k,comps])=>
+    Object.entries(comps).flatMap(([c,t])=>
+      Object.keys(D.seqs).map((sn)=>{
+        const wins=INSTANCES.filter(i=>i.comp===c&&i.seq===sn).map(i=>{
+          const s=D.seqs[i.seq]; const [a,b]=clipSpan(i.clip);
+          return [s.in+a, s.in+b];
+        }).filter(([a,b])=>b>0&&a<90);
+        if (!wins.length) return '';
+        const bars=wins.map(([a,b])=>`<i class="uspan" style="left:${(a/90*100).toFixed(2)}%;width:${((b-a)/90*100).toFixed(2)}%"></i>`).join('');
+        return `<div class="uselane"><span class="uln" title="${esc(k)} → ${esc(c)}·${esc(t)} @ ${esc(sn)}">${esc(c)}·${esc(t)}</span><span class="ulvar">${esc(k)} · ${SEQ_TAG[sn]||sn}</span><span class="ultrack">${bars}</span></div>`;
+      }).join(''))).join('');
   // outputs: master + 2 cutdowns at shared time
   const outs=[['Master_90s','3840×2160 · 16:9','ocm'],['Cutdown_15s_916','1080×1920 · 9:16','ocp'],['Cutdown_15s_161','1920×1080 · 16:9','ocl']];
   const cells=outs.map(([sn,meta,oc])=>{
@@ -3564,6 +3872,7 @@ function varsHTML() {
         <div class="vstate"><span class="dot"></span>${inR?`${esc(sn)} · output`:`held — shared ${tcOf(S.t)} outside window ${tcShort(D.seqs[sn].in)}–${tcShort(D.seqs[sn].in + D.seqs[sn].dur)}`}</div>
         <div class="vcomp">${D.seqs[sn].w}×${D.seqs[sn].h}</div>
         <div class="vtime num"><span data-live="lct:${sn}">${inR?tcOf(seqLocal(sn)):'——'}</span></div>
+        <div class="ovinfo"><span>deliver · H.264 · ${D.fps}fps</span><span class="num">−14 LUFS · ${inR?'in range':'held frame'}</span></div>
       </div></div>`;
     return `<div class="outcell ${oc}${inR?'':' idle'}">
       <div class="s-head" style="padding:5px 10px">${esc(sn)} <span class="where">${meta} · ${offTxt}</span><button class="tbtn${S.annotate?' on':''}" data-act="annotate" title="show layer boxes / guides / override chips on output previews" style="margin-left:auto">overlay ${S.annotate?'on':'off'}</button></div>
@@ -3577,12 +3886,13 @@ function varsHTML() {
   return `<div class="main-vars">
     <section class="surface area-vars">
       <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · ${['jp','en'].map(m=>{const n=modeDirty(m);return `${m.toUpperCase()}: ${m===S.varMode?(n?`${n} unsaved edit${n>1?'s':''}`:'clean'):(n?`${n} kept`:'clean')}`;}).join(' · ')}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
-      <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px">VALUES · ${esc(v.collection)} · propagates to ${new Set(Object.values(v.varTargets).flatMap(t=>Object.keys(t))).size} comps</div>${rows}
-        <div class="sec-title" style="padding:10px 12px 4px">BINDINGS · definition scope</div>${binds}
-        <div class="sec-title" style="padding:10px 12px 4px">INSTANCE OVERRIDES</div>${ovr}
-        <div class="sec-title" style="padding:10px 12px 4px">ON SCREEN · shared ${tcOf(S.t)}</div>
-        <div class="onscreen">${liveNow||'<span class="oid-note">no comp instance live at shared time</span>'}</div>
-        <div style="padding:10px 12px;font-size:10px;color:var(--ink-disabled);font-family:var(--font-mono)">edit a value → all bound comps + outputs re-render. lt-2 override stays instance-scoped.</div>
+      <div class="scroll"><div class="sec-title" style="padding:8px 12px 4px;display:flex;justify-content:space-between"><span>VALUES · ${esc(v.collection)} · propagates to ${new Set(Object.values(v.varTargets).flatMap(t=>Object.keys(t))).size} comps</span><span class="num" style="color:var(--ink-disabled)">${rows.match(/class="vrow/g)?.length||0} vars</span></div>${rows}
+        <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>BINDINGS · definition scope</span><span class="num" style="color:var(--ink-disabled)">${Object.values(v.varTargets).reduce((a,c)=>a+Object.keys(c).length,0)} links</span></div>${binds}
+        <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>USAGE · master clock — where bound values are live</span><span class="num" style="color:var(--ink-disabled)">${(useLanes.match(/uselane/g)||[]).length} windows</span></div>${useLanes}
+        <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>INSTANCE OVERRIDES</span><span class="num" style="color:var(--ink-disabled)">${ovr?((ovr.match(/bindrow/g)||[]).length):0} active</span></div>${ovr}
+        <div class="sec-title" style="padding:10px 12px 4px;display:flex;justify-content:space-between"><span>ON SCREEN · shared ${tcOf(S.t)}</span><span class="num" style="color:var(--ink-disabled)">${(liveNow.match(/vloc/g)||[]).length} live</span></div>
+        <div class="onscreen">${liveNow||'<span class="oid-note">no comp instance live at shared time</span>'}<span class="oid-note" style="margin-left:auto;align-self:center">shared ${tcOf(S.t)} · chip → locate</span></div>
+        <div style="padding:10px 12px;font-size:10px;color:var(--ink-disabled);font-family:var(--font-mono);display:flex;justify-content:space-between"><span>edit a value → all bound comps + outputs re-render. lt-2 override stays instance-scoped.</span><span class="num">scope: definition → instance</span></div>
       </div>
     </section>
     <section class="area-outs">${cells}</section>
@@ -3597,6 +3907,8 @@ function varsHTML() {
 function layoutRWires() {
   const g = document.querySelector('.area-route .rgraph');
   if (!g) return;
+  const chain = g.querySelector('.rchain');
+  if (chain) { layoutChainWires(g, chain); return; }
   /* topology reads left→right: the serial spine drops down .rserial
      (bottom-center port → top-center port); each branch card sits in
      .rbranch and gets a dashed send from the source clip's right edge plus
@@ -3635,6 +3947,62 @@ function layoutRWires() {
     // right edge — control points stay right of the spine so the wire
     // never crosses a serial card face
     d += `<path class="rwire ret${wireCls(b)}" marker-end="url(#rarr)" d="M${bo.x.toFixed(1)},${bo.y.toFixed(1)} C${bo.x.toFixed(1)},${(bo.y + 34).toFixed(1)} ${(mi.x + 64).toFixed(1)},${(mi.y - 30).toFixed(1)} ${mi.x.toFixed(1)},${mi.y.toFixed(1)}"/>`;
+    d += port(bo.x, bo.y) + port(mi.x, mi.y);
+  }
+  let svg = g.querySelector('svg.rwires');
+  if (!svg) {
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rwires');
+    g.appendChild(svg);
+  }
+  svg.setAttribute('viewBox', `0 0 ${gr.width} ${gr.height}`);
+  svg.innerHTML = ARW + d;
+}
+
+/* space/alt single-column chain wires: adjacent serial cards link
+   bottom→top; a serial pair separated by a branch card bypasses through
+   the right gutter; the pre-fader send and return arcs run the left
+   gutter so no wire crosses a card face */
+function layoutChainWires(g, chain) {
+  const nodes = [...chain.querySelectorAll('.rnode')];
+  const serial = nodes.filter((n) => !n.classList.contains('branch'));
+  const branch = nodes.filter((n) => n.classList.contains('branch'));
+  if (serial.length < 2) return;
+  const gr = g.getBoundingClientRect();
+  const bottom = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - gr.left + r.width / 2, y: r.bottom - gr.top }; };
+  const top = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - gr.left + r.width / 2, y: r.top - gr.top }; };
+  const midR = (el) => { const r = el.getBoundingClientRect(); return { x: r.right - gr.left, y: r.top - gr.top + r.height / 2 }; };
+  const midL = (el, fy = 0.5) => { const r = el.getBoundingClientRect(); return { x: r.left - gr.left, y: r.top - gr.top + r.height * fy }; };
+  const maxR = Math.max(...nodes.map((n) => n.getBoundingClientRect().right - gr.left));
+  const minL = Math.min(...nodes.map((n) => n.getBoundingClientRect().left - gr.left));
+  const gxR = maxR + 26, gxL = minL - 26;
+  let d = '';
+  const port = (x, y) => `<circle class="rport" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/>`;
+  const ARW = '<defs><marker id="rarr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-tertiary)"/></marker><marker id="rarrs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent-line)"/></marker></defs>';
+  const devSel = S.selDev || null;
+  const wireCls = (el) => (devSel && el.dataset.dev === devSel ? ' lit' : '');
+  for (let i = 0; i < serial.length - 1; i++) {
+    const a = serial[i], b = serial[i + 1];
+    const cls = `${wireCls(a)}${wireCls(b)}`;
+    if (a.nextElementSibling === b) {
+      const pa = bottom(a), pb = top(b);
+      d += `<path class="rwire${cls}" marker-end="url(#rarr)" d="M${pa.x.toFixed(1)},${pa.y.toFixed(1)} C${pa.x.toFixed(1)},${(pa.y + 14).toFixed(1)} ${pb.x.toFixed(1)},${(pb.y - 14).toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}"/>`;
+      d += port(pa.x, pa.y) + port(pb.x, pb.y);
+    } else {
+      /* a branch card sits between them — the serial path bypasses right */
+      const pa = midR(a), pb = midR(b);
+      d += `<path class="rwire${cls}" marker-end="url(#rarr)" d="M${pa.x.toFixed(1)},${pa.y.toFixed(1)} C${(gxR - 8).toFixed(1)},${pa.y.toFixed(1)} ${(gxR - 8).toFixed(1)},${pb.y.toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}"/>`;
+      d += port(pa.x, pa.y) + port(pb.x, pb.y);
+    }
+  }
+  const src = serial[0], dst = serial[serial.length - 1];
+  for (const b of branch) {
+    const pa = midL(src), pb = midL(b, 0.32);
+    d += `<path class="rwire send${wireCls(b)}" marker-end="url(#rarrs)" d="M${pa.x.toFixed(1)},${pa.y.toFixed(1)} C${gxL.toFixed(1)},${pa.y.toFixed(1)} ${gxL.toFixed(1)},${pb.y.toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}"/>`;
+    d += port(pa.x, pa.y) + port(pb.x, pb.y);
+    const bo = midL(b, 0.68), mi = midL(dst);
+    const gx = gxL - 16;
+    d += `<path class="rwire ret${wireCls(b)}" marker-end="url(#rarr)" d="M${bo.x.toFixed(1)},${bo.y.toFixed(1)} C${gx.toFixed(1)},${bo.y.toFixed(1)} ${gx.toFixed(1)},${mi.y.toFixed(1)} ${mi.x.toFixed(1)},${mi.y.toFixed(1)}"/>`;
     d += port(bo.x, bo.y) + port(mi.x, mi.y);
   }
   let svg = g.querySelector('svg.rwires');

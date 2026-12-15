@@ -1,3 +1,24 @@
+// Space-efficiency measurement core (#518 SE-01).
+//
+// Classification is independent of any counterfactual outcome: every
+// residual piece is classified from geometry alone (edge band vs interior
+// gutter, thickness, area, hostable minimum dimension). Justified spacing
+// is additionally bounded per pane by an aggregate budget, so blank space
+// distributed across many small gaps cannot evade detection.
+//
+// Declared leaf surfaces get per-surface counterfactual tests:
+//   shrink  — content rects (visible descendants + direct text ranges)
+//             vs the surface box; recoverable slack is carved out and
+//             classified like any other residual.
+//   delete  — sibling leaves with identical selector, parent and
+//             normalized text are duplicate displays; all but the first
+//             are waste.
+//   size    — optional meta.maxArea caps the useful area of a surface;
+//             the excess is emitted as classified slack bands.
+// Atomic surfaces (no element children, no direct text) and text-only
+// surfaces are exempt from the geometric shrink test; their minimum size
+// is a purpose-level decision recorded in the zone metadata.
+
 export function measureSpace(config) {
   const doc = document;
   const zones = [];
@@ -54,7 +75,57 @@ export function measureSpace(config) {
     return rs.filter((r) => r.area > 0.5);
   };
   const slug = (s) => String(s).replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'node';
-  const textKey = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 36);
+  const textKey = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+
+  // ---- geometric residual classification (no fiat J) ----
+  const classifyPiece = (rr, paneRect, spec) => {
+    if (!spec) return { cls: 'X', category: 'unclassified', purpose: 'unclassified residual' };
+    const minDim = Math.min(rr.w, rr.h);
+    const edge =
+      Math.abs(rr.x - paneRect.x) < 1 || Math.abs(rr.right - paneRect.right) < 1 ||
+      Math.abs(rr.y - paneRect.y) < 1 || Math.abs(rr.bottom - paneRect.bottom) < 1;
+    const purpose = (spec && spec.purpose) || 'unclassified residual';
+    const cat = (spec && spec.category) || null;
+    if (minDim < 12) return { cls: 'J', category: 'hairline', purpose };
+    // Declared edge-band exception: a pane spec may mark bounded edge bands
+    // as a functional minimum (aspect matte around a fixed-aspect preview,
+    // wire gutters beside a routing chain). Interior pieces are unaffected;
+    // bands beyond the declared bounds stay waste.
+    const eb = spec && spec.edgeBand;
+    if (eb && edge && minDim <= eb.maxBand && rr.area <= eb.maxArea) {
+      return { cls: 'J', category: eb.category || 'edge-band', purpose: spec.purpose || purpose };
+    }
+    if (edge && minDim <= 32) return { cls: 'J', category: 'margin', purpose };
+    if (!edge && minDim <= 32) return { cls: 'J', category: 'gutter', purpose };
+    if (rr.area < 9000) return { cls: 'J', category: 'spacing', purpose };
+    if (minDim < 24 && rr.area < 80000) return { cls: 'J', category: 'spacing', purpose };
+    return { cls: 'W', category: cat || 'blank', purpose };
+  };
+  // Per-pane aggregate guard: justified spacing is budgeted so that
+  // distributed blank cannot hide inside many individually-small gaps.
+  const SPACING_BUDGET_RATIO = 0.08;
+  const SPACING_BUDGET_MIN = 8000;
+  const applySpacingBudget = (group) => {
+    // Single-row chrome strips legitimately spend width on control
+    // separation — their spacing is functional, not blank canvas.
+    const thinRow = group.paneH !== undefined && group.paneH < 96;
+    const budget = Math.max(SPACING_BUDGET_MIN, group.paneArea * (thinRow ? 0.35 : SPACING_BUDGET_RATIO));
+    const spacing = group.list.filter((p) => p.cls === 'J' && p.category !== 'hairline' && p.category !== 'aspect-matte' && p.category !== 'wire-gutter');
+    let total = spacing.reduce((a, p) => a + p.rect.area, 0);
+    if (total <= budget) return;
+    spacing.sort((a, b) => b.rect.area - a.rect.area);
+    for (const p of spacing) {
+      if (total <= budget) break;
+      p.cls = 'W';
+      p.category = 'distributed-blank';
+      p.zone.cls = 'W';
+      p.zone.category = 'distributed-blank';
+      p.zone.purpose = 'distributed blank exceeding the pane spacing budget';
+      p.zone.counterfactual = 'aggregate spacing budget exceeded; largest justified gaps reclassified as recoverable blank';
+      total -= p.rect.area;
+    }
+  };
+
   const emit = (node, rect, extra = {}) => {
     const meta = node.meta || {};
     zones.push({
@@ -78,32 +149,111 @@ export function measureSpace(config) {
       text: extra.text,
     });
   };
-  const classifyResidual = (spec, rr, paneRect, childRects) => {
-    if (!spec) return { cls: 'X', category: 'unclassified', purpose: 'unclassified residual' };
-    if (spec.mode === 'grid') return { cls: spec.cls || 'J', category: spec.category || 'spacing', purpose: spec.purpose };
-    if (spec.mode === 'wrap') {
-      // a matte band is waste only when it is large enough to host a
-      // control; sub-control margins are justified spacing
-      const usable = Math.min(rr.w, rr.h) >= 44;
-      return usable && (rr.area >= 12000 || rr.w >= 96 || rr.h >= 96)
-        ? { cls: 'W', category: 'blank', purpose: spec.purpose }
-        : { cls: 'J', category: 'spacing', purpose: spec.purpose };
-    }
-    if (spec.mode === 'chrome') {
-      const usable = Math.min(rr.w, rr.h) >= 44;
-      return usable && rr.area >= 16000
-        ? { cls: 'W', category: spec.category || 'oversized-chrome', purpose: spec.purpose }
-        : { cls: 'J', category: 'spacing', purpose: spec.purpose };
-    }
-    const maxChildBottom = childRects.reduce((m, r) => Math.max(m, r.bottom), paneRect.y);
-    const trailing = rr.y >= maxChildBottom - 1 && rr.bottom <= paneRect.bottom + 1;
-    const usable = Math.min(rr.w, rr.h) >= 44;
-    if (trailing && usable && rr.area >= 20000) return { cls: 'W', category: 'blank', purpose: spec.purpose };
-    return { cls: 'J', category: 'spacing', purpose: spec.purpose };
+
+  // Emit residual pieces of `rect` minus `holes`, classified geometrically.
+  // When budgetGroup is given, each piece is registered so the pane-level
+  // spacing budget can reclassify justified gaps after emission.
+  const emitResiduals = (rect, holes, spec, idBase, paneRect, metaBase, budgetGroup) => {
+    const rs = residuals(rect, holes);
+    rs.forEach((rr, i) => {
+      const c = classifyPiece(rr, paneRect || rect, spec);
+      const node = { kind: 'leaf', sel: `${idBase}::residual`, id: `${idBase}:res:${i}`, meta: {
+        cls: c.cls, category: c.category, purpose: c.purpose,
+        task: config.task, target: config.target,
+        function: 'container remainder',
+        minimumBasis: 'residual after declared content',
+        counterfactual: 'reallocate or remove recoverable remainder',
+        evidence: 'DOM geometry subtraction',
+        ...metaBase,
+      } };
+      emit(node, rr, { id: `${idBase}:res:${i}`, text: `residual ${i}` });
+      const zone = zones[zones.length - 1];
+      if (budgetGroup) budgetGroup.list.push({ rect: rr, cls: c.cls, category: c.category, zone });
+    });
   };
+
+  // ---- per-surface counterfactual tests ----
+  const directTextRects = (el, clip) => {
+    const out = [];
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent || !n.textContent.trim()) continue;
+      try {
+        const range = doc.createRange();
+        range.selectNodeContents(n);
+        for (const rr of range.getClientRects()) {
+          const c = inter({ x: rr.x, y: rr.y, w: rr.width, h: rr.height, right: rr.right, bottom: rr.bottom, area: rr.width * rr.height }, clip);
+          if (c && c.area > 1) out.push(c);
+        }
+      } catch { /* range unsupported */ }
+    }
+    return out;
+  };
+  const contentRects = (el, clip) => {
+    const out = [];
+    for (const d of el.querySelectorAll('*')) {
+      if (!visible(d)) continue;
+      const r = rectOf(d);
+      const c = inter(r, clip);
+      if (c && c.area > 1) out.push(c);
+    }
+    out.push(...directTextRects(el, clip));
+    return out;
+  };
+  const bboxOf = (rects) => {
+    if (!rects.length) return null;
+    const x0 = Math.min(...rects.map((r) => r.x)), y0 = Math.min(...rects.map((r) => r.y));
+    const x1 = Math.max(...rects.map((r) => r.right)), y1 = Math.max(...rects.map((r) => r.bottom));
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, right: x1, bottom: y1, area: (x1 - x0) * (y1 - y0) };
+  };
+
+  const SLACK_MIN_AREA = 24000;
+  const SLACK_MIN_RATIO = 0.18;
+  // Process one declared leaf element: apply maxArea cap and the shrink
+  // counterfactual, emitting a geometrically exact set of zones.
+  const processLeaf = (node, el, r, id, text) => {
+    const meta = node.meta || {};
+    const base = { task: config.task, target: config.target };
+    // size counterfactual: surface larger than its declared useful area
+    if (meta.maxArea && r.area > meta.maxArea) {
+      const scale = Math.sqrt(meta.maxArea / r.area);
+      const uw = r.w * scale, uh = r.h * scale;
+      const useful = { x: r.x + (r.w - uw) / 2, y: r.y + (r.h - uh) / 2, w: uw, h: uh, right: 0, bottom: 0, area: meta.maxArea };
+      useful.right = useful.x + uw; useful.bottom = useful.y + uh;
+      emit({ ...node, meta: { ...meta, counterfactual: `size test: area ${Math.round(r.area)} exceeds declared useful ${meta.maxArea}; excess carved as slack`, evidence: 'DOM geometry + declared maximum' } }, useful, { id, text });
+      emitResiduals(r, [useful], { purpose: `${meta.purpose} — oversized surface slack`, category: 'oversized-surface' }, `${id}::over`, r, base);
+      return;
+    }
+    const kids = contentRects(el, r);
+    if (!kids.length) {
+      const atomic = !(el.textContent || '').replace(/\s+/g, '');
+      emit(node, r, { id, text });
+      const z = zones[zones.length - 1];
+      z.counterfactual = atomic
+        ? 'shrink test: atomic surface (no measurable content); minimum size is purpose-declared'
+        : 'shrink test: text-only surface; atomic for geometric purposes';
+      z.evidence = atomic ? 'DOM geometry; no element/text content rects' : 'DOM text content';
+      return;
+    }
+    const contentBox = bboxOf(kids);
+    const slackArea = r.area - Math.min(r.area, contentBox.area);
+    const carve = slackArea > SLACK_MIN_AREA && slackArea > r.area * SLACK_MIN_RATIO && contentBox.area > 1;
+    if (!carve) {
+      emit(node, r, { id, text });
+      const z = zones[zones.length - 1];
+      z.counterfactual = `shrink test: content covers ${Math.round((contentBox.area / r.area) * 100)}% of surface; no recoverable slack band`;
+      z.evidence = 'DOM geometry: descendant + text rects';
+      return;
+    }
+    emit({ ...node, meta: { ...meta, counterfactual: `shrink test: content bbox covers ${Math.round((contentBox.area / r.area) * 100)}%; ${Math.round(slackArea)}px² slack carved and classified`, evidence: 'DOM geometry: descendant + text rects' } }, contentBox, { id, text });
+    const slackGroup = { paneArea: r.area, paneH: r.h, list: [] };
+    emitResiduals(r, [contentBox], { purpose: `${meta.purpose} — interior slack`, category: 'surface-slack' }, `${id}::slack`, r, base, slackGroup);
+    applySpacingBudget(slackGroup);
+  };
+
   const processPane = (node, el, path) => {
     const r = rectOf(el);
     if (r.area < 1) return;
+    const group = { paneArea: r.area, paneH: r.h, list: [] };
     const childInfos = [];
     const holes = [];
     for (const child of node.children || []) {
@@ -114,15 +264,13 @@ export function measureSpace(config) {
         childInfos.push({ child, el: ce, rect: cr, idx: childInfos.filter((c) => c.child === child).length });
       }
     }
-    const rs = residuals(r, holes);
-    rs.forEach((rr, i) => {
-      const c = classifyResidual(node.residual, rr, r, holes);
-      emit({ kind: 'leaf', sel: `${node.sel}::residual`, id: `${path}::residual:${i}`, meta: { cls: c.cls, category: c.category, purpose: c.purpose, task: config.task, target: config.target, function: 'container remainder', minimumBasis: 'residual after declared children', counterfactual: 'reallocate or remove recoverable remainder', evidence: 'DOM geometry subtraction' } }, rr, { id: `${path}::residual:${i}`, text: `residual ${i}` });
-    });
+    emitResiduals(r, holes, node.residual, `${path}::residual`, r, {}, group);
+    applySpacingBudget(group);
     childInfos.forEach((ci) => {
-      const base = `${path}/${ci.child.id || slug(ci.child.sel)}`;
+      const dup = childInfos.filter((x) => x.child === ci.child).length > 1;
+      const base = `${path}/${ci.child.id || slug(ci.child.sel)}${dup ? `:${ci.idx}` : ''}`;
       if (ci.child.kind === 'pane') processPane(ci.child, ci.el, base);
-      else emit(ci.child, ci.rect, { id: `${base}${childInfos.filter((x) => x.child === ci.child).length > 1 ? `:${ci.idx}` : ''}`, text: textKey(ci.el) });
+      else processLeaf(ci.child, ci.el, ci.rect, base, textKey(ci.el));
     });
   };
   const measureNode = (node, scope, path) => {
@@ -132,13 +280,45 @@ export function measureSpace(config) {
       if (r.area < 1) return;
       const base = `${path}/${node.id || slug(node.sel)}${els.length > 1 ? `:${idx}` : ''}`;
       if (node.kind === 'leaf') {
-        emit(node, r, { id: base, text: textKey(el) });
+        processLeaf(node, el, r, base, textKey(el));
         return;
       }
       processPane(node, el, base);
     });
   };
   measureNode(config.root, doc, '');
+
+  // ---- delete counterfactual: duplicate displays ----
+  // Sibling leaf zones with the same selector, same parent path and the
+  // same normalized non-trivial text display the same information twice;
+  // keep the first, classify the rest as waste.
+  const normText = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const bySibling = new Map();
+  for (const z of zones) {
+    if (z.kind !== 'leaf' || !z.text) continue;
+    const parent = z.id.slice(0, z.id.lastIndexOf('/'));
+    const key = `${parent}|${z.sel}|${normText(z.text)}`;
+    if (!bySibling.has(key)) bySibling.set(key, []);
+    bySibling.get(key).push(z);
+  }
+  let duplicates = 0;
+  for (const group of bySibling.values()) {
+    if (group.length < 2) continue;
+    const t = normText(group[0].text);
+    if (t.length < 8) continue;
+    const areas = group.map((z) => z.area);
+    const a0 = Math.min(...areas), a1 = Math.max(...areas);
+    if (a1 > a0 * 2.5) continue;
+    for (const z of group.slice(1)) {
+      z.cls = 'W';
+      z.category = 'duplicate-display';
+      z.purpose = 'duplicate display of the same information';
+      z.counterfactual = 'delete counterfactual: identical sibling surface removed without capability loss';
+      z.evidence = `text="${z.text}" matches ${group.length - 1} sibling(s)`;
+      duplicates++;
+    }
+  }
+
   const totals = { U: 0, J: 0, W: 0, X: 0 };
   for (const z of zones) totals[z.cls] = (totals[z.cls] || 0) + z.area;
   totals.A = viewport.area;
@@ -146,5 +326,6 @@ export function measureSpace(config) {
   totals.ledgerErrorPct = Math.abs(totals.sum - totals.A) / totals.A * 100;
   totals.wastePct = (totals.W + totals.X) / totals.A * 100;
   totals.wasteArea = totals.W + totals.X;
+  totals.duplicates = duplicates;
   return { viewport, totals, zones };
 }

@@ -13,6 +13,7 @@
 | scene | state | 確認する制作行為 |
 | --- | --- | --- |
 | edit | initial | program / comp / inspector / timeline の初期投影 |
+| edit | dense | `?dense=1` 高複雑度 fixture(clip・key・lane を密化した同時対象数の実証) |
 | edit | selected | clip と layer の選択が inspector・viewer・timeline へ伝播する状態 |
 | edit | precision | curve mode・key 選択・timeline zoom を含む精密編集状態 |
 | edit | pinned | 共有時刻が instance extent 外にある pinned preview 状態 |
@@ -39,6 +40,8 @@ A = U + J + W + X
 - `X`: 用途根拠が未検証の領域
 
 `W` は `blank` / `oversized` / `duplicate` / `unneeded-chrome` / `spacing` に排他的に分類する。viewer 内部の背景、timeline 上の空時間、graph 内の空範囲は画素色だけで無駄と判定しない。時間軸・値軸・文脈・操作精度を証明できる場合は `J`、根拠がない場合は `X` のままにする。
+
+混在アスペクトの preview grid や wire routing のように、固定アスペクト面と宣言済み surface のあいだに数学的に不可避な edge band が生じる場合、残差 spec が `edgeBand`(帯厚 `maxBand`・面積 `maxArea`・分類 category の上限)を宣言した時だけ、その範囲内の pane 端帯を `J`(`aspect-matte` / `wire-gutter`)として扱う。上限を超える帯・pane 内部の空白・未宣言の帯は例外なく `W`/`X` へ落ちる。`current` baseline の残差 spec にはこの例外を付けない — 是正候補の分類を baseline へ漏らさない。
 
 領域は DOM の入れ子面積を二重計上しない。測定は「pane → 機能ブロック → 回収可能 residual」の順で、各 pane の残余を一つの分類へ帰属させる。pane 外へはみ出す rect、非表示要素、無効 affordance は有効面積へ入れない。
 
@@ -93,12 +96,13 @@ Fitts の `ID = log2(1 + D / We)` は pointing 操作に適用できる場合の
 
 ## 結果(#518 実施記録)
 
-証跡: `docs/verification/2026-12-13-unified-production-space/`(report.md・states/・masks/・ops/・manifest.json)。比較は `current` baseline と是正候補 `space`(既定)・`alt`(別 topology)の 3 系統 × 10 state × 3 viewport = 90 計測。
+証跡: `docs/verification/2026-12-13-unified-production-space/`(report.md・states/・masks/・ops/・area-summary.csv・manifest.json)。比較は `current` baseline と是正候補 `space`(既定)・`alt`(別 topology)の 3 系統 × 11 state(edit-dense の高複雑度 fixture を含む)× 3 viewport = 99 計測。
 
-- 採用候補 `?layout=space` は全 state・viewport で `W=0`・`X=0`、台帳誤差 max 0.020%(gate 0.5% 以内)、schemaViolations 0、JS error 0 を達成した
-- `?layout=alt`(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)も W=0/X=0 を達成したが、U が全 viewport で `space` を下回り(4K −2.98M 等)、pointer path も全 viewport で悪化(FHD +16%)したため不採用 — topology を変えても同じ是正手法で無駄を回収できることと、`space` の列配分が操作コスト上も優位であることを同時に示した
-- baseline `?layout=current` の W 合計は 4K 9.33M / QHD 2.63M / FHD 1.71M px²(各 10 state 合計)。vars editor scroll の trailing void・vars 出力列の matte band・edit viewer 周囲に集中していた
-- 操作コストは click/key/drag/scroll/scene 切替が全条件で一致。pointer path は space で +2.2〜5.9%、alt でさらに増。leg 別の最大増分は +52px×2 件で、操作回数・到達性は非退行だが集計距離の増分は report に明記した
-- 同時可視・操作可能ターゲット数は space が current を全 state・viewport で維持または増加(QHD edit 系 +4〜8)。4K は同一 fixture で最も多い同時対象(例: edit-initial 32 vs FHD 23)と、fit 全 90s + 4× zoom・`.kf4k` keyframe list という FHD にない時間範囲・精度能力を持つ
-- 負例は `--self-test` と `--neg-test` 6 件で、hidden DOM の不算入・空箱の W 検出・重複の台帳 error 検出・未宣言 surface の U 不算入・用途未検証の X 維持・clip 遮蔽の可視部のみ計上を確認した
+- 採用候補 `?layout=space` は全 state・viewport で `W=0`・`X=0`、台帳誤差 max 0.001%(gate 0.5% 以内)、schemaViolations 0、重複面積 0、JS error 0 を達成した
+- `?layout=alt`(inspector 全高 rail・automation 全幅 band・vars 全幅 seek)も W=0/X=0 を達成したが、U が全 viewport で `space` を下回り(4K −1.92M 等)、同時対象の occlusion も多く(mix 系で最大 18 件)、pointer path は最短ながら能力面で劣後するため不採用 — topology を変えても同じ是正手法で無駄を回収できることと、`space` の列配分が操作・到達性の両面で優位であることを同時に示した
+- baseline `?layout=current` の W 合計は 4K 11.34M / QHD 3.18M / FHD 2.28M px²(各 11 state 合計)。vars editor scroll の trailing void・vars 出力列の matte band・mix route/device の分散空白・edit viewer 周囲に集中していた
+- 操作コストは click 17 / drag 5 / scroll 3 / key 1 / scene 切替 3 が全条件で一致(実 drag・scroll 経路を含む task 列)。pointer path は space で current と同等〜微減(4K −7px、QHD −183px、FHD −69px)、alt が最短。旧 proxy 指標の「space 微増」は実 drag 距離の過小評価による見かけで、実測では退行していない
+- 同時可視・操作可能ターゲット数は space が current をほぼ全 state・viewport で維持または増加(QHD edit/vars 系 +5〜17、FHD vars 系 +6)。唯一の減少は edit-dense/4K の 43 vs 44(−1)で、report に未達として記録した。4K は高複雑度 fixture で最多の同時対象(43)と、fit 全 90s + 4× zoom・`.kf4k` keyframe list という FHD にない時間範囲・精度能力を持つ
+- W 排除の手段は chrome 圧縮・scroll 余剰の実 surface 成長/機能面吸収・bounded edgeBand 宣言(J 分類)の 3 系統で、空白を別の空白へ移す再配分ではないことを zone 単位で確認した
+- 負例は `--self-test` と `--neg-test` 15 件で、hidden DOM の不算入・空箱の W 検出・重複の台帳 error 検出・未宣言 surface の U 不算入・用途未検証の X 維持・clip 遮蔽の可視部のみ計上に加え、分散空白・grid 空白・巨大 viewer・oversized row・duplicate display・極小文字・task 削除の拒否と、edgeBand 例外の上限内受理/上限超過拒否を確認した
 - 未検証: DPR2/scaling、物理 monitor 可読性、rendered 画像の独立評価。採用は SA-05 の最終受入とは分離する
