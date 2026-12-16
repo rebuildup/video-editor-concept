@@ -302,7 +302,7 @@ body {
    from poking past the ruler's right edge and giving the page a scrollbar */
 .tick.beat { border-left-color: rgba(134,170,255,.28); padding: 0; }
 .uptl-body { flex: 1; display: flex; min-height: 0; }
-.uptl-heads { width: 190px; flex: none; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; overflow: hidden; }
+.uptl-heads { width: 190px; flex: none; border-right: 1px solid var(--line-hairline); display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
 .uptl-head { display: flex; align-items: center; gap: 7px; flex: 1; min-height: 0; padding: 0 10px; border-bottom: 1px solid var(--line-hairline); font-size: var(--text-sm); color: var(--ink-secondary); }
 .uptl-head .ic { width: 15px; height: 15px; flex: none; border-radius: 3px; background: var(--bg-raised); display:inline-flex; align-items:center; justify-content:center; font-size: 8px; color: var(--ink-tertiary); }
 .uptl-head .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -318,7 +318,8 @@ body {
    containers so a 2x/4x view magnifies clip internals instead of only
    stretching the same fit-view onto a bigger canvas */
 .tl-scroll { flex: 1; min-height: 0; min-width: 0; overflow-x: auto; overflow-y: hidden; }
-.tl-inner { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 100%; }
+.uptl-rows > .tl-scroll { overflow-y: auto; }
+.tl-inner { position: relative; display: flex; flex-direction: column; min-height: 100%; }
 .uptl-lane { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid var(--line-hairline); }
 .uptl-lane.vacant { flex: 1; min-height: 0; }
 .clip {
@@ -1541,7 +1542,7 @@ body.ls-space .mixer .mout .monrow { flex: 1 0 auto; }
     grid-template-rows: minmax(0,1.3fr) minmax(0,1fr);
   }
   .uptl-ruler .ticks { height: 62px; }
-  .uptl-heads { width: 400px; justify-content: center; }
+  .uptl-heads { width: 400px; justify-content: flex-start; }
   .uptl-corner { width: 400px; }
   /* inspector head wraps to two lines instead of ellipsising the target
      name — 'INSPECTOR — HERO…' hid which object was being inspected */
@@ -4421,6 +4422,15 @@ document.addEventListener('scroll',e=>{
   if(t.classList&&t.classList.contains('tlsync')){
     document.querySelectorAll('.tlsync').forEach(o=>{if(o!==t)o.scrollLeft=t.scrollLeft;});
     syncTlFades();
+  }
+  /* dense timelines overflow vertically — keep lane headers aligned with
+     their rows by mirroring scrollTop between the two columns */
+  if(t.classList&&t.classList.contains('uptl-heads')){
+    const r=document.querySelector('.uptl-rows>.tl-scroll');
+    if(r&&r.scrollTop!==t.scrollTop) r.scrollTop=t.scrollTop;
+  }else if(t.classList&&t.classList.contains('tl-scroll')&&t.parentElement&&t.parentElement.classList.contains('uptl-rows')){
+    const h=document.querySelector('.uptl-heads');
+    if(h&&h.scrollTop!==t.scrollTop) h.scrollTop=t.scrollTop;
   }
 },true);
 function syncFrameWidths(){
