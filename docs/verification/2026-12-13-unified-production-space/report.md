@@ -188,3 +188,15 @@ claude CLI が未認証・agy quota 枯渇のため、codex CLI の独立セッ�
 - `area-summary.csv` — 全計測の面積集計
 - `manifest.json` — 生成時刻・commit・layout/viewport/state 一覧・baseline artifact の identity
 - 実行: `python3 -m http.server 8473 -d mockups` 起動後、`bun scripts/mockups/unified/space/eval.mts [--layouts current,space,alt,focus] [--only <state>] [--ops]`、`bun scripts/mockups/unified/space/probe.mts [--layouts ...]`、`--self-test` / `--neg-test`
+
+## 追記: 実験結合 judge の再監査(2026-12-16)
+
+幾何台帳の W=0/X=0 に加え、正本が要求する「反証試験と台帳を領域 ID・条件で結合する判定器」(`judge.mts`)を実装し、全受入条件への機械的判定を開始した。初回の全件判定で判定器側の 3 欠陥を発見・修正した:
+
+1. **実験の状態ドリフト**: capability probe が seek/選択を変更したまま次の実験へ進み、zone 解決が stale geometry に対して行われ `element-or-selector-not-found` の偽 X を量産していた。各実験前に page reload + state action 再適用を追加
+2. **uniqueSel の sibling 非識別**: `.section:N` 等の同 tag/同 class 兄弟に class-path selector が一意化できず全件 skip。`nth-of-type` 全段 path へ変更
+3. **能力 probe の coverage gap**: `.ktl`/`.kf4k`(keyframe strip/list)・`.dpslide`(device param slider)・list row 系(`.sec-title`/`.s-head`/`.uselane`/`.bindrow`/`.vrow`/`.rnode`/`.section`)に対応する反証 probe がなく、hide pass が「除去可能」の誤判定を生んでいた。`ktlkey-select`(選択が実際に移動することを `.cksel` で検証、`.kfl` 行も併走)、`devslide-drag`、`rows-complete`(描画行の完全集合を検査)を追加
+
+候補側の構造修正も実施: 4K device param row の slack 帯を `.dpslide` 全幅ドラッグ strip(第 2 行・直接操作面)へ転換し mix 4K の W≈690k を解消、`.kf4k` keyframe list は `.ktl` strip + curve keys + `.cksel` が同一選択能力を既に提供する冗長面として候補 layout から除去した(凍結 baseline は保持)。
+
+**現時点の判定状況(正直な記録)**: probe suite 全 99 combo の再実行が進行中。vars 系で `.sec-title`/`.vrow` の hide pass が judge W を数百万 px 規模で計上することが判明し `rows-complete` で対処したが、`.s-head`/viewer/`.uptl-foot`/`.ktl` 等の `zoom0.7` pass による「実測回収 W」は残る見込みで、W=0 の全条件受入は現候補では未達の可能性が高い。幾何計測の完走や probe 件数を受入判定に代用しない — 採否は `judge.mts` の結合 verdict のみを根拠とする。
