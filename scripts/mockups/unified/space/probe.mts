@@ -466,6 +466,22 @@ const PROBES: Record<string, Probe[]> = {
       await clickFrac(p, '#modeswitch button[data-m="jp"]', 0.5);
       return { pass: on > 0, detail: `active=${on}` };
     } },
+    { id: "onscreen-locate", run: async (p) => {
+      // .onscreen carries per-instance locate buttons (varlocinst) — the
+      // shared clock must actually move when one is used.
+      const btns = p.locator(".onscreen .vloc.onscr");
+      if (!(await btns.count())) return { pass: false, detail: "no onscreen locate buttons" };
+      const visible = await p.evaluate(() => [...document.querySelectorAll(".onscreen .vloc.onscr")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 4 && r.height > 4; }).length);
+      if (!visible) return { pass: false, detail: "onscreen buttons not visible" };
+      for (let i = 0; i < Math.min(await btns.count(), 4); i++) {
+        const before = await sctText(p);
+        await btns.nth(i).click({ timeout: 2500 }).catch(() => {});
+        await sleep(160);
+        const after = await sctText(p);
+        if (before !== after) return { pass: true, detail: `${before}→${after}` };
+      }
+      return { pass: false, detail: "no onscr moved the clock" };
+    } },
     { id: "locate", run: async (p) => {
       // States may already sit on a located comp — walk the locate buttons
       // until the shared clock actually moves.
@@ -481,6 +497,15 @@ const PROBES: Record<string, Probe[]> = {
       }
       return { pass: false, detail: "no vloc moved the clock" };
     } },
+    { id: "seek-ruler", run: async (p) => {
+      // The shared seek ruler is a real control (data-seek delegation) —
+      // clicking it must move the shared clock.
+      const before = await sctText(p);
+      const ok = await clickFrac(p, ".area-seek .ticks", 0.3);
+      await sleep(160);
+      const after = await sctText(p);
+      return { pass: !!ok && before !== after, detail: `${before}→${after}` };
+    } },
     { id: "annotate", run: async (p) => {
       await clickFrac(p, '[data-act="annotate"]', 0.5);
       const on = await p.locator('[data-act="annotate"].on').count();
@@ -488,9 +513,33 @@ const PROBES: Record<string, Probe[]> = {
       return { pass: on > 0, detail: `on=${on}` };
     } },
     { id: "outputs", run: async (p) => {
-      const cells = await p.locator(".outcell").count();
-      const viewers = await p.locator(".outcell .upviewer .vframe").count();
-      return { pass: cells >= 3 && viewers >= 3, detail: `cells=${cells} viewers=${viewers}` };
+      // The vars scene exists to compare deliverables: every output cell
+      // must show a visible frame, its spec metadata, and its per-output
+      // timeline context (ovzone rows), and a variable edit must reach the
+      // rendered output. count() alone passes on display:none subtrees.
+      const vis = await p.evaluate(() => {
+        const cells = [...document.querySelectorAll(".outcell")];
+        return cells.filter((c) => {
+          const ok = (sel: string) => { const el = c.querySelector(sel); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4; };
+          return ok(".upviewer .vframe") && ok(".outmeta") && ok(".ovzone .ovruler");
+        }).length;
+      });
+      const input = p.locator('input[data-vkey="product_name"]').first();
+      if (!(await input.count())) return { pass: false, detail: `visibleCells=${vis} no product_name input` };
+      const setVal = async (v: string) => p.evaluate((val) => {
+        const el = document.querySelector('input[data-vkey="product_name"]') as HTMLInputElement | null;
+        if (!el) return;
+        el.value = val;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }, v);
+      const before = await input.inputValue().catch(() => "");
+      await setVal("ZZPROBE");
+      await sleep(250);
+      const propagated = await p.evaluate(() => [...document.querySelectorAll(".outcell .vframe")].some((v) => (v.textContent || "").includes("ZZPROBE")));
+      await setVal(before);
+      await sleep(120);
+      return { pass: vis >= 3 && propagated, detail: `visibleCells=${vis} propagated=${propagated}` };
     } },
     { id: "vars-scroll", run: async (p) => {
       // One retry: the first wheel can be absorbed while the pane is still
