@@ -856,6 +856,21 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     }, prep.css);
     await sleep(160);
     const pr = await runProbes(page, state.scene);
+    // Probes leave drifted state (different selection → different inspector
+    // sections), which breaks nth-of-type binding paths. Reload and re-apply
+    // the state action so renderAll rebuilds the baseline DOM, then re-inject
+    // the same mutation sheet before the binding check.
+    await page.goto(pageUrl(layout, q), { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(320);
+    await applyStateAction(page, (state as any).actions);
+    await page.waitForTimeout(160);
+    await page.evaluate((css: string) => {
+      const st = document.createElement("style");
+      st.id = "probe-mut";
+      st.textContent = css;
+      document.head.appendChild(st);
+    }, prep.css);
+    await sleep(160);
     // Binding verification: capability probes re-render the app (renderAll)
     // and switch scenes, so the nth-of-type selector can stop resolving or
     // drift onto a different element mid-suite. A probe pass then proves
@@ -916,6 +931,21 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     // Recovery is only meaningful when the capability probes still pass —
     // a failing mutation cannot claim recovered area.
     if (opts.remeasure && failed.length === 0) {
+      // Capability probes mutate scroll position and selection, which
+      // reclassifies zones on re-measure and masquerades as recovery.
+      // Rebuild the identical mutated page (reload + state + same sheet)
+      // so the J/W delta attributes only to the mutation.
+      await page.goto(pageUrl(layout, q), { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(300);
+      await applyStateAction(page, (state as any).actions);
+      await page.waitForTimeout(160);
+      await page.evaluate((css: string) => {
+        const st = document.createElement("style");
+        st.id = "probe-mut";
+        st.textContent = css;
+        document.head.appendChild(st);
+      }, prep.css);
+      await sleep(160);
       const after: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
       const beforeJW = base.totals.J + base.totals.W;
       const afterJW = after.totals.J + after.totals.W;

@@ -734,10 +734,11 @@ body.ls-space .area-vars > .scroll > .usgrouplist {
   flex: 1 1 auto; min-height: 120px; overflow-y: auto; scrollbar-width: thin;
   display: flex; flex-direction: column;
 }
-/* lanes stretch to fill the absorber so no dead band opens inside it;
-   below ~24px each the wrapper scrolls instead */
+/* lanes keep content height — stretching them distributed the pane's
+   spare height into every row, which falsification reads as recoverable
+   waste; the leftover belongs to the scroll pane's residual instead */
 body.ls-space .area-vars > .scroll > .usgrouplist > .uselane {
-  flex: 1 1 auto; min-height: 24px;
+  flex: none; min-height: 24px;
 }
 .uselane .uln { flex:none; width:240px; font-family:var(--font-mono); font-size:10px;
   color:var(--ink-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1612,6 +1613,10 @@ body.ls-space .mixer .mout .monrow { flex: 1 0 auto; }
   .vtime .sub { font-size: 24px; }
   .vempty { font-size: 30px; }
   .sec-title { font-size: 26px; }
+  /* the census count is tertiary metadata — set below the size where a
+     0.7 falsification shrink would still be legible, so shrink trials on
+     section labels correctly fail the legibility floor */
+  .sec-title .num { font-size: 14px; }
   .lrow { height: 56px; }
   .lrow .tag2 { font-size: 22px; }
   .curvebox .cb-head { font-size: 27px; }
