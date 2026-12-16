@@ -2,8 +2,8 @@
   "layout": "current",
   "viewport": "2560x1440",
   "jsErrors": [],
-  "pointerPath": 22429,
-  "legDistance": 22491,
+  "pointerPath": 21466,
+  "legDistance": 21529,
   "ops": {
     "click": 17,
     "drag": 5,
@@ -16,7 +16,7 @@
   "sceneSwitches": 3,
   "pointerDowns": 22,
   "legCount": 26,
-  "fittsMeanId": 5.169,
+  "fittsMeanId": 4.984,
   "legs": [
     {
       "i": 0,
@@ -103,19 +103,8 @@
     {
       "i": 8,
       "kind": "click",
-      "label": "DIV.ticks",
-      "legPx": 753,
-      "opPx": null,
-      "target": {
-        "x": 1480,
-        "y": 850
-      }
-    },
-    {
-      "i": 9,
-      "kind": "click",
       "label": "BUTTON[act=tlzoom,z=1]",
-      "legPx": 834,
+      "legPx": 104,
       "opPx": null,
       "target": {
         "x": 1885,
@@ -123,10 +112,21 @@
       }
     },
     {
+      "i": 9,
+      "kind": "click",
+      "label": "DIV.ticks",
+      "legPx": 914,
+      "opPx": null,
+      "target": {
+        "x": 1480,
+        "y": 850
+      }
+    },
+    {
       "i": 10,
       "kind": "drag",
       "label": "DIV.clip.nest[clip=n-hero]",
-      "legPx": 585,
+      "legPx": 341,
       "opPx": 50,
       "target": null
     },
@@ -200,7 +200,7 @@
       "i": 18,
       "kind": "click",
       "label": "DIV.ticks",
-      "legPx": 2183,
+      "legPx": 2107,
       "opPx": null,
       "target": {
         "x": 2167,
@@ -212,7 +212,7 @@
       "kind": "click",
       "label": "A.js-scene[scene=vars]",
       "scene": "vars",
-      "legPx": 471,
+      "legPx": 398,
       "opPx": null,
       "target": {
         "x": 1703,
@@ -326,17 +326,17 @@
     },
     {
       "i": 8,
-      "label": "DIV.ticks",
-      "d": 713,
-      "we": 31,
-      "id": 4.585
+      "label": "BUTTON[act=tlzoom,z=1]",
+      "d": 104,
+      "we": 20,
+      "id": 2.632
     },
     {
       "i": 9,
-      "label": "BUTTON[act=tlzoom,z=1]",
-      "d": 834,
-      "we": 20,
-      "id": 5.416
+      "label": "DIV.ticks",
+      "d": 643,
+      "we": 31,
+      "id": 4.442
     },
     {
       "i": 12,
@@ -369,9 +369,9 @@
     {
       "i": 19,
       "label": "A.js-scene[scene=vars]",
-      "d": 470,
+      "d": 398,
       "we": 24,
-      "id": 4.364
+      "id": 4.136
     },
     {
       "i": 20,
@@ -453,9 +453,9 @@
       "pass": true
     },
     {
-      "id": "seek:ruler",
+      "id": "seek:ruler:same-time",
       "pass": true,
-      "detail": "hit=true 0:00:38:12→0:00:22:10"
+      "detail": "hit=true target=30s reached=0:00:30:00 err=0.0000s"
     },
     {
       "id": "slip:trimtag",
@@ -489,12 +489,12 @@
     {
       "id": "fader:cap-moved",
       "pass": true,
-      "detail": "1177→1148"
+      "detail": "1179→1148"
     },
     {
-      "id": "seek:autoruler",
-      "pass": true,
-      "detail": "hit=true 0:00:22:10→0:00:39:13"
+      "id": "seek:autoruler:same-time",
+      "pass": false,
+      "detail": "hit=true target=30s reached=0:00:29:22 err=0.0833s"
     },
     {
       "id": "scene:vars",
@@ -511,7 +511,7 @@
     {
       "id": "locate:seek",
       "pass": true,
-      "detail": "0:00:39:13→0:00:50:01"
+      "detail": "0:00:29:22→0:00:50:01"
     },
     {
       "id": "annotate:on",
@@ -529,6 +529,7 @@
   ],
   "postconditionFails": [
     "curve-key-drag:geometry",
-    "curve-key-drag:selection"
+    "curve-key-drag:selection",
+    "seek:autoruler:same-time"
   ]
 }

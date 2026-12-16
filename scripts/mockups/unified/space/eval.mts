@@ -658,12 +658,13 @@ async function wheelOver(page: any, sel: string, dy: number) {
 // Seek click that verifies the point actually lands on the seek surface:
 // zoomed rulers extend past the viewport and sibling panes can overlap the
 // edges, so a blind coordinate may dispatch to nothing (or to an overlay).
-async function seekClick(page: any, rulerSel: string) {
+async function seekClick(page: any, rulerSel: string, frac?: number) {
   const box = await page.locator(`${rulerSel} .ticks`).first().boundingBox()
     || await page.locator(rulerSel).first().boundingBox();
   if (!box) return false;
   const vp = page.viewportSize() || { width: 1920, height: 1080 };
-  for (const f of [0.44, 0.5, 0.3, 0.65, 0.2, 0.8, 0.12, 0.9]) {
+  const fracs = frac !== undefined ? [frac] : [0.44, 0.5, 0.3, 0.65, 0.2, 0.8, 0.12, 0.9];
+  for (const f of fracs) {
     const cx = Math.min(Math.max(box.x + box.width * f, 8), vp.width - 8);
     const cy = Math.min(Math.max(box.y + box.height / 2, 8), vp.height - 8);
     const hit = await page.evaluate(([x, y, s]: number[]) => {
@@ -673,6 +674,28 @@ async function seekClick(page: any, rulerSel: string) {
     if (hit) { await page.mouse.click(cx, cy); await page.waitForTimeout(140); return true; }
   }
   return false;
+}
+// Deterministic seek for cross-layout comparison (#518): reset the lane
+// scroll so the ruler's fraction maps identically in every layout, click
+// the fraction that corresponds to the target timecode, then read back the
+// shared clock. Postcondition tolerance is one frame.
+const TC_RE = /^(\d+):(\d+):(\d+):(\d+)$/;
+const tcToSec = (tc: string) => {
+  const m = TC_RE.exec(tc.trim());
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 24 : NaN;
+};
+async function seekToTime(page: any, rulerSel: string, targetSec: number, durSec: number) {
+  await page.evaluate((sel: string) => {
+    const r = document.querySelector(`${sel}`) as HTMLElement | null;
+    r?.closest('.tl-scroll, .scroll, .autolanes')?.scrollTo?.({ left: 0, top: 0 });
+    (r?.closest('.uptl-rows')?.querySelector('.tlsync') as HTMLElement | null)?.scrollTo?.({ left: 0 });
+    document.querySelectorAll('.tl-scroll').forEach((el) => (el as HTMLElement).scrollTo({ left: 0 }));
+  }, rulerSel);
+  await page.waitForTimeout(120);
+  const hit = await seekClick(page, rulerSel, targetSec / durSec);
+  await page.waitForTimeout(140);
+  const sct = await page.evaluate(() => document.querySelector('[data-live="sct"]')?.textContent || '');
+  return { hit, sct, sec: tcToSec(sct) };
 }
 
 // SE-04 target operations: each production target class gets a real
@@ -925,12 +948,15 @@ async function runOps(browser: any, layout: string, vp: any) {
   ck("layer-select:lt-ext", (await count(".lrow.sel")) > 0);
   await page.click('[data-act="tlzoom"][data-z="4"]'); await page.waitForTimeout(160);
   ck("tlzoom:4x-active", (await count('[data-act="tlzoom"][data-z="4"].active')) > 0);
-  const sctSeek0 = await sctNow();
-  const seekHit = await seekClick(page, ".uptl-ruler");
-  await page.waitForTimeout(140);
-  const sctSeek1 = await sctNow();
-  ck("seek:ruler", seekHit && sctSeek0 !== sctSeek1, `hit=${seekHit} ${sctSeek0}→${sctSeek1}`);
-  await page.click('[data-act="tlzoom"][data-z="1"]'); await page.waitForTimeout(120);
+  // fit zoom first so the 90s ruler maps one-to-one onto the visible track
+  // width in every layout, then seek the same target timecode — the
+  // postcondition is reached-time accuracy within one frame, identical
+  // across current/space/near (#518 same-time local task comparison)
+  await page.click('[data-act="tlzoom"][data-z="1"]'); await page.waitForTimeout(160);
+  const seek = await seekToTime(page, ".uptl-ruler", 30, 90);
+  const seekErr = Math.abs(seek.sec - 30);
+  ck("seek:ruler:same-time", seek.hit && seekErr <= 1 / 24 + 1e-6,
+    `hit=${seek.hit} target=30s reached=${seek.sct} err=${seekErr.toFixed(4)}s`);
   // data-slip="" is rendered on non-nested clips — only a non-empty value
   // marks a real slip target.
   const slipClip = page.locator('.clip[data-slip]:not([data-slip=""])').first();
@@ -978,11 +1004,10 @@ async function runOps(browser: any, layout: string, vp: any) {
     ck("fader:cap-moved", !!capBefore && !!capAfter && Math.abs(capAfter.y - capBefore.y) > 8,
       capBefore && capAfter ? `${Math.round(capBefore.y)}→${Math.round(capAfter.y)}` : "cap unmeasurable");
   } else ck("fader:cap-moved", false, "no fader box");
-  const sctMix0 = await sctNow();
-  const autoSeekHit = await seekClick(page, ".autoruler");
-  await page.waitForTimeout(140);
-  const sctMix1 = await sctNow();
-  ck("seek:autoruler", autoSeekHit && sctMix0 !== sctMix1, `hit=${autoSeekHit} ${sctMix0}→${sctMix1}`);
+  const autoSeek = await seekToTime(page, ".autoruler", 30, 90);
+  const autoErr = Math.abs(autoSeek.sec - 30);
+  ck("seek:autoruler:same-time", autoSeek.hit && autoErr <= 1 / 24 + 1e-6,
+    `hit=${autoSeek.hit} target=30s reached=${autoSeek.sct} err=${autoErr.toFixed(4)}s`);
   // vars task: value edit -> mode switch -> locate -> annotate -> scroll
   // exploration of the binding list -> back to edit
   await page.click('.js-scene[data-scene="vars"]'); await page.waitForTimeout(220);

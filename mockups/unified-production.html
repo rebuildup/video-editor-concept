@@ -1130,6 +1130,9 @@ body.ls-space .mixer .mout .monrow { flex: 1 0 auto; }
    distribution has room to work — a content-sized scroll left a dead band
    between the last param row and the automation footer (round13 F-03) */
 .area-dev .scroll { flex:1 1 auto; min-height:0; }
+/* non-near layouts previously pinned this scroller to basis 0 via an
+   inline style — keep that exact split now that the inline hook is gone */
+body:not(.ls-near) .area-dev .scroll { flex: 1 1 0%; }
 /* device automation section is a sibling of the param scroller, not a row
    inside it — the lane readout must stay reachable at every viewport
    instead of falling below the fold on FHD */
@@ -2372,11 +2375,260 @@ body.ls-near.pv-open .pvx::after { content: " collapse"; font-family: var(--font
 }
 body.ls-near .pvx { width: auto; height: auto; min-width: 24px; min-height: 24px; padding: 2px 7px; white-space: nowrap; }
 
+/* ---------- near logical-scale contract (#518) ----------
+   One UI scale at every viewport: element dimensions are the FHD-tuned
+   values (the <=2200px block's sizes, or the base values where that block
+   is silent) regardless of viewport width. The >=2560px density ramp is
+   viewport-dependent enlargement and must not reach near — viewport width
+   only changes placement and how much simultaneous content fits. These
+   unscoped body.ls-near rules out-specify the shared ramp at every width;
+   at <=2200px they restate the same values the FHD block already applies. */
+body.ls-near {
+  --text-2xs: 10px; --text-2xs-lh: 14px;
+  --text-xs: 11px;  --text-xs-lh: 16px;
+  --text-sm: 12px;  --text-sm-lh: 18px;
+  --text-md: 13px;  --text-md-lh: 20px;
+  --text-lg: 16px;  --text-lg-lh: 24px;
+  --control-h: 24px; --control-h-sm: 20px; --panel-head-h: 32px;
+}
+/* mix surface */
+body.ls-near .main-mix .aulane { flex: 0 0 auto; height: 92px; min-height: 0; }
+body.ls-near .alwrap > .ovzone { flex: 1 1 auto; min-height: 110px; max-height: none; }
+/* the lane scroller is content-sized now that lanes hold a fixed height —
+   leaving it flex:1 parked the pane's spare height inside the scroll as
+   trailing void; the overview strip takes the slack instead */
+body.ls-near .autolanes { flex: 0 1 auto; }
+/* device param scroll: content-sized so the pane's spare height flows to
+   the EQ/compressor plots (U surfaces) instead of parking as scroll
+   remainder — rows keep their px height and scroll internally when the
+   pane is short */
+body.ls-near .area-dev .scroll { flex: 0 1 auto; }
+body.ls-near .main-mix .chan { flex-basis: 170px; }
+body.ls-near .main-mix .chan.vid { flex: 0 0 120px; max-width: 140px; }
+body.ls-near .main-mix .mbus { flex-basis: 150px; }
+body.ls-near .mbig { height: 56px; flex-basis: 620px; }
+body.ls-near .mbig .mlab { font-size: 8px; }
+body.ls-near .main-mix .rgraph { gap: 6px 10px; padding: var(--space-2); }
+body.ls-near .main-mix .rnode { padding: 5px 10px; }
+body.ls-near .main-mix { --aulabel-w: 210px; }
+body.ls-near .rnode .rs { font-size: 10px; }
+body.ls-near .rnode .rn { font-size: var(--text-sm); }
+/* route captions keep the FHD compact single-line treatment at every
+   width — the >=2560px ramp's two-line clamp and the per-card rparams
+   copy (already duplicated into .rmatrix) are viewport-dependent churn */
+body.ls-near .rchain .rparams { display: none; }
+body.ls-near .rchain .rnode .rs {
+  line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.ls-near .rp { font-size: 11px; }
+body.ls-near .rmatrix .rmh { font-size: 10px; }
+body.ls-near .rmrow { font-size: inherit; padding: 0; }
+body.ls-near .rlegend, body.ls-near .rarrow { font-size: 10px; }
+body.ls-near .aulane .alabel { font-size: 13px; }
+body.ls-near .aulane .alabel .alm, body.ls-near .autoruler .spacer .rsp { font-size: 12px; }
+body.ls-near .aulane .ayl { font-size: 12px; }
+body.ls-near .audot { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+body.ls-near .aunear { font-size: 12px; }
+body.ls-near .dauto { font-size: 11px; }
+body.ls-near .auc-name { font-size: 11px; }
+body.ls-near .auc-clip { font-size: 11px; }
+body.ls-near .ovrsp, body.ls-near .ovtick { font-size: 11px; }
+body.ls-near .chan .cn { font-size: 12px; }
+body.ls-near .chan .cv { font-size: 12px; }
+body.ls-near .chan .cnote { font-size: 10px; }
+body.ls-near .chan .panrow .pl, body.ls-near .chan .panrow .pr { font-size: 10px; }
+body.ls-near .chan .panrow .pv { font-size: 11px; width: 34px; }
+body.ls-near .chan .mbtn, body.ls-near .chan .sbtn { width: 22px; height: 18px; font-size: 11px; }
+body.ls-near .chan .amode { height: 20px; font-size: 11px; padding: 0 5px; }
+body.ls-near .chan .fader { width: 22px; }
+body.ls-near .chan .meter { width: 14px; }
+body.ls-near .mixer .mhead { font-size: 10px; }
+body.ls-near .monrow .mlabel { font-size: 9px; width: 52px; }
+body.ls-near .monrow .mval { font-size: 10px; }
+body.ls-near .eqlbl { font-size: 10px; }
+body.ls-near .eqmk { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+body.ls-near .grm .gl { font-size: 9px; }
+body.ls-near .grm .gv { font-size: 10px; }
+body.ls-near .cmpwrap .gticks { font-size: 10px; }
+/* edit timeline + curve + chrome */
+body.ls-near .uptl-ruler .ticks { height: 34px; }
+body.ls-near .uptl-heads { width: 230px; }
+body.ls-near .uptl-corner { width: 148px; }
+body.ls-near .panel-head, body.ls-near .section > .s-head { height: auto; min-height: 0; }
+body.ls-near .area-insp .panel-head, body.ls-near .area-insp .section > .s-head {
+  height: auto; min-height: 0; padding-top: 7px; padding-bottom: 7px; }
+body.ls-near .s-head .title, body.ls-near .section > .s-head .title {
+  white-space: normal; overflow: visible; text-overflow: clip; }
+body.ls-near .ktl { height: 56px; }
+body.ls-near .ktl .kticks { height: 14px; }
+body.ls-near .ktl .ktick { font-size: 11px; padding: 1px 4px; }
+body.ls-near .ktl .kdiamond { top: 18px; width: 9px; height: 9px; left: -4.5px; }
+body.ls-near .ktl .kkey .kl { top: 32px; font-size: 11px; }
+body.ls-near .ktl .kcap { top: 44px; font-size: 11px; }
+body.ls-near .ktl .kleg { font-size: 11px; }
+body.ls-near .ktl .kleg i { width: 7px; height: 7px; margin: 0 3px 0 8px; }
+body.ls-near .ckdot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+body.ls-near .ckdot.sel { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+body.ls-near .clip .thumb, body.ls-near .clip .fstrip .thumb { height: 26px; }
+body.ls-near .clip.nest .thumb { flex-basis: 30px; min-width: 30px; }
+body.ls-near .clip.audio .wave { height: 16px; }
+body.ls-near .laneempty { font-size: 10px; padding-left: 12px; }
+body.ls-near .kfl { font-size: 12px; padding: 5px 8px; }
+body.ls-near .kfl .kno { width: 32px; font-size: 11px; }
+body.ls-near .clip { font-size: 12px; }
+body.ls-near .clip .instbadge, body.ls-near .clip .trimtag, body.ls-near .clip .fxchip,
+body.ls-near .clip .send, body.ls-near .clip .srcspan { font-size: 11px; }
+body.ls-near .tick { font-size: 12px; }
+body.ls-near .uptl-head { font-size: 13px; }
+body.ls-near .uptl-head .ic { font-size: 8px; width: 15px; height: 15px; }
+body.ls-near .uptl-head .hctl button { width: 20px; height: 20px; font-size: 11px; }
+body.ls-near .uptl-foot { font-size: 12px; }
+body.ls-near .vbox .tag { font-size: 12px; }
+body.ls-near .vmatte .lbl { font-size: 14px; }
+body.ls-near .vstate, body.ls-near .vcomp { font-size: 11px; max-width: 46%; }
+body.ls-near .vtime { font-size: 12px; }
+body.ls-near .vtime .sub { font-size: var(--text-2xs); }
+body.ls-near .sec-title { font-size: var(--text-2xs); }
+body.ls-near .vempty { font-size: 14px; }
+body.ls-near .lrow { height: 28px; }
+body.ls-near .lrow .tag2 { font-size: 11px; }
+body.ls-near .lrow .key { font-size: 11px; }
+body.ls-near .curvebox .cb-head { font-size: 12px; padding: 4px 12px; }
+body.ls-near .cb-head .cksel, body.ls-near .cb-head .cb-range { font-size: 11px; }
+body.ls-near .cb-head .seg button { height: 24px; font-size: 12px; }
+body.ls-near .cky, body.ls-near .ckxt, body.ls-near .ckzr, body.ls-near .cknote,
+body.ls-near .ckread, body.ls-near .cknear { font-size: 12px; }
+body.ls-near .slipread { font-size: 10px; }
+body.ls-near .s-head, body.ls-near .panel-head .title, body.ls-near .section > .s-head .title { font-size: 11px; }
+body.ls-near .where { font-size: 11px; }
+body.ls-near .area-insp .p-value.pv-text { padding-top: 3px; padding-bottom: 3px; }
+body.ls-near .tbtn { height: 18px; font-size: 10px; }
+body.ls-near .vtrans .icon-btn { font-size: 12px; width: var(--control-h); height: var(--control-h); }
+body.ls-near .vtrans .vttc { font-size: 12px; }
+body.ls-near .vtrans .vmark, body.ls-near .vtrans .vsub { font-size: 10px; }
+body.ls-near .vpinned { font-size: var(--text-2xs); padding: 4px 10px; bottom: var(--space-3); }
+/* vars surface */
+body.ls-near .vrow .vn { width: 104px; font-size: var(--text-xs); }
+body.ls-near .vrow .vv input { font-size: var(--text-sm); }
+body.ls-near .vrow .vbind { font-size: 11px; }
+body.ls-near .vrow .veff { font-size: 11px; }
+body.ls-near .vrow .vn .vtype { font-size: 9px; }
+body.ls-near .vrow .vreset { width: 24px; height: auto; font-size: 11px; }
+body.ls-near .bindrow { font-size: 12px; }
+body.ls-near .bindrow .vloc { font-size: 9px; padding: 1px 6px; }
+body.ls-near .bvis { font-size: 9px; }
+body.ls-near .uselane .uln, body.ls-near .uselane .ulvar { font-size: 10px; }
+body.ls-near .uselane .unone { font-size: 9px; }
+/* the variable editor column is content-sized like every other near
+   surface — the ls-space ramp's 1150–1350px track widths were sized for
+   the >=2560px type ramp; with the shared FHD type contract the column
+   needs the same ~900px at every width and the freed share goes to the
+   output cells (wider frames, less aspect matte) */
+body.ls-near .main-vars { grid-template-columns: 900px minmax(0,1fr); }
+body.ls-near .outmeta { font-size: 10px; }
+body.ls-near .seeknote { font-size: 11px; }
+body.ls-near .ovrbox { font-size: 11px; }
+/* device param rows stay content-sized — the >=2560px flex stretch turned
+   every row into a viewport-height share instead of a parameter target */
+body.ls-near .main-mix .area-dev .s-body .prop { flex: none; }
+/* the sticky automation footer overlays the param scroller's bottom edge —
+   scroll-into-view must leave room or the row lands under the footer and
+   becomes unclickable at FHD */
+body.ls-near .area-dev .prop { scroll-margin-bottom: 220px; }
+
+/* ---------- near timeline: content-sized lanes ----------
+   Lane height follows what the lane carries — clip lanes size to the
+   26px thumb + clip insets, audio lanes to the 16px wave, vacant lanes
+   to the empty-lane hint. The >=2560px 140–240px stretch and the 96px
+   vacant band are viewport-dependent inflation; near keeps the same px
+   at every width and the timeline row sizes to content instead. */
+body.ls-near .uptl-head, body.ls-near .uptl-lane { flex: 0 0 auto; min-height: 0; max-height: none; }
+body.ls-near .uptl-head:not(.vacant):not(.aud), body.ls-near .uptl-lane:not(.vacant):not(.aud) { height: 42px; }
+body.ls-near .uptl-head.aud, body.ls-near .uptl-lane.aud { height: 34px; }
+body.ls-near .uptl-head.vacant, body.ls-near .uptl-lane.vacant { height: 26px; }
+body.ls-near .uptl-rows { justify-content: flex-start; }
+body.ls-near .tl-inner { min-height: 0; }
+/* the work row is sized for its aspect-bound viewers (~34% ≈ a 16:9
+   frame plus headers at both QHD and 4K); the timeline row takes the
+   remainder — its interior is declared lane surface, so content-sized
+   lanes leave scroll room rather than inflating pane height. Spare
+   height must NOT flow into the work row: the comp/program viewers are
+   16:9-locked and a taller row converts directly into matte-band waste. */
+body.ls-near .main-edit { grid-template-rows: minmax(0,0.52fr) minmax(0,1fr); }
+body.ls-near.pv-open .main-edit { grid-template-rows: minmax(0,0.52fr) minmax(0,1fr); }
+@media (max-width: 2559px) {
+  body.ls-near .main-edit { grid-template-rows: minmax(180px,11%) minmax(0,1.4fr) minmax(0,1fr); }
+  body.ls-near.pv-open .main-edit { grid-template-rows: 0px minmax(0,1.4fr) minmax(0,1fr); }
+}
+
 /* dense fixture adds real lanes — the timeline takes the row share its
    lane count requires so every clip stays simultaneously visible instead
    of pushing the last lane below the fold (dense capability claim). Placed
    after the layout blocks so it wins over each layout's own row split. */
 body.dense .main-edit { grid-template-rows: minmax(0,1.1fr) minmax(0,1.4fr); }
+/* near's lanes are content-sized — the 10 dense lanes (~430px) sit at
+   the top of the timeline row's declared lane surface with scroll room
+   below, while the work row keeps the viewer-optimal share. */
+body.dense.ls-near .main-edit { grid-template-rows: minmax(0,0.52fr) minmax(0,1fr); }
+@media (max-width: 2559px) {
+  body.dense.ls-near .main-edit { grid-template-rows: minmax(180px,11%) minmax(0,1.4fr) minmax(0,1fr); }
+  body.dense.ls-near.pv-open .main-edit { grid-template-rows: 0px minmax(0,1.4fr) minmax(0,1fr); }
+}
+
+/* ---------- near contract, round 2: leftover viewport-dependent pieces ----
+   Inspector param/layer rows must stay content-sized — the ls-space
+   flex-share rules (written for space's absorber model) stretched every
+   row into a viewport-height share at 4K. Rows keep their px height and
+   the section scrolls; the scroll residual is not recoverable waste. */
+body.ls-near .area-insp .section > .s-body > .prop,
+body.ls-near .area-insp .section > .s-body > .layerstack { flex: none; }
+body.ls-near .area-insp .layerstack > .lrow { flex: none; }
+body.ls-near .laneempty { font-size: var(--text-2xs); }
+body.ls-near .area-insp .prop .p-value { font-size: 12px; }
+/* mix: the channel strip row keeps the FHD 280px instrument track at
+   every width — the >=2560px 400px row and the 2201–2559px base 230px row
+   are both viewport-dependent mixer heights. (<=2200px uses a different
+   3-row topology whose own mixer track is already 280px.) */
+@media (min-width: 2201px) {
+  body.ls-near .main-mix { grid-template-rows: minmax(0,1fr) 280px; }
+}
+body.ls-near .mixer .mout .monrow { flex: none; }
+/* >=3400px turns every device param row into a two-line full-width drag
+   strip — a viewport-dependent row inflation. near keeps the compact
+   label/value/inline-slider row at every width. */
+@media (min-width: 3400px) {
+  body.ls-near .prop.dparam { grid-template-rows: none; row-gap: 0; }
+  body.ls-near .prop.dparam > .dpslide {
+    grid-row: auto; grid-column: auto; height: 8px; max-width: 420px;
+    justify-self: end; align-self: center; cursor: default;
+    background: var(--bg-sunken); border: 1px solid var(--line-hairline);
+  }
+  body.ls-near .prop.dparam > .dpslide::before { content: none; }
+  body.ls-near .prop.dparam > .dpslide i { top: 0; bottom: 0; height: auto; margin-top: 0; border-radius: 3px; }
+  body.ls-near .prop.dparam > .dpslide b { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+  body.ls-near .prop.dparam > .p-value { grid-row: auto; grid-column: auto; }
+}
+/* program monitor: the >=2560px column stack left the filmstrip cells
+   collapsed (aspect-ratio cannot resolve inside an auto-height strip).
+   The strip wraps into as many thumb rows as the column height buys —
+   cell size stays constant and more of the master clock is simultaneously
+   visible, which is real capacity rather than stretched chrome. The
+   viewer keeps its natural 16:9 size above it. */
+@media (min-width: 2560px) {
+  /* the program column is full work-row height while the deliverable is
+     16:9 — size the viewer cell from its own width so the frame fills it
+     edge-to-edge, then let the filmstrip wrap thumbs into the remaining
+     height (real capacity: more of the master clock visible at once) */
+  body.ls-near .area-program .upv-main { flex: 0 0 auto; padding: 0; aspect-ratio: 16/9; }
+  body.ls-near .area-program .upv-stack .filmstrip {
+    flex: 1 1 auto; min-height: 0; flex-wrap: wrap; align-content: flex-start;
+    overflow-y: auto; padding: 8px var(--space-3);
+  }
+  body.ls-near .area-program .upv-stack .filmstrip .ft {
+    flex: 0 0 240px; width: 240px; height: auto; aspect-ratio: 16/9;
+  }
+  body.ls-near .area-program .upv-stack .filmstrip .flbl,
+  body.ls-near .area-program .upv-stack .filmstrip .fspacer { flex: none; }
+}
 </style>
 </head>
 <body>
@@ -2628,6 +2880,18 @@ if (Q.get('dense')) {
   m.lanes.push({ id:'A5', name:'Ambience', audio:true, clips:[
     {id:'a-amb',name:'room_tone',span:[0,90],audio:true,wave:4},
   ]});
+  const v4 = { id:'V4', name:'B-roll', clips:[
+    {id:'n-b1',name:'Hero_Title_12s',span:[14,24],'nest':'Hero_Title_12s',inst:'hero-d3'},
+    {id:'n-b2',name:'LowerThird_Brand',span:[38,44],'nest':'LowerThird_Brand',inst:'lt-d3'},
+    {id:'n-b3',name:'EndCard_4s',span:[58,62],'nest':'EndCard_4s',inst:'ec-d3'},
+    {id:'n-b4',name:'Hero_Title_12s',span:[76,86],'nest':'Hero_Title_12s',inst:'hero-d4'},
+  ]};
+  const a6 = { id:'A6', name:'Foley', audio:true, clips:[
+    {id:'a-fo1',name:'cloth_rustle',span:[18,22],audio:true,wave:3},
+    {id:'a-fo2',name:'footstep',span:[52,55],audio:true,wave:2},
+  ]};
+  m.lanes.splice(m.lanes.findIndex((l) => l.id === 'A1'), 0, v4);
+  m.lanes.splice(m.lanes.findIndex((l) => l.id === 'A4') + 1, 0, a6);
   for (const comp of Object.values(D.comps))
     for (const cv of Object.values(comp.curves || {}))
       if (cv.keys.length < 8) cv.keys.push(
@@ -3135,7 +3399,7 @@ function editHTML() {
     ticks+=`<div class="tick${major?' major':''}${S.beat?' beat':''}" style="left:${(s/seq.dur)*100}%;${edge}">${major?`<span class="tlab">${tcShort(s)}</span>`:''}</div>`;
   }
   if (S.beat) for (let b=0;b<=seq.dur*2;b++){ const s=b*0.5; if(s%5!==0) ticks+=`<div class="tick beat" style="left:${(s/seq.dur)*100}%"></div>`; }
-  const heads = seq.lanes.map((l)=>`<div class="uptl-head${l.clips.length?'':' vacant'}"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
+  const heads = seq.lanes.map((l)=>`<div class="uptl-head${l.clips.length?'':' vacant'}${l.audio?' aud':''}"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
     <span class="hctl"><button class="mbtn${S.tlMute[l.id]?' on':''}" data-act="tlmute" data-lane="${esc(l.id)}" title="mute lane">M</button><button class="sbtn${S.tlSolo[l.id]?' on':''}" data-act="tlsolo" data-lane="${esc(l.id)}" title="solo lane">S</button></span></div>`).join('');
   // ancestor instance clip for a comp-layer selection — keeps the owning
   // nest clip highlighted (.open) even after the direct clip .sel is gone
@@ -3161,7 +3425,7 @@ function editHTML() {
     }).join('');
     const vacant = !lane.clips.length;
     const anySolo = Object.values(S.tlSolo).some(Boolean);
-    const laneCls = [vacant?' vacant':'', S.tlMute[lane.id]?' muted':'', anySolo&&!S.tlSolo[lane.id]?' dim':''].join(' ').trim();
+    const laneCls = [vacant?' vacant':'', lane.audio?' aud':'', S.tlMute[lane.id]?' muted':'', anySolo&&!S.tlSolo[lane.id]?' dim':''].join(' ').trim();
     return `<div class="uptl-lane${laneCls?` ${laneCls}`:''}" data-lane="${esc(lane.id)}">${clips}${vacant ? `<div class="laneempty">${lane.ret?'return — fed by sends, no clips':'empty lane'}</div>` : ''}</div>`;
   }).join('');
   const tgt = editCompTarget();
@@ -3993,7 +4257,7 @@ function mixHTML() {
     grid+=`<line class="auzero" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}" style="stroke:var(--line-strong);stroke-dasharray:4 3"/>`;
     devBody=`<div class="eqwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<path class="ckpath" d="${path}"/></svg>
       <div class="eqmarks">${dbLbl}${freqLbl}${marks}</div></div>
-      <div class="scroll cscroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
+      <div class="scroll cscroll"><div class="s-body">${dv.params.map(p=>devProp(p,'eq',devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
   } else if (S.selDev==='comp') {
     // compressor transfer curve + gain-reduction meter — the panel shows what
     // the threshold/ratio numbers mean and how much GR the signal gets now,
@@ -4037,9 +4301,9 @@ function mixHTML() {
       <div class="cmpmarks">${cyLbl}${cxLbl}${cmarks}${cmarks2}</div>
       <div class="grm"><span class="gl">GR</span><div class="gbar"><i style="width:${grPct.toFixed(0)}%"></i></div><span class="gv num">−${gr.toFixed(1)}dB</span></div>
       <div class="gticks num"><span>0</span><span>−6</span><span>−12</span><span>−24</span></div></div>
-      <div class="scroll cscroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
+      <div class="scroll cscroll"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
   } else {
-    devBody=`<div class="scroll" style="flex:1"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
+    devBody=`<div class="scroll"><div class="s-body">${dv.params.map(p=>devProp(p,S.selDev,devVal(p),devEff(p))).join('')}</div></div>${devAutoSec}`;
   }
   // mixer — fixed-width channel strips; video lanes carry no audio path so
   // they get no fader. M/S + automation mode live on each strip; the master
