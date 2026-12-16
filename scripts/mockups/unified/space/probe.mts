@@ -805,7 +805,7 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     // only zoom in the chain, so effective size = computed x scale.
     const zScale = /^zoom([\d.]+)$/.exec(kind)?.[1];
     if (zScale && failed.length === 0) {
-      const minFs = await page.evaluate((uniqSel: string, scale: number) => {
+      const minFs = await page.evaluate(({ uniqSel, scale }: any) => {
         const host = document.querySelector(uniqSel);
         if (!host) return null;
         let min = Infinity;
@@ -821,7 +821,7 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
           }
         }
         return min === Infinity ? null : min * scale;
-      }, prep.uniq, parseFloat(zScale));
+      }, { uniqSel: prep.uniq, scale: parseFloat(zScale) });
       if (minFs !== null && minFs < 10) failed.push(`legibility-floor(${minFs.toFixed(1)}px)`);
     }
     let recovered: number | null = null;
