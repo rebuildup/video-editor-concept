@@ -537,7 +537,20 @@ const OPS_SOURCE = `(() => {
     const attrs = ['act','m','v','z','clip','node','scene','fader','comp','vkey','d'].filter((k) => d[k] !== undefined).map((k) => k + '=' + d[k]);
     return bits.join('.') + (attrs.length ? '[' + attrs.join(',') + ']' : '');
   };
-  const rectOf = (el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  // Visible-region target anchor: the centre of the element's intersection
+  // with the viewport, with the *visible* size. Elements wider than the
+  // window (zoomed rulers) have DOM centres far outside the screen — using
+  // them as leg anchors invents pointer travel that never happened. Legs
+  // are anchored on real event client coordinates; this centre is kept
+  // separately as the targeting reference (Fitts D / We).
+  const visRect = (el) => {
+    if (!el || !el.getBoundingClientRect || el.isConnected === false) return null;
+    const r = el.getBoundingClientRect();
+    const x0 = Math.max(r.left, 0), x1 = Math.min(r.right, innerWidth);
+    const y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, innerHeight);
+    if (x1 - x0 < 1 || y1 - y0 < 1) return null;
+    return { w: x1 - x0, h: y1 - y0, x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+  };
   const o = window.__ops = { pointerPath: 0, pointerDowns: 0, clicks: 0, keys: 0, drags: 0, scrolls: 0, scrollDelta: 0, sceneSwitches: 0, ops: [], last: null, down: null, moved: 0, lastWheel: 0, wheelPending: null, suppressClick: false };
   document.addEventListener('pointermove', (e) => {
     const p = pt(e);
@@ -567,9 +580,8 @@ const OPS_SOURCE = `(() => {
     // captured after detach measures as a 0×0 rect at the origin, which
     // corrupts the next leg's anchor. Fall back to the pointer point.
     const el = e.target;
-    const r = el && el.getBoundingClientRect && el.isConnected !== false ? rectOf(el) : null;
-    const t = r && r.w > 1 && r.h > 1 ? r : null;
-    const op = { kind: 'click', label: label(e.target), start: pt(e), end: t ? { x: t.x, y: t.y } : pt(e), tw: t ? t.w : null, th: t ? t.h : null };
+    const t = visRect(el);
+    const op = { kind: 'click', label: label(e.target), start: pt(e), end: pt(e), tc: t ? { x: t.x, y: t.y } : null, tw: t ? t.w : null, th: t ? t.h : null };
     const sc = e.target && e.target.closest && e.target.closest('.js-scene');
     if (sc) { op.scene = sc.dataset.scene; o.sceneSwitches++; }
     o.ops.push(op);
@@ -593,30 +605,32 @@ const OPS_SOURCE = `(() => {
 })()`;
 
 // Leg metrics derived from the ordered op records: distance between the
-// previous operation's end anchor and this operation's start anchor, plus
-// per-op targeting distance (start -> target center for clicks).
+// previous operation's end anchor and this operation's start anchor, both
+// real event client coordinates. op.tc (visible-region target centre) is
+// reported separately — it is a targeting reference, not a leg endpoint.
 const legMetrics = (ops: any[]) => {
   const legs: any[] = [];
   let prevEnd: any = null;
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
     const d = prevEnd ? Math.round(Math.hypot(op.start.x - prevEnd.x, op.start.y - prevEnd.y)) : 0;
-    legs.push({ i, kind: op.kind, label: op.label, scene: op.scene, legPx: d, opPx: op.d ?? null, target: op.end ? { x: Math.round(op.end.x), y: Math.round(op.end.y) } : null });
+    legs.push({ i, kind: op.kind, label: op.label, scene: op.scene, legPx: d, opPx: op.d ?? null, target: op.tc ? { x: Math.round(op.tc.x), y: Math.round(op.tc.y) } : null });
     prevEnd = op.end || op.start;
   }
   return legs;
 };
 // Corrected Fitts ID (#518 SE-03): D is the approach distance from the
-// previous operation's end anchor to this click's target centre;
-// We is half the smaller target side (bounded below by 8px). Only click
-// ops with a resolved target centre qualify.
+// previous operation's end anchor (real pointer position) to this click's
+// visible target centre; We is half the smaller *visible* target side
+// (bounded below by 8px). Only click ops with a resolved visible centre
+// qualify.
 const fittsMetrics = (ops: any[], legs: any[]) => {
   const out: any[] = [];
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
-    if (op.kind !== 'click' || op.end == null || op.tw == null) continue;
+    if (op.kind !== 'click' || op.tc == null || op.tw == null) continue;
     const prevEnd = i > 0 ? (ops[i - 1].end || ops[i - 1].start) : op.start;
-    const D = Math.hypot(op.end.x - prevEnd.x, op.end.y - prevEnd.y);
+    const D = Math.hypot(op.tc.x - prevEnd.x, op.tc.y - prevEnd.y);
     const we = Math.max(8, Math.min(op.tw, op.th) / 2);
     out.push({ i, label: op.label, d: Math.round(D), we: Math.round(we), id: +Math.log2(1 + D / we).toFixed(3) });
   }
