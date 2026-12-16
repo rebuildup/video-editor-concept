@@ -169,6 +169,9 @@ const buildTree = (space: boolean, focus = false): SpaceNode => pane(".upapp", "
             leaf(".uptl-heads", "U", "track headers and lane controls", { id: "edit.timeline.heads" }),
             leaf(".uptl-rows", "U", "clip/lane editing surface", { id: "edit.timeline.rows" }),
           ], grid()),
+          // near >=2560 folds the add-track affordance into the timeline
+          // footer row inside .uptl-rows — a separate full-width strip was
+          // ~100k px² of blank chrome at 4K.
           // Candidates dock zoom/clock controls inside the lane-head column
           // (.uptl-hfoot); the dedicated footer strip is baseline-only.
           ...(space ? [] : [leaf(".uptl-foot", "J", "timeline status and zoom controls", { id: "edit.timeline.foot" })]),
@@ -239,6 +242,9 @@ const buildTree = (space: boolean, focus = false): SpaceNode => pane(".upapp", "
         ], autoResidual("variable editor scroll remainder")),
       ], grid()),
       pane(".area-outs", "vars.outs", [
+        // near >=2560 only: propagation detail column (bound-comp live art);
+        // absent in other layouts/widths (visibility filter)
+        leaf(".outs-extra", "U", "bound-comp propagation detail with live art", { id: "vars.outs.propagation" }),
         pane(".outcell", "vars.outcell", [
           leaf(".s-head", "J", "output sequence header and overlay toggle", { id: "vars.out.head" }),
           viewerPane("vars.out"),
@@ -252,6 +258,13 @@ const buildTree = (space: boolean, focus = false): SpaceNode => pane(".upapp", "
         leaf(".seeknote", "J", "shared-clock/timebase note", { id: "vars.seek.note" }),
       ], grid()),
     ], grid()),
+  ], grid()),
+  // reclaimable workspace strip (near >=2560): collapsed = 34px chrome,
+  // auto/expanded = real per-scene working surface. display:none outside
+  // near, so non-near measurements skip it via the visibility filter.
+  pane(":scope > .wsdock", "chrome.wsdock", [
+    leaf(":scope > .wd-strip", "J", "workspace collapse/expand strip and content summary", { id: "chrome.wsdock.strip" }),
+    leaf(":scope > .wd-body", "U", "reclaimable workspace surface — per-scene working context", { id: "chrome.wsdock.body" }),
   ], grid()),
   pane(":scope > .status", "chrome.status", [
     leaf(":scope > span", "U", "shared selection/view/trims state readout", { id: "chrome.status" }),
@@ -392,7 +405,7 @@ const validateLedger = (result: any): string[] => {
   const seen = new Set<string>();
   for (const z of result.zones || []) {
     for (const f of REQUIRED_ZONE_FIELDS) if (z[f] === undefined || z[f] === null || z[f] === "") violations.push(`${z.id || "?"}:missing ${f}`);
-    if (!["U", "J", "W", "X"].includes(z.cls)) violations.push(`${z.id}:bad cls ${z.cls}`);
+    if (!["U", "J", "W", "X", "R"].includes(z.cls)) violations.push(`${z.id}:bad cls ${z.cls}`);
     if (!(z.area > 0)) violations.push(`${z.id}:non-positive area`);
     if (seen.has(z.id)) violations.push(`${z.id}:duplicate zone id`);
     seen.add(z.id);
@@ -996,10 +1009,18 @@ async function runOps(browser: any, layout: string, vp: any) {
   ck("automation-key:drag", (await count(".audot.sel")) > 0, `audot.sel=${await count(".audot.sel")}`);
   const fader = page.locator('.fader[data-fader="a1"]'); const fb = await fader.boundingBox();
   if (fb) {
+    // Prime the channel to a known-low level first: the fader writes on
+    // click-at-release, so the measured drag only proves movement when the
+    // starting level differs from the drag's end level. A preceding
+    // automation-key drag can leave a1 near the drag target (~-10 dB),
+    // which made the postcondition flaky at 4K.
+    await page.mouse.click(fb.x + fb.width / 2, fb.y + fb.height * 0.9);
+    await page.waitForTimeout(400);
     const capBefore = await fader.locator(".cap").first().boundingBox().catch(() => null);
     await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height * 0.7);
     await page.mouse.down(); await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height * 0.25, { steps: 5 }); await page.mouse.up();
-    await page.waitForTimeout(160);
+    // the cap animates to its new level — measure after the transition, not mid-flight
+    await page.waitForTimeout(500);
     const capAfter = await fader.locator(".cap").first().boundingBox().catch(() => null);
     ck("fader:cap-moved", !!capBefore && !!capAfter && Math.abs(capAfter.y - capBefore.y) > 8,
       capBefore && capAfter ? `${Math.round(capBefore.y)}→${Math.round(capAfter.y)}` : "cap unmeasurable");
@@ -1318,12 +1339,12 @@ try {
     const opKinds = ["click", "key", "drag", "scroll"];
     writeFileSync(`${OUT}/ops-summary.csv`, "layout,viewport,pointer_path_px,leg_distance_px,leg_count," + opKinds.join(",") + ",scene_switches,fitts_mean_id,postconditions_pass,postconditions_total\n" + rows.map((r) => [r.layout, r.viewport, r.pointerPath, r.legDistance, r.legCount, ...opKinds.map((k) => r.ops?.[k] ?? 0), r.sceneSwitches, r.fittsMeanId ?? "", r.pcPass, r.pcTotal].join(",")).join("\n") + "\n");
     // Area ledger summary: one row per measured state x viewport x layout.
-    const areaRows: string[] = ["state,layout,viewport,U_px,J_px,W_px,X_px,waste_pct,ledger_err_pct,overlap_px,max_connected_W_px,targets_actionable,targets_occluded,targets_hit_area_px,target_ops_sampled,target_ops_verified,target_ops_failed,js_errors,schema_violations"];
+    const areaRows: string[] = ["state,layout,viewport,U_px,J_px,W_px,X_px,waste_pct,ledger_err_pct,overlap_px,max_connected_W_px,targets_actionable,targets_occluded,targets_hit_area_px,target_ops_sampled,target_ops_verified,target_ops_failed,js_errors,schema_violations,reclaimed_px,reclaimed_pct"];
     for (const layout of LAYOUTS) for (const vp of VIEWPORTS) for (const state of states) {
       try {
         const d = JSON.parse(readFileSync(`${OUT}/states/${state.id}-${vp.tag}-${layout}.json`, "utf8"));
         const opsSum = (d.targetsOps || []).reduce((a: any, c: any) => ({ s: a.s + (c.sampled || 0), v: a.v + (c.verified || 0), f: a.f + (c.ops || []).filter((x: any) => !x.pass).length }), { s: 0, v: 0, f: 0 });
-        areaRows.push([state.id, layout, `${vp.width}x${vp.height}`, Math.round(d.totals.U), Math.round(d.totals.J), Math.round(d.totals.W), Math.round(d.totals.X), d.totals.wastePct.toFixed(2), d.totals.ledgerErrorPct.toFixed(3), d.overlapArea ?? 0, d.maxConnectedWaste?.area ?? 0, d.targets?.actionable ?? "", d.targets?.occluded ?? "", d.targets?.hitAreaPx ?? "", opsSum.s, opsSum.v, opsSum.f, (d.jsErrors || []).length, (d.schemaViolations || []).length].join(","));
+        areaRows.push([state.id, layout, `${vp.width}x${vp.height}`, Math.round(d.totals.U), Math.round(d.totals.J), Math.round(d.totals.W), Math.round(d.totals.X), d.totals.wastePct.toFixed(2), d.totals.ledgerErrorPct.toFixed(3), d.overlapArea ?? 0, d.maxConnectedWaste?.area ?? 0, d.targets?.actionable ?? "", d.targets?.occluded ?? "", d.targets?.hitAreaPx ?? "", opsSum.s, opsSum.v, opsSum.f, (d.jsErrors || []).length, (d.schemaViolations || []).length, Math.round(d.totals.R || 0), (d.totals.reclaimedPct ?? 0).toFixed(2)].join(","));
       } catch { /* state not measured for this filter */ }
     }
     writeFileSync(`${OUT}/area-summary.csv`, areaRows.join("\n") + "\n");

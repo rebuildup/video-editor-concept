@@ -2629,6 +2629,233 @@ body.ls-near .mixer .mout .monrow { flex: none; }
   body.ls-near .area-program .upv-stack .filmstrip .flbl,
   body.ls-near .area-program .upv-stack .filmstrip .fspacer { flex: none; }
 }
+
+/* near: per-node signal readout — one row per chain node carrying the
+   same live values its card shows (params via devSub, meters via
+   chanLevel, comp GR). Bars render only where a real level exists. */
+body.ls-near .rsignal { flex-direction: column; align-items: stretch; gap: 0; }
+body.ls-near .rsignal .rs-head { display: flex; align-items: baseline; gap: 10px; padding: 4px 4px 6px; }
+body.ls-near .rsignal .rs-head .rs-note { margin-left: auto; }
+body.ls-near .rsignal .rs-row {
+  display: flex; align-items: center; gap: 8px; height: 36px;
+  border-top: 1px solid var(--line-hairline); padding: 0 4px;
+  font-size: 10px;
+}
+body.ls-near .rsignal .rs-row .rs-nm {
+  flex: none; width: 148px; font-style: normal; font-family: var(--font-mono);
+  font-size: 10px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body.ls-near .rsignal .rs-row .rs-metric {
+  flex: 1 1 auto; min-width: 0; font-family: var(--font-mono); font-size: 10px;
+  color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body.ls-near .rsignal .rs-row .rs-lv { flex: none; width: 76px; text-align: right; font-family: var(--font-mono); font-size: 10px; }
+body.ls-near .rsignal .rs-row .rs-bar { flex: none; }
+
+/* ---------- near round 4: content-sized surfaces + reclaimable workspace
+   Issue #518 round-4 audit: fixed panel composition itself must stop
+   claiming viewport area it cannot use. At >=2560px the app no longer
+   stretches to the full viewport height — each work surface takes the
+   height its real content needs, viewers derive their frame size from
+   pane width (16:9 aspect kept), and leftover screen area stays outside
+   the product surface instead of becoming pane slack. .wsdock is the
+   in-app reclaimable workspace: collapsed strip by default, auto-expands
+   when the viewport has genuine spare height. */
+@media (min-width: 2560px) {
+  body.ls-near .upapp { height: auto; grid-template-rows: auto auto auto; }
+  body.ls-near #scene { height: auto; }
+
+  /* viewers are width-driven so a pane can size to content: the 16:9
+     frame height derives from pane width and chrome/scroll surfaces take
+     the remainder — no pane absorbs leftover viewport height */
+  body.ls-near .main-edit .upviewer-wrap { container-type: inline-size; }
+  body.ls-near .main-edit .upviewer { width: 100%; height: auto; }
+  body.ls-near .area-compcol .comp-curve { flex: 0 0 300px; }
+  /* the dedicated curve pane gives its spare height to the plot itself —
+     a taller value/speed surface is real key-editing precision, not filler */
+  body.ls-near .area-curve .comp-curve { flex: 1 1 auto; min-height: 0; }
+  body.ls-near .area-curve .comp-curve .curvebox { flex: 1 1 auto; height: auto; min-height: 220px; }
+  body.ls-near .main-edit { grid-template-rows: auto auto; }
+  /* the dense fixture's fr row split (written for viewport-height grids)
+     must not reintroduce flexible rows here — dense lanes size the same
+     content-height timeline row as the initial state */
+  body.dense.ls-near .main-edit { grid-template-rows: auto auto; }
+  body.dense.ls-near.pv-open .main-edit { grid-template-rows: auto auto; }
+
+  /* timeline: rows/heads size to lane content; the ruler + lane rows +
+     add-lane affordance define the pane height */
+  body.ls-near .area-timeline { flex: 0 0 auto; }
+  body.ls-near .uptl { flex: 0 0 auto; }
+  body.ls-near .uptl-body { flex: 0 0 auto; }
+  body.ls-near .uptl-heads { overflow: visible; }
+  body.ls-near .uptl-rows { flex: 1 1 auto; min-width: 0; }
+  body.ls-near .uptl-rows > .tl-scroll { flex: 0 0 auto; height: auto; }
+  body.ls-near .uptl .uptl-rfoot .tbtn { flex: none; }
+  body.ls-near .uptl .uptl-rfoot {
+    flex: none; height: 29px; display: flex; align-items: center; gap: 8px;
+    padding: 0 var(--space-3); border-top: 1px solid var(--line-hairline);
+    font-size: 10px; color: var(--text-faint); font-family: var(--font-mono);
+  }
+
+  /* inspector: cap the property list so the pane contributes a bounded
+     height to the shared row; the list keeps its own scroll */
+  body.ls-near .area-insp { max-height: 1060px; }
+
+  /* program filmstrip: it exists to absorb leftover pane height, so its
+     max-content is every thumb wrapped into rows — unbounded it would
+     dictate the whole work-row height. Cap it as a real scroll surface. */
+  body.ls-near .area-program .upv-stack .filmstrip {
+    flex: 0 0 200px; max-height: 200px; min-height: 0;
+  }
+
+  /* mix: route | dev | automation side by side — the dev pane (plots +
+     params) sits between the graph and the lanes it drives, and every
+     pane sizes to its own content */
+  body.ls-near .main-mix {
+    grid-template-columns: minmax(0,24fr) minmax(0,34fr) minmax(0,42fr);
+    grid-template-areas: "route dev automation" "mixer mixer mixer";
+    grid-template-rows: auto 280px;
+  }
+  body.ls-near .area-route { flex: 0 0 auto; }
+  body.ls-near .area-route .rgraph { flex: 0 0 auto; overflow: visible; }
+  /* the EQ/compressor plots keep flex:1 — they are real U surfaces whose
+     svg grows into whatever height the param scroll does not need, so the
+     device pane fills its row without parking blank at the bottom */
+  body.ls-near .area-dev .scroll { flex: 0 1 auto; min-height: 0; }
+  body.ls-near .area-dev .dauto { flex: none; }
+  /* the automation wrap keeps absorbing the row's spare height into the
+     sequence-overview rows (real per-sequence context) — capping it here
+     parked the difference as pane-bottom blank */
+  body.ls-near .alwrap { flex: 1 1 auto; }
+  body.ls-near .alwrap > .ovzone { flex: 1 1 auto; max-height: none; }
+  body.ls-near .autolanes { flex: 0 0 auto; }
+
+  /* mixer monitor column: the master meter grows into the band's spare
+     height — a taller level surface is real metering resolution */
+  body.ls-near .area-mixer .mout .mlarge { flex: 1 1 auto; }
+  body.ls-near .area-mixer .mout .mbig { height: auto; min-height: 44px; align-self: stretch; }
+
+  /* vars: editor sizes to its collection content; the outputs column
+     keeps real comparison content (thumbs + propagation detail) instead
+     of stretching to the row */
+  body.ls-near .main-vars { grid-template-rows: auto 30px; }
+  /* the variable collection is long-form content: the scroll surface
+     flexes to the row height and scrolls internally past the cap instead
+     of sizing the whole page to the full list */
+  body.ls-near .area-vars .scroll { flex: 1 1 auto; max-height: 80vh; min-height: 0; }
+  /* usage lanes share whatever height the group list absorbs — taller
+     live-window rows are real readout area, not distributed blank */
+  body.ls-near .area-vars > .scroll > .usgrouplist > .uselane { flex: 1 1 auto; min-height: 24px; align-items: stretch; }
+  body.ls-near .area-vars > .scroll > .usgrouplist > .uselane .ultrack { height: auto; min-height: 14px; align-self: stretch; }
+  body.ls-near .area-outs {
+    display: flex; flex-direction: column; gap: var(--space-2);
+    padding: var(--space-2); overflow: hidden;
+  }
+  /* output cells are width-driven like the main viewers, and the row is a
+     grid whose tracks follow each output's own aspect: the 9:16 portrait
+     deliverable gets a narrow track so its full frame stays content-height
+     instead of forcing a ~1700px cell (or cropping it). Track ratio
+     3.1:1:3.1 ≈ (16/9)² balances landscape and portrait cell heights. */
+  body.ls-near .area-outs .outrow {
+    flex: none; height: auto; display: grid; gap: var(--space-2);
+    grid-template-columns: minmax(0,3.1fr) minmax(0,1fr) minmax(0,3.1fr);
+  }
+  body.ls-near .area-outs .outcell {
+    grid-area: auto; min-width: 0; container-type: inline-size;
+    display: flex; flex-direction: column;
+    border: 1px solid var(--line-hairline); border-radius: var(--radius-1);
+    background: var(--bg-sunken); overflow: hidden;
+  }
+  body.ls-near .area-outs .outcell .upviewer-wrap {
+    flex: 0 0 auto; height: auto; container-type: inline-size;
+    align-items: flex-start;
+  }
+  body.ls-near .area-outs .outcell .upviewer { width: 100%; height: auto; }
+  /* the overview strip absorbs each cell's leftover height into taller
+     real rows (same contract as the mix automation overview) instead of
+     parking a bottom band inside every output cell */
+  body.ls-near .area-outs .outcell .ovzone { flex: 1 1 auto; max-height: none; overflow: hidden; }
+  body.ls-near .outs-extra {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    border: 1px solid var(--line-hairline); border-radius: var(--radius-1);
+    background: var(--bg-sunken); padding: var(--space-2);
+  }
+  body.ls-near .outs-extra .oex-head {
+    font-size: var(--text-xs); color: var(--text-faint);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    padding: var(--space-1) var(--space-2);
+  }
+  body.ls-near .outs-extra .oex-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: var(--space-2); padding: 0 var(--space-2) var(--space-2);
+  }
+  body.ls-near .outs-extra .oex-cell { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  body.ls-near .outs-extra .oex-art {
+    position: relative; inset: auto; display: block; aspect-ratio: 16/9;
+    overflow: hidden; border: 1px solid var(--line-hairline);
+    border-radius: 3px; background: var(--bg-app);
+  }
+  body.ls-near .outs-extra .oex-cell .oex-name {
+    font-size: var(--text-xs); color: var(--text-dim);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding-top: 2px;
+  }
+}
+
+/* ---------- .wsdock: reclaimable workspace strip ----------
+   A single collapsible surface under the work area. Collapsed = 34px
+   strip listing what it holds; expanded = up to ~40% of viewport height
+   (auto when the app itself is content-sized and the viewport has real
+   spare room). Per-scene content is rendered by renderWsdock(). */
+.wsdock {
+  display: none; flex-direction: column;
+  border-top: 1px solid var(--line-hairline);
+  background: var(--bg-base); min-height: 0; overflow: hidden;
+}
+body.ls-near .wsdock { display: flex; }
+.wsdock .wd-strip {
+  flex: none; height: 34px; display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-3); cursor: pointer; user-select: none;
+  color: var(--text-dim); font-size: var(--text-xs);
+}
+.wsdock .wd-strip:hover { background: var(--bg-raised); color: var(--text); }
+.wsdock .wd-strip .wd-caret { width: 10px; color: var(--text-faint); }
+.wsdock .wd-strip .wd-title { font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.wsdock .wd-strip .wd-sum { flex: 1 1 auto; min-width: 0; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsdock .wd-body { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+.wsdock .wd-body > * { flex: 1 1 auto; min-width: 0; min-height: 0; }
+.wsdock[data-state="collapsed"] .wd-body { display: none; }
+.wsdock[data-state="expanded"] .wd-strip { border-bottom: 1px solid var(--line-hairline); }
+.wsdock .wd-pane { flex: 1 1 auto; min-width: 0; overflow: auto; padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.wsdock .wd-pane-h { flex: none; font-size: var(--text-xs); color: var(--text-faint); padding: var(--space-1) 0; }
+.wsdock .wd-card { flex: none; border: 1px solid var(--line-hairline); border-radius: var(--radius-1); background: var(--bg-panel); }
+.wsdock .wd-card-h { display: flex; align-items: center; gap: var(--space-2); padding: 4px var(--space-2); border-bottom: 1px solid var(--line-hairline); }
+.wsdock .wd-card-t { font-size: var(--text-xs); font-weight: 600; color: var(--text); }
+.wsdock .wd-card-m { font-size: var(--text-xs); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsdock .wd-card-h .tbtn { margin-left: auto; flex: none; }
+.wsdock .wd-lane { display: flex; align-items: baseline; gap: var(--space-2); padding: 2px var(--space-2); font-size: var(--text-xs); }
+.wsdock .wd-lane + .wd-lane { border-top: 1px solid var(--line-hairline); }
+.wsdock .wd-ln { color: var(--text-dim); min-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsdock .wd-lc { margin-left: auto; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.wsdock .wd-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: var(--space-1) var(--space-2); }
+.wsdock .wd-chip { font-size: var(--text-xs); color: var(--text-dim); border: 1px solid var(--line-hairline); border-radius: 3px; padding: 1px 5px; }
+.wsdock .wd-chip b { color: var(--text); font-weight: 500; }
+.wsdock .wd-live { padding: 2px var(--space-2) var(--space-1); font-size: var(--text-xs); color: var(--accent, var(--text-dim)); border-top: 1px solid var(--line-hairline); }
+.wsdock .wd-matrix { border-collapse: collapse; font-size: var(--text-xs); }
+.wsdock .wd-matrix th, .wsdock .wd-matrix td { border: 1px solid var(--line-hairline); padding: 3px 8px; text-align: left; color: var(--text-dim); }
+.wsdock .wd-matrix thead th { color: var(--text-faint); font-weight: 500; background: var(--bg-raised); }
+.wsdock .wd-matrix td.num { text-align: right; color: var(--text-faint); }
+.wsdock .wd-matrix td.num.hot { color: var(--accent, var(--text)); font-weight: 600; }
+.wsdock .wd-matrix .wd-vname { color: var(--text); font-family: var(--font-mono); white-space: nowrap; }
+.wsdock .wd-matrix .wd-vval { font-family: var(--font-mono); color: var(--text-dim); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 2560px) {
+  body.ls-near .wsdock[data-state="auto"] { height: min(38vh, 620px); }
+  body.ls-near .wsdock[data-state="collapsed"] { height: 34px; }
+  body.ls-near .wsdock[data-state="expanded"] { height: min(42vh, 760px); }
+}
+@media (max-width: 2559px) {
+  body.ls-near .wsdock { display: none; }
+}
 </style>
 </head>
 <body>
@@ -2647,6 +2874,7 @@ body.ls-near .mixer .mout .monrow { flex: none; }
     </div>
   </header>
   <main id="scene" class="main-edit"></main>
+  <div class="wsdock" id="wsdock" data-state="collapsed"></div>
   <footer class="status" id="status"></footer>
 </div>
 <script>
@@ -2937,6 +3165,7 @@ const S = {
   tlZoom: window.innerWidth <= 2200 ? 2 : 1, // fit at 4K; FHD defaults to 2× so clip names/badges stay readable (scroll-synced)
   tlMute: {},                     // edit timeline: muted lane ids (head M button)
   tlSolo: {},                     // edit timeline: soloed lane ids (head S button)
+  tlAdded: [],                    // near: operator-added empty tracks (content-sized timeline)
   devEdits: {},                  // device param overrides: {devId:{paramId:value}}
   chanMode: {},                  // mix-local automation mode per channel
   chanMute: {}, chanSolo: {},    // mix-local M/S state per channel
@@ -3385,6 +3614,7 @@ function topbarTC() { const el = $('#toptc'); if (el) el.innerHTML = `<span data
 /* ===== scene=edit ===== */
 function editHTML() {
   const seq = D.seqs['Master_90s'];
+  const tlLanes = [...seq.lanes, ...(S.tlAdded||[])];
   const local = seqLocal('Master_90s');
   const pct = (seqLocal('Master_90s')/seq.dur)*100;
   // ruler cadence is a function of zoom: majors keep ~5s spacing at every
@@ -3399,12 +3629,12 @@ function editHTML() {
     ticks+=`<div class="tick${major?' major':''}${S.beat?' beat':''}" style="left:${(s/seq.dur)*100}%;${edge}">${major?`<span class="tlab">${tcShort(s)}</span>`:''}</div>`;
   }
   if (S.beat) for (let b=0;b<=seq.dur*2;b++){ const s=b*0.5; if(s%5!==0) ticks+=`<div class="tick beat" style="left:${(s/seq.dur)*100}%"></div>`; }
-  const heads = seq.lanes.map((l)=>`<div class="uptl-head${l.clips.length?'':' vacant'}${l.audio?' aud':''}"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
+  const heads = tlLanes.map((l)=>`<div class="uptl-head${l.clips.length?'':' vacant'}${l.audio?' aud':''}"><span class="ic">${l.id[0]}</span><span class="nm">${esc(l.name)}</span>
     <span class="hctl"><button class="mbtn${S.tlMute[l.id]?' on':''}" data-act="tlmute" data-lane="${esc(l.id)}" title="mute lane">M</button><button class="sbtn${S.tlSolo[l.id]?' on':''}" data-act="tlsolo" data-lane="${esc(l.id)}" title="solo lane">S</button></span></div>`).join('');
   // ancestor instance clip for a comp-layer selection — keeps the owning
   // nest clip highlighted (.open) even after the direct clip .sel is gone
   const openClip = S.sel && S.sel.kind==='layer' ? prefClipForComp(S.sel.comp) : null;
-  const rows = seq.lanes.map((lane,li)=>{
+  const rows = tlLanes.map((lane,li)=>{
     const clips = lane.clips.map((c)=>{
       const [a,b]=clipSpan(c);
       const ovr = c.inst && overrideFor(c.inst);
@@ -3514,7 +3744,7 @@ function editHTML() {
           <div class="uptl-rows"><div class="tl-scroll tlsync"><div class="tl-inner" style="width:${tlW}%;min-width:${tlW}%">
             ${rows}
             <div class="upph" data-live="ph:Master_90s" style="left:${pct}%"></div>
-          </div></div></div>
+          </div></div>${S.layout==='near'&&window.innerWidth>=2560?`<div class="uptl-rfoot"><span class="k">${tlLanes.reduce((a,l)=>a+l.clips.length,0)} clips · ${tlLanes.length} tracks · ${Object.keys(S.tlMute).length} muted · ${Object.keys(S.tlSolo).length} solo</span><button class="tbtn" data-act="addlane" title="add an empty video track below the timeline">+ add track</button><span class="k" style="margin-left:auto">drag clip edges to trim · body to slip</span></div>`:''}</div>
         </div>
       </div>
     </section>
@@ -4105,6 +4335,24 @@ function mixHTML() {
     const mst=chanLevel('mst');
     const pct=(db)=>Math.min(100,Math.max(0,(db+60)/60*100)).toFixed(0);
     const grpct=Math.min(100,gr/24*100).toFixed(0);
+    /* near: the route pane is content-sized, so the signal band becomes a
+       per-node live readout — every chain node reports the same values its
+       card/device editor shows (devSub = live @playhead params, chanLevel =
+       real channel meters, comp GR from the detector model). Rows exist
+       only where a real measurement or parameter exists; nothing is
+       fabricated to fill height. */
+    if (S.layout==='near') {
+      const CHAN={ 'A1 clip':'a1', 'A4 Return · Reverb':'a4', 'Master':'mst' };
+      const rows=D.sig.chain.map(n=>{
+        const metric=n.dev?(devSub(n.dev)??n.sub):(n.name==='A1 clip'&&a1volDb!=null?`clip ${a1volDb.toFixed(1)}dB @playhead`:n.sub);
+        const grTxt=n.dev==='comp'?` · GR −${gr.toFixed(1)}dB`:'';
+        const cid=CHAN[n.name], lv=cid?chanLevel(cid):null;
+        const bar=n.dev==='comp'?`<i class="rs-bar rs-gr"><b style="width:${grpct}%"></b></i><b class="num rs-lv">GR −${gr.toFixed(1)}</b>`
+          :lv!=null?`<i class="rs-bar"><b style="width:${pct(lv)}%"></b></i><b class="num rs-lv">${lv.toFixed(1)}dB${cid==='a1'?' '+panStr(chanPan('a1')):''}</b>`:'';
+        return `<div class="rs-row"><em class="rs-nm">${esc(n.name)}</em><span class="rs-metric num">${esc(metric)}${grTxt}</span>${bar}</div>`;
+      }).join('');
+      return `<div class="rsignal"><div class="rs-head"><span class="rs-lbl">SIGNAL · per-node live readout</span><span class="rs-note num">insert chain @ shared ${tcOf(S.t)} · send 35% pre-fader</span></div>${rows}</div>`;
+    }
     return `<div class="rsignal"><span class="rs-lbl">SIGNAL · insert chain</span>`+
       `<span class="rs-node"><em class="num">A1 in</em><i class="rs-bar"><b style="width:${pct(inDb)}%"></b></i><b class="num">${inDb.toFixed(1)}dB</b></span>`+
       `<span class="rs-arrow">→</span>`+
@@ -4576,6 +4824,15 @@ function varsHTML() {
       </div>
     </div>`;
   }).join('');
+  /* propagation detail: every comp a variable binds to, rendered with its
+     live art + the var→target links it carries — the right column's
+     comparison context, distinct from the BINDINGS text table (which lists
+     links; this shows what the bound comps actually look like) */
+  const propComps=[...new Set(Object.values(v.varTargets).flatMap(t=>Object.keys(t)))];
+  const propCells=propComps.map(c=>{
+    const links=Object.entries(v.varTargets).filter(([,m])=>m[c]).map(([k,t])=>`${k} → ${t}`).join(' · ');
+    return `<div class="oex-cell"><div class="vframe oex-art">${compArt(c,null,undefined,false)}</div><div class="oex-name" title="${esc(c)}">${esc(c)}</div><div class="oex-links">${esc(links)}</div></div>`;
+  }).join('');
   return `<div class="main-vars">
     <section class="surface area-vars">
       <div class="s-head">Variables — ${esc(v.collection)} <span class="where">value projection · ${['jp','en'].map(m=>{const n=modeDirty(m);return `${m.toUpperCase()}: ${m===S.varMode?(n?`${n} unsaved edit${n>1?'s':''}`:'clean'):(n?`${n} kept`:'clean')}`;}).join(' · ')}</span>${anyEdit?'<button class="vreset" data-act="varresetall" style="margin-left:auto">reset all</button>':''}</div>
@@ -4588,7 +4845,7 @@ function varsHTML() {
         <div style="padding:10px 12px;font-size:10px;color:var(--ink-disabled);font-family:var(--font-mono);display:flex;justify-content:space-between"><span>edit a value → all bound comps + outputs re-render. lt-2 override stays instance-scoped.</span><span class="num">scope: definition → instance</span></div>
       </div>
     </section>
-    <section class="area-outs">${cells}</section>
+    <section class="area-outs">${S.layout==='near'&&window.innerWidth>=2560?`<div class="outrow">${cells}</div><div class="outs-extra"><div class="oex-head">Propagation · ${propComps.length} bound comps — live art of what the variables resolve to</div><div class="oex-grid">${propCells}</div></div>`:cells}</section>
     <div class="area-seek autoruler" data-seek="Master_90s"><div class="ticks" style="position:relative">${(()=>{let t='';for(let s=0;s<=90;s+=10){const edge=s===90?'transform:translateX(-100%)':'';t+=`<div class="tick major" style="left:${(s/90)*100}%;${edge}">${tcShort(s)}</div>`;}return t;})()}<div class="vph" data-live="vph"></div></div><div class="seeknote"><span class="sk-txt">shared clock · master timebase — cutdown columns show local = master − offset (see column heads)</span><span class="sk-shared">shared <span class="k" data-live="sct">${tcOf(S.t)}</span></span></div></div>
   </div>`;
 }
@@ -4709,6 +4966,65 @@ function layoutChainWires(g, chain) {
 }
 
 /* ---------- render ---------- */
+/* ===== wsdock: reclaimable workspace (near, >=2560px) =====
+   One collapsible surface under the work area. Collapsed = 34px strip;
+   'auto' expands only when the scene itself is content-sized and the
+   viewport still has genuine spare height; the operator can pin it open
+   or closed. Content is per-scene and reuses the same fixture
+   projections as the panes — never decorative filler. */
+function dockAvail() {
+  const sc = document.querySelector('#scene');
+  if (!sc) return 0;
+  return window.innerHeight - sc.getBoundingClientRect().bottom - 8;
+}
+function dockState() {
+  if (S.wsdockState) return S.wsdockState;
+  return (S.layout==='near' && window.innerWidth>=2560 && dockAvail()>=360) ? 'auto' : 'collapsed';
+}
+function dockSeqCard(sn) {
+  const sq=D.seqs[sn];
+  const clips=sq.lanes.reduce((a,l)=>a+l.clips.length,0);
+  const laneRows=sq.lanes.map(l=>`<div class="wd-lane"><span class="wd-ln">${esc(l.id)} ${esc(l.name)}</span><span class="wd-lc num">${l.clips.length?l.clips.map(c=>esc(c.name)).join(' · '):'—'}</span></div>`).join('');
+  return `<div class="wd-card"><div class="wd-card-h"><span class="wd-card-t">${esc(sn)}</span><span class="wd-card-m num">${sq.w}×${sq.h} · ${tcShort(sq.in)}–${tcShort(sq.in+sq.dur)} · ${sq.lanes.length} tracks · ${clips} clips</span><button class="tbtn" data-act="ftseek" data-sn="${esc(sn)}" data-t="0">seek in</button></div>${laneRows}</div>`;
+}
+function dockEditHTML() {
+  return `<div class="wd-pane"><div class="wd-pane-h">Sequences · shared ${tcOf(S.t)} — derived timelines stay editable context while the master is the work surface</div>${Object.keys(D.seqs).map(dockSeqCard).join('')}</div>`;
+}
+function dockMixHTML() {
+  const devs=Object.entries(D.sig.devices).map(([id,dv])=>{
+    const live=(dv.auto||[]).map(l=>{const v=curveAt(l.keys,seqLocal('Master_90s'));return `${l.param} ${v.toFixed(1)}${l.unit||''}`;}).join(' · ');
+    const params=dv.params.map(p=>`<span class="wd-chip">${esc(p.label)} <b class="num">${esc(p.val)}</b></span>`).join('');
+    return `<div class="wd-card"><div class="wd-card-h"><span class="wd-card-t">${esc(dv.name)}</span><span class="wd-card-m">${(dv.auto||[]).length} automated params</span><button class="tbtn" data-act="devsel" data-dev="${esc(id)}">inspect</button></div><div class="wd-chips">${params}</div>${live?`<div class="wd-live num">live @ ${tcOf(S.t)} — ${esc(live)}</div>`:''}</div>`;
+  }).join('');
+  const lanes=D.sig.automation.map(l=>`<div class="wd-lane"><span class="wd-ln">${esc(l.label)}</span><span class="wd-lc num">${curveAt(l.keys,seqLocal('Master_90s')).toFixed(1)}${l.unit||''} @ ${tcOf(S.t)}</span></div>`).join('');
+  return `<div class="wd-pane"><div class="wd-pane-h">Devices · insert chain — param values are the same projection the device panel edits</div>${devs}<div class="wd-card"><div class="wd-card-h"><span class="wd-card-t">Channel automation</span><span class="wd-card-m">live values at shared clock</span></div>${lanes}</div></div>`;
+}
+function dockVarsHTML() {
+  const v=D.vars, mode=S.varMode;
+  const valOf=(k)=>{const e=S.varEdits[mode]&&S.varEdits[mode][k];return e!==undefined?e:v.modes[mode][k];};
+  const rows=Object.keys(v.modes[mode]).map(k=>{
+    const comps=Object.keys(v.varTargets[k]||{});
+    const cells=Object.keys(D.seqs).map(sn=>{
+      const live=comps.filter(c=>{const ls=compLiveSeqs(c);return ls.includes(sn);}).length;
+      const total=comps.length;
+      return `<td class="num${live?' hot':''}" title="${live} of ${total} bound comps live in ${esc(sn)}">${live||'—'}</td>`;
+    }).join('');
+    return `<tr><td class="wd-vname" title="${esc(k)} = ${esc(String(valOf(k)))}">${esc(k)}</td><td class="wd-vval num">${esc(String(valOf(k))).slice(0,18)}${S.unbound.has(k)?' ·unbound':''}</td>${cells}</tr>`;
+  }).join('');
+  return `<div class="wd-pane"><div class="wd-pane-h">Variables × outputs — bound comps live per deliverable at shared ${tcOf(S.t)}</div><table class="wd-matrix"><thead><tr><th>variable</th><th>value</th>${Object.keys(D.seqs).map(sn=>`<th class="num">${esc(sn.replace('Cutdown_15s_','cut-').replace('Master_90s','master'))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function renderWsdock() {
+  const dock=$('#wsdock'); if(!dock) return;
+  const st=dockState();
+  dock.dataset.state=st;
+  const avail=st==='auto'?Math.min(620,Math.max(360,dockAvail())):0;
+  dock.style.height=st==='auto'?avail+'px':'';
+  const titles={edit:'Workspace · sequences',mix:'Workspace · devices & automation',vars:'Workspace · variables'};
+  const sums={edit:`${Object.keys(D.seqs).length} sequences · shared clock`,mix:`${Object.keys(D.sig.devices).length} devices · ${D.sig.automation.length} lanes`,vars:`${Object.keys(D.vars.modes[S.varMode]).length} vars × ${Object.keys(D.seqs).length} outputs`};
+  const inner=S.layout==='near'&&window.innerWidth>=2560
+    ? (S.scene==='edit'?dockEditHTML():S.scene==='mix'?dockMixHTML():dockVarsHTML()) : '';
+  dock.innerHTML=`<div class="wd-strip" data-act="wsdock"><span class="wd-caret">${st==='collapsed'?'▸':'▾'}</span><span class="wd-title">${titles[S.scene]}</span><span class="wd-sum">${sums[S.scene]}</span></div><div class="wd-body">${inner}</div>`;
+}
 function renderAll() {
   document.querySelectorAll('.js-scene').forEach(a=>a.classList.toggle('on',a.dataset.scene===S.scene));
   const host=$('#scene');
@@ -4739,6 +5055,7 @@ function renderAll() {
   $('#status').innerHTML=`<span>${esc(D.project)} · scene <b>${S.scene}</b> · shared <span class="k" data-live="sct">${tcOf(S.t)}</span> · sel <span class="k">${esc(selName())}${esc(selNote())}</span> · view <span class="k">${lvTxt}</span></span><span>var ${S.varMode.toUpperCase()} · trims ${Object.entries(S.trims).filter(([,v])=>v>0).map(([k,v])=>`${k}+${v}f`).join(' ')||'none'}${Object.keys(S.spans).length?` · spans:${Object.keys(S.spans).length}`:''}</span><span class="hint">one store — every surface is a projection</span>`;
   lastCompTarget = S.scene==='edit' ? editCompTarget().compName : null;
   document.querySelectorAll('.scroll').forEach(s=>s.classList.toggle('ovf',s.scrollHeight>s.clientHeight+2));
+  renderWsdock();
   updateLive();
   if (S.scene==='mix') layoutRWires();
   syncFrameWidths();
@@ -4974,6 +5291,8 @@ document.addEventListener('click',e=>{
     }
     case 'tlmute': { const l=actEl.dataset.lane; S.tlMute[l]=!S.tlMute[l]; if(!S.tlMute[l])delete S.tlMute[l]; renderAll(); break; }
     case 'tlsolo': { const l=actEl.dataset.lane; S.tlSolo[l]=!S.tlSolo[l]; if(!S.tlSolo[l])delete S.tlSolo[l]; renderAll(); break; }
+    case 'addlane': { const n=S.tlAdded.length+1; S.tlAdded.push({id:`VX${n}`,name:`Added V${n}`,clips:[]}); renderAll(); break; }
+    case 'wsdock': { const st=dockState(); S.wsdockState = st==='collapsed'?'expanded':'collapsed'; renderAll(); break; }
     case 'annotate': S.annotate=!S.annotate; renderAll(); break;
     case 'vopt': { const v=actEl.dataset.v; if(S.vopts[v]!=null)S.vopts[v]=!S.vopts[v]; renderAll(); break; }
     case 'ftseek': { const sq=D.seqs[actEl.dataset.sn]; if(sq){S.t=Math.min(90,Math.max(0,sq.in+Number(actEl.dataset.t)));renderAll();} break; }

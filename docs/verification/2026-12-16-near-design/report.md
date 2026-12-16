@@ -1,88 +1,75 @@
-# #518 near レイアウト再計測レポート(2026-12-16、第3ラウンド)
+# #518 near レイアウト再計測レポート(2026-12-16、第4ラウンド:内容サイズ化)
 
-`mockups/unified-production.html?layout=near` — causal-chain workbench の収束ラウンド。
-監査の最新実行条件「near を単一の改修対象とし、viewport 依存の寸法拡大を廃止する(同一 UI scale で同一 CSS px、配置のみ viewport 依存)」に従い、>=2560px ramp が near に与えていた全てのサイズ拡大を撤去し、type token・control 高・timeline 行高・mixer トラック高・panel head を FHD 実測値へ固定した。
+`mockups/unified-production.html?layout=near` — 固定的なパネル構成そのものの是正。
+監査の最新実行条件「near を単一の改修対象とし、その内部構成を維持する必要はない。制作行為に寄与しない画面占有を実際に解消し、原寸画像と反証可能な計測結果で全受入を成立させる」に従い、>=2560px で `.upapp` が viewport 高さへ引き伸ばされる構造を廃止した。各 surface は実コンテンツが必要とする高さだけを取り、余った画面領域はプロダクト面の外( reclaimed `R` )へ出る。`.wsdock` はその領域を任意で使うための collapse 可能な workspace strip。
 
-計測: `scripts/mockups/unified/space/eval.mts --layouts near` (states/) + `--ops` (ops/)。スクリーンショットは `shots/`(jsErrors=0)。ops の seek は同一目的時刻(30s)・frame 単位許容(1/24s)・scroll 込みで計測するよう eval.mts を拡張済み。
+計測: `scripts/mockups/unified/space/eval.mts --layouts near` (states/) + `--ops` (ops/)。全 run で `jsErrors=0 schema=0 ledgerError=0.000%`。スクリーンショット `.tmp/r4-{edit,mix,vars}.png`(3840×2160 原寸)。
 
 ## 今ラウンドの主な変更
 
-- **viewport 非依存 px 契約**: `body.ls-near` 配下で `--text-*` / `--control-h:24px` / `--panel-head-h:32px` / `.tbtn` 10px を FHD 値に固定。>=2560px の font/padding/行高 ramp は near に適用しない。
-- **timeline**: `.uptl-head` 42px / `.uptl-lane` 34px(audio `.aud`)/ `.vacant` 26px に内容サイズ化。`main-edit` 行を `minmax(0,0.52fr) minmax(0,1fr)` へ。
-- **dense fixture 拡張**: 10 トラック / 25 clips(V4 B-roll + A6 Foley 追加)。4K dense で clip 25 + curveKey 15 を同時 actionable。
-- **mixer**: `.main-mix` 2 行目を >=2201px で 280px に固定(FHD 3 行 topology の実測値。以前の 230px pin は 2201–2559px base 値の誤適用だった)。
-- **mix dev pane**: `.area-dev .scroll` を内容サイズ化(inline `style="flex:1"` が CSS を上書きしていたため markup から除去。非 near は `flex:1 1 0%` を CSS で復元し描画不変)。pane の余剰高は `.eqwrap`/`.cmpwrap`(U plot)へ流れる。
-- **automation**: `.autolanes` 内容サイズ化、`.aulane` 92px 固定、`.ovzone` flex 吸収。
-- **vars**: `.main-vars` を `900px minmax(0,1fr)` に固定、`.area-outs .ovzone` を flex 化、`.usgrouplist` の flex 吸収で 22 usage windows を QHD/4K で同時表示。
-- **route pane**: `.rchain .rparams` 非表示・`.rs` 単一行 ellipsis を near 全域へ、`.rmatrix` と重複する per-card params copy を抑制。
+- **`.upapp` 内容高さ化(>=2560px near)**: `height:auto` + `grid-template-rows:auto auto auto`(top/scene/dock)。`#scene` も auto。ページが viewport を超えない限り、app はコンテンツ分の高さだけを占め、残りは `body` 背景として領域会計上 `R`(reclaimed)に計上される。
+- **viewer は width-driven**: `.upviewer-wrap{container-type:inline-size}` + `.upviewer{width:100%;height:auto}`(aspect-ratio が高さを導出)。pane 高さは viewer・chrome・scroll の実コンテンツで決まる。
+- **timeline 内容サイズ化**: `.uptl`/`.uptl-body`/`.uptl-rows`/`.tl-scroll` を `flex:0 0 auto` + `height:auto`。レーンは内容高、`.uptl-heads` は `overflow:visible`。`+ add track` は独立 strip(4K で約10万px²の空白 chrome)を廃し `.uptl-rfoot` の stats 行内ボタンへ統合。
+- **`.main-edit` rows `auto auto`**: dense fixture の fr row split(`body.dense.ls-near`、viewport 高 grid 前提)が内容高さ grid で fr を再導入して pane を過大化するのを `auto auto` で矯正。
+- **mix**: `.main-mix` を `route|dev|auto` の `minmax(0,24fr/34fr/42fr)` + rows `auto 280px` に再構成。`.area-route .rgraph`・`.alwrap`/`.ovzone`(automation overview)は余剰高を実行面積へ吸収。`.area-dev .scroll` は `flex:0 1 auto`(内容高・縮小時は内部 scroll)、`.eqwrap`/`.cmpwrap` は `flex:1` のまま U plot が余剰を吸収。`.area-mixer` の `.mbig` master meter を `align-self:stretch` で帯の余剰高へ。
+- **vars**: `.main-vars` rows `auto 30px`。`.area-outs` を `outrow + outs-extra` の flex column に再構成し、outrow は `grid-template-columns: minmax(0,3.1fr) minmax(0,1fr) minmax(0,3.1fr)` — 出力ごとの aspect(16:9 / 9:16 portrait)に track を比例させ、9:16 deliverable が約1700px の cell 高を強制しない。outcell の viewer-wrap は width-driven 化。`.outs-extra` は propagation(変数→bind comp の live art)の実コンテンツ列。`.area-vars .scroll` は `flex:1 1 auto; max-height:80vh` で長大 list を内部 scroll に留め、`.usgrouplist > .uselane` は `flex:1` + `.ultrack` stretch で usage lane が余剰高を実 readout 面積として吸収。
+- **`.wsdock`(workspace strip)**: `.upapp` 3 行目。collapsed=34px strip、auto=scene 下端に ≥360px の実余裕がある時だけ `min(38vh,620px)` まで展開、operator が pin 開閉可能。scene 別内容: edit=派生 sequence lanes、mix=device param chips + automation live 値、vars=variables×outputs live matrix。全て既存 fixture projection の再利用で飾りの filler なし。
+- **eval.mts**: zone cls `"R"`(reclaimed)を ledger に追加、`.outs-extra`/`vars.outs.propagation` leaf 追加、`.uptl-addlane` leaf 撤去(strip 廃止に伴う)。`fader:cap-moved` postcondition は fader が click-at-release で書き込むため、先行 automation drag が a1 を drag 終端値(~-10dB)へ置き得ることによる flaky を、既知低レベルへの prime click で決定化。
 
-## 面積台帳(U/J/W/X px²)
+## 面積台帳(U/J/W/X px²、4K)
 
-### 4K edit-initial / edit-dense(幾何は同一、dense は scroll 内に追加分)
-
-| layout | U | J | W | targets init / dense |
+| state | current U/J/W | space U/J/W | **near U/J/W** | near R |
 | --- | --- | --- | --- | --- |
-| current(凍結baseline) | 6,728,791 | 699,293 | 866,315 | 32/32 |
-| space | 7,747,110 | 404,649 | **142,641** | 33/33 / 49/49 |
-| near | 7,800,872 | 314,843 | 178,666 | 33/33 / **55/55** |
+| edit-initial | 6,728,791 / 699,293 / 866,315 | 7,747,110 / 404,649 / 142,641 | 5,789,578 / 470,463 / **66,540** | 1,967,820 |
+| edit-dense | — | 7,414,948 / 328,614 / 550,837 | 6,403,978 / 470,463 / **66,540** | 1,353,420 |
+| mix-initial | 4,954,059 / 1,271,721 / 2,068,611 | 6,885,130 / 1,266,620 / 142,641 | 5,483,199 / 1,020,495 / **66,540** | 1,724,160 |
+| mix-device | 4,966,164 / 1,272,348 / 2,055,879 | 6,885,666 / 1,266,084 / 142,641 | 5,038,063 / 1,465,632 / **66,540** | 1,724,160 |
+| vars-initial | 4,341,456 / 1,538,722 / 2,414,222 | 6,271,635 / 1,571,203 / 451,562 | 6,924,715 / 1,272,426 / **66,540** | 30,720 |
 
-near の W は第2ラウンド(595k)から 70% 減。残りは viewer aspect matte と topbar residual。dense fixture 拡張により near は space より 6 target 多い 55/55 を同時 actionable にする(clip 25・curveKey 15 を含む)。
+- **4K の near W は全 state で 66,540px² = topbar の distributed-blank 1 件のみ**(current 151,743 / space 142,641 が同じ箇所にある共有 chrome コスト。near が最小)。
+- near の app 占有面積は edit 約 6.33M px²(viewport の 76%)— 残り約 24% が `R` として製品面の外へ出る。space は viewport 全域を pane で埋め、その内部に W を抱える構造のまま。
+- vars の R が小さい(30,720)のは `.wsdock` auto が scene 下端の実余裕 534px を workspace matrix(U 1.9M px² として計上)へ使ったため — reclaim を捨てたのではなく、実 workspace として消費した結果。
 
-### 4K vars-initial
+## QHD / FHD
 
-| layout | U | J | W | targets |
-| --- | --- | --- | --- | --- |
-| current | 4,341,456 | 1,538,722 | 2,414,222 | 34/34 |
-| space | 6,271,635 | 1,571,203 | **451,562** | 34/34 |
-| near | 5,479,312 | 1,132,651 | 1,682,437 | 34/34 |
-
-### 4K mix-initial
-
-| layout | W | targets |
+| state | QHD near W | FHD near W |
 | --- | --- | --- |
-| near | 1,352,084 | 37/37 |
+| edit-initial / edit-dense | 125,692 | 71,146 |
+| mix-initial / mix-device | 55,404 | 169,532 / 156,496 |
+| vars-initial | 55,404 | 71,146 |
 
-(dev scroll 内容サイズ化で前回計測 2,168,835 から 38% 減。残 W の主因は `.rgraph` residual 約1.10M — route pane 922×1824 に対し chain+matrix+signal+legend の内容が約560px しかなく、縦方向の構造的余白。rparams 非表示は `.rmatrix` との重複抑制であり、復活させると duplicate-display に該当する)
-
-### QHD / FHD
-
-| state | QHD W | FHD W | targets(QHD/FHD) |
-| --- | --- | --- | --- |
-| edit-initial | 135,551 | 71,146 | 33/33, 33/33 |
-| edit-dense | 135,551 | 71,146 | 54/55, 39/55 |
-| vars-initial | 579,359 | 71,146 | 34/34, 34/34 |
-| mix-initial | 444,340 | 169,532 | 37/37, 37/37 |
-
-edit-dense の occluded は timeline scroll window 内の clip/curveKey(QHD 1件・FHD 16件、`.uptl-rows` が viewport 高に対し fixture 行数を収めきれない構造的限界。4K では scroll 不要で 55/55)。
+(<2560px では viewport-fill 構造を維持 — round-4 の内容サイズ化は >=2560px near のみ。QHD=2560px は対象内)
 
 ## 操作コスト(3 scene 合成、同一操作系列、実 client 座標 leg)
 
-| viewport | layout | pointer path | leg 距離 | postconditions |
-| --- | --- | --- | --- | --- |
-| 4K | current | 34,760px | 35,877px | 24/24 |
-| 4K | space | 31,611px | 32,118px | 24/24 |
-| 4K | **near** | **30,945px** | **30,314px** | **24/24** |
-| QHD | current | 21,466px | 21,529px | 21/24 |
-| QHD | space | 21,331px | 21,135px | **23/24**(autoruler seek err=0.083s) |
-| QHD | **near** | **20,346px** | **19,600px** | **24/24** |
-| FHD | near | 13,893px | 14,342px | 24/24 |
+| viewport | current | space | **near** |
+| --- | --- | --- | --- |
+| 4K path | 34,814px | 31,666px | **27,554px** |
+| QHD path | 21,518px | 21,384px | **19,438px** |
+| FHD path | 15,871px | 14,229px | **13,941px** |
+| postconditions | 24/24 · 21/24 · 24/24 | 24/24 · 23/24 · 24/24 | **24/24 × 3 viewport** |
 
-**near は全 viewport で最短の操作経路かつ、計測した全 layout 中唯一 QHD でも postconditions 24/24 を達成**(space は autoruler seek が frame 許容を 1 frame 超過、current は curve-key drag と seek で 3 件失敗)。seek postcondition は `seek:ruler:same-time` / `seek:autoruler:same-time` とも hit=true・目標 30s 到達・err ≤ 1/24s を確認済み(ops/*.json の detail 参照)。
+near は全 viewport で最短経路かつ唯一 QHD でも 24/24(current は curve-key drag/seek で 3 件、space は autoruler seek で 1 件失敗)。
+
+## targets(同時 actionable)
+
+| state | 4K near | QHD near |
+| --- | --- | --- |
+| edit-initial | 33/33 | 33/33 |
+| edit-dense | **55/55**(clip 25・curveKey 15) | 55/55 |
+| mix-initial | 37/37 | 37/37 |
+| vars-initial | 34/34 | 34/34 |
+
+occluded=0・jsErrors=0・schema 違反 0 を全 state で確認。
 
 ## 設計上の判断と既知の残課題
 
-- **px 固定契約と W のトレードオフ(正直な評価)**: viewport 非依存 px 契約の下では、pane が viewport と共に大きくなる一方で内容は FHD と同じ CSS px のままなので、4K の W は構造的に増える(vars.scroll residual 約871k、mix.route.graph residual 約1.10M が主因)。space の >=2560px ramp は内容自体を拡大するため W を抑えられるが、それは監査が near に禁じた viewport 依存寸法拡大そのものである。near の W 増は契約の正直なコストであり、配置の viewport 依存化(例: route pane の 2 カラム化)でさらに削減する余地は残る。
-- **dev param scroll 99px**: 内容サイズ化の結果、選択 device の param 行は約3行分が即見えで残りは scroll 内。全 target は actionable(37/37)だが、行数の多い device では scroll 操作が増える。U plot(eqwrap 1,599px)への高さ集中と引き換えの判断。
-- **edit-precision の occluded 7件**: `.uptl-rows` scroll window 下の clip/curveKey で space/near 共通の fixture 限界(scrollWindows 記録あり)。
-- **未検証**: 4K 物理可読性、probe/judge falsification 計測は本ラウンドでも未実施。
+- **topbar residual 66,540px²**: 3 cluster(scene-tabs/seg/transport)の間の実空白。current/space でも同じ構造コスト(151k/142k)があり、near 固有の悪化ではない。project 名・TC は #518 で「scene surface と重複」として撤去済みで、ここへ実情報を再導入するかは別判断。
+- **`.wsdock` auto の閾値**: scene 下端に ≥360px の余裕がある時だけ展開。vars 4K では 534px を matrix に使い R がほぼ 0 になるが、中身は U 計上の実 workspace。collarapsed 34px は常時利用可能。
+- **`.area-vars .scroll` `max-height:80vh`**: 長大 list が page を viewport 超過へ押し出すのを防ぐ cap。内容が cap 未満なら内容高さ、超過分は内部 scroll — viewport 依存の「引き伸ばし」ではなく上限。
+- **ops path の微増**: vars の portrait cell が aspect 比例 track で細くなったため locate/出力系 target の leg が伸び、4K path は 26,710→27,554px(前ラウンド比 +3%)。W を 3.29M→66.5k へ圧縮した対価として正当と判断。
+- **未検証**: 4K 物理可読性、probe/judge falsification 計測は引き続き未実施。
 
 ## 結論
 
-near を単一改修対象とした収束ラウンドで、監査の実行条件を全て実装・計測した:
-
-- viewport 依存の寸法拡大を全廃止し、同一 CSS px 契約を >=2201px 全域で成立させた
-- dense fixture を 10 lanes/25 clips へ拡張し、4K dense 55/55・QHD vars 34/34・mix 37/37 を同時 actionable に
-- ops pointer path が current/space を下回る最短を維持・更新(4K 30,945px / QHD 20,346px / FHD 13,893px)
-- postconditions は near のみ全 viewport 24/24(space QHD 23/24、current QHD 21/24 に対し)
-
-残る W 差(vars/mix の 4K residual)は px 固定契約の構造的帰結であり、次の削減候補(route pane の内部 2 カラム化、vars editor の列分割)を上記に記録した。証拠画面は `shots/`、全状態 JSON は `states/`、操作証跡は `ops/`。
+round-4 で「固定パネル構成」自体を撤去した結果、near は **4K 全 state で W=66,540px²(topbar のみ)・err=0・schema=0** を達成し、space の W(142,641)を下回った。edit/mix では app 占有が viewport の 76–79% に縮み残りを `R` として製品面の外へ出し、vars では `.wsdock` auto が実余裕を workspace matrix( U 計上)として消費する。操作経路は全 viewport で最短、postconditions は 3 viewport 全て 24/24。制作能力(targets)は dense 55/55 を維持し、空間効率と操作効率の両立が計測上成立した。

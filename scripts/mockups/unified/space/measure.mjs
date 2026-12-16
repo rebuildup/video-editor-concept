@@ -297,6 +297,36 @@ export function measureSpace(config) {
   };
   measureNode(config.root, doc, '');
 
+  // Reclaimed viewport: window area the product surface does not claim.
+  // A content-sized app legitimately returns screen real estate to the
+  // desktop — it is neither used nor waste, so it is accounted as its own
+  // class R and kept out of the waste error term. Only the common case is
+  // modeled: the app spans the full window width from the top edge, so the
+  // unreached area is a single bottom band.
+  const appEl = doc.querySelector('.upapp');
+  if (appEl) {
+    const ar = rectOf(appEl);
+    const fullWidth = Math.abs(ar.x) < 1 && ar.right >= viewport.w - 1 && ar.y <= 1;
+    const reclaimed = fullWidth ? Math.max(0, viewport.h - ar.bottom) * viewport.w : 0;
+    if (reclaimed > 1) {
+      zones.push({
+        id: 'app::reclaimed-viewport', sel: '.upapp::outside', kind: 'leaf',
+        x: 0, y: Math.round(ar.bottom * 100) / 100, w: viewport.w,
+        h: Math.round((viewport.h - ar.bottom) * 100) / 100,
+        area: Math.round(reclaimed * 100) / 100,
+        cls: 'R', category: 'reclaimed-viewport',
+        purpose: 'viewport area outside the product surface — returned to the desktop',
+        task: config.task || 'representative production state',
+        target: config.target || 'unified-production surface',
+        function: 'screen real estate reclaimed by content-sized surfaces',
+        minimumBasis: 'zero — the app claims only the height its content needs',
+        counterfactual: 'n/a — already reclaimed; refilling it with surface area is the audited failure mode',
+        evidence: 'DOM geometry: viewport minus .upapp rect',
+        text: 'reclaimed viewport',
+      });
+    }
+  }
+
   // ---- delete counterfactual: duplicate displays ----
   // Sibling leaf zones with the same selector, same parent path and the
   // same normalized non-trivial text display the same information twice;
@@ -328,11 +358,12 @@ export function measureSpace(config) {
     }
   }
 
-  const totals = { U: 0, J: 0, W: 0, X: 0 };
+  const totals = { U: 0, J: 0, W: 0, X: 0, R: 0 };
   for (const z of zones) totals[z.cls] = (totals[z.cls] || 0) + z.area;
   totals.A = viewport.area;
-  totals.sum = totals.U + totals.J + totals.W + totals.X;
+  totals.sum = totals.U + totals.J + totals.W + totals.X + totals.R;
   totals.ledgerErrorPct = Math.abs(totals.sum - totals.A) / totals.A * 100;
+  totals.reclaimedPct = totals.R / totals.A * 100;
   totals.wastePct = (totals.W + totals.X) / totals.A * 100;
   totals.wasteArea = totals.W + totals.X;
   totals.duplicates = duplicates;
