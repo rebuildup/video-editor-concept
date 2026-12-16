@@ -832,8 +832,10 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     try {
       prep = await page.evaluate(`(() => {
         const zone = ${JSON.stringify(zone)};
-        const el = (${elForZone})(zone); if (!el) return null;
-        const uniq = (${uniqueSel})(el); if (!uniq) return null;
+        window.__elForZone = ${elForZone};
+        window.__uniqueSel = ${uniqueSel};
+        const el = window.__elForZone(zone); if (!el) return null;
+        const uniq = window.__uniqueSel(el); if (!uniq) return null;
         const cssFn = ${cssFnSrc};
         const css = cssFn(el, uniq);
         // Role selector: the leaf compound of zone.sel ('.uselane',
@@ -842,7 +844,32 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
         // text/children while probes run, but a drifted nth-of-type path
         // resolving to a different-role element must invalidate the run.
         const roleSel = zone.sel.includes(">") ? zone.sel.split(">").pop().trim() : String(zone.sel).replace(":scope", "").trim();
-        return css ? { uniq, css, roleSel } : null;
+        if (!css) return null;
+        // Track the zone across renderAll: probes change selection/state, the
+        // app rebuilds its DOM, and a static nth-of-type rule silently stops
+        // matching — later probes then run against an unmutated element and
+        // a hide "passes" without the element ever being gone. Re-resolve the
+        // zone after every render and rewrite the rule for the live element.
+        window.__probeMut = { zone, cssFnSrc: ${JSON.stringify(cssFnSrc)} };
+        window.__probeReapply = () => {
+          const m = window.__probeMut; if (!m) return;
+          const e = window.__elForZone(m.zone); if (!e) return;
+          const u = window.__uniqueSel(e); if (!u) return;
+          const fn = eval("(" + m.cssFnSrc + ")");
+          const c = fn(e, u);
+          const st = document.getElementById("probe-mut");
+          if (st && c) st.textContent = c;
+        };
+        if (!window.__probeWrapped && typeof window.renderAll === "function") {
+          window.__probeWrapped = true;
+          const orig = window.renderAll;
+          window.renderAll = function (...args) {
+            const r = orig.apply(this, args);
+            try { window.__probeReapply(); } catch {}
+            return r;
+          };
+        }
+        return { uniq, css, roleSel };
       })()`);
     } catch (e) {
       return { zoneId: zone.id, kind, skipped: `eval-error: ${String(e).slice(0, 100)}` };
