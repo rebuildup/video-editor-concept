@@ -900,12 +900,16 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     // Legibility floor: the spec requires shrink counterfactuals to preserve
     // 判読性 (legibility) and 操作精度, and lists 極小文字 as a negative case
     // that must be rejected. DOM probes cannot see glyph size, so a zoom that
-    // renders text below the design's own minimum token (--text-2xs = 10px at
-    // FHD) must fail the experiment rather than count as recovered W.
+    // renders text below the design's own minimum token (--text-2xs) must
+    // fail the experiment rather than count as recovered W. The token is
+    // viewport-dependent (10px at FHD, 26px at >=2560), so read it live —
+    // a hardcoded FHD floor would let 0.7x zooms pass at 4K while rendering
+    // text far below the physical minimum the ramp was designed for.
     // getComputedStyle reports the unzoomed size; the mutation zoom is the
     // only zoom in the chain, so effective size = computed x scale.
     const zScale = /^zoom([\d.]+)$/.exec(kind)?.[1];
     if (zScale && failed.length === 0) {
+      const floorPx = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-2xs")) || 10);
       const minFs = await page.evaluate(({ uniqSel, scale }: any) => {
         const host = document.querySelector(uniqSel);
         if (!host) return null;
@@ -918,12 +922,12 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
           const fs = parseFloat(cs.fontSize);
           if (fs > 0 && fs < min) {
             min = fs;
-            if (min * scale < 10) break;
+            if (min * scale < 999) break;
           }
         }
         return min === Infinity ? null : min * scale;
       }, { uniqSel: prep.uniq, scale: parseFloat(zScale) });
-      if (minFs !== null && minFs < 10) failed.push(`legibility-floor(${minFs.toFixed(1)}px)`);
+      if (minFs !== null && minFs < floorPx) failed.push(`legibility-floor(${minFs.toFixed(1)}px<${floorPx}px)`);
     }
     let recovered: number | null = null;
     let jwDelta: any = null;
