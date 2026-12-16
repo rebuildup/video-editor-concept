@@ -535,7 +535,7 @@ const SHARED_PROBES: Probe[] = [
     // cannot catch it — assert the rendered set is complete instead.
     // (.kfl excluded: media-gated below 2560px by design.)
     const gone: string[] = [];
-    for (const sel of [".sec-title", ".uselane", ".bindrow", ".vrow", ".rnode", ".section"]) {
+    for (const sel of [".sec-title", ".s-head", ".uselane", ".bindrow", ".vrow", ".rnode", ".section"]) {
       const els = [...document.querySelectorAll(sel)];
       const hidden = els.filter((el) => el.getClientRects().length === 0);
       if (hidden.length) gone.push(`${sel}:${hidden.length}/${els.length}`);
