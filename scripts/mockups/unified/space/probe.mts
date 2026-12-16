@@ -758,7 +758,8 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
         const uniq = (${uniqueSel})(el); if (!uniq) return null;
         const cssFn = ${cssFnSrc};
         const css = cssFn(el, uniq);
-        return css ? { uniq, css } : null;
+        const sig = el.tagName + '|' + el.className + '|' + el.childElementCount + '|' + (el.parentElement ? el.parentElement.className : '');
+        return css ? { uniq, css, sig } : null;
       })()`);
     } catch (e) {
       return { zoneId: zone.id, kind, skipped: `eval-error: ${String(e).slice(0, 100)}` };
@@ -772,7 +773,29 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     }, prep.css);
     await sleep(160);
     const pr = await runProbes(page, state.scene);
+    // Binding verification: capability probes re-render the app (renderAll)
+    // and switch scenes, so the nth-of-type selector can stop resolving or
+    // drift onto a different element mid-suite. A probe pass then proves
+    // nothing about the intended zone. Re-check that the selector still
+    // resolves to the same element AND the mutation is still applied;
+    // otherwise the experiment is invalid, not a pass.
+    const binding = await page.evaluate(({ uniqSel, kind, sig }: any) => {
+      const el = document.querySelector(uniqSel);
+      if (!el) return "lost:selector";
+      const cs = getComputedStyle(el);
+      const now = el.tagName + "|" + el.className + "|" + el.childElementCount + "|" + (el.parentElement ? el.parentElement.className : "");
+      if (now !== sig) return "lost:drift";
+      if (kind === "hide" && cs.display !== "none") return "lost:display=" + cs.display;
+      if (kind.startsWith("zoom") && cs.zoom !== kind.slice(4)) return "lost:zoom=" + cs.zoom;
+      if (kind === "compact" && cs.paddingTop !== "0px") return "lost:pad=" + cs.paddingTop;
+      return "ok";
+    }, { uniqSel: prep.uniq, kind, sig: prep.sig }).catch(() => "lost:eval-error");
     const failed = pr.filter((x) => !x.pass).map((x) => x.id);
+    if (binding !== "ok") {
+      await page.evaluate(() => document.getElementById("probe-mut")?.remove());
+      console.log(`  exp ${kind} ${zone.id} INVALID ${binding}`);
+      return { zoneId: zone.id, sel: zone.sel, kind, skipped: `binding-${binding}`, probes: pr.length, failed, pass: false, beforeArea: typeof zone.area === "number" ? zone.area : null, recoveredArea: null, targetRecovered: null, jwDelta: null, ...opts.meta };
+    }
     // Legibility floor: the spec requires shrink counterfactuals to preserve
     // 判読性 (legibility) and 操作精度, and lists 極小文字 as a negative case
     // that must be rejected. DOM probes cannot see glyph size, so a zoom that
