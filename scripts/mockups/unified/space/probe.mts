@@ -773,6 +773,34 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     await sleep(160);
     const pr = await runProbes(page, state.scene);
     const failed = pr.filter((x) => !x.pass).map((x) => x.id);
+    // Legibility floor: the spec requires shrink counterfactuals to preserve
+    // 判読性 (legibility) and 操作精度, and lists 極小文字 as a negative case
+    // that must be rejected. DOM probes cannot see glyph size, so a zoom that
+    // renders text below the design's own minimum token (--text-2xs = 10px at
+    // FHD) must fail the experiment rather than count as recovered W.
+    // getComputedStyle reports the unzoomed size; the mutation zoom is the
+    // only zoom in the chain, so effective size = computed x scale.
+    const zScale = /^zoom([\d.]+)$/.exec(kind)?.[1];
+    if (zScale && failed.length === 0) {
+      const minFs = await page.evaluate((uniqSel: string, scale: number) => {
+        const host = document.querySelector(uniqSel);
+        if (!host) return null;
+        let min = Infinity;
+        const all = [host, ...host.querySelectorAll("*")];
+        for (const el of all) {
+          if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) continue;
+          const cs = getComputedStyle(el);
+          if (cs.display === "none" || cs.visibility === "hidden") continue;
+          const fs = parseFloat(cs.fontSize);
+          if (fs > 0 && fs < min) {
+            min = fs;
+            if (min * scale < 10) break;
+          }
+        }
+        return min === Infinity ? null : min * scale;
+      }, prep.uniq, parseFloat(zScale));
+      if (minFs !== null && minFs < 10) failed.push(`legibility-floor(${minFs.toFixed(1)}px)`);
+    }
     let recovered: number | null = null;
     let jwDelta: any = null;
     let targetRecovered: number | null = null;
