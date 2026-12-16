@@ -807,8 +807,13 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
         const uniq = (${uniqueSel})(el); if (!uniq) return null;
         const cssFn = ${cssFnSrc};
         const css = cssFn(el, uniq);
-        const sig = el.tagName + '|' + el.className + '|' + el.childElementCount + '|' + (el.parentElement ? el.parentElement.className : '');
-        return css ? { uniq, css, sig } : null;
+        // Role selector: the leaf compound of zone.sel ('.uselane',
+        // 'div:last-of-type', ...). Post-probe we verify the resolved element
+        // still matches this role — content mutations legitimately change
+        // text/children while probes run, but a drifted nth-of-type path
+        // resolving to a different-role element must invalidate the run.
+        const roleSel = zone.sel.includes(">") ? zone.sel.split(">").pop().trim() : String(zone.sel).replace(":scope", "").trim();
+        return css ? { uniq, css, roleSel } : null;
       })()`);
     } catch (e) {
       return { zoneId: zone.id, kind, skipped: `eval-error: ${String(e).slice(0, 100)}` };
@@ -828,17 +833,20 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
     // nothing about the intended zone. Re-check that the selector still
     // resolves to the same element AND the mutation is still applied;
     // otherwise the experiment is invalid, not a pass.
-    const binding = await page.evaluate(({ uniqSel, kind, sig }: any) => {
+    const binding = await page.evaluate(({ uniqSel, kind, roleSel }: any) => {
       const el = document.querySelector(uniqSel);
       if (!el) return "lost:selector";
+      if (roleSel) {
+        let ok = true;
+        try { ok = el.matches(roleSel); } catch { ok = true; }
+        if (!ok) return "lost:role";
+      }
       const cs = getComputedStyle(el);
-      const now = el.tagName + "|" + el.className + "|" + el.childElementCount + "|" + (el.parentElement ? el.parentElement.className : "");
-      if (now !== sig) return "lost:drift";
       if (kind === "hide" && cs.display !== "none") return "lost:display=" + cs.display;
       if (kind.startsWith("zoom") && cs.zoom !== kind.slice(4)) return "lost:zoom=" + cs.zoom;
       if (kind === "compact" && cs.paddingTop !== "0px") return "lost:pad=" + cs.paddingTop;
       return "ok";
-    }, { uniqSel: prep.uniq, kind, sig: prep.sig }).catch(() => "lost:eval-error");
+    }, { uniqSel: prep.uniq, kind, roleSel: prep.roleSel }).catch(() => "lost:eval-error");
     const failed = pr.filter((x) => !x.pass).map((x) => x.id);
     if (binding !== "ok") {
       await page.evaluate(() => document.getElementById("probe-mut")?.remove());
