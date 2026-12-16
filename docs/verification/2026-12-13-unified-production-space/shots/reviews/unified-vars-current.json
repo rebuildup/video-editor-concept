@@ -1,0 +1,29 @@
+{
+  "image": "unified-vars-current.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Output comparison viewers",
+      "finding": "Viewer controls and status information overlap the displayed artwork instead of occupying a distinct chrome area.",
+      "evidence": "The output labels and resolution badges sit inside the top of each image, while timecodes and delivery status sit inside the bottom."
+    },
+    {
+      "severity": "major",
+      "area": "Master and cutdown timelines",
+      "finding": "The timelines are vertically constrained, leaving tracks partially visible and making the lower controls difficult to reach or scan.",
+      "evidence": "The master timeline cuts through the A2 row at the next panel boundary; both cutdown timelines are cut off immediately below A1 by the shared ruler."
+    },
+    {
+      "severity": "minor",
+      "area": "Variables panel",
+      "finding": "Binding names and usage details have insufficient visual contrast for information that must be scanned.",
+      "evidence": "Several binding chips and their labels are rendered in very dark gray against the dark panel, substantially dimmer than the variable names."
+    }
+  ],
+  "suggestions": [
+    "Needs-verification: Check that the truncated clip names in the narrow timeline bars have a reachable way to reveal their full names.",
+    "Needs-verification: Check that the lower rows of the variables panel and cutdown timelines remain reachable by scrolling."
+  ],
+  "summary": "The three outputs are visible together, but overlapping viewer chrome and clipped timelines weaken the comparison and editing workspace."
+}

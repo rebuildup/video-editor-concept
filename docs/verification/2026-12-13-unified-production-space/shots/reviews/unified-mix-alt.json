@@ -1,0 +1,35 @@
+{
+  "image": "unified-mix-alt.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Device editor",
+      "finding": "The lower EQ control is clipped by the automation section, leaving its label and slider only partly visible.",
+      "evidence": "The High · 8kHz row is cut across at the horizontal boundary above “AUTOMATION · lanes on this device.”"
+    },
+    {
+      "severity": "major",
+      "area": "Automation editor",
+      "finding": "The lower automation lane is cut off by the sequence overview, obscuring its curve and lane details.",
+      "evidence": "The A1 track-volume lane begins below the clip-volume lane, but its graph and label are interrupted by the V1 track row."
+    },
+    {
+      "severity": "major",
+      "area": "Signal chain",
+      "finding": "The visible signal chain is cut off before the routing path can be followed.",
+      "evidence": "The compressor card continues beneath the automation panel boundary, and the connection leaving it disappears at that edge."
+    },
+    {
+      "severity": "minor",
+      "area": "Automation editor",
+      "finding": "The space allocated above the waveform is largely empty while automation content below is clipped.",
+      "evidence": "A broad dark strip separates the automation toolbar from the waveform, with only a few small hatched blocks and an outlined rectangle occupying it."
+    }
+  ],
+  "suggestions": [
+    "Needs verification: confirm that the clipped device controls and automation lanes can be reached through an evident scroll or resize affordance.",
+    "Needs verification: check the contrast of secondary labels and values at 1x, particularly in the signal chain and mixer."
+  ],
+  "summary": "The mix layout presents the main working surfaces together, but clipped controls, an interrupted signal chain, and an obscured automation lane prevent a reliable working view."
+}

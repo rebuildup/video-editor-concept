@@ -1,0 +1,35 @@
+{
+  "image": "unified-edit-focus.png",
+  "verdict": "request-changes",
+  "defects": [
+    {
+      "severity": "major",
+      "area": "Program monitor strip",
+      "finding": "The parent output is too compressed to serve as a useful persistent preview, while most of the strip remains visually empty.",
+      "evidence": "The recognizable NOVA ONE output is confined to a small area at the far left; a broad dark band extends across the rest of the screen."
+    },
+    {
+      "severity": "major",
+      "area": "Curve panel header and keyframe strip",
+      "finding": "Labels and keyframe information overlap, obscuring the curve context and controls.",
+      "evidence": "The keyframe strip text, diamonds, time labels, and the TitleRig Position X heading collide around the top of the graph."
+    },
+    {
+      "severity": "major",
+      "area": "Program monitor metadata",
+      "finding": "The preview metadata and timecode obscure the visible output and one another.",
+      "evidence": "The Master_90s metadata box covers the top of the NOVA ONE preview, while the large timecode box occupies much of its lower portion."
+    },
+    {
+      "severity": "minor",
+      "area": "Curve panel controls",
+      "finding": "Some graph controls and axis labels are disproportionately small relative to the surrounding interface.",
+      "evidence": "The value/speed toggle and bottom time labels appear as tiny text beside the much larger curve heading and inspector rows."
+    }
+  ],
+  "suggestions": [
+    "Needs-verification: Check the legibility and reachable size of the program strip's expand control at native 4K.",
+    "Consider giving the program preview a compact, unobstructed image area while retaining on-demand expansion."
+  ],
+  "summary": "The focus layout makes the curve prominent, but the compressed program preview and overlapping curve header prevent a clear, usable editing view."
+}
