@@ -169,7 +169,9 @@ const buildTree = (space: boolean, focus = false): SpaceNode => pane(".upapp", "
             leaf(".uptl-heads", "U", "track headers and lane controls", { id: "edit.timeline.heads" }),
             leaf(".uptl-rows", "U", "clip/lane editing surface", { id: "edit.timeline.rows" }),
           ], grid()),
-          leaf(".uptl-foot", "J", "timeline status and zoom controls", { id: "edit.timeline.foot" }),
+          // Candidates dock zoom/clock controls inside the lane-head column
+          // (.uptl-hfoot); the dedicated footer strip is baseline-only.
+          ...(space ? [] : [leaf(".uptl-foot", "J", "timeline status and zoom controls", { id: "edit.timeline.foot" })]),
         ], grid()),
       ], grid()),
     ], grid()),

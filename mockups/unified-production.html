@@ -444,6 +444,16 @@ body {
 .uptl-foot { flex: none; display:flex; align-items:center; gap:var(--space-3); padding: 5px var(--space-3);
   border-top:1px solid var(--line-hairline); font-size:10px; color:var(--ink-tertiary); }
 .uptl-foot .k { color: var(--ink-secondary); font-family:var(--font-mono); }
+/* timeline zoom/clock controls dock inside the lane-head column — the
+   dedicated footer strip duplicated readouts already carried by the
+   program head, inspector and topbar while spending a full row of track
+   height. Sticky keeps it reachable while lane heads scroll. */
+.uptl-hfoot { position: sticky; bottom: 0; margin-top: auto; z-index: 2;
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+  border-top: 1px solid var(--line-hairline); background: var(--bg-panel);
+  font-size: 10px; color: var(--ink-tertiary); }
+.uptl-hfoot .k { color: var(--ink-secondary); font-family: var(--font-mono); }
+.uptl-hfoot .seg { margin-left: auto; }
 
 /* ---------- layer stack ---------- */
 /* the stack leads the inspector body — cap it so object details stay
@@ -3111,16 +3121,12 @@ function editHTML() {
     <section class="surface area-timeline">
       <div class="uptl">
         <div class="uptl-ruler" data-seek="Master_90s"><div class="uptl-corner"></div><div class="tl-scroll tlsync"><div class="ticks" style="width:${tlW}%">${ticks}</div></div></div>
-        <div class="uptl-body"><div class="uptl-heads">${heads}</div>
+        <div class="uptl-body"><div class="uptl-heads">${heads}<div class="uptl-hfoot"><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span><span class="seg"><button data-act="tlzoom" data-z="1" class="${S.tlZoom===1?'active':''}">fit</button><button data-act="tlzoom" data-z="2" class="${S.tlZoom===2?'active':''}">2×</button><button data-act="tlzoom" data-z="4" class="${S.tlZoom===4?'active':''}">4×</button></span></div></div>
           <div class="uptl-rows"><div class="tl-scroll tlsync"><div class="tl-inner" style="width:${tlW}%;min-width:${tlW}%">
             ${rows}
             <div class="upph" data-live="ph:Master_90s" style="left:${pct}%"></div>
           </div></div></div>
         </div>
-        <div class="uptl-foot"><span>Master_90s · 90s · 24fps</span><span class="k">shared <span data-live="sct">${tcOf(S.t)}</span></span>
-          <span>selection: <span data-live="selname">${esc(selName())}</span></span>
-          <span class="seg" style="margin-left:auto"><button data-act="tlzoom" data-z="1" class="${S.tlZoom===1?'active':''}">fit</button><button data-act="tlzoom" data-z="2" class="${S.tlZoom===2?'active':''}">2×</button><button data-act="tlzoom" data-z="4" class="${S.tlZoom===4?'active':''}">4×</button></span>
-          <span>click ruler/clip · drag curve/automation keys</span></div>
       </div>
     </section>
   </div>`;
