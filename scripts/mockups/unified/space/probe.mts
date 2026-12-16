@@ -84,8 +84,36 @@ const wheelSel = async (page: any, sel: string, dy: number) => {
   return { before, after };
 };
 
+// Inspector integrity snapshot: capability probes cannot exercise every
+// property row, so hiding one .section could pass all probes while real
+// editing surface disappears. The baseline run records the inspector
+// census; experiment runs must preserve it exactly.
+let INSP_SNAP: any = null;
+
 const PROBES: Record<string, Probe[]> = {
   edit: [
+    // Runs before any mutating probe: snapshots the pristine inspector so
+    // later experiments compare against the same selection context.
+    { id: "inspector-integrity", run: async (p) => {
+      const snap = await p.evaluate(() => {
+        const root = document.querySelector(".area-insp");
+        if (!root) return null;
+        return {
+          sections: root.querySelectorAll(".section").length,
+          props: root.querySelectorAll(".prop").length,
+          controls: root.querySelectorAll("[data-act],button,.p-value.editable").length,
+          titles: [...root.querySelectorAll(".section>.s-head .title,.panel-head .title")].map((e: any) => e.textContent.trim()).join("|"),
+        };
+      });
+      if (snap === null) return { pass: true, detail: "no inspector" };
+      if (INSP_SNAP === null) {
+        INSP_SNAP = snap;
+        return { pass: snap.props > 0, detail: `recorded s=${snap.sections} p=${snap.props} c=${snap.controls}` };
+      }
+      const b = INSP_SNAP;
+      const ok = snap.sections === b.sections && snap.props === b.props && snap.controls === b.controls && snap.titles === b.titles;
+      return { pass: ok, detail: `s ${b.sections}→${snap.sections} p ${b.props}→${snap.props} c ${b.controls}→${snap.controls}` };
+    } },
     // curve-edit runs first: clip selection retargets the comp curve to a
     // context that may have no keys, so the keyed surface must be exercised
     // before clip-select changes the edit target.
@@ -755,6 +783,7 @@ async function experimentCombo(browser: any, layout: string, vp: any, state: any
   await page.waitForTimeout(200);
 
   const tree = layout === "current" ? TREE : layout === "focus" ? TREE_FOCUS : TREE_SPACE;
+  INSP_SNAP = null; // per-combo baseline census for inspector-integrity
   let base: any = await measureInPage(page, { root: tree, task: state.id, target: state.scene });
   const sceneProbes = (PROBES as any)[state.scene] || [];
 

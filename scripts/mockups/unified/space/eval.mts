@@ -686,9 +686,19 @@ async function measureTargetOps(page: any, scene: string) {
     { cat: "curveKey", sel: ".ckdot:not(.spd)", sample: 3, sigSrc: "(el)=>el.dataset.curve+'|'+el.dataset.ki",
       op: "drag", drag: { dx: 30, dy: -12 },
       verifySrc: "(sig)=>{const[c,i]=sig.split('|');return !!document.querySelector('.ckdot.sel[data-curve=\"'+c+'\"][data-ki=\"'+i+'\"]')}" },
-    { cat: "keyList", sel: ".kfl", sample: 3, sigSrc: "(el)=>el.dataset.curve+'|'+el.dataset.ki",
+    // Key selection is one capability with layout-dependent surfaces: the
+    // frozen baseline offers the .kfl list rows, candidates offer the .ktl
+    // strip diamonds (both retarget the curve and mark the key). Verify
+    // whichever surface exists so dropping the redundant list is not
+    // counted as a capability regression.
+    { cat: "keySelect", sel: ".kfl, .ktl .kkey", sample: 4,
+      sigSrc: "(el)=>el.classList.contains('kfl')?'kfl|'+el.dataset.curve+'|'+el.dataset.ki:'kkey|'+el.dataset.curve+'|'+el.dataset.kt",
       op: "click",
-      verifySrc: "(sig)=>{const[c,i]=sig.split('|');return !!document.querySelector('.kfl.sel[data-curve=\"'+c+'\"][data-ki=\"'+i+'\"]')}" },
+      verifySrc: `(sig)=>{const p=sig.split('|');
+        if(p[0]==='kfl') return !!document.querySelector('.kfl.sel[data-curve="'+p[1]+'"][data-ki="'+p[2]+'"]');
+        const cv=D.comps[editCompTarget().compName].curves[p[1]]; if(!cv) return false;
+        const ki=cv.keys.findIndex(k=>Math.abs(k.t-Number(p[2]))<0.011);
+        return ki>=0 && !!document.querySelector('.ckdot.sel[data-curve="'+p[1]+'"][data-ki="'+ki+'"]')}` },
     { cat: "automationKey", sel: ".audot", sample: 3, sigSrc: "(el)=>el.dataset.lane+'|'+el.dataset.ki",
       op: "drag", drag: { dx: 24, dy: 10 },
       verifySrc: "(sig)=>{const[l,i]=sig.split('|');return !!document.querySelector('.audot.sel[data-lane=\"'+l+'\"][data-ki=\"'+i+'\"]')}" },
