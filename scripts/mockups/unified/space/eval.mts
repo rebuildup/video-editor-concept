@@ -261,7 +261,7 @@ export const TREE: SpaceNode = buildTree(false);
 export const TREE_SPACE: SpaceNode = buildTree(true);
 export const TREE_FOCUS: SpaceNode = buildTree(true, true);
 export const treeFor = (layout: string): SpaceNode =>
-  layout === "current" ? TREE : layout === "focus" ? TREE_FOCUS : TREE_SPACE;
+  layout === "current" ? TREE : layout === "focus" || layout === "near" ? TREE_FOCUS : TREE_SPACE;
 /* The measurement function is serialized into the page. It partitions each
    pane into leaf zones plus residual rectangles; no DOM area is counted twice. */
 const MEASURE_SOURCE = measureSpace.toString();

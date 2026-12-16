@@ -20,7 +20,7 @@ const vp = VPS[arg("--vp", "fhd")] || VPS.fhd;
 const OUT = `${ROOT}docs/verification/2026-12-13-unified-production-space/shots/${vp.dir}`;
 mkdirSync(OUT, { recursive: true });
 const SCENES = ["edit", "mix", "vars"];
-const LAYOUTS = ["current", "space", "alt", "focus"];
+const LAYOUTS = ["current", "space", "alt", "focus", "near"];
 const browser = await chromium.launch({ channel: "chrome" });
 for (const layout of LAYOUTS) {
   for (const scene of SCENES) {
