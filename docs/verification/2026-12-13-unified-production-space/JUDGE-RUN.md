@@ -22,3 +22,10 @@
 3. Regenerate area-summary.csv/ops-summary.csv if needed; update report.md (probe table is STALE — old run), spec records/space-efficiency.md if contract changed (it didn't — implementation only).
 4. Visual review of changed surfaces (dpslide strip at 4K, kf4k removal) via codex CLI (claude unauthenticated); shots via scripts/mockups/unified/space/shots.mts.
 5. Update Issue #518 + PR #519, commit+push. Honest status: acceptance likely NOT fully achieved (zoom-recovery W) — report as未達 with evidence, per spec "未達を完了として扱わない".
+
+## Pipeline status (updated)
+- eval edit re-run DONE: kf4k zone gone from ledgers, totals stable (column absorbed by curvebox).
+- probe shards 0-3 STILL RUNNING with pre-rows-complete code → their list-row hide records will false-pass. Plan: let them finish (non-list experiments stay valid), then judge, then RE-PROBE only combos whose W/X traces to {.sec-title,.s-head,.uselane,.bindrow,.vrow,.rnode,.section} hide-pass zones, then final judge.
+- rows-complete probe committed (8d0107b) but NOT in running shards.
+- Machine under heavy external load (load avg ~40, rustc/browser jobs) — probe throughput ~25min/combo for vars; full suite needs hours.
+- judge on 26 completed space combos: all REJECT — vars W in millions from sec-title/vrow hide-pass (rows-complete fixes), plus zoom-recovery W on s-head/viewers/uptl-foot/ktl that likely keeps space rejected → acceptance probably NOT achieved; report honestly.
